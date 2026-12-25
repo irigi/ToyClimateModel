@@ -11860,6 +11860,20 @@ The cause is that we give vapour only one "shade" per colour range, and thin air
 
 *In plain words.* We looked for the place where the formula sends too much heat to the ground. It is the water vapour, but not only the part we suspected. Two parts of the vapour were fitted, and each hides the other's fault. Putting the right value into only one of them does not help. The work stops here until it is decided whether both may be replaced by computed values.
 
+**Tenth part, 2026-12-25, 1:30: the last version (all vapour absorption computed, nothing fitted) misses the practice limits in both tries. No freeze, no judging; back to the owner.** Plan, 10.23 to 10.27; every row in `docs/plans/lw-practice-try1.txt` and `lw-practice-try2.txt`.
+
+- **Try 1, 54 terms:** 5 rows missed, 4 near the line. **Try 2, 64 terms:** 6 missed, 0 near the line.
+- **Missed by 64 terms, owner's parts:** ground flux at 20–40 kg m⁻² on seen `earth` −1.77 and on `warm` −1.54 (limit 1.515 W m⁻²; today +0.51 and +0.83; round 5 +1.21 and +1.36); cooling above 50 hPa on the 104 practice columns, rms 0.62 and 0–5 hPa mean −0.63 (limit 0.5 K/day; today 3.27 and −3.47; round 5 1.00 and −0.90).
+- **Missed by 64 terms, additions:** warming from 1600 to 3200 ppm in moist tropical columns of the 104, +1.00 at the top and +1.04 at the tropopause (limit 0.70 W m⁻²; today +0.60 and +0.51; round 5 +1.00 and +1.02).
+- **The four rows that round 5 failed in its judging** are met on the same, now seen, columns by 64 terms: down rms 4.63 → 1.46, 3–5 +5.21 → +0.31, 5–10 +3.63 → −0.61, above 40 +7.69 → +0.61.
+- **P3 criterion 2** is missed (OLR 9.42 of 8, with CH₄ and N₂O 8.73); the line-by-line code itself gives 8.35. Against line by line the form has 2.42, today's scheme 8.73.
+- By the rule fixed before try 2, the form for a judging would be 64 terms. It would probably miss the row at 20–40 again (59 % of the draws; 54 terms 20 %). The rule allows no judging.
+- The mended reference moves OLR by up to 1.7 W m⁻² in the old judged columns; it does not explain the miss in the high cooling.
+- 496 new unseen columns are drawn; their references are still being computed. Not opened.
+- No default, criterion, SPEC.md or `docs/tuning.md` change; no Rust code.
+
+*In plain words.* We replaced every fitted number for water vapour by a computed one. This removed most of the error at the ground that failed the last time. But we had set strict practice limits beforehand, and some are still missed: a little too little heat reaches the ground in warm, moist air, and the highest, thinnest air cools too fast in a few hot, wet columns. Both allowed tries are used. So the formula is not judged, and the owner decides what happens to it.
+
 ## Open questions for the owner
 
 **For the owner's decision of 26 December (coordinator, 2026-12-24; nothing of it is started):**

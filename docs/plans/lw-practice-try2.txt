@@ -1,0 +1,265 @@
+P3 CRITERION 2 (378 columns, 0.3-1 bar): rms [W m-2], OLR | down. The criterion is the first pair, limit 8; the rest stands beside it
+                                      against RRTMG  RRTMG, without the 12   against line by line    lbl, without the 12
+  today's scheme                       3.60 | 6.71            3.39 | 6.75            8.73 | 6.83            7.45 | 6.93 
+  line by line                         8.35 | 5.73            5.83 | 5.79            0.00 | 0.00            0.00 | 0.00 
+  RRTMG                                0.00 | 0.00            0.00 | 0.00            8.35 | 5.73            5.83 | 5.79 
+  round 5                              8.97 | 4.15            6.17 | 4.20            2.22 | 6.77            2.18 | 6.82 
+  round 5 with CH4, N2O                8.40 | 4.63            5.27 | 4.69            2.55 | 7.33            2.52 | 7.39 
+  new                                  9.42 | 5.75            7.58 | 5.84            2.42 | 2.17            2.43 | 2.15 
+  new with CH4, N2O                    8.73 | 5.37            6.66 | 5.46            1.79 | 2.16            1.79 | 2.14 
+  the 12 alone, mean, against line by line: today's scheme +26.4 | -2.2, line by line +0.0 | +0.0, RRTMG +33.7 | +2.9, round 5 -3.0 | +4.8, round 5 with CH4, N2O -3.1 | +4.8, new +1.8 | +2.7, new with CH4, N2O +1.7 | +2.7
+PRACTICE, seen columns, no judging: tools/lw_vapour_full64.json 
+                                                                                                            limit     today   round 5       new
+  seen      1 dry air [owner] | dry OLR rms, CO2 0/400/1600                                                 3.000   +25.070    +1.002    +0.999  met
+  seen      1 dry air [owner] | dry OLR mean, CO2 0/400/1600                                                2.000   -15.587    +0.388    +0.380  met
+  seen      1 dry air [owner] | dry OLR largest, CO2 0/400/1600                                             8.000  +113.082    +4.264    +4.264  met
+  seen      1 dry air [owner] | dry OLR rms, 0.3-1 bar                                                      4.000   +16.682    +1.014    +1.007  met
+  seen      1 dry air [owner] | dry OLR rms, 1-3 bar                                                        4.000   +31.162    +0.991    +0.991  met
+  seen      1 dry air [owner] | dry OLR rms, CO2 0                                                          4.000   +13.516    +0.418    +0.411  met
+  seen      1 dry air [owner] | dry OLR rms, CO2 400                                                        4.000   +26.215    +1.011    +1.007  met
+  seen      1 dry air [owner] | dry OLR rms, CO2 1600                                                       4.000   +31.868    +1.348    +1.345  met
+  seen      1 dry air [owner] | dry down rms, CO2 0/400/1600                                                5.000   +25.890    +1.549    +1.499  met
+  seen      1 dry air [owner] | dry down mean, CO2 0/400/1600                                               3.000   +19.887    -0.704    -0.646  not judged
+  seen      1 dry air [owner] | dry down largest, CO2 0/400/1600                                           12.000   +75.489    +6.318    +6.318  met
+  seen      1 dry air [owner] | dry down rms, 0.3-1 bar                                                     7.000   +20.196    +1.681    +1.601  met
+  seen      1 dry air [owner] | dry down rms, 1-3 bar                                                       7.000   +30.778    +1.395    +1.383  met
+  seen      1 dry air [owner] | dry down rms, CO2 0                                                         7.000   +13.534    +1.074    +1.005  met
+  seen      1 dry air [owner] | dry down rms, CO2 400                                                       7.000   +28.813    +1.500    +1.448  met
+  seen      1 dry air [owner] | dry down rms, CO2 1600                                                      7.000   +31.584    +1.947    +1.907  met
+  seen      1 addition: between | between OLR rms                                                           4.000    +7.576    +0.977    +1.089  met
+  seen      1 addition: between | between down rms                                                          6.000   +15.515    +4.769    +1.937  met
+  seen      2 moist air no worse than  | earth OLR rms                                                      5.477    +5.277    +1.298    +2.610  met (limit less spread 5.128)
+  seen      2 moist air no worse than  | earth down rms                                                     2.703    +2.503    +4.628    +1.455  met (limit less spread 2.306)
+  seen      2 moist air no worse than  | earth OLR change for +1 K rms                                      0.192    +0.172    +0.138    +0.039  met (limit less spread 0.169)
+  seen      2 moist air no worse than  | earth OLR mean, vapour 3-5                                         5.737    -4.737    +0.456    +1.448  met (limit less spread 5.036)
+  seen      2 moist air no worse than  | earth down mean, vapour 3-5                                        3.978    +2.978    +5.206    +0.306  met (limit less spread 3.198)
+  seen      2 moist air no worse than  | earth OLR mean, vapour 5-10                                        5.284    -4.284    +0.131    +1.673  met (limit less spread 4.826)
+  seen      2 moist air no worse than  | earth down mean, vapour 5-10                                       2.300    +1.300    +3.628    -0.610  met (limit less spread 1.860)
+  seen      2 moist air no worse than  | earth OLR mean, vapour 10-20                                       4.680    -3.680    -0.230    +2.436  met (limit less spread 3.951)
+  seen      2 moist air no worse than  | earth down mean, vapour 10-20                                      1.280    +0.280    +1.161    -2.047  not judged (limit less spread 0.996)
+  seen      2 moist air no worse than  | earth OLR mean, vapour 20-40                                       5.258    -4.258    -0.640    +3.224  met (limit less spread 4.236)
+  seen      2 moist air no worse than  | earth down mean, vapour 20-40                                      1.515    +0.515    +1.206    -1.772  MISSED (limit less spread 0.602)
+  seen      2 moist air no worse than  | earth OLR mean, vapour 40-                                         8.012    -7.012    -2.380    +3.131  met (limit less spread 7.115)
+  seen      2 moist air no worse than  | earth down mean, vapour 40-                                        2.083    +1.083    +7.692    +0.611  met (limit less spread 1.179)
+  seen      2 moist air no worse than  | held OLR rms                                                      11.521   +11.321    +1.778    +2.611  met (limit less spread 10.112)
+  seen      2 moist air no worse than  | held down rms                                                     10.498   +10.298    +5.660    +2.019  met (limit less spread 8.824)
+  seen      2 moist air no worse than  | held OLR change for +1 K rms                                       0.323    +0.303    +0.122    +0.052  met (limit less spread 0.236)
+  seen      D heating below 50 hPa [ad | moist, mean of the columns' rms                                    0.375    +0.355    +0.265    +0.126  met
+  seen      3 CO2 warming [owner] | earth columns: 400 to 800, top, mean                                    0.500    -0.338    -0.080    -0.048  met
+  seen      3 CO2 warming [owner] | earth columns: 400 to 800, top, rms                                     0.700    +1.496    +0.100    +0.063  met
+  seen      3 CO2 warming [owner] | earth columns: 400 to 1600, top, mean                                   1.000    -1.666    -0.078    -0.012  met
+  seen      3 CO2 warming [owner] | earth columns: 400 to 1600, top, rms                                    1.400    +3.081    +0.100    +0.078  met
+  seen      3 CO2 warming [owner] | earth columns: 400 to 800, tropopause, mean                             0.500    +8.023    -0.091    -0.060  met
+  seen      3 CO2 warming [owner] | earth columns: 400 to 800, tropopause, rms                              0.700    +8.053    +0.101    +0.076  met
+  seen      3 CO2 warming [owner] | earth columns: 400 to 1600, tropopause, mean                            1.000   +12.795    -0.136    -0.071  met
+  seen      3 CO2 warming [owner] | earth columns: 400 to 1600, tropopause, rms                             1.400   +12.864    +0.147    +0.111  met
+  seen      3 CO2 warming [owner] | dry held: 400 to 800, top, mean                                         0.500    +2.131    -0.095    -0.095  met
+  seen      3 CO2 warming [owner] | dry held: 400 to 800, top, rms                                          0.700    +4.960    +0.208    +0.208  met
+  seen      3 CO2 warming [owner] | dry held: 400 to 1600, top, mean                                        1.000    +3.296    -0.187    -0.187  met
+  seen      3 CO2 warming [owner] | dry held: 400 to 1600, top, rms                                         1.400    +7.807    +0.386    +0.386  met
+  seen      3 CO2 warming [owner] | dry held: 400 to 800, tropopause, mean                                  0.500    +5.254    -0.131    -0.131  met
+  seen      3 CO2 warming [owner] | dry held: 400 to 800, tropopause, rms                                   0.700    +7.102    +0.236    +0.236  met
+  seen      3 CO2 warming [owner] | dry held: 400 to 1600, tropopause, mean                                 1.000    +8.267    -0.256    -0.256  met
+  seen      3 CO2 warming [owner] | dry held: 400 to 1600, tropopause, rms                                  1.400   +11.247    +0.441    +0.441  met
+  seen      3 CO2 warming [owner] | moist held: 400 to 800, top, mean                                       0.500    +2.542    +0.028    +0.076  met
+  seen      3 CO2 warming [owner] | moist held: 400 to 800, top, rms                                        0.700    +3.958    +0.144    +0.143  met
+  seen      3 CO2 warming [owner] | moist held: 400 to 1600, top, mean                                      1.000    +4.381    +0.218    +0.307  met
+  seen      3 CO2 warming [owner] | moist held: 400 to 1600, top, rms                                       1.400    +7.078    +0.481    +0.513  met
+  seen      3 CO2 warming [owner] | moist held: 400 to 800, tropopause, mean                                0.500    +3.955    +0.004    +0.052  met
+  seen      3 CO2 warming [owner] | moist held: 400 to 800, tropopause, rms                                 0.700    +5.208    +0.150    +0.142  met
+  seen      3 CO2 warming [owner] | moist held: 400 to 1600, tropopause, mean                               1.000    +6.696    +0.159    +0.250  met
+  seen      3 CO2 warming [owner] | moist held: 400 to 1600, tropopause, rms                                1.400    +8.792    +0.456    +0.480  met
+  seen      4 cooling above 50 hPa [ow | rms over layers and columns                                        0.500    +2.234    +0.475    +0.344  met
+  seen      4 cooling above 50 hPa [ow | 0-5 hPa mean                                                       0.500    -1.663    -0.424    -0.310  met
+  seen      4 cooling above 50 hPa [ow | 0-5 hPa ratio to the reference (0.7-1.4)                         0.7-1.4    +0.167    +0.788    +0.845  met
+  seen      4 cooling above 50 hPa [ow | 5-10 hPa mean                                                      0.500    -1.449    -0.289    -0.155  met
+  seen      4 cooling above 50 hPa [ow | 5-10 hPa ratio to the reference (0.7-1.4)                        0.7-1.4    +0.276    +0.855    +0.922  met
+  seen      4 cooling above 50 hPa [ow | 10-20 hPa mean                                                     0.500    -1.644    -0.212    -0.109  met
+  seen      4 cooling above 50 hPa [ow | 10-20 hPa ratio to the reference (0.7-1.4)                       0.7-1.4    +0.334    +0.914    +0.956  met
+  seen      4 cooling above 50 hPa [ow | 20-50 hPa mean                                                     0.500    -0.715    -0.104    -0.033  met
+  seen      4 cooling above 50 hPa [ow | 20-50 hPa ratio to the reference (0.7-1.4)                       0.7-1.4    +0.582    +0.939    +0.981  met
+  seen      A absorbers one by one [ad | earth H2O, effect on OLR                                           6.988   +13.178    -1.124    +0.693  met
+  seen      A absorbers one by one [ad | earth H2O, effect on down                                         21.939   -30.515    +5.665    +0.891  met
+  seen      A absorbers one by one [ad | earth CO2, effect on OLR                                           2.779    -9.290    -0.010    -0.589  met
+  seen      A absorbers one by one [ad | earth CO2, effect on down                                          4.000    -2.864    -0.285    +2.120  met
+  seen      A absorbers one by one [ad | earth N2-N2, effect on OLR                                         2.000      +nan    +0.062    +0.000  met
+  seen      A absorbers one by one [ad | earth N2-N2, effect on down                                        4.000      +nan    -0.110    +0.007  met
+  seen      A absorbers one by one [ad | held H2O, effect on OLR                                            8.360   +13.640    -0.813    +0.694  met
+  seen      A absorbers one by one [ad | held H2O, effect on down                                          21.305   -26.678    +3.588    +0.730  met
+  seen      A absorbers one by one [ad | held CO2, effect on OLR                                            3.061    -8.996    +0.063    -0.351  met
+  seen      A absorbers one by one [ad | held CO2, effect on down                                           4.107    +9.456    -0.873    +0.470  met
+  seen      A absorbers one by one [ad | held N2-N2, effect on OLR                                          2.000      +nan    -0.026    -0.082  met
+  seen      A absorbers one by one [ad | held N2-N2, effect on down                                         4.000      +nan    +0.080    +0.113  met
+  seen      A absorbers one by one [ad | earth O3 against RRTMG, effect on OLR                              2.000      +nan    -0.005    -0.110  met
+  seen      A absorbers one by one [ad | earth O3 against RRTMG, effect on down                             4.000      +nan    -0.344    -0.221  met
+  seen      A' nothing baked in [added | all absorbers zero: OLR = sigma Ts^4, nothing down                 0.000      +nan    +0.000    +0.000  met
+  seen      D heating below 50 hPa [ad | dry, mean of the columns' rms                                      0.300    +0.286    +0.021    +0.020  met
+  seen      E doublings [added] | dry polar (ground < 250 K, w < 2): 200 to 400, top, mean                  0.700    +0.672    -0.038    -0.039  met
+  seen      E doublings [added] | dry polar (ground < 250 K, w < 2): 400 to 800, top, mean                  0.700    +0.052    -0.033    -0.033  met
+  seen      E doublings [added] | dry polar (ground < 250 K, w < 2): 800 to 1600, top, mean                 0.700    -0.455    -0.024    -0.025  met
+  seen      E doublings [added] | dry polar (ground < 250 K, w < 2): 1600 to 3200, top, mean                0.700    -0.586    -0.030    -0.030  met
+  seen      E doublings [added] | dry polar (ground < 250 K, w < 2), top: vapour taken out, wrong sign i    0.000    +0.000    +0.000    +0.000  met
+  seen      E doublings [added] | dry polar (ground < 250 K, w < 2): 200 to 400, tropopause, mean           0.700    +5.848    -0.038    -0.039  met
+  seen      E doublings [added] | dry polar (ground < 250 K, w < 2): 400 to 800, tropopause, mean           0.700    +4.573    -0.050    -0.050  met
+  seen      E doublings [added] | dry polar (ground < 250 K, w < 2): 800 to 1600, tropopause, mean          0.700    +2.393    -0.037    -0.038  met
+  seen      E doublings [added] | dry polar (ground < 250 K, w < 2): 1600 to 3200, tropopause, mean         0.700    +0.852    -0.036    -0.037  met
+  seen      E doublings [added] | dry polar (ground < 250 K, w < 2), tropopause: vapour taken out, wrong    0.000    +0.000    +0.000    +0.000  met
+  seen      E doublings [added] | moist tropical (ground > 295 K, w > 30): 200 to 400, top, mean            0.700    +1.433    -0.075    +0.012  met
+  seen      E doublings [added] | moist tropical (ground > 295 K, w > 30): 400 to 800, top, mean            0.700    +1.679    -0.058    +0.023  met
+  seen      E doublings [added] | moist tropical (ground > 295 K, w > 30): 800 to 1600, top, mean           0.700    +0.663    +0.111    +0.206  met
+  seen      E doublings [added] | moist tropical (ground > 295 K, w > 30): 1600 to 3200, top, mean          0.700    -0.229    +0.543    +0.681  met
+  seen      E doublings [added] | moist tropical (ground > 295 K, w > 30), top: vapour taken out, wrong     0.000    +0.000    +0.000    +0.000  met
+  seen      E doublings [added] | moist tropical (ground > 295 K, w > 30): 200 to 400, tropopause, mean     0.700    +3.906    -0.060    +0.028  met
+  seen      E doublings [added] | moist tropical (ground > 295 K, w > 30): 400 to 800, tropopause, mean     0.700    +5.179    -0.029    +0.052  met
+  seen      E doublings [added] | moist tropical (ground > 295 K, w > 30): 800 to 1600, tropopause, mean    0.700    +4.171    +0.078    +0.173  met
+  seen      E doublings [added] | moist tropical (ground > 295 K, w > 30): 1600 to 3200, tropopause, mea    0.700    +2.604    +0.447    +0.584  met
+  seen      E doublings [added] | moist tropical (ground > 295 K, w > 30), tropopause: vapour taken out,    0.000    +0.000    +0.000    +0.000  met
+  seen      F moist limit [added] | OLR step 280 to 285 K                                                   3.000    -1.224    -0.471    +0.344  met
+  seen      F moist limit [added] | OLR step 285 to 290 K                                                   3.000    -1.546    -0.852    +0.225  met
+  seen      F moist limit [added] | OLR step 290 to 295 K                                                   3.000    -1.671    -1.322    +0.020  met
+  seen      F moist limit [added] | OLR step 295 to 300 K                                                   3.000    -1.315    -1.526    -0.180  met
+  seen      F moist limit [added] | OLR step 300 to 305 K                                                   3.000    +0.174    -1.337    -0.284  met
+  seen      F moist limit [added] | OLR step 305 to 310 K                                                   3.000    +1.378    -0.821    -0.243  met
+  not counting, part 4 by vapour group on seen columns:
+     50 hPa up to 8 mg/kg | rms over layers and columns                                          0.50    +1.769    +0.312    +0.229  ok
+     50 hPa up to 8 mg/kg | 0-5 hPa mean (reference +1.65)                                       0.50    -1.362    -0.289    -0.244  ok
+     50 hPa up to 8 mg/kg | 0-5 hPa ratio to the reference (0.7-1.4)                             1.40    +0.176    +0.825    +0.852  ok
+     50 hPa up to 8 mg/kg | 5-10 hPa mean (reference +1.85)                                      0.50    -1.335    -0.245    -0.135  ok
+     50 hPa up to 8 mg/kg | 5-10 hPa ratio to the reference (0.7-1.4)                            1.40    +0.277    +0.867    +0.927  ok
+     50 hPa up to 8 mg/kg | 10-20 hPa mean (reference +2.26)                                     0.50    -1.537    -0.215    -0.088  ok
+     50 hPa up to 8 mg/kg | 10-20 hPa ratio to the reference (0.7-1.4)                           1.40    +0.318    +0.905    +0.961  ok
+     50 hPa up to 8 mg/kg | 20-50 hPa mean (reference +1.45)                                     0.50    -0.687    -0.104    -0.032  ok
+     50 hPa up to 8 mg/kg | 20-50 hPa ratio to the reference (0.7-1.4)                           1.40    +0.527    +0.928    +0.978  ok
+     50 hPa 8 to 120 mg/kg | rms over layers and columns                                         0.50    +2.256    +0.916    +0.495  ok
+     50 hPa 8 to 120 mg/kg | 0-5 hPa mean (reference +4.48)                                      0.50    -3.626    -1.467    -0.731  MISS
+     50 hPa 8 to 120 mg/kg | 0-5 hPa ratio to the reference (0.7-1.4)                            1.40    +0.190    +0.672    +0.837  ok
+     50 hPa 8 to 120 mg/kg | 5-10 hPa mean (reference +2.50)                                     0.50    -1.591    -0.685    -0.286  ok
+     50 hPa 8 to 120 mg/kg | 5-10 hPa ratio to the reference (0.7-1.4)                           1.40    +0.364    +0.726    +0.885  ok
+     50 hPa 8 to 120 mg/kg | 10-20 hPa mean (reference +2.19)                                    0.50    -1.069    -0.329    -0.225  ok
+     50 hPa 8 to 120 mg/kg | 10-20 hPa ratio to the reference (0.7-1.4)                          1.40    +0.512    +0.850    +0.897  ok
+     50 hPa 8 to 120 mg/kg | 20-50 hPa mean (reference +1.26)                                    0.50    -0.290    -0.068    -0.150  ok
+     50 hPa 8 to 120 mg/kg | 20-50 hPa ratio to the reference (0.7-1.4)                          1.40    +0.769    +0.946    +0.881  ok
+     50 hPa above 120 mg/kg | rms over layers and columns                                        0.50    +7.577    +1.630    +1.315  MISS
+     50 hPa above 120 mg/kg | 0-5 hPa mean (reference +6.03)                                     0.50    -5.577    -1.896    -1.181  MISS
+     50 hPa above 120 mg/kg | 0-5 hPa ratio to the reference (0.7-1.4)                           1.40    +0.076    +0.686    +0.804  ok
+     50 hPa above 120 mg/kg | 5-10 hPa mean (reference +6.84)                                    0.50    -5.622    -1.018    -0.641  MISS
+     50 hPa above 120 mg/kg | 5-10 hPa ratio to the reference (0.7-1.4)                          1.40    +0.178    +0.851    +0.906  ok
+     50 hPa above 120 mg/kg | 10-20 hPa mean (reference +9.08)                                   0.50    -5.871    +0.091    -0.444  ok
+     50 hPa above 120 mg/kg | 10-20 hPa ratio to the reference (0.7-1.4)                         1.40    +0.354    +1.010    +0.951  ok
+     50 hPa above 120 mg/kg | 20-50 hPa mean (reference +9.58)                                   0.50    -2.260    -0.176    +0.174  ok
+     50 hPa above 120 mg/kg | 20-50 hPa ratio to the reference (0.7-1.4)                         1.40    +0.764    +0.982    +1.018  ok
+  of 104    1 dry air [owner] | dry OLR rms, CO2 0/400/1600                                                 3.000   +24.539    +0.850    +0.848  met
+  of 104    1 dry air [owner] | dry OLR mean, CO2 0/400/1600                                                2.000   -14.938    +0.304    +0.298  met
+  of 104    1 dry air [owner] | dry OLR largest, CO2 0/400/1600                                             8.000   +99.415    +3.588    +3.588  met
+  of 104    1 dry air [owner] | dry OLR rms, 0.3-1 bar                                                      4.000   +16.060    +0.849    +0.846  met
+  of 104    1 dry air [owner] | dry OLR rms, 1-3 bar                                                        4.000   +35.926    +0.851    +0.852  met
+  of 104    1 dry air [owner] | dry OLR rms, CO2 0                                                          4.000   +13.460    +0.587    +0.586  met
+  of 104    1 dry air [owner] | dry OLR rms, CO2 400                                                        4.000   +25.448    +0.757    +0.755  met
+  of 104    1 dry air [owner] | dry OLR rms, CO2 1600                                                       4.000   +31.270    +1.117    +1.116  met
+  of 104    1 dry air [owner] | dry down rms, CO2 0/400/1600                                                5.000   +28.651    +3.051    +3.048  met
+  of 104    1 dry air [owner] | dry down mean, CO2 0/400/1600                                               3.000   +21.182    -0.091    -0.075  not judged
+  of 104    1 dry air [owner] | dry down largest, CO2 0/400/1600                                           12.000  +104.326   +30.850   +30.850  missed only without vapour, counts neither way
+  of 104    1 dry air [owner] | dry down rms, 0.3-1 bar                                                     7.000   +20.484    +1.757    +1.745  met
+  of 104    1 dry air [owner] | dry down rms, 1-3 bar                                                       7.000   +40.292    +4.665    +4.667  met
+  of 104    1 dry air [owner] | dry down rms, CO2 0                                                         7.000   +18.381    +2.145    +2.142  met
+  of 104    1 dry air [owner] | dry down rms, CO2 400                                                       7.000   +30.600    +1.846    +1.841  met
+  of 104    1 dry air [owner] | dry down rms, CO2 1600                                                      7.000   +34.473    +4.463    +4.461  met
+  of 104    1 addition: between | between OLR rms                                                           4.000   +10.230    +1.108    +1.065  met
+  of 104    1 addition: between | between down rms                                                          6.000   +14.830    +4.535    +1.933  met
+  of 104    2 moist air no worse than today [owner] | fit OLR rms                                           8.971    +8.771    +2.023    +2.467  met
+  of 104    2 moist air no worse than today [owner] | fit down rms                                         10.813   +10.613    +5.625    +1.950  met
+  of 104    2 moist air no worse than today [owner] | fit OLR change for +1 K rms                           0.455    +0.435    +0.118    +0.075  met
+  of 104    2 moist air no worse than today [owner] | fit OLR mean, vapour 3-5                              6.315    -5.315    -0.474    +0.485  met
+  of 104    2 moist air no worse than today [owner] | fit down mean, vapour 3-5                             1.979    -0.979    +4.222    +0.059  not judged
+  of 104    2 moist air no worse than today [owner] | fit OLR mean, vapour 5-10                             6.310    -5.310    +0.838    +1.642  met
+  of 104    2 moist air no worse than today [owner] | fit down mean, vapour 5-10                            2.388    +1.388    +1.199    -1.360  not judged
+  of 104    2 moist air no worse than today [owner] | fit OLR mean, vapour 10-20                            5.924    -4.924    +0.103    +2.103  met
+  of 104    2 moist air no worse than today [owner] | fit down mean, vapour 10-20                           8.246    +7.246    -2.996    -2.157  met
+  of 104    2 moist air no worse than today [owner] | fit OLR mean, vapour 20-40                            6.983    -5.983    +0.307    +2.651  met
+  of 104    2 moist air no worse than today [owner] | fit down mean, vapour 20-40                           8.933    +7.933    +2.417    -1.529  met
+  of 104    2 moist air no worse than today [owner] | fit OLR mean, vapour 40-                              6.031    -5.031    -1.380    +2.654  met
+  of 104    2 moist air no worse than today [owner] | fit down mean, vapour 40-                             7.478    +6.478    +3.115    +1.261  met
+  of 104    D heating below 50 hPa [added] | moist, mean of the columns' rms                                0.446    +0.426    +0.308    +0.160  met
+  of 40     3 CO2 warming [owner] | fit columns: 400 to 800, top, mean                                      0.500    +1.861    +0.015    +0.026  met
+  of 40     3 CO2 warming [owner] | fit columns: 400 to 800, top, rms                                       0.700    +3.543    +0.116    +0.098  met
+  of 104    3 CO2 warming [owner] | fit columns: 400 to 1600, top, mean                                     1.000    +3.933    -0.097    -0.090  met
+  of 104    3 CO2 warming [owner] | fit columns: 400 to 1600, top, rms                                      1.400    +7.601    +0.422    +0.417  met
+  of 40     3 CO2 warming [owner] | fit columns: 400 to 800, tropopause, mean                               0.500    +2.462    +0.007    +0.024  met
+  of 40     3 CO2 warming [owner] | fit columns: 400 to 800, tropopause, rms                                0.700    +3.757    +0.108    +0.099  met
+  of 104    3 CO2 warming [owner] | fit columns: 400 to 1600, tropopause, mean                              1.000    +6.454    -0.127    -0.114  met
+  of 104    3 CO2 warming [owner] | fit columns: 400 to 1600, tropopause, rms                               1.400    +9.223    +0.441    +0.438  met
+  of 104    4 cooling above 50 hPa [owner] | rms over layers and columns                                    0.500    +3.266    +1.001    +0.619  MISSED
+  of 104    4 cooling above 50 hPa [owner] | 0-5 hPa mean                                                   0.500    -3.470    -0.904    -0.633  MISSED
+  of 104    4 cooling above 50 hPa [owner] | 0-5 hPa ratio to the reference (0.7-1.4)                     0.7-1.4    +0.118    +0.770    +0.839  met
+  of 104    4 cooling above 50 hPa [owner] | 5-10 hPa mean                                                  0.500    -1.819    -0.252    -0.135  met
+  of 104    4 cooling above 50 hPa [owner] | 5-10 hPa ratio to the reference (0.7-1.4)                    0.7-1.4    +0.255    +0.897    +0.945  met
+  of 104    4 cooling above 50 hPa [owner] | 10-20 hPa mean                                                 0.500    -1.434    -0.112    -0.087  met
+  of 104    4 cooling above 50 hPa [owner] | 10-20 hPa ratio to the reference (0.7-1.4)                   0.7-1.4    +0.398    +0.953    +0.964  met
+  of 104    4 cooling above 50 hPa [owner] | 20-50 hPa mean                                                 0.500    -0.520    -0.023    -0.030  met
+  of 104    4 cooling above 50 hPa [owner] | 20-50 hPa ratio to the reference (0.7-1.4)                   0.7-1.4    +0.716    +0.988    +0.984  met
+  of 40     A absorbers one by one [added] | fit H2O, effect on OLR                                        11.853   +16.190    -1.018    +0.937  met
+  of 40     A absorbers one by one [added] | fit H2O, effect on down                                       29.058   -27.692    +3.576    +0.795  met
+  of 104    A absorbers one by one [added] | fit CO2, effect on OLR                                         2.630    -7.617    +0.107    -0.170  met
+  of 104    A absorbers one by one [added] | fit CO2, effect on down                                        4.782    +9.712    -0.854    -0.010  met
+  of 40     A absorbers one by one [added] | fit N2-N2, effect on OLR                                       2.000      +nan    +0.113    -0.067  met
+  of 40     A absorbers one by one [added] | fit N2-N2, effect on down                                      4.000      +nan    -0.061    +0.099  met
+  of 104    A absorbers one by one [added] | earth O3 against RRTMG, effect on OLR                          2.000      +nan    -0.079    -0.139  met
+  of 104    A absorbers one by one [added] | earth O3 against RRTMG, effect on down                         4.000      +nan    -0.352    -0.293  met
+  of 104    A' nothing baked in [added] | all absorbers zero: OLR = sigma Ts^4, nothing down                0.000      +nan    +0.000    +0.000  met
+  of 104    D heating below 50 hPa [added] | dry, mean of the columns' rms                                  0.300    +0.361    +0.025    +0.025  met
+  of 40     E doublings [added] | dry polar (ground < 250 K, w < 2): 200 to 400, top, mean                  0.700    +0.249    +0.010    +0.010  met
+  of 40     E doublings [added] | dry polar (ground < 250 K, w < 2): 400 to 800, top, mean                  0.700    +0.765    -0.003    -0.004  met
+  of 40     E doublings [added] | dry polar (ground < 250 K, w < 2): 800 to 1600, top, mean                 0.700    +0.714    -0.045    -0.045  met
+  of 40     E doublings [added] | dry polar (ground < 250 K, w < 2): 1600 to 3200, top, mean                0.700    +0.515    -0.075    -0.076  met
+  of 40     E doublings [added] | dry polar (ground < 250 K, w < 2), top: vapour taken out, wrong sign i    0.000    +0.000    +0.000    +0.000  met
+  of 40     E doublings [added] | dry polar (ground < 250 K, w < 2): 200 to 400, tropopause, mean           0.700    +2.019    +0.007    +0.006  met
+  of 40     E doublings [added] | dry polar (ground < 250 K, w < 2): 400 to 800, tropopause, mean           0.700    +2.006    +0.020    +0.019  met
+  of 40     E doublings [added] | dry polar (ground < 250 K, w < 2): 800 to 1600, tropopause, mean          0.700    +1.603    -0.041    -0.041  met
+  of 40     E doublings [added] | dry polar (ground < 250 K, w < 2): 1600 to 3200, tropopause, mean         0.700    +1.173    -0.120    -0.120  met
+  of 40     E doublings [added] | dry polar (ground < 250 K, w < 2), tropopause: vapour taken out, wrong    0.000    +0.000    +0.000    +0.000  met
+  of 104    E doublings [added] | moist tropical (ground > 295 K, w > 30): 200 to 400, top, mean            0.700    +0.014    +0.030    +0.057  met
+  of 104    E doublings [added] | moist tropical (ground > 295 K, w > 30): 400 to 800, top, mean            0.700    +1.200    +0.106    +0.120  met
+  of 104    E doublings [added] | moist tropical (ground > 295 K, w > 30): 800 to 1600, top, mean           0.700    +1.020    +0.381    +0.387  met
+  of 104    E doublings [added] | moist tropical (ground > 295 K, w > 30): 1600 to 3200, top, mean          0.700    +0.604    +0.997    +0.999  MISSED
+  of 104    E doublings [added] | moist tropical (ground > 295 K, w > 30), top: vapour taken out, wrong     0.000    +0.000    +0.000    +0.000  met
+  of 104    E doublings [added] | moist tropical (ground > 295 K, w > 30): 200 to 400, tropopause, mean     0.700    +1.767    -0.004    +0.053  met
+  of 104    E doublings [added] | moist tropical (ground > 295 K, w > 30): 400 to 800, tropopause, mean     0.700    +1.938    +0.064    +0.103  met
+  of 104    E doublings [added] | moist tropical (ground > 295 K, w > 30): 800 to 1600, tropopause, mean    0.700    +1.246    +0.387    +0.417  met
+  of 104    E doublings [added] | moist tropical (ground > 295 K, w > 30): 1600 to 3200, tropopause, mea    0.700    +0.511    +1.016    +1.039  MISSED
+  of 104    E doublings [added] | moist tropical (ground > 295 K, w > 30), tropopause: vapour taken out,    0.000    +0.000    +0.000    +0.000  met
+  of 104    1 dry air [owner] | dry OLR rms, CO2 0/400/1600 (trace of vapour)                               3.000      +nan      +nan    +0.316  met
+  of 104    1 dry air [owner] | dry OLR mean, CO2 0/400/1600 (trace of vapour)                              2.000      +nan      +nan    +0.069  met
+  of 104    1 dry air [owner] | dry OLR largest, CO2 0/400/1600 (trace of vapour)                           8.000      +nan      +nan    +0.485  met
+  of 104    1 dry air [owner] | dry OLR rms, 0.3-1 bar (trace of vapour)                                    4.000      +nan      +nan    +0.284  met
+  of 104    1 dry air [owner] | dry OLR rms, 1-3 bar (trace of vapour)                                      4.000      +nan      +nan    +0.371  met
+  of 104    1 dry air [owner] | dry OLR rms, CO2 0 (trace of vapour)                                        4.000      +nan      +nan    +0.341  met
+  of 104    1 dry air [owner] | dry OLR rms, CO2 400 (trace of vapour)                                      4.000      +nan      +nan    +0.318  met
+  of 104    1 dry air [owner] | dry OLR rms, CO2 1600 (trace of vapour)                                     4.000      +nan      +nan    +0.287  met
+  of 104    1 dry air [owner] | dry down rms, CO2 0/400/1600 (trace of vapour)                              5.000      +nan      +nan    +1.200  met
+  of 104    1 dry air [owner] | dry down mean, CO2 0/400/1600 (trace of vapour)                             3.000      +nan      +nan    -0.420  not judged
+  of 104    1 dry air [owner] | dry down largest, CO2 0/400/1600 (trace of vapour)                         12.000      +nan      +nan    +1.713  met
+  of 104    1 dry air [owner] | dry down rms, 0.3-1 bar (trace of vapour)                                   7.000      +nan      +nan    +1.260  met
+  of 104    1 dry air [owner] | dry down rms, 1-3 bar (trace of vapour)                                     7.000      +nan      +nan    +1.070  met
+  of 104    1 dry air [owner] | dry down rms, CO2 0 (trace of vapour)                                       7.000      +nan      +nan    +1.213  met
+  of 104    1 dry air [owner] | dry down rms, CO2 400 (trace of vapour)                                     7.000      +nan      +nan    +1.212  met
+  of 104    1 dry air [owner] | dry down rms, CO2 1600 (trace of vapour)                                    7.000      +nan      +nan    +1.175  met
+  warm      OLR mean, vapour 20-40                                                                          5.258    -4.335    -0.845    +3.557  met (limit less spread 4.236)
+  warm      down mean, vapour 20-40                                                                         1.515    +0.831    +1.355    -1.543  MISSED (limit less spread 0.602)
+  warm      OLR mean, vapour 40-                                                                            8.012    -6.664    -1.770    +3.351  met (limit less spread 7.115)
+  warm      down mean, vapour 40-                                                                           2.083    +1.579    +5.946    +0.346  met (limit less spread 1.179)
+  warm, rms over the 40, not counting: today OLR 6.08 down 3.85, round 5 OLR 1.56 down 4.98, new OLR 3.48 down 1.46
+
+PRACTICE LIMITS NOT MET: 6 rows missed, 0 near the line; 7 count neither way, 2 of them outside their limit (listed)
+  missed        seen: 2 moist air no worse than  | earth down mean, vapour 20-40 -1.772, limit 1.515 (limit less spread 0.602)
+  missed        of 104: 4 cooling above 50 hPa [owner] | rms over layers and columns +0.619, limit 0.500
+  missed        of 104: 4 cooling above 50 hPa [owner] | 0-5 hPa mean -0.633, limit 0.500
+  missed        of 104: E doublings [added] | moist tropical (ground > 295 K, w > 30): 1600 to 3200, top, mean +0.999, limit 0.700
+  missed        of 104: E doublings [added] | moist tropical (ground > 295 K, w > 30): 1600 to 3200, tropopause, mean +1.039, limit 0.700
+  missed        warm: down mean, vapour 20-40 -1.543, limit 1.515 (limit less spread 0.602)
+  counts neither way: seen: 1 dry air [owner] | dry down mean, CO2 0/400/1600 -0.646, limit 3.000: not judged
+  counts neither way: seen: 2 moist air no worse than  | earth down mean, vapour 10-20 -2.047, limit 1.280: not judged, OUTSIDE THE LIMIT
+  counts neither way: of 104: 1 dry air [owner] | dry down mean, CO2 0/400/1600 -0.075, limit 3.000: not judged
+  counts neither way: of 104: 1 dry air [owner] | dry down largest, CO2 0/400/1600 +30.850, limit 12.000: missed only without vapour, counts neither way, OUTSIDE THE LIMIT
+  counts neither way: of 104: 2 moist air no worse than today [owner] | fit down mean, vapour 3-5 +0.059, limit 1.979: not judged
+  counts neither way: of 104: 2 moist air no worse than today [owner] | fit down mean, vapour 5-10 -1.360, limit 2.388: not judged
+  counts neither way: of 104: 1 dry air [owner] | dry down mean, CO2 0/400/1600 (trace of vapour) -0.420, limit 3.000: not judged

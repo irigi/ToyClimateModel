@@ -1470,3 +1470,46 @@ So the 34 W m-2 come from the vapour above 95.6 hPa, where RRTMG changes to its 
 
 This allows nothing yet. The rule "missed after two tries = no judging, the formula put aside, back to the owner" stands.
 Also reported with try 2, for both forms: how safely the two rows near the line would hold (tool `lw_practice.py margin`: the draws of 10.23; the share of draws in which the row misses, the limit redrawn from today's scheme with it), and part 4 on seen `earth` + `held` by layer.
+
+### 10.27 Try 2: 64 terms (2026-12-25, 1:05). NOT MET. The end by the rule: no freeze, no judging, back to the owner
+Only the number of terms changed. Table `tools/lw_strengths_full64.json`, committed before any practice number (4cf34a9); its grid points equal the direct computation, between them 1.2 % (pressure), 1.5 % (temperature), 2.2 % (vapour share) rms, largest +14 %, 6 of 1792 above 10 %. Every row: `docs/plans/lw-practice-try2.txt`; margins: `lw-practice-margins.txt`.
+**6 rows missed, 0 near the line** (54 terms: 5 missed, 4 near the line).
+
+| row | columns | limit | today | round 5 | 54 terms | **64 terms** |
+|---|---|---|---|---|---|---|
+| **owner's part 2:** down, 20-40 kg m-2, W m-2 | seen `earth` | 1.515 (asked 0.602) | +0.51 | +1.21 | -1.30, near the line | **-1.77, missed** |
+| the same bin | `warm` | 1.515 (asked 0.602) | +0.83 | +1.36 | -0.95, near the line | **-1.54, missed** |
+| **owner's part 4:** rms, K/day | the 104 | 0.5 | 3.27 | 1.00 | 0.66, missed | **0.62, missed** |
+| 0-5 hPa mean, K/day | the 104 | 0.5 | -3.47 | -0.90 | -0.65, missed | **-0.63, missed** |
+| **addition E:** moist tropical 1600 -> 3200, top, W m-2 | the 104 (its 40) | 0.70 | +0.60 | +1.00 | +1.04, missed | **+1.00, missed** |
+| the same, tropopause | the 104 (its 40) | 0.70 | +0.51 | +1.02 | +1.09, missed | **+1.04, missed** |
+| the same, top | seen `earth` + `held` | 0.70 | -0.23 | +0.54 | +0.711, missed | +0.681, met |
+| down, above 40 kg m-2 | seen `earth` | 2.083 (asked 54: 1.157, 64: 1.179) | +1.08 | +7.69 | +1.52, near the line | +0.61, met |
+| the same bin | `warm` | 2.083 (the same) | +1.58 | +5.95 | +1.28, near the line | +0.35, met |
+
+Outside its limit but not judgeable, both forms: seen `earth` down 10-20: -2.05 (54: -1.98) of 1.28, the reference's own error is 1.5; dry down largest on the 104: +30.85 of 12, column 73, no vapour.
+Better than 54 terms: down rms 1.61 -> 1.46, 3-5 -0.92 -> +0.31, 5-10 -1.28 -> -0.61; OLR of moist air +1.4 to +3.2 too high (54: +2.0 to +3.8). Worse: the bins at 10-20 and 20-40.
+
+**The rule of 10.26 on which form would be judged** picks **64 terms**: it meets one counting row that 54 misses (addition E, seen, top: 0.681 against 0.711, limit 0.70). The rule stands as written. What it does not look at: 64 terms misses the owner's row 20-40 outright, where 54 is within the judging's limit. The rule allows no judging.
+
+**Margins against the judging's limit**, seen `earth`, 2000 draws: distance / spread, and share of draws that miss (limit redrawn / held).
+
+| row | round 5 | 54 terms | 64 terms |
+|---|---|---|---|
+| down 20-40 | +0.34; 28.6 / 23.6 % | +0.44; 20.2 / 16.9 % | **-0.55; 59.4 / 92.9 %** |
+| down above 40 | -6.42; 100 / 100 % | +0.61; 15.7 / 0.1 % | +1.63; 0 / 0 % |
+
+**Part 4 on seen `earth` + `held`** (400 columns; K/day, rms | mean; limit rms 0.5 over all, mean 0.5 per layer):
+
+| hPa | today | round 5 | 54 terms | 64 terms |
+|---|---|---|---|---|
+| 0-50 | 2.23 / -1.22 | 0.48 / -0.22 | 0.36 / -0.13 | 0.34 / -0.12 |
+| 0-5 | 3.14 / -1.66 | 0.85 / -0.42 | 0.63 / -0.31 | 0.62 / -0.31 |
+| 5-10 | 2.27 / -1.45 | 0.42 / -0.29 | 0.26 / -0.16 | 0.25 / -0.16 |
+| 10-20 | 2.66 / -1.64 | 0.36 / -0.21 | 0.26 / -0.12 | 0.20 / -0.11 |
+| 20-50 | 1.30 / -0.72 | 0.25 / -0.10 | 0.26 / -0.03 | 0.24 / -0.03 |
+
+**P3 criterion 2** (rms, OLR / down, limit 8), 64 terms: against RRTMG **9.42** / 5.75, with CH4 and N2O **8.73** / 5.37: missed; without the 12: 7.58 / 5.84 and 6.66 / 5.46. Against line by line 2.42 / 2.17 (54: 2.96 / 2.78; round 5: 2.22 / 6.77; today 8.73 / 6.83). Line by line itself 8.35 / 5.73.
+
+**The mended reference on the old columns** (promised in 10.23, 5; `docs/plans/lw-reference-shift.txt`). It changes 37 columns, all in `held`, `fit` and `limit`. Stored - mended, OLR: of the columns that are judged (from 0.3 bar) most in `fit` 33 +1.7, `fit` 32 +1.2, `held` 160 +1.2, `held` 220 +1.0; below 0.3 bar up to +2.6 (`held` 279). Ground at most 0.05 from 0.3 bar on. **This corrects the list of known shifts in 10.23, which was not complete.** `earth` has no such column, so part 2 on `earth` is untouched.
+**It does not explain the miss of part 4.** With the mended reference in these columns the 104 give rms 0.69 (54) and 0.64 (64) instead of 0.66 and 0.62: slightly worse. Two hot, wet columns at 0.3 bar, `fit` 32 and 33, hold about 60 % of the sum of squares. Addition E could not be read this way: other CO2 amounts were not recomputed.
