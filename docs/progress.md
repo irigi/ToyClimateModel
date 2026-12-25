@@ -12991,11 +12991,14 @@ The smooth-snow year runs now, on top of step 1, still "not passed" by its own r
 - **Decision (through the advisor, in the owner's place, 2026-12-25): no year at 3.75 min now.** The test of a repaired trigger gets both step lengths instead.
 - *Advice, for the owner's word:* a fourth repair, the trigger's strength as in the source, is written and tested in the column first, by a rule fixed beforehand and at both step lengths, **before** the years of the rain forms (step 3). If it passes, it takes a place on the ladder ahead of step 3; if not, step 3 goes ahead as planned. Reason: rain forms would otherwise be read on a convection that depends on the step just where they act. Nothing is started; adding a ladder step is the owner's.
 
-**Smooth-snow Earth year (ladder step 4 on step 1, PR #181, `docs/plans/earth-ladder.md` 6a and `earth-ladder-step4-sheet.md`; 2026-12-25, 04:50): read and checked by the coordinator; exit code 0, every "must hold" row met. Status unchanged: NOT PASSED (C1), option off.**
+**Smooth-snow Earth year (ladder step 4 on step 1, PR #181, `docs/plans/earth-ladder.md` 6a and `earth-ladder-step4-sheet.md`; 2026-12-25, 04:38): read and checked by the coordinator; exit code 0, every "must hold" row met. Status unchanged: NOT PASSED (C1), option off.**
 - *Sensible heat, real / predicted [W m⁻²]:* Antarctica +3.6 / +16.5 (r = 0.22), Greenland +6.5 / +15.0 (r = 0.43); open land and forest north of 50° N not to be told from the weather. The sign is right, the size is not: the prediction held the wind, and the 10 m wind over the ice rises by 60 to 70 % (likely the reason, not shown).
 - *Stations:* the heat at the South Pole goes 54.0 → 49.2 (estimate 17.8); its wind passes the measured value (4.7 → 7.3, measured 6.2); skin minus 2 m moves away (−1.5 → −3.0 K, measured −1.4). Summit moves toward the measurements in all three, still far off in wind.
 - *Meaning:* smooth snow alone does not repair the heat over the ice. The globe hardly notices.
 - PR #181: a case, plan documents, reading tools; no model code, no default. Merge ordered once its checks are green.
+- **Decision (through the advisor, in the owner's place, 2026-12-25): the base of the next ladder steps is step 1's year, sea on, snow off.** "Compared with the step before" means the last step that is kept; this replaces the advisor's wording "as run" of 24 December. The snow year stays a recorded side reading.
+- *Advisor's reading, taken over with one limit:* roughness alone does not bring the polar heat flux down. What holds it up is not shown by this year.
+- **To the owner in person this morning, two questions:** what follows for the longwave ((i), (ii) or (iii) above; cost of (ii) 14 to 22 h at 4 threads, not timed), and whether the repair of the humidity trigger is written and tested in the column before step 3.
 
 ## 2026-12-24 (vegetation-tuning-reading) — Vegetation, land evaporation and the tuning: plants have no resistance in plan or code; vegetation makes the land evaporate more (question 290; branch `vegetation-tuning-reading`)
 
