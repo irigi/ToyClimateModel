@@ -13000,6 +13000,96 @@ The smooth-snow year runs now, on top of step 1, still "not passed" by its own r
 - *Advisor's reading, taken over with one limit:* roughness alone does not bring the polar heat flux down. What holds it up is not shown by this year.
 - **To the owner in person this morning, two questions:** what follows for the longwave ((i), (ii) or (iii) above; cost of (ii) 14 to 22 h at 4 threads, not timed), and whether the repair of the humidity trigger is written and tested in the column before step 3.
 
+**Owner, 2026-12-25, in person, asked both questions of the morning (longwave: one Earth year as information, put aside for good, or a new attempt later; trigger repair: column test before step 3 or not): "please ask Fable", to each.** Both decisions are handed to the advisor, and its answers count as the owner's. The change of the owner's term 6 was named in the question. Still in person: switching on for good, the tuning, #65, unsealing the new columns, runs above 24 h.
+
+**DECISIONS (through the advisor, in the owner's place, 2026-12-25, 09:08; the advisor tells the owner, who can overrule before either Earth run starts):**
+1. **Longwave: one Earth year as information only.**
+   - *Term 6 is changed by this, openly: changed after the result, by the owner through the advisor.* The form stays NOT PASSED and put aside as a candidate; no judging; the new columns stay sealed.
+   - *Form: 54 terms*, chosen after the result, for a use that gives no verdict. Its agreement at 20–40 kg m⁻² is partly cancelling errors.
+   - *A new attempt later stays open, not ordered;* the owner's in person after this year is read. Nobody prepares it meanwhile.
+   - *Base:* step 1's year, sea on, snow off. A side branch, no ladder step; nothing is measured on top of it or tuned on it.
+   - *Before 3-D:* the Rust form repeats the Python reference (0.00025 W m⁻²) and passes the single-column conservation test, reviewed; then a timing of a few days. Above 24 h estimated: the owner in person.
+   - *Read, fixed before the run, no pass or fail, each against the year-to-year error:* rain, 850 hPa temperature, heat into the sea, net, longwave and sunlight at the top, clear-sky longwave by band, longwave down and net heat at the ground (land and sea apart, tropics apart), evaporation and sensible heat, low and high cloud, temperature at 200, 100 and 50 hPa and at the tropical tropopause (with the trend, if one year is too short to settle), longwave to space 20° S–20° N. The worker's prediction of sign and rough size of each row is written before the run.
+2. **Repair of convection's humidity trigger: column work now.** If it passes its rule it gets a ladder place ahead of step 3, with its own Earth run on step 1's base; if not, step 3 goes ahead as planned.
+   - *Source first* (Molteni 2003, doi 10.1007/s00382-002-0268-2); the paper wins. If its constants are tied to the Earth in a way that is not general: stop before building.
+   - *One change:* the strength of the trigger as in the source. The no-rain exit and the mixing stay. No constant fitted on a column. Option off: bitwise as today.
+   - *The rule holds rows for* showers in minutes, share of steps, convective rain, longwave and sunlight at 7.5 and 15 min, mean tropical rain, no collapse of sunlight in S2, BOMEX no worse; predicted beforehand; every row tried once on the unchanged model before the rule is frozen.
+   - *Before the Earth year:* a short 3-D look with a must-hold row on the Hadley strength, the same row in the year. If the look fails, no year.
+- Both rule texts go to the advisor before they are frozen.
+
+**Trigger repair, source read (question 294, `docs/plans/convection-trigger.md`, branch `convection-trigger` b60c7be; 2026-12-25): the source's strength fades only for the lowest layer; for the layer above it has an on/off like ours.**
+- Read was the authors' technical note (SPEEDY version 41); the paper of 2003 is closed.
+- In the column without clouds the lowest layer closes the trigger, in the column with clouds the upper one, in every dry step. So the ordered repair would probably miss in the cloudy column [estimate, no run].
+- **Building is held.** The coordinator proposes not to build, to read for a published continuous form instead, and to go on with step 3 on step 1's base; the advisor is asked.
+
+**DECISIONS (through the advisor, in the owner's place, 2026-12-25, 09:15; the advisor tells the owner, who can overrule before the runs start):**
+- **The trigger repair is not built.** Decision 2 of 09:08 is withdrawn as it stood, and no ladder place is reserved. "Strength as in the source" was said before the source was read. Instead one reading, no build: what the trigger stands in for in S2 (perhaps cloud water, not convection); published continuous closures for relaxation schemes; how other models make convective cloud from rain that comes and goes. A new proposal goes to the advisor, a ladder place for it to the owner again.
+- **The rain forms (steps 3a, 3b) go ahead on step 1**, since there is no step 2. First step 1 is continued by year 9, same binary and case; the limits are written from years 8 and 9 before either run; "not judgeable" and no run if E is below twice its chance error; then 3a and 3b, three years each.
+- A rain-form row at 20° S–20° N smaller than the change with the time step (longwave +3.0 ± 0.9 W m⁻²) is read as "within what the step alone does".
+- The ladder runs go before the longwave information year where they compete for the machine.
+
+**Longwave information year: reading and prediction FROZEN (advisor, in the owner's place, 2026-12-25, 09:31; `docs/plans/lw-info-year.md`, branch `lw-info-year` dab3868, before any 3-D number).**
+- The Rust form repeats Python within 0.00025 W m⁻²; key off is bit for bit in two days of the Earth.
+- CH₄ and N₂O on, because today's constants already hold both; "by band" means bands of latitude; net at the top is read from every step (coordinator).
+- *Added by the advisor:* watch rows for Courant numbers, upper wind and polar night jet; an unstable run is stopped and reported, never carried through by another step or damping; "weak cooling hides weak ozone heating" is a hypothesis, with the row that would contradict it named.
+- *Predicted from columns:* rain at most +0.06 mm/day, heat into the sea −1.9 W m⁻², outgoing longwave +3.8, −9 K at 50 hPa and −31 K at 20 hPa. If the year confirms this, a better longwave is no cure for the Earth's known faults.
+- **Order on the machine:** last, after year 9 and both rain forms, and only if the timing gives less than 24 h.
+
+**What the trigger stands in for (question 294, PR #183, `docs/plans/convection-trigger.md` 7; 2026-12-25, 09:40): read and checked by the coordinator.**
+- *Shown in the cloudy column:* with the trigger off, convective cloud carries the whole loss of sunlight (−131 of a sum of −105 W m⁻²; without that cloud +9). The cover is a capped logarithm of one step's rain, so short bursts make little cloud and steady rain much.
+- *So two faults hide each other:* showers that blink, and a cloud formula that hangs on the blinking. On the globe the effect is not measured, probably much smaller.
+- No relaxation scheme read has such a trigger. Two published candidates, neither recommended.
+- *The coordinator's proposal, asked of the advisor:* no repair now; the pair goes to the owner with the tuning decision; one short run with the trigger off, information only, to size it on the globe.
+- **Decision (through the advisor, in the owner's place, 2026-12-25, 09:35): no repair now.** The pair "showers and convective cloud" goes to the owner with the tuning decision, beside the plant resistance; today's cloud constants were chosen with the trigger on, so it cannot be mended without new ones.
+- **Two runs of 60 days with `bl_trigger_rh = 0`, at 15 and 7.5 min, information only:** how large is it on the globe, and is the trigger the whole of the step dependence? The reading is written first. No default, no repair, no conclusion beyond the size.
+
+**Longwave information year: code, reading and review done (PR #184, `lw-info-year` 2bebc0b; 2026-12-25, 09:42); checked by the coordinator.**
+- Rust repeats Python within 0.00025 W m⁻², also with CH₄ and N₂O; key off passes `scripts/regress` and 614 files of the Earth. The predictions are unchanged since they were frozen; two rules for reading the sheet were added after the review, before any 3-D number.
+- The hypothesis "weak longwave cooling hides weak ozone heating" is contradicted if T at 20 hPa, globe, is at or above 219.9 K.
+- *Noted before the run:* the trend rule says "still moving" for 4 of 9 rows on weather alone; the model has no polar night jet of its own in step 1.
+- **#184 is not merged (draft):** the form is not passed and this year is a side branch. Whether the code goes into main, off, is decided after the year is read.
+- Timing: between two ladder runs, on the coordinator's word.
+
+**The globe without the trigger, two runs of 60 days (question 294, PR #185, `docs/plans/convection-trigger.md` 8; 2026-12-25, 10:50): read and checked by the coordinator; exit code 0 for both, information only.**
+- *Radiation, 15 / 7.5 min:* sunlight changes by −14 / −15 W m⁻² through convective cloud and by +16 / +14 through the other clouds. The net hardly moves (−0.9 ± 1.4 / −0.5 ± 0.8), only because the two cancel.
+- *Rain:* the amount stays, the convective share goes from 15 to 63 %. The rain forms are judged with 15 %; this belongs to the condition in section 5 of the ladder plan.
+- *Step dependence:* showers last 30 → 208 min at 15 min, but still 42 % shorter at half the step. **The trigger is not the whole of it.**
+- *Not learnt:* the climate without the trigger, the Hadley cells, and which state is nearer to nature. No repair, no default; it goes to the owner with the tuning decision.
+- *For the note to the owner with the tuning decision (advisor, 10:49):* the convective share of 15 % is probably a fault to name itself, since tropical rain is observed to be mostly convective. A lead, not a target: the observed share is still to be read from satellite papers (TRMM). Whoever takes convection up later starts from which test ends a shower with the trigger off.
+
+**Owner to the advisor, in person, 2026-12-25 (as the advisor passed it on, 10:52): "Proceed as planned"**, after asking whether the convection fault stays in the final product and what a repair would cost. The answer had been: put off, not dropped.
+- *Order confirmed:* rain forms, then the longwave information year, then ONE decision of the owner on the tuning, the pair "showers and convective cloud", the plant resistance and a possible new longwave attempt.
+- *For that decision the coordinator prepares a note with the cost of each item:* days of work, machine hours, effect on speed.
+
+**Rain forms 3a and 3b on step 1: ready, checked by the coordinator (`docs/plans/earth-ladder.md` 5a and 5b, branch `ladder-rain` 56e5e48; 2026-12-25, 11:25).**
+- *Year 9 of step 1:* exit code 0, 1 h 57 min, every "must hold" row met; the continuation was proved bit for bit over three days.
+- **Judgeable:** driest class of land below 60°, rain 303 mm/yr against 116 observed, E = 187, chance error 31.
+- *Limits, committed before either run:* "main cause" at rain ≤ 210 mm/yr with a humidity rise ≤ 0.024; the same rain with more humidity is "moved, not removed"; 210 to 266 "contributes"; above 266 "not the main cause".
+- *Predicted before year 9 was read:* 3a "main cause", the humidity limit near; 3b not "main cause".
+- *Noted openly:* after the prediction the worker read the first form's old run of the gate Earth once with the new tool (181 mm/yr, humidity 0.345 of 0.3465). Nothing was changed by it.
+- **Ruling:** the tropical rule "within what the step alone does" also holds for clear-sky longwave (1.5) and sunlight (2.7), by the same reasoning. Both runs go side by side, 4 threads each, once each, after the longwave timing.
+
+**Timing of the 54-term longwave (`lw-info-year` 531c819; 2026-12-25, 11:18 to 11:48): the whole model takes 2.2 ± 0.2 times as long; two model years about 9 to 11 h at 4 threads [estimate], under the 24 h that would need the owner.** Measured A-B-A-B at 4 and 8 threads on a machine that another project loaded with 6 to 7 cores. 8.5 days each, exit code 0, no warning, Courant numbers as with today's form. No climate number was read.
+- **Order: the two rain forms start now (about 11:50), side by side; the longwave year follows when they have ended.**
+
+**Rain forms 3a and 3b on step 1: results, checked by the coordinator against the pushed files (PR #186, `ladder-rain` 76dd9c5, `docs/plans/earth-ladder.md` 5c and 5d; 2026-12-25, 18:35).** Both exit code 0, every "must hold" row met, limits unchanged since 56e5e48; 3a's verdict was pushed (744cf66) before the commit with 3b's.
+
+| driest class below 60° | step 1 | 3a (CAM 3.0) | 3b (IFS) | limits |
+|---|---|---|---|---|
+| rain, mm/yr (GPCP 116) | 303 | **166** | **239.5** | 210 and 266 |
+| share of the excess that goes | – | 0.73 ± 0.17 | 0.34 ± 0.17 | 0.5 and 0.2 |
+| humidity on rainless days | 0.3225 | +0.019 | +0.060 | +0.024 |
+| **verdict** | | **"Main cause"** | **"Contributes"** | |
+
+- *How firm:* 3a meets the humidity limit by 0.005 only (its second year alone +0.0235). 3b's rain lies less than one chance error (31) from both limits; that it is not "main cause" is firm, by the humidity.
+- *Rain over all land* (GPCP 769): 1055 → 938 (3a), 880 (3b). *Away from the observed rain:* southern Africa with both; Arabia (435 against 93) and Australia (146 against 314) with 3b.
+- *Net at the top* −0.37 and −0.96 W m⁻²; with both the clouds reflect more sunlight (−45.0 → −49.8 and −49.3; CERES −45.2).
+- **What both hang on:** today's convection. Convective rain does not evaporate in either form, and its share of the rain goes from 14 to 33 % (3a) and 63 % (3b). If the convection is changed, both are judged again. Both hold Earth constants.
+- Nothing is switched on. Whether a form goes into the tuning, and whether that waits for the convection, is part of the owner's one decision.
+- *Merge order to the merger session:* #186 (cases, scoring tools, documents; no model code, no default) at head 76dd9c5, when its checks are green.
+
+**Longwave information year: started 18:27:07** on the coordinator's word after both rain runs had ended (exit code 0): 6 threads, limit 20 h, 38 s per model day, end expected about 02:30 to 03:30 on 26 Dec [estimate]. Program sha256 d42bd3fe…, built from a673e03, whose code is that of 531c819 (as the worker reports).
+
 ## 2026-12-24 (vegetation-tuning-reading) — Vegetation, land evaporation and the tuning: plants have no resistance in plan or code; vegetation makes the land evaporate more (question 290; branch `vegetation-tuning-reading`)
 
 A reading: code, records, saved output, papers. Nothing built or run; steps 8–10 stay paused. All of it: `docs/plans/vegetation-tuning-reading.md`; tool `tools/vegetation_evaporation.py`.
