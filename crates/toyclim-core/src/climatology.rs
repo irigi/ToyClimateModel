@@ -11,6 +11,7 @@
 //! Also full time-mean maps of selected fields (`mean_<field>`). Sums are kept in f64.
 
 pub mod energy_flux;
+pub mod step_stats;
 
 use crate::model::Model;
 

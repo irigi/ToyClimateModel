@@ -396,17 +396,7 @@ type = "gray_aquaplanet"
     std::fs::remove_file(&cfg).ok();
 }
 
-/// Prescribed monthly SST and sea ice (AMIP-style ocean) with land: bitwise across thread
-/// counts and restarts, and the output concentration and SST are the files' values
-/// interpolated linearly between mid-months.
-/// P4: semi-gray radiation with the diagnostic clouds on a slab aquaplanet with sea ice.
-/// The clouds are carried between physics steps (driver memory, restart array
-/// `physics_memory`): output identical across thread counts and through a restart; the
-/// clouds exist and stay within bounds.
-#[test]
-fn clouds_run_and_restart() {
-    use toyclim_core::io::npy;
-    let cfg_text = r#"
+const CLOUDY: &str = r#"
 schema = 2
 model = "primitive"
 truncation = 21
@@ -461,6 +451,18 @@ initial = "tj16"
 [surface.sea_ice]
 enabled = true
 "#;
+
+/// Prescribed monthly SST and sea ice (AMIP-style ocean) with land: bitwise across thread
+/// counts and restarts, and the output concentration and SST are the files' values
+/// interpolated linearly between mid-months.
+/// P4: semi-gray radiation with the diagnostic clouds on a slab aquaplanet with sea ice.
+/// The clouds are carried between physics steps (driver memory, restart array
+/// `physics_memory`): output identical across thread counts and through a restart; the
+/// clouds exist and stay within bounds.
+#[test]
+fn clouds_run_and_restart() {
+    use toyclim_core::io::npy;
+    let cfg_text = CLOUDY;
     let cfg = tmp("clouds.toml");
     std::fs::write(&cfg, cfg_text).unwrap();
     let (a, a5, c) = (tmp("ca"), tmp("cb"), tmp("cc"));
@@ -867,4 +869,159 @@ fn monthly_budgets_are_neutral_and_restart() {
     for f in [&off, &on] {
         std::fs::remove_file(f).ok();
     }
+}
+
+/// `[clouds] conv_probe` and `[climatology] step_stats` change nothing: a cloudy run with both on
+/// has every output and restart array of the run without them, bit for bit, but for the physics
+/// memory, whose first four blocks are the same and which only gains the probe's. A restart
+/// without the probe's blocks is accepted, and gives the same outputs. The probe finds a
+/// convective cloud, and the showers add up.
+#[test]
+fn conv_probe_and_step_stats_are_neutral() {
+    use toyclim_core::io::npy;
+    const CLOUDS: &str = "[clouds]\nscheme = \"diagnostic\"\n";
+    let split = format!("{CLOUDS}cre_split = true\n");
+    let base = CLOUDY.replace(CLOUDS, &split) + "[climatology]\nstart = \"1day\"\nevery = \"6h\"\n";
+    let probed = base.replace(CLOUDS, &format!("{CLOUDS}conv_probe = \"2h\"\n"));
+    let sbm = "scheme = \"sbm\"\n";
+    assert_eq!(probed.matches(sbm).count(), 1);
+    let probed = probed.replace(sbm, &format!("{sbm}exit_probe = true\n"));
+    let means = [
+        "olr",
+        "olr_call",
+        "olr_noconv",
+        "asr_noconv",
+        "olr_cmean",
+        "clt_cmean",
+        "precip_conv",
+        "conv_active",
+        "conv_exit_cape",
+        "conv_exit_pq",
+        "conv_exit_pt",
+        "conv_exit_rh",
+    ];
+    let probed = format!("{probed}step_stats = {{ every = \"1day\", means = {means:?} }}\n");
+    let (off, on) = (tmp("cp_off.toml"), tmp("cp_on.toml"));
+    std::fs::write(&off, &base).unwrap();
+    std::fs::write(&on, &probed).unwrap();
+    let (a, b, c) = (tmp("cp_a"), tmp("cp_b"), tmp("cp_c"));
+    run(&off, &a, "4", &["--length", "4day"]);
+    run(&on, &b, "4", &["--length", "4day"]);
+    let same = |x: &Path, y: &Path| {
+        assert!(
+            std::fs::read(x).unwrap() == std::fs::read(y).unwrap(),
+            "{} differs",
+            y.display()
+        );
+    };
+    // the table of global diagnostics gains columns; the others must not move
+    let table = |d: &Path| -> Vec<Vec<String>> {
+        let t = std::fs::read_to_string(d.join("diagnostics.csv")).unwrap();
+        t.lines()
+            .map(|l| l.split(',').map(String::from).collect())
+            .collect()
+    };
+    let (ta, tb) = (table(&a), table(&b));
+    assert_eq!(ta.len(), tb.len());
+    for (i, name) in ta[0].iter().enumerate() {
+        let j = tb[0].iter().position(|x| x == name).unwrap();
+        for (x, y) in ta.iter().zip(&tb) {
+            assert_eq!(x[i], y[j], "{name}");
+        }
+    }
+    let mut n = 0;
+    for e in std::fs::read_dir(a.join("restart")).unwrap() {
+        let f = e.unwrap().path();
+        let g = b.join(f.strip_prefix(&a).unwrap());
+        if f.extension().is_none_or(|x| x != "npy") || f.ends_with("physics_memory.npy") {
+            continue;
+        }
+        same(&f, &g);
+        n += 1;
+    }
+    assert!(n > 90, "{n} restart arrays compared");
+    for f in files(&a).iter().filter(|f| !f.ends_with("diagnostics.csv")) {
+        same(f, &b.join(f.strip_prefix(&a).unwrap()));
+    }
+    // a restart from the run without the probe: the outputs of the run without it
+    let r = a.join("restart");
+    run(
+        &off,
+        &a,
+        "4",
+        &["--restart", r.to_str().unwrap(), "--length", "6day"],
+    );
+    let r = b.join("restart");
+    run(&off, &c, "4", &["--length", "4day"]);
+    run(
+        &on,
+        &c,
+        "4",
+        &[
+            "--restart",
+            c.join("restart").to_str().unwrap(),
+            "--length",
+            "6day",
+        ],
+    );
+    run(
+        &on,
+        &b,
+        "4",
+        &["--restart", r.to_str().unwrap(), "--length", "6day"],
+    );
+    for f in files(&a).iter().filter(|f| f.starts_with(a.join("fields"))) {
+        same(f, &b.join(f.strip_prefix(&a).unwrap()));
+        same(f, &c.join(f.strip_prefix(&a).unwrap()));
+    }
+    // the statistics of day 4
+    let steps = std::fs::read_dir(b.join("step_stats")).unwrap();
+    let mut blocks: Vec<PathBuf> = steps
+        .map(|e| e.unwrap().path())
+        .filter(|p| p.extension().is_some_and(|x| x == "npy"))
+        .collect();
+    blocks.sort();
+    assert_eq!(blocks.len(), 6);
+    let (x, shape) = npy::read::<f32>(&blocks[3]).unwrap();
+    assert_eq!(shape[0], 12 + means.len());
+    let m = shape[1] * shape[2];
+    let get = |i: usize| &x[i * m..(i + 1) * m];
+    let sum = |i: usize| get(i).iter().map(|&v| v as f64).sum::<f64>();
+    assert!(
+        sum(0) > 0.0 && sum(1) > 0.0,
+        "no convection in the test run"
+    );
+    let ended: f64 = (3..8).map(sum).sum();
+    assert!((ended - sum(2)).abs() < 0.2 * sum(2), "{ended} {}", sum(2));
+    // without convective cloud less longwave is held back
+    let names = std::fs::read_to_string(blocks[3].with_extension("json")).unwrap();
+    let names: serde_json::Value = serde_json::from_str(&names).unwrap();
+    let of = |f: &str| {
+        let list = names["names"].as_array().unwrap();
+        get(list.iter().position(|x| x == f).unwrap())
+    };
+    let total = |f: &str| of(f).iter().map(|&v| v as f64).sum::<f64>();
+    assert!(total("olr_noconv") > total("olr_call"));
+    // every step leaves the convection in exactly one way
+    for p in 0..m {
+        let ways = [
+            "conv_active",
+            "conv_exit_cape",
+            "conv_exit_pq",
+            "conv_exit_pt",
+            "conv_exit_rh",
+        ];
+        assert!(
+            (ways.map(|f| of(f)[p]).iter().sum::<f32>() - 1.0).abs() < 1e-5,
+            "{p}"
+        );
+        let stopped: f32 = (8..12).map(|i| get(i)[p]).sum();
+        assert!(stopped <= 1.0 - of("conv_active")[p] + 1e-5, "{p}");
+    }
+    assert!((8..12).map(sum).sum::<f64>() > 0.0);
+    for d in [&a, &b, &c] {
+        std::fs::remove_dir_all(d).ok();
+    }
+    std::fs::remove_file(&off).ok();
+    std::fs::remove_file(&on).ok();
 }

@@ -8,7 +8,7 @@ use std::io::Write;
 use std::path::{Path, PathBuf};
 use std::time::Instant;
 use toyclim_core::build::build_model;
-use toyclim_core::climatology::Climatology;
+use toyclim_core::climatology::{step_stats::StepStats, Climatology};
 use toyclim_core::config::{Config, ModelKind};
 use toyclim_core::grid::GaussianGrid;
 use toyclim_core::io::{
@@ -1278,6 +1278,19 @@ fn run_model(config: &Config, out: &Path, restart_dir: Option<&Path>) -> Result<
         }
         None => None,
     };
+    let mut step_stats = None;
+    if let Some(c) = config
+        .climatology
+        .as_ref()
+        .and_then(|c| c.step_stats.as_ref())
+    {
+        let n = c.every.seconds() / config.dt.seconds();
+        if (n - n.round()).abs() > 1e-9 {
+            bail!("climatology step_stats: every must be a multiple of dt");
+        }
+        let s = StepStats::new(model.as_ref(), n.round() as u64, &c.means);
+        step_stats = Some(s.map_err(anyhow::Error::msg)?);
+    }
     if restart_dir.is_some() {
         station_io::read_into(&mut stations, &station_dir, model.time())?;
         if let Some(w) = &weather {
@@ -1314,6 +1327,12 @@ fn run_model(config: &Config, out: &Path, restart_dir: Option<&Path>) -> Result<
         }
         if let Some(c) = clim.as_mut() {
             c.maybe_sample(model.as_ref());
+        }
+        if let Some(x) = step_stats.as_mut() {
+            let block = x.after_step(model.as_ref(), s == total);
+            if let Some(b) = block.map_err(anyhow::Error::msg)? {
+                clim_io::write_step_block(x, &b, &out.join("step_stats"), model.grid())?;
+            }
         }
         if let Some(b) = budget_months.as_mut() {
             b.after_step(model.as_mut(), &clim_dir, s == total)?;

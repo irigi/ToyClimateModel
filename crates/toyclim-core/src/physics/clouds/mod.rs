@@ -82,6 +82,14 @@
 //! removed at σ ≥ σ_low (the convective fraction of those layers is kept, with the layer's
 //! stored in-cloud water; the layers above keep the total), so `olr_nc` and `asr_nc` become
 //! the fluxes without low stratiform cloud.
+//!
+//! Convective-cloud probe (`conv_probe = "2h"`, diagnostic only, off by default, needs
+//! `cre_split`; questions 285 and 287): the memory also gains [`probe_len`] values, the running
+//! mean of the convective rain (memory time as given), its last convection top, and the same
+//! column diagnosed twice more: without convective cloud, and with the convective cloud made
+//! from that mean rain. Each is a whole `[frac | liquid | ice]` block, so the thinning of low
+//! decks is that of the clouds in it (the fourth block above keeps the water of the full
+//! cloud). The radiation solves each once more and writes the fluxes; nothing is fed back.
 
 mod config;
 mod low;
@@ -92,6 +100,12 @@ pub use config::{CLOUD_KEYS, R_LIQUID_DEFAULT};
 use super::column::{ColumnCtx, ColumnScheme, ColumnState, SurfaceExchange, Workspace};
 use super::condensation::Condensable;
 use crate::planet::Planet;
+
+/// Extra memory of the convective-cloud probe for `l` levels, after the four blocks:
+/// `[mean rain | last top | without convective cloud (3·L) | from the mean rain (3·L)]`.
+pub const fn probe_len(l: usize) -> usize {
+    2 + 6 * l
+}
 
 #[derive(Debug, Clone)]
 pub struct DiagnosticClouds {
@@ -118,6 +132,9 @@ pub struct DiagnosticClouds {
     /// With `cre_split`: σ at and below which the extra call drops the stratiform cloud
     /// instead of the convective cloud (0 = off, the convective split).
     pub cre_split_low_sigma: f64,
+    /// Diagnostic probe of the convective cloud (module doc): weight of the newest step in the
+    /// running mean of the convective rain (0 = off).
+    pub conv_probe: f64,
     /// Low cloud: the RH scheme of P4 or the gated RH cloud plus the stability stratus.
     pub low_cloud: LowCloud,
     /// "slingo_lts": σ at and below which the Slingo (1987) eq. (7) gate applies; ω
@@ -179,6 +196,7 @@ impl DiagnosticClouds {
             freeze_dry_pressure: 75000.0,
             cre_split: false,
             cre_split_low_sigma: 0.0,
+            conv_probe: 0.0,
             low_cloud: LowCloud::SlingoLts,
             low_sigma: 0.8,
             low_omega: 0.1,
@@ -320,6 +338,66 @@ impl DiagnosticClouds {
         path
     }
 
+    /// The clouds of the column for the convective fraction and top level `conv`, into `m`
+    /// (`[frac | liquid | ice]`, and the split fraction when `m` holds a fourth block). Returns
+    /// the grid-mean water path and the in-cloud path of the convective layers.
+    fn diagnose(
+        &self,
+        ctx: &ColumnCtx,
+        st: &ColumnState,
+        q: &[f64],
+        inv: Option<(usize, f64, f64)>,
+        conv: (f64, usize),
+        m: &mut [f64],
+    ) -> (f64, f64) {
+        let l = st.nlev;
+        let (cc, conv_top) = conv;
+        let split = m.len() >= 4 * l;
+        let (planet, g) = (ctx.planet, ctx.planet.gravity);
+        let (mut path, mut conv_path) = (0.0, 0.0);
+        let thick = self.low_thickness > 0.0;
+        let s = pressure_ratio(planet);
+        let (water_max, low_bound) = (self.water_max / s, self.low_thickness_pressure * s);
+        for k in 0..l {
+            if ctx.sigma[k] < self.sigma_min {
+                continue;
+            }
+            let qs = self.cond.qsat(planet, st.t[k], ctx.p[k]);
+            let cv = if k >= conv_top && k + 1 < l { cc } else { 0.0 };
+            let cs = self.layer_cloud(ctx, qs, q[k], k, inv);
+            let c = 1.0 - (1.0 - cs) * (1.0 - cv);
+            if c <= 0.0 {
+                continue;
+            }
+            let w = (self.water_ratio * qs).min(water_max) * ctx.dp[k] / g;
+            if split {
+                m[3 * l + k] = self.split_fraction(ctx.sigma[k], cs, cv, c);
+                if cv > 0.0 {
+                    conv_path += w;
+                }
+            }
+            m[k] = c;
+            if thick {
+                // provisional: water and the stratiform share, split by `cap_low_water`
+                m[l + k] = w;
+                if ctx.p[k] > low_bound {
+                    m[2 * l + k] = cs * (1.0 - cv) / c;
+                } else if cs > 0.0 {
+                    m[2 * l + k] = -1.0; // marks stratiform cloud above the low bound
+                }
+                continue;
+            }
+            let fi = self.cond.ice_fraction(st.t[k]);
+            m[l + k] = (1.0 - fi) * w;
+            m[2 * l + k] = fi * w;
+            path += c * w;
+        }
+        if thick {
+            path = self.cap_low_water(ctx, &st.t, m);
+        }
+        (path, conv_path)
+    }
+
     /// Fourth-block fraction of a layer at `sigma` with stratiform fraction `cs`, convective
     /// fraction `cv` and total `c`: the stratiform-only cover, or with `cre_split_low_sigma`
     /// the cover without stratiform cloud at and below that σ.
@@ -350,7 +428,9 @@ impl ColumnScheme for DiagnosticClouds {
         self.low_cloud != LowCloud::Rh
     }
     fn memory(&self, nlev: usize) -> usize {
-        if self.cre_split {
+        if self.conv_probe > 0.0 {
+            4 * nlev + probe_len(nlev)
+        } else if self.cre_split {
             4 * nlev
         } else {
             3 * nlev
@@ -366,58 +446,32 @@ impl ColumnScheme for DiagnosticClouds {
     ) {
         let l = st.nlev;
         let m = &mut sfc.cloud;
+        // the probe's running mean, before the memory is cleared
+        let probe = self.conv_probe > 0.0;
+        let old = match probe && m.len() == self.memory(l) {
+            true => (m[4 * l], m[4 * l + 1]),
+            false => (0.0, l as f64),
+        };
         m.clear();
         m.resize(self.memory(l), 0.0);
         let Some(q) = st.humidity() else {
             return;
         };
-        let (planet, g) = (ctx.planet, ctx.planet.gravity);
         let cc = self.convective(st.conv_precip);
         let inv = self.column_inversion(ctx, st, q, &sfc.tiles);
-        let (mut path, mut conv_path) = (0.0, 0.0);
-        let thick = self.low_thickness > 0.0;
-        let s = pressure_ratio(planet);
-        let (water_max, low_bound) = (self.water_max / s, self.low_thickness_pressure * s);
-        for k in 0..l {
-            if ctx.sigma[k] < self.sigma_min {
-                continue;
-            }
-            let qs = self.cond.qsat(planet, st.t[k], ctx.p[k]);
-            let cv = if k >= st.conv_top && k + 1 < l {
-                cc
+        let (m, extra) = m.split_at_mut(if probe { 4 * l } else { self.memory(l) });
+        let (path, conv_path) = self.diagnose(ctx, st, q, inv, (cc, st.conv_top), m);
+        if probe {
+            let mean = old.0 + self.conv_probe * (st.conv_precip - old.0);
+            let top = if st.conv_top < l {
+                st.conv_top
             } else {
-                0.0
+                old.1 as usize
             };
-            let cs = self.layer_cloud(ctx, qs, q[k], k, inv);
-            let c = 1.0 - (1.0 - cs) * (1.0 - cv);
-            if c <= 0.0 {
-                continue;
-            }
-            let w = (self.water_ratio * qs).min(water_max) * ctx.dp[k] / g;
-            if self.cre_split {
-                m[3 * l + k] = self.split_fraction(ctx.sigma[k], cs, cv, c);
-                if cv > 0.0 {
-                    conv_path += w;
-                }
-            }
-            m[k] = c;
-            if thick {
-                // provisional: water and the stratiform share, split by `cap_low_water`
-                m[l + k] = w;
-                if ctx.p[k] > low_bound {
-                    m[2 * l + k] = cs * (1.0 - cv) / c;
-                } else if cs > 0.0 {
-                    m[2 * l + k] = -1.0; // marks stratiform cloud above the low bound
-                }
-                continue;
-            }
-            let fi = self.cond.ice_fraction(st.t[k]);
-            m[l + k] = (1.0 - fi) * w;
-            m[2 * l + k] = fi * w;
-            path += c * w;
-        }
-        if thick {
-            path = self.cap_low_water(ctx, &st.t, m);
+            (extra[0], extra[1]) = (mean, top as f64);
+            let (none, smooth) = extra[2..].split_at_mut(3 * l);
+            self.diagnose(ctx, st, q, inv, (0.0, l), none);
+            self.diagnose(ctx, st, q, inv, (self.convective(mean), top), smooth);
         }
         diag[0] += path;
         if self.cre_split && conv_path > 0.0 {
