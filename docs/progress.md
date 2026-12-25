@@ -13040,6 +13040,8 @@ The smooth-snow year runs now, on top of step 1, still "not passed" by its own r
 - *So two faults hide each other:* showers that blink, and a cloud formula that hangs on the blinking. On the globe the effect is not measured, probably much smaller.
 - No relaxation scheme read has such a trigger. Two published candidates, neither recommended.
 - *The coordinator's proposal, asked of the advisor:* no repair now; the pair goes to the owner with the tuning decision; one short run with the trigger off, information only, to size it on the globe.
+- **Decision (through the advisor, in the owner's place, 2026-12-25, 09:35): no repair now.** The pair "showers and convective cloud" goes to the owner with the tuning decision, beside the plant resistance; today's cloud constants were chosen with the trigger on, so it cannot be mended without new ones.
+- **Two runs of 60 days with `bl_trigger_rh = 0`, at 15 and 7.5 min, information only:** how large is it on the globe, and is the trigger the whole of the step dependence? The reading is written first. No default, no repair, no conclusion beyond the size.
 
 ## 2026-12-24 (vegetation-tuning-reading) — Vegetation, land evaporation and the tuning: plants have no resistance in plan or code; vegetation makes the land evaporate more (question 290; branch `vegetation-tuning-reading`)
 
