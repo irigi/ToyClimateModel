@@ -13000,6 +13000,8 @@ The smooth-snow year runs now, on top of step 1, still "not passed" by its own r
 - *Advisor's reading, taken over with one limit:* roughness alone does not bring the polar heat flux down. What holds it up is not shown by this year.
 - **To the owner in person this morning, two questions:** what follows for the longwave ((i), (ii) or (iii) above; cost of (ii) 14 to 22 h at 4 threads, not timed), and whether the repair of the humidity trigger is written and tested in the column before step 3.
 
+**Owner, 2026-12-25, in person, asked both questions of the morning (longwave: one Earth year as information, put aside for good, or a new attempt later; trigger repair: column test before step 3 or not): "please ask Fable", to each.** Both decisions are handed to the advisor, and its answers count as the owner's. The change of the owner's term 6 was named in the question. Still in person: switching on for good, the tuning, #65, unsealing the new columns, runs above 24 h.
+
 ## 2026-12-24 (vegetation-tuning-reading) — Vegetation, land evaporation and the tuning: plants have no resistance in plan or code; vegetation makes the land evaporate more (question 290; branch `vegetation-tuning-reading`)
 
 A reading: code, records, saved output, papers. Nothing built or run; steps 8–10 stay paused. All of it: `docs/plans/vegetation-tuning-reading.md`; tool `tools/vegetation_evaporation.py`.
