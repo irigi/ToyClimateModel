@@ -276,3 +276,59 @@ Small departures from section 10: the window is 365.25 days, a model year like t
 **Rules of the run**: at most 4 threads, up to 8 if the machine is otherwise idle; at most 23 h; stop below 10 GB free disk; end marker with the exit code. If it is cut or ends non-zero: stop and report. No second run after the result.
 
 **Started 2026-12-24 21:25:12**, after the controls and the review. Binary of 5eef70d, sha256 2ceeb5be…1caab5; case `year_7.toml` (sha256 f199b899…689d74), then the twin `twin_15.toml` (96211673…7e24f82). 6 threads; its own process is held to 4 processors while the machine's load is above 16. All in `out/globe-step` (`run.sh`, `run.log`, `year_7.done`, `twin_15.done`).
+
+## 12. Result of the year at 7.5 min (read once, 2026-12-25)
+**Exit code 0** for both runs: the year 21:25 to 03:23 (75,888 steps), the twin 03:23 to 03:40. Largest Courant number 0.43 and 0.70. Full output of the tool: `out/globe-step/reading.txt` (local).
+**The year and the gate are different courses of the weather** (section 11, controls). Only differences beyond the year-to-year error count.
+
+**1. Net at the top [W m⁻²]: 2.49 at 7.5 min, 2.84 at 15 min; d = −0.35 ± 0.46. Verdict by the frozen limit: does not matter** (0.81 ≤ 1). The room of the tuning window is −4.82 to +1.18.
+
+**2. The parts: undecided, and not nothing.** Globe, change ± year-to-year error:
+
+| | 15 min | 7.5 min | change | verdict (1 W m⁻²) |
+|---|---|---|---|---|
+| outgoing longwave | 240.4 | 241.6 | **+1.27 ± 0.54** | undecided |
+| absorbed sunlight | 243.5 | 244.5 | +0.95 ± 0.93 | undecided |
+| clear-sky longwave | 263.8 | 264.5 | +0.70 ± 0.44 | undecided |
+| clear-sky sunlight | 289.2 | 289.4 | +0.12 ± 0.38 | does not matter |
+| clouds on longwave | 23.4 | 22.9 | −0.57 ± 0.22 | does not matter |
+| clouds on sunlight | −45.7 | −44.9 | +0.82 ± 0.83 | undecided |
+
+- The longwave change is larger than its error; only whether it reaches 1 W m⁻² is open. **Part of the good net is two changes that cancel**, as in the column (S4).
+- **20° S to 20° N: outgoing longwave +3.0 ± 0.9 and clear-sky longwave +1.5 ± 0.3: "changes".** Sunlight +2.7 ± 1.9, undecided. Over the tropical sea alone both change: +2.8 ± 1.3 and +4.1 ± 1.8. Outside the tropics one value of the bands passes, sunlight north of 60° N (+2.1 ± 0.9); with so many values one may be chance.
+- Information, no verdict: relative humidity 0.01 lower between σ 0.27 and 0.6 (globe, −0.014 ± 0.003 at σ 0.37), 0.02 to 0.03 over the tropical sea, and cloud there 0.01 less. Cloud water −2.4 % (globe), −8 % (tropical sea). All rain +1.9 %; **convective rain −20 %** (0.51 to 0.41 mm/day), the rest is taken over by rain at the grid scale.
+- Moved by the fixers: 0.033 mm/day against 0.029 to 0.031, slightly more.
+- **Added after the reading, information only:** the twin and the year over the same 50 days, same binary: longwave +1.6 ± 1.0, sunlight +1.2 ± 0.8, convective rain −0.11 ± 0.04 mm/day. Same signs and sizes, so not an effect of the older gate binary.
+
+**3. a. Showers on the globe belong to the step too.**
+
+| tropical sea, days 2200–2250 | 15 min | 7.5 min |
+|---|---|---|
+| steps with convection = steps with convective cloud | 0.90 % | 0.64 % |
+| mean length | 1.55 steps = 0.39 h | 1.54 steps = 0.19 h |
+| showers of 1 or 2 steps | 94 % | 97 % |
+| showers per day | 0.55 | 0.80 |
+| water of each | 0.99 mm | 0.48 mm |
+
+  Globe: 2.0 and 2.1 steps, 0.78 and 0.37 mm. Length in steps stays, in hours it halves; there are not twice as many, so less convective rain falls.
+
+**b. Convective cloud's part** (call minus call without it, globe): net −0.49 ± 0.03 at 15 min, −0.33 ± 0.04 at 7.5 min on the same days, −0.40 over the year. Below 1 W m⁻². It changes with the step by +0.16 ± 0.05 (longwave −0.06, sunlight +0.23). **So the blinking cloud explains directly only a small part of the changes in 2.** Largest over tropical land: −2.3 and −1.5.
+
+**c. The same cloud from the 2 h mean rain**, minus the present one, instantaneous (globe): longwave +0.65, sunlight −2.38, **net −1.73 ± 0.10** at 15 min; −1.63 ± 0.12 at 7.5 min. As large as the limit of section 3; over tropical land −6.5. Hardly dependent on the step, as an average should be. **A first push, no climate and no proposal** (section 11).
+
+**d. Which test stops the convection** [%]:
+
+| | stops, tropical sea, 15 / 7.5 min | stops, globe | all steps, tropical sea |
+|---|---|---|---|
+| **humidity trigger** | **98.7 / 98.2** | 79 / 83 | 28 / 29 |
+| no rain (P_q ≤ 0) | 1.1 / 1.5 | 0.4 / 0.4 | **69 / 68** |
+| no warming (P_T ≤ 0) | 0.2 / 0.3 | 9 / 10 | 0.3 / 0.4 |
+| no buoyancy | 0.0 / 0.0 | 11 / 7 | 1.4 / 1.7 |
+| it ran | – | – | 0.9 / 0.6 |
+
+By the table fixed before (section 11), the first row applies:
+- **278:** the column's cause, the trigger, is at work on the globe too. **287:** the cloud blinks because of the trigger; a mean over the rain would treat the result. **289:** switch A ends the showers; a mixing without rain (switch B) would not act in these pauses.
+- Over **all** steps the picture is the other one: over the tropical sea convection is off two thirds of the time because the adjustment would give no rain. That fits the missing cumulus clouds (switch B), and does not prove it.
+- Only the first failing test is counted, and it does not say what would happen without the test.
+
+**What the result does not say.** Two steps show a difference, not convergence. 7.5 min has the same blinking clouds, so "does not matter" for the net does not say that the clouds are right. One year; sea temperatures are prescribed, so the sea cannot answer the changed parts.
