@@ -62,7 +62,7 @@ def main(run, control):
                 cols += [(s, j, i) for j, i in zip(*np.where(cold.any(0)))]
         print(f"### {name}: {len(ss)} snapshots\n")
         print(f"- coldest cell {tell(min(cell))}; step 1 {tell(min(base))}")
-        print(f"- coldest zonal mean {tell(min(zonal))}. Predicted from columns, zonal mean of the year: 168 K, single days some 10 K colder")
+        print(f"- coldest zonal mean {tell(min(zonal))}. Predicted from columns, zonal mean of the coldest month tried: 168 K, single days some 10 K colder")
         print("- coldest cell of each snapshot, day: K at latitude: " + ", ".join("%.0f: %.0f at %+.0f" % (v[3], v[0], v[2]) for v in cell[::3]))
         if not hit:
             print("- no cell below 150 K in any snapshot\n")

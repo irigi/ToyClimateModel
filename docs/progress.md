@@ -13298,7 +13298,7 @@ Ordered by the coordinator (decision 1 of 2026-12-25, 09:08). The form missed it
 - **Key off:** `scripts/regress` against main passes (six cases, 1 and 8 threads); step 1's Earth case over 2 days is the same in all 614 files.
 - **Prediction from columns, before any 3-D number:** outgoing longwave +3.8 W m⁻², net at the top −3.8, rain at most +0.06 mm/day, longwave to the ground −1.9 (sea) and −2.8 (land); 50 hPa −9 K, 20 hPa −31 K, 100 hPa +5 K.
 - **Hypothesis, not a result:** today's weak longwave cooling hides weak ozone heating in the high air. 20 hPa at or above 219.9 K (globe) would contradict it.
-- The new unseen columns were not opened. **The year is open** and waits for the coordinator's word.
+- The new unseen columns were not opened. The year: next entry.
 - **Timing, 11:18 to 11:48 (the form's first 3-D steps; only time and safety were read).** 8.5 days T42 from the gate restart, A = step 1's program and case, B = this branch's code (a673e03) with the 54-term case, in the order A-B-A-B. ms per step over the whole run (816 steps):
 
   | threads | A | B | A | B | B/A |
@@ -13311,6 +13311,22 @@ Ordered by the coordinator (decision 1 of 2026-12-25, 09:08). The form missed it
   **Two model years (70128 steps), estimated:** 4 threads 9.1 h at the measured rate, 11.0 h if step 1's own mean of its two years (256.7 ms) is taken times 2.20; 8 threads 5.9 h at the measured rate (without the output of year 8). Limit 24 h = 1232 ms per step. Files: `out/infoyear/timing/` (run.sh, run.txt, logs). The year was not started.
 
 **In plain words.** The new heat radiation formula is now in the model, but switched off, because it did not pass its test. One year of the Earth is planned with it, only to look. We have written down beforehand what we expect: the ordinary weather layer hardly changes, but the thin air above 20 km becomes much colder, probably colder than on the real Earth.
+
+## 2026-12-26 (lw-info-year, 2) — The Earth year with the 54-term longwave, read as information; form NOT PASSED
+
+Run 2026-12-25 18:27 to 2026-12-26 00:23, 6 threads, exit code 0, program a673e03 (sha256 d42bd3fe), case unchanged; `out/infoyear/year` (5.9 GB). Reading, once, by the frozen text: `docs/plans/lw-info-reading.md`. Nothing is passed or switched on.
+
+- **Stable:** no step above a limit in 70128, largest Courant number 0.742.
+- **Weather:** rain +0.002 mm/day, 2 m temperature -0.13 K (sea held), both inside single years.
+- **Top:** net +3.36 to **+0.84 W m⁻²** (predicted about -0.4); outgoing longwave +1.3 (predicted +3.8), kept sunlight -1.2, longwave cloud effect +3.5 (predicted +2.1).
+- **High air, globe:** 20 hPa -30.8 K (predicted -30.7), 50 hPa -9.8 (-8.9), 100 hPa +4.5 (+5.3), 200 hPa +2.4 (+1.3). 100 and 200 hPa closer to ERA5; 20 hPa now 19 K too cold, 50 hPa 6 K.
+- **Ground:** longwave down -1.5 (sea), -4.3 (land); heat into the open sea -3.7.
+- **Hypothesis "weak longwave cooling hides weak ozone heating":** not contradicted (20 hPa 202.2 K, below 219.9 K). No proof.
+- **Outside the tested range:** the top layer near the summer poles was below 150 K in 26 of 74 snapshots of year 8, coldest 145.0 K. Held at 150 K offline, the globe's outgoing longwave changes by less than 0.0001 W m⁻². Below the edge the form makes this layer slightly too cold (0.005 K/day at 145 K).
+- **Missed prediction:** coldest month along a circle of latitude 149.3 K, predicted 168 K.
+- *A slip:* the first message on the cold layer named the wrong pole (rows read upside down by hand); corrected the same evening, the tools were right.
+
+**In plain words.** We ran the Earth for two years with the new heat radiation, only to look. The weather stayed the same, and the Earth's energy account is closer to balance. The air at 12 to 16 km height is now closer to the real one, but the air above 20 km is much too cold. A likely reason is that the model gives that high air too little warmth from ozone; until now the old formula's own error may have hidden this.
 
 ## Open questions for the owner
 
