@@ -1,0 +1,27 @@
+PART 2, seen columns, 2000 draws: value | limit | spread (95th percentile of |row| - limit, less its value) | (limit - |value|) / spread | share of draws beyond the limit, limit redrawn too / limit held
+  round 5            earth down mean, vapour 20-40     +1.206 | 1.515 | 0.912 | +0.34 |  28.6 % /  23.6 %
+  round 5            earth down mean, vapour 40-       +7.692 | 2.083 | 0.873 | -6.42 | 100.0 % / 100.0 %
+  round 5            earth down rms                    +4.628 | 2.703 | 0.397 | -4.85 | 100.0 % / 100.0 %
+  round 5            earth down mean, vapour 3-5       +5.206 | 3.978 | 0.780 | -1.58 |  99.2 % / 100.0 %
+  round 5            earth down mean, vapour 5-10      +3.628 | 2.300 | 0.333 | -3.99 | 100.0 % / 100.0 %
+  round 5            earth OLR mean, vapour 20-40      -0.640 | 5.258 | 1.022 | +4.52 |   0.0 % /   0.0 %
+  lw_vapour_full54   earth down mean, vapour 20-40     -1.297 | 1.515 | 0.498 | +0.44 |  20.2 % /  16.9 %
+  lw_vapour_full54   earth down mean, vapour 40-       +1.517 | 2.083 | 0.926 | +0.61 |  15.7 % /   0.1 %
+  lw_vapour_full54   earth down rms                    +1.613 | 2.703 | 0.303 | +3.60 |   0.0 % /   0.0 %
+  lw_vapour_full54   earth down mean, vapour 3-5       -0.920 | 3.978 | 0.773 | +3.96 |   0.0 % /   0.0 %
+  lw_vapour_full54   earth down mean, vapour 5-10      -1.283 | 2.300 | 0.360 | +2.83 |   0.0 % /   0.0 %
+  lw_vapour_full54   earth OLR mean, vapour 20-40      +3.766 | 5.258 | 0.960 | +1.55 |   0.7 % /   0.0 %
+  lw_vapour_full64   earth down mean, vapour 20-40     -1.772 | 1.515 | 0.472 | -0.55 |  59.4 % /  92.9 %
+  lw_vapour_full64   earth down mean, vapour 40-       +0.611 | 2.083 | 0.904 | +1.63 |   0.0 % /   0.0 %
+  lw_vapour_full64   earth down rms                    +1.455 | 2.703 | 0.281 | +4.45 |   0.0 % /   0.0 %
+  lw_vapour_full64   earth down mean, vapour 3-5       +0.306 | 3.978 | 0.543 | +6.76 |   0.0 % /   0.0 %
+  lw_vapour_full64   earth down mean, vapour 5-10      -0.610 | 2.300 | 0.440 | +3.84 |   0.0 % /   0.0 %
+  lw_vapour_full64   earth OLR mean, vapour 20-40      +3.224 | 5.258 | 0.962 | +2.11 |   0.0 % /   0.0 %
+
+PART 4, seen `earth` + `held`, 400 columns, cooling error [K/day]: rms | mean; limits: rms over all 0.5, mean 0.5 in each layer
+                               today             round 5    lw_vapour_full54    lw_vapour_full64
+   0-50 hPa           2.234 | -1.217      0.475 | -0.221      0.362 | -0.128      0.344 | -0.124
+   0-5  hPa           3.136 | -1.663      0.851 | -0.424      0.628 | -0.314      0.618 | -0.310
+   5-10 hPa           2.273 | -1.449      0.419 | -0.289      0.259 | -0.158      0.253 | -0.155
+  10-20 hPa           2.664 | -1.644      0.359 | -0.212      0.258 | -0.123      0.201 | -0.109
+  20-50 hPa           1.295 | -0.715      0.246 | -0.104      0.255 | -0.032      0.235 | -0.033

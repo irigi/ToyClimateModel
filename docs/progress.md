@@ -13155,6 +13155,140 @@ A bug, ordered by the coordinator: after a true continuation `moisture_budget.js
 
 **In plain words.** With smooth snow the wind over the ice blows much faster, now a little too fast at the South Pole and closer to the measurements on Greenland. The faster wind probably brings much of the heat back that the smooth snow should have saved. So the ice takes only a little less heat from the air than before, still far too much at the South Pole. The snow surface there now gets too cold compared with the air just above it. The rest of the Earth hardly notices.
 
+## 2026-12-24 (lw-dry-repair) — Repair of the longwave in dry air and under more CO₂: proposal and pass rule (stage 1, line 1; branch `lw-dry-repair`, questions 242–246) — CHECKPOINT
+
+Owner's decision of 2026-12-24, entry "(24)". Full text: [plans/lw-dry-repair.md](plans/lw-dry-repair.md). **Nothing was built, fitted or compared with a reference; no model run; no default, criterion, SPEC.md or `docs/tuning.md` change.**
+
+- **Proposed form:** a few-band spectral scheme behind a new key, off by default: 14 gray terms that each sit at a place in the spectrum, after Williams (2026, JAMES), with N₂–N₂ collisions from HITRAN (no fitted constant), a temperature factor and a floor of the line broadening. 14 fitted constants (16 today). Fallback: two or three strengths per interval, weights from line-by-line spectra.
+  A refit of the present constants cannot meet the rule by its form.
+- **Estimated cost:** about 1.8 × the time per step (from old records, not measured).
+- **Columns, fixed and committed** (`tools/lw_repair_columns.py`): 104 to fit; 336 made-up and 160 saved Earth columns only to judge; 10 for the moist limit. None from an exoplanet benchmark.
+- **Pass rule:** the owner's four parts, each with numbers; additions marked as such (each gas taken out in turn, stated range, heating by level, CO₂ from 200 to 3200 ppm, moist limit, exact limits). At most 3 fit rounds and one judging, then the fallback with 2 rounds and new judging columns. One owner's part missed = failed.
+- **Measured (temperatures only):** many columns today's constants were fitted to lie outside RRTMG's temperature tables. Mean share of the air inside them at T_s 290 K: 0.15 at 0.3 bar, 0.35 at 0.5 bar, 0.98 at 1 bar; at 250 K and 1 bar 0.23. Of the 40 made-up moist judging columns up to 1.05 bar, 9 have at least 90 % inside; of the 90 Earth ones 83. The size of the error is not known. No coding error.
+- **Timed:** 1.0 s (dry) and 1.6 s (moist) per line-by-line column on one thread. About 7000 needed: 1–2 h on 4 threads, after repairs of the line-by-line code.
+- **Expected to fail, if anything:** the cooling of the thinnest air (above 10 hPa); about even: the flux to the ground in air with little vapour, no worse than today.
+- **Not opened:** Goldblatt et al. (2013); Geen et al. (2016).
+
+*In plain words.* Our formula for heat radiation treats air like tinted glass with three shades. Real air is clear in some colours of heat light and opaque in others, and each gas has its own colours. We propose a formula in which every gas gets its own place, so that a gas that is absent no longer leaves a trace. We have written down, before trying it, which test atmospheres it must match and how closely, and how often we may try.
+We also found that the reference used for the old formula was itself stretched beyond its tables for thin warm air and for cold air, so a more exact calculation must replace it there.
+
+**Second part, 2026-12-24: the line-by-line reference repaired and its error measured; rulings on questions 242–246 worked into the plan — CHECKPOINT.** Plan, sections 9 and 10. **Nothing fitted, nothing built in Rust, no scheme of ours compared; no flux computed for `held` or `earth` (only their surface pressures counted).** Tools: `tools/lbl_ref.py`, `tools/lbl_check.py`.
+
+- **The moist gap is explained, and it is no error of the code.** The published vapour continuum was revised in December 2023 (MT_CKD 4.2; Mlawer et al. 2024, from measured radiance). RRTMG and the older judges have the older one. In air with 20 kg m⁻² or more our flux to the ground is 3.4 W m⁻² below RRTMG's; with the older continuum in the same code it is 0.7 above. Against LBLRTM (CIRC, 5 observed columns): mean −1.2 with the new, +0.4 with the old one. My guess before the numbers (layer treatment) was wrong: that is about 1 of 5.7 W m⁻².
+- **Moist air, line-by-line − RRTMG (12 columns):** OLR +0.8, down −2.1 W m⁻² (mean); closed by the rule written before. Cooling above 50 hPa: rms 0.08 K/day; closed.
+- **Dry air:** OLR +1.7, down −2.0 W m⁻². Behind it are larger terms of opposite sign: RRTMG was always run with 21 % O₂, which absorbs near 1550 cm⁻¹, and has no N₂–N₂ beyond 350 cm⁻¹. RRTMG cannot judge dry air without oxygen.
+- **CO₂ forcing:** against RRTMG not closed at the top (−0.28 to −0.36 W m⁻² per doubling, limit 0.25). Against six independent codes (RFMIP, 100 columns) closed: 1.31 against 1.40 for a doubling, 3.76 against 4.13 for four times. RRTMG is on the high side (1.47 and 4.40).
+- **The code against itself:** tables, grid and layers matter little (at most 0.2, 0.01 and 1.2 W m⁻²). Open is how far the CO₂ lines reach at 3 bar, where no other code can judge: I estimate 0.8 W m⁻² per doubling, more than the limit of part 3.
+- **Plan amended by the rulings:** 22 terms (limit 24); two or three computed absorption strengths in each CO₂ interval; 9 fitted constants instead of 14, none of them for CO₂; 3 fit rounds and one judging in all; CH₄ and N₂O as terms of their own; a line for SPEC.md drafted, not put in.
+- **Cost, better figure from old records:** at most 4.5 ms per longwave term and step on a 49 ms step, so 22 terms cost about × 2.7. More than the × 1.8 named before for 14 terms (which would be × 2.0).
+- **New for the coordinator:** 242b (which continuum), 242c (reference with the solver's layers), 245b (forcing at 3 bar), 243b (radiation less often).
+- **Not opened:** the text of Pincus et al. (2020); its data were.
+
+*In plain words.* To judge a new formula we need a yardstick. We rebuilt ours and compared it with several others. Where they differed, we found out why: scientists measured in 2023 that water vapour lets a bit more heat through in the clear colours than was thought. Our yardstick knows that, the older ones do not. With the old value put in, they agree within about one watt. The yardstick can be used, but it must be decided which value for the vapour counts, because it matters for wet, warm places. The new formula will also cost more time than first thought.
+
+**Third part, 2026-12-24: CO₂ strengths computed, two recipes tried on dry `fit` columns, gate not met — CHECKPOINT.** Plan, sections 10.6–10.10. **Nothing fitted, nothing built in Rust; `held` and `earth` not compared with any new form; no default, criterion, SPEC.md or `docs/tuning.md` change.**
+
+- **CO₂ far wings:** our code lacked the published CO₂ continuum for lines cut at 25 cm⁻¹. It, the pedestal and the line coupling were added. 2 × CO₂ against the six codes −0.09 → −0.04 W m⁻², 4 × −0.37 → −0.18; against RRTMG now within 0.25.
+- **3 bar is judged** (245b): estimated error of the reference 0.35 W m⁻² per doubling (rms; mean about 0.3, worst check column 0.58), below 0.5. No independent code checks it.
+- **Numbers told earlier, recounted:** today's excess CO₂ warming, doubling, clear sky: top 1.29 → 1.16, fixed tropopause 7.74 → 7.61 W m⁻². Same conclusion.
+- **First recipe (22 or 23 terms):** B taken by the written criterion, but CO₂ warming at the tropopause +0.55 per doubling too large in the mean (+1.03 in Earth-like columns): too few strengths, and a wrong path in my rule for them. The wrong path is also why 3 bar stayed off with 27 classes; not the continuum, not the sorting.
+- **Second recipe (ordered; a recorded departure from the plan):** classes at equal steps in absorption. 30, 36 and 49 terms. **All CO₂ warming tests pass** (tropopause −0.10 / −0.08 / −0.05). **Cooling above 5 hPa is about 1 K/day too weak in all three; rms above 50 hPa 0.67 / 0.58 / 0.54 in Earth-like columns, limit 0.5. No candidate meets the gate.**
+- **Cause:** above 5 hPa the lines are so narrow that wavenumbers grouped at 100 hPa no longer absorb alike. More strengths do not mend it.
+- **Where it matters:** L26 at 1 bar has one layer above 5 hPa (2.4 hPa); on Earth it is at 164–218 K, where the error is about −0.2 to −1 K/day.
+- **Cost (estimates):** 30 terms × 1.8–2.6 of today's step (78 ms), 36 terms × 2.0–2.9. The measurement on a quiet machine is owed.
+- **Tool check:** the batch engine agrees with the plain solver to 0.001 W m⁻² in nine kinds of run.
+- **Still computing:** the reference fluxes of `earth` and `held`, and the number of 3-bar columns with an estimated error above 0.5.
+
+*In plain words.* We tested whether a cheap formula can copy how CO₂ traps heat. With 30 shades of gray instead of 3 it gets the warming from more CO₂ right, from thin to thick air. It still cools the very top of the atmosphere too little, in the one or two highest layers of the model. Adding shades does not help, because up there each colour behaves differently from below. By the rule we wrote first, that is a stop, and the owner decides how to go on.
+
+**Fourth part, 2026-12-24: the last recipe for the CO₂ strengths meets the gate with 36 terms — CHECKPOINT before fit round 1.** Plan, sections 10.11 and 10.12. **Recipe chosen in three steps after seeing errors on the practice (`fit`) columns.** Nothing fitted; `held` and `earth` not compared with any new form; no default, criterion, SPEC.md or `docs/tuning.md` change.
+
+- **Recipe (owner's decision, entry "(46)"; written and committed before it ran):** the strengths stand in a table by pressure and temperature, each from the spectrum ranked anew at that state. Two candidates only, 30 and 36 terms.
+- **Gate read once.** *36 terms:* every row met. CO₂ warming at the tropopause −0.15 W m⁻² per doubling (limit 0.3), at 3 bar −0.28 (0.4); cooling above 50 hPa rms 0.37 K/day (0.5), mean above 5 hPa −0.42 (0.5). *30 terms:* three cooling rows missed narrowly (−0.54, 0.504, −0.56); not taken.
+- **Close:** the cooling above 5 hPa and the warming at 3 bar. In dry air the flux to the ground is 1.2 W m⁻² too small (rms 2.4); the gate has no row for that, part 1 of the rule does.
+- **Before the gate:** the table's grid halved once by the written rule (errors between points now 1 % rms); code review with five findings, all in the tests, all mended (two tests could not have failed).
+- **Reference above 1.1 bar:** 2 of 101 judged columns have an estimated error above 0.5; 7 still to come. The owner's new CO₂ sentence is in the draft for SPEC.md.
+- **Cost (estimate):** × 2.0–2.9 of today's step. Not measured.
+- **Not opened:** Lacis and Oinas (1991), Fu and Liou (1992). Opened instead: Mlawer et al. (1997), Grossman and Grant (1993).
+
+*In plain words.* The third and last try worked. We now look up how strongly CO₂ absorbs from a table that knows the pressure and the temperature. With that, the formula gets both the extra warming from more CO₂ and the cooling of the highest air within our limits, for CO₂ alone. Water vapour comes next, and only then the real test on columns the formula has never seen.
+
+**Fifth part, 2026-12-24: the nine vapour constants fitted in three rounds — CHECKPOINT before the one judging.** Plan, sections 10.13 and 10.14. Looked at on `fit` columns only; `held` and `earth` not compared with the new form; no default, criterion, SPEC.md or `docs/tuning.md` change; no CO₂ number changed.
+
+- Tools `tools/lw_fewband.py`, `tools/lw_judge.py`, reviewed (medium): seven findings, all mended. Self-tests: known constants recovered to 2e-10; 21 made-up errors each hit exactly the rows they belong to.
+- **Round 3 is the best** by the measure written before round 1: 4 of 22 rows missed (rounds 1, 2: 6, 5). Moist air: OLR error 2.15 W m⁻² (today 8.77), down 4.99 (today 10.61). CO₂ warming met everywhere on the practice columns.
+- **Not met: cooling above 50 hPa where the high air holds much vapour** (moist rms 3.12 of 0.5 K/day; between 0.72). Cause: one vapour strength per interval, proportional to pressure; the strong line centres are missing. No constants mend it (`tools/lw_vapour_high.py`: strengths too small by 3 at 50–150 hPa, by 90 above 2 hPa). Today's scheme is worse in every class (2.2 to 8.6 K/day where vapour is above 8 mg/kg).
+- **Expected in the judging** (*corrected 2026-12-24, about 21:20: "parts 1 to 3 pass" rested on 10 dry columns; on all 60 one row of part 1 is missed, see the seventh part*): parts 1 to 3 pass, part 4 is missed (about 0.8 of 0.5 K/day), through 9 to 31 of 400 columns. Addition E is missed for 1600 → 3200 ppm in moist tropical air (+1.2 of 0.7).
+- Three constants sit at their bounds even at four times Williams' values; two minima lie close together (13.98, 14.07).
+- Question 243d. Open: 83 `held` columns (paused until the sea year ends), cost on a quiet machine, 7 columns of the 3-bar count.
+
+*In plain words.* The new formula now also handles water vapour. In moist air its error is less than half of today's, and more CO₂ warms by the right amount. One thing still fails: where the thin air high up is very wet, it cools too slowly.
+The cause is that we give vapour only one "shade" per colour range, and thin air needs a second, very dark one. Earth's high air is dry, so Earth is hardly affected; warm, wet planets are.
+
+**Sixth part, 2026-12-24: everything frozen for the one judging; nothing judged yet — CHECKPOINT.** Plan, sections 10.15 to 10.17. `held` and `earth` have not been compared with the form. No default, criterion, SPEC.md or `docs/tuning.md` change.
+
+- **243d: path A.** The form is judged as it stands (strengths `r8`, 36 terms, vapour round 3).
+- **Frozen** at commit `8cd80e11e09a`, 27 sha256 sums in `tools/lw_judge_freeze.json`; the tool refuses to start if one differs. All 336 `held` and 160 `earth` reference files are there.
+- **Missing or failed columns** stop the tool before anything is compared; after that a missing number empties its row, by name, and allows no pass.
+- **Part 4** is printed for all columns and for up to 8, 8 to 120 and above 120 mg/kg of vapour (369, 22 and 9 columns). What follows each result is written down and printed by the tool.
+- Tool reviewed three times more (18 findings, all mended). Verdict skeleton and SPEC.md draft are in the plan; the draft is not entered.
+- *Owed before the judging:* full self-test and rehearsal on practice columns (a minute or two), after the timing on this machine.
+
+*In plain words.* The exam is ready but not opened: formula, questions and marking tool are sealed with a checksum. We wrote down beforehand what each result will mean, and that we expect one part to fail where the high air is very wet.
+
+**Seventh part, 2026-12-24, 21:00: no judging; first one more class for the strongest vapour lines — plan and gate written; the gate tried on the present form, nothing of the new one computed.** Plan, 10.18.
+
+- **Owner, 20:55, in person:** "Tell the orchestrator to improve the vapour first." The freeze of the sixth part (345a810) is kept as a record and **not used**. `held` and `earth` stay unopened.
+- **The change (the fourth of the form after errors were seen on the practice columns, and the last):** in six intervals without any CO₂ strength, the strongest share of the vapour spectrum gets a strength of its own, tabulated in pressure and temperature like CO₂. 42 terms. The share comes from spectra alone.
+- **Gate on the practice columns:** part 4 for all columns and in each vapour group, the CO₂ gate, parts 1 to 3, the exact tests. At most two fit rounds. If it is missed: no further change, the better round is judged.
+- **Every row tried once on the present form: 17 of 121 missed.** 16 are in part 4 (all columns, 8 to 120 and above 120 mg/kg; up to 8 mg/kg all are met). **One is in part 1:** the largest error of the flux to the ground in dry air, +30.9 of 12 W m⁻², in one of 60 columns (3 bar, 320 K, 1600 ppm).
+  It comes from CO₂ in 850–1250 cm⁻¹, not from vapour. **This corrects the fifth part:** "parts 1 to 3 pass" rested on 10 dry columns. Decided (owner through the advisor): a row missed only through columns without any vapour is named and counts neither way in this gate; in the judging it counts as written. Counted so, the present form misses 16 of 137 rows, all in part 4.
+- **A limit named beforehand:** dry air above 300 K at the ground with more than 25 kg m⁻² of CO₂ above it. Three `held` columns lie there (30, 37, 43; from inputs). **Part 1 may therefore be missed in the judging.** The tool prints it with and without them; none is taken out.
+- **Expected:** met up to 8 mg/kg, about even from 8 to 120, probably missed above 120 mg/kg (5 columns, reference cooling 11 K/day, limit 0.5).
+- No default, criterion, SPEC.md or `docs/tuning.md` change.
+
+- **Result, about 21:40: better, but the gate is MISSED after both allowed rounds** (plan, 10.19): 8 of 139 rows, the present form 16; all in part 4. Cooling error above 50 hPa over all 104 columns 1.00 K/day (before 1.51, limit 0.5); 8 to 120 mg/kg 0.91 (1.12); above 120 mg/kg 2.96 (4.74); up to 8 mg/kg 0.35, met.
+  Below 10 hPa every row is met; the miss is at the top, 0 to 10 hPa. No further change: the form is round 5 with 42 terms. Freeze and judging wait for the word.
+
+- **Frozen for the one judging** (plan, 10.20): round 5, 42 terms. All self-tests pass; the rehearsal on practice columns runs and gives the numbers of the gate (93 rows compared, none differs). **It waits for the owner's go in person.** Expected: part 4 missed, part 1 open, parts 2 and 3 met, addition E missed.
+
+*In plain words.* Before the exam we may improve one thing: water vapour gets a second, very dark shade for its strongest lines, so that thin wet air can cool as it should. How dark it is comes from laboratory data, not from fitting. We wrote down first what must come out. **It helped by about a third, but not enough:** the thinnest wet air at the very top still cools too little. We stop changing it here, as agreed; next is the exam, when we are told.
+
+**Eighth part, 2026-12-24, 21:38: the one judging of the longwave repair. FAILED: part 2 missed. No step; back to the owner.** On the owner's go in person; run once, as frozen at d84c017. Plan, 10.16; full text `docs/plans/lw-dry-repair-verdict.txt`.
+
+- **Met:** part 1 dry air; part 3 CO₂ warming; part 4 cooling above 50 hPa (rms 0.475 of 0.5 K/day, today 2.23); all additions; exact tests.
+- **Missed: part 2, "moist air no worse than today", in four rows, all the flux to the ground on the `earth` columns:** rms 4.63 (limit 2.70, today 2.50); mean at 3–5 kg m⁻² of vapour +5.21 (3.98); at 5–10 +3.63 (2.30); above 40 +7.69 (2.08).
+- **My expectation was wrong in the main point:** I expected part 4 missed and part 2 met. It is the other way round.
+- No default, criterion, SPEC.md or `docs/tuning.md` change. No repair, fit or explaining run was made after the verdict.
+
+*In plain words.* The new heat formula failed its exam in one of four parts. High up it is much better than the old one. Near moist ground on Earth it sends too much heat down, and there the old one is better. The owner decides what comes next.
+
+**Ninth part, 2026-12-24, 23:40: diagnosis of the missed part 2. By the rule fixed beforehand: "elsewhere" than the continuum. Stopped.** Plan, 10.21 (owner's terms, rule) and 10.22 (result); all tables `docs/plans/lw-dry-repair-diagnosis.txt`.
+
+- **Owner, in person to the advisor:** "One last version of the formula, and yes to the snow year." The six terms stand word for word in 10.21. Only step 1 was done; nothing fitted, no change of the form.
+- **The right continuum (MT_CKD 4.3) in place of the fitted one** takes away 0.05 of the rms row, −0.51 and −0.25 (worse) at 3–5 and 5–10 kg m⁻², +0.53 above 40. Needed was one half in three of four rows.
+- **Where the error sits:** dry side: 350–580 cm⁻¹, fitted lines too strong (+7.7 W m⁻² at 3–5 kg m⁻²). Wet side: 980–1250 cm⁻¹, fitted continuum too strong, hiding lines that are too weak. All of it is water vapour, but not the continuum alone.
+- **P3 criterion 2:** in the 12 hot, wet columns the form is 3 W m⁻² from line by line in OLR; **RRTMG is 34 W m⁻² from it.** The miss there (8.97 of 8) is mostly the distance between the two references.
+- **Two versions of MT_CKD differ by 5.8 W m⁻² at the ground above 40 kg m⁻²;** the missed limit there is 2.1.
+- Found on the way: the line-by-line tables lack self-broadening above 100 hPa; up to 1.7 W m⁻² in OLR in the hottest, wettest columns, nothing on `earth`.
+- No default, criterion, SPEC.md or `docs/tuning.md` change.
+
+*In plain words.* We looked for the place where the formula sends too much heat to the ground. It is the water vapour, but not only the part we suspected. Two parts of the vapour were fitted, and each hides the other's fault. Putting the right value into only one of them does not help. The work stops here until it is decided whether both may be replaced by computed values.
+
+**Tenth part, 2026-12-25, 1:30: the last version (all vapour absorption computed, nothing fitted) misses the practice limits in both tries. No freeze, no judging; back to the owner.** Plan, 10.23 to 10.27; every row in `docs/plans/lw-practice-try1.txt` and `lw-practice-try2.txt`.
+
+- **Try 1, 54 terms:** 5 rows missed, 4 near the line. **Try 2, 64 terms:** 6 missed, 0 near the line.
+- **Missed by 64 terms, owner's parts:** ground flux at 20–40 kg m⁻² on seen `earth` −1.77 and on `warm` −1.54 (limit 1.515 W m⁻²; today +0.51 and +0.83; round 5 +1.21 and +1.36); cooling above 50 hPa on the 104 practice columns, rms 0.62 and 0–5 hPa mean −0.63 (limit 0.5 K/day; today 3.27 and −3.47; round 5 1.00 and −0.90).
+- **Missed by 64 terms, additions:** warming from 1600 to 3200 ppm in moist tropical columns of the 104, +1.00 at the top and +1.04 at the tropopause (limit 0.70 W m⁻²; today +0.60 and +0.51; round 5 +1.00 and +1.02).
+- **The four rows that round 5 failed in its judging** are met on the same, now seen, columns by 64 terms: down rms 4.63 → 1.46, 3–5 +5.21 → +0.31, 5–10 +3.63 → −0.61, above 40 +7.69 → +0.61.
+- **P3 criterion 2** is missed (OLR 9.42 of 8, with CH₄ and N₂O 8.73); the line-by-line code itself gives 8.35. Against line by line the form has 2.42, today's scheme 8.73.
+- By the rule fixed before try 2, the form for a judging would be 64 terms. It would probably miss the row at 20–40 again (59 % of the draws; 54 terms 20 %). The rule allows no judging.
+- The mended reference moves OLR by up to 1.7 W m⁻² in the old judged columns; it does not explain the miss in the high cooling.
+- 496 new unseen columns are drawn; their references are still being computed. Not opened.
+- No default, criterion, SPEC.md or `docs/tuning.md` change; no Rust code.
+
+*In plain words.* We replaced every fitted number for water vapour by a computed one. This removed most of the error at the ground that failed the last time. But we had set strict practice limits beforehand, and some are still missed: a little too little heat reaches the ground in warm, moist air, and the highest, thinnest air cools too slowly, mostly in a few hot, wet columns. Both allowed tries are used. So the formula is not judged, and the owner decides what happens to it.
+
 ## Open questions for the owner
 
 293. **Did a shared build folder give a wrong program anywhere?** (coordinator; entries "2026-12-24 (bitwise-repeat, 2)", "(run-folder-guard)", "(moisture-budget-continue)".) No, in none of the 169 saved ones; `scripts/regress` repaired. **Closed 2026-12-24:** a restart into a folder that already goes past it is refused, and the moisture budget is continued.
@@ -13266,6 +13400,32 @@ Latest ruling each; history in [open-questions.md](progress/open-questions.md), 
      The size on the globe is not measured. **Open, reading only, no repair proposed.**
 254c. **What follows from the undecided soil test?** (for the owner; entry "2026-12-24 (land-soil-resistance, 3)".) (a) The scheme stays on branch `land-soil-resistance`, not in main, recorded as not passed; no Earth year. (b) A new test with a new rule on **other** lysimeter or field data, with a control that does not take day 1 for fully wet; the Bushland events are now seen and cannot judge again. (c) Drop the key. **My recommendation: (a) now, (b) only if bare ground becomes important**, since the globe has only one wet cell of bare ground at this grid. **Closed. Owner, 2026-12-24: (a).**
 254b. **Is a key wanted that applies the soil factor to the potential evaporation (Milly 1992)?** (for the owner; entry "2026-12-24 (land-soil-resistance, 2)".) Measured: large at a given wetness (13 W m⁻²), 1 W m⁻² over the year. **My recommendation: not now.** It is not the cause of the wet land. The runoff, which comes only from a full bucket and is 0.28 of the rain against 0.39, is the larger candidate and could be looked at together with the vegetation work.
+
+242. **Longwave repair: which reference, with which gases?** (for the coordinator; plan `docs/plans/lw-dry-repair.md`, section 3.) (i) For moist columns outside RRTMG's temperature tables the settled references say nothing. **Proposed: line-by-line, after its water lines are completed; its error is its difference to RRTMG inside the tables, at least 3 (OLR) and 5 W m⁻² (ground).**
+     (ii) CH₄ and N₂O are hidden in today's constants (about 3.5 W m⁻² of OLR on Earth). **Proposed: leave them out of the new scheme and name them as missing on Earth;** a term of their own would be a later step. The other way (keep them hidden) repeats the fault for planets without them.
+     **Ruled 2026-12-24 (coordinator):** (i) yes, once its error is measured, also against judges of other origin (CIRC, Pincus et al. 2020); if the moist gap stays above 3 W m⁻², such columns count only in "no worse than today against the same reference". Measured, see the entry of 2026-12-24, second part. (ii) CH₄ and N₂O as terms of their own, zero unless a case sets them, strengths computed.
+242b. **Longwave repair: which version of the vapour continuum is the truth?** (coordinator; plan, section 9.2.) RRTMG, LBLRTM as used by CIRC and all codes of 2020 have the older one. The revision of December 2023, from measurements, takes 3–5 W m⁻² from the flux to the ground in wet air. **Proposed: the new one (MT_CKD 4.3) for the new form; "no worse than today" compares each scheme with the reference that has its own continuum** (today's: 4.1.1).
+     **Ruled 2026-12-24 (coordinator): yes, as proposed.** A dated choice of source, worth about 5 W m⁻² down at a tropical sea; the version goes into the option's description. The 3 W m⁻² clause of 242 is lifted.
+242c. **Longwave repair: a reference with the same one-temperature layers as our solver?** (coordinator; plan, section 9.2.) The layers alone make 1.0 W m⁻² of OLR in moist air, and up to 0.8 K/day in single layers above 50 hPa. **Proposed: yes, fit and judge on the same layers, and name the layers' own error apart.**
+     **Ruled 2026-12-24 (coordinator): yes.** The solver's own error is reported beside every verdict and is a limitation of its own; part 4 in both readings.
+243. **Longwave repair: may the form be the few-band scheme, at about 1.8 times the cost per step?** (coordinator; the plan's section 2.) SPEC.md §9.4.1 names the window-and-rest form; the new one would be an option beside it, off by default, so **a line in SPEC.md needs the owner's word, as for the heat over the sea.** Cheaper: a CO₂ band beside today's water terms (about 1.3 times), which I expect to fail in moist air. **Proposed: the few-band scheme.** Nothing needs the paused table scheme.
+     **Ruled 2026-12-24 (coordinator):** the few-band form, with two or three computed absorption strengths in each CO₂ interval from the start, at most 24 terms; 3 fit rounds and one judging in all, no fallback. The line for SPEC.md is drafted in the plan (10.4); the key waits for the owner's word.
+243c. **For the owner: the few-band form meets the CO₂ warming but not the cooling above 5 hPa. How to go on?** (entry "2026-12-24 (lw-dry-repair)", third part; plan, 10.10.) (1) Stop this form. (2) Accept a stated miss of part 4 above 5 hPa; this changes the owner's rule. (3) One more recipe with classes formed at low pressure too. Nothing is started.
+     **Decided 2026-12-24 (owner, entry "(46)"): (3), one last attempt.** Done the same day: the gate is met with 36 terms (plan, 10.12). Fit round 1 waits for the coordinator.
+243d. **Longwave repair: the vapour part cannot cool wet air above 50 hPa. Judge as it is, or change the form first?** (coordinator, and the owner: it touches part 4 of the owner's rule and "3 rounds, one judging, no fallback"; plan, 10.14.) (1) Judge now; part 4 will probably be recorded as missed. (2) **Proposed:** before `held` is looked at, give vapour a second, computed strength for its strong line centres in the vapour intervals, from the line data as for CO₂, with its own gate on `fit` columns; more terms and cost, and new fit rounds. (3) State a range (little vapour above 50 hPa); this weakens the owner's rule. Nothing is started.
+     Also for the coordinator: may "dry, down, mean" (limit 3, reference error 5 W m⁻²) be listed as "cannot be judged" without changing the verdict of part 1?
+     **Decided 2026-12-24, 20:55, by the owner in person: improve the vapour first (path B; plan, 10.18).** This replaces the decision of the next line.
+     **Decided 2026-12-24 (coordinator, on the advisor's answer, which the owner lets stand for their own): path A, (1).** "Dry, down, mean" is not judged and is named with its value. What follows each result: plan, 10.15.
+243b. **Radiation less often than every step?** (a numerical question of its own, not part of the repair.) The key `interval` exists. It would pay for the dearer longwave, but the error for the daily cycle and for fast-turning planets has to be measured first. No proposal yet.
+     **2026-12-24 (coordinator):** a line of its own, later.
+244. **Longwave repair: the moist limit near a runaway greenhouse: judged, reported, or out of range?** (coordinator.) **Proposed: judged from 280 to 310 K, reported to 325 K, out of the stated range above.** The model stops at 0.1 kg/kg of vapour (about 325 K at 1 bar), SPEC.md P-5 excludes the runaway, and published codes differ by 17 W m⁻² at 320 K.
+     **Ruled 2026-12-24 (coordinator): as proposed.**
+245. **Longwave repair: the range that must pass** (coordinator). **Proposed: 0.3–3 bar, 150–320 K, CO₂ 0–3200 ppm;** 0.1 bar, 10 bar and 1–10 % CO₂ are computed and join only if they pass by themselves; the scheme warns outside. SPEC.md P-5 reads 0.1–10 bar and 1 % CO₂ and is not changed; the scheme's own range may turn out narrower than P-5.
+     **Ruled 2026-12-24 (coordinator): as proposed.**
+245b. **Longwave repair: the CO₂ forcing at 3 bar cannot be judged to 0.5 W m⁻².** (coordinator, perhaps the owner: it touches part 3 of the owner's rule; plan, section 9.2.) How far the CO₂ lines absorb from their centres is known at 1 bar from other codes, at 3 bar not. It concerns 67 (above 1.5 bar) to 108 (above 1.1 bar) of 400 columns, under a third. **Proposed: compute and report them, count them neither for nor against, and say so in the verdict;** no limit is loosened.
+     **Ruled 2026-12-24 (coordinator): covered by the rule fixed before; the owner is told before the fit.** First the published CO₂ continuum is added (plan, 10.5). **Then, 2026-12-24 (coordinator):** the error is now about 0.35, below 0.5, so 3 bar **is judged**, shown separately above and below 1.1 bar (plan, 10.6).
+246. **Longwave repair: if the owner's four parts pass and an addition fails, may the repair go to its Earth year?** (owner and coordinator.) **Proposed: no automatic step;** the key stays off and the case is brought with its numbers.
+     **Ruled 2026-12-24 (coordinator): not automatically; the case goes to the owner.**
 
 143. **Should convective rain evaporate as well?** (for the coordinator; entry "2026-12-22 — P7: evaporation of falling rain"). CAM 3.0 lets it evaporate with a smaller constant of its own. **Proposed: no, large-scale rain and snow only.** The simplified Betts–Miller scheme already takes the
     vapour for the layers it moistens from its own rain, so a second evaporation would count part of it twice; CAM's convective constant belongs to another convection scheme, and the report prints several values for it (0.2e-5 in the text, 1e-6 to 3e-6 in appendix C). In the driest class

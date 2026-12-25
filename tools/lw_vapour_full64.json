@@ -1,0 +1,15 @@
+{
+ "note": "docs/plans/lw-dry-repair.md, 10.23: no fitted constant; the nine numbers are not used",
+ "strengths": "lw_strengths_full64.json",
+ "constants": {
+  "k_rot": 0.0,
+  "k_vr": 0.0,
+  "l_rot": 0.0,
+  "l_vr1": 0.0,
+  "l_vr2": 0.0,
+  "k_cnt1": 0.0,
+  "k_cnt2": 0.0,
+  "sigma": 0.0,
+  "a_w": 0.0
+ }
+}
