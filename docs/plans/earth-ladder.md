@@ -135,6 +135,8 @@ Neither treats convective rain. Cases `cases/bench/ladder/gate_sea_rain_cam3_t42
 | south-west US and Sahara | too dry | wetter than with 3a; Australia and southern Africa too dry, Arabia wetter |
 
 A row of the sheet predicted here with a number is a finding beyond one range; all others by section 2. No limit follows from this table.
+**Program for both:** release build of e4853206f9bf (model code of main 97523e3; source tree proved with `scripts/built_from`), sha256 587780fec22a863f15a111ee3ab3b1b824963b934913158f0a3397520f167bb2. Both keys off: three days from the same start equal step 1's program bit for bit in 614 of 615 files; `meta.json` differs in the commit only.
+With each key on: three days, exit code 0, no warnings, all new fields written.
 **Order:** 3a, then 3b, each once, on the coordinator's word. The limits are written into section 5b from years 8 and 9 before either starts.
 
 ## 6. Step 4 on step 1, smooth snow: entered before the start (2026-12-24)
