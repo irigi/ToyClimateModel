@@ -100,6 +100,22 @@ pub enum DeepClosure {
     LengthenTauQ,
 }
 
+/// How a step left [`SimplifiedBettsMiller`], in the order of the tests: the first one that
+/// fails counts, so a column that leaves at `Pq` may fail the later ones as well.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Exit {
+    /// The parcel is nowhere buoyant (or `keep_lowest` leaves no level to adjust).
+    Cape,
+    /// P_q ≤ 0: the adjustment would give no rain (whether or not a mixing without rain acted).
+    Pq,
+    /// P_q > 0 but P_T ≤ 0 (`deep_requires_pt`).
+    Pt,
+    /// The humidity trigger `bl_trigger_rh` (whether or not the CAPE release acted).
+    Rh,
+    /// Deep convection ran.
+    Ran,
+}
+
 /// Simplified Betts–Miller convection (Frierson 2007, J. Atmos. Sci. 64, 1959–1976).
 ///
 /// A parcel from the lowest level is lifted dry-adiabatically to its lifting condensation
@@ -182,6 +198,10 @@ pub struct SimplifiedBettsMiller {
     /// (ruling 2); whether the release becomes the default, for every planet alike, is
     /// decided after the Earth retuning of questions 53–56 (ruling 3).
     pub release_cape: f64,
+    /// Report which way each step left the scheme (key `exit_probe`, default false; diagnostic
+    /// only, question 289): 1 in the step, else 0, in `conv_exit_cape`, `conv_exit_pq`,
+    /// `conv_exit_pt` and `conv_exit_rh` ([`Exit`]). With `conv_active` they add up to 1.
+    pub exit_probe: bool,
     /// RK4 sub-steps per layer for the parcel ascent. With the exact LCL search, one
     /// sub-step is accurate to ~0.001 K for L26-type layers (see the test).
     pub substeps: usize,
@@ -362,19 +382,29 @@ impl ColumnScheme for SimplifiedBettsMiller {
         "simplified_betts_miller"
     }
     fn diagnostics(&self) -> &'static [&'static str] {
-        // `conv_release` only with the key on, so that runs without it keep their outputs
-        const NAMES: [&str; 6] = [
+        // `conv_release` and the exits only with their keys on, so that runs without them keep
+        // their outputs
+        const NAMES: [&str; 10] = [
             "precip_conv",
             "cape",
             "conv_active",
             "conv_skipped",
             "conv_shallow",
             "conv_release",
+            "conv_exit_cape",
+            "conv_exit_pq",
+            "conv_exit_pt",
+            "conv_exit_rh",
         ];
-        if self.release_cape > 0.0 {
-            &NAMES
-        } else {
-            &NAMES[..5]
+        const EXITS: [&str; 9] = [
+            NAMES[0], NAMES[1], NAMES[2], NAMES[3], NAMES[4], NAMES[6], NAMES[7], NAMES[8],
+            NAMES[9],
+        ];
+        match (self.release_cape > 0.0, self.exit_probe) {
+            (false, false) => &NAMES[..5],
+            (true, false) => &NAMES[..6],
+            (false, true) => &EXITS,
+            (true, true) => &NAMES,
         }
     }
     fn apply(
@@ -385,9 +415,27 @@ impl ColumnScheme for SimplifiedBettsMiller {
         diag: &mut [f64],
         work: &mut Workspace,
     ) {
+        let exit = self.convect(ctx, st, sfc, diag, work);
+        if self.exit_probe && exit != Exit::Ran {
+            let first = if self.release_cape > 0.0 { 6 } else { 5 };
+            diag[first + exit as usize] += 1.0;
+        }
+    }
+}
+
+impl SimplifiedBettsMiller {
+    /// The scheme on one column; returns which way it was left.
+    fn convect(
+        &self,
+        ctx: &ColumnCtx,
+        st: &mut ColumnState,
+        sfc: &mut SurfaceExchange,
+        diag: &mut [f64],
+        work: &mut Workspace,
+    ) -> Exit {
         let l = st.nlev;
         if st.humidity().is_none() || l < 3 {
-            return;
+            return Exit::Cape;
         }
         let planet = ctx.planet;
         let (p, dp) = (ctx.p, ctx.dp);
@@ -408,7 +456,7 @@ impl ColumnScheme for SimplifiedBettsMiller {
         }
         diag[1] += cape;
         if cape <= 0.0 || top >= l {
-            return;
+            return Exit::Cape;
         }
         let (lv, cp, g) = (self.cond.latent_heat, planet.cp, planet.gravity);
         let qref = |tr: f64, pk: f64| self.rh_ref * self.cond.qsat(planet, tr, pk);
@@ -416,7 +464,7 @@ impl ColumnScheme for SimplifiedBettsMiller {
         let kb = l - self.keep_lowest.min(l);
         if top >= kb {
             diag[3] += 1.0;
-            return;
+            return Exit::Cape;
         }
         let mut pq = 0.0; // ∫ (q − q_ref) dp (positive = drying)
         let mut pt = 0.0; // ∫ c_p/L (T_ref − T) dp
@@ -439,11 +487,11 @@ impl ColumnScheme for SimplifiedBettsMiller {
             } else {
                 diag[3] += 1.0;
             }
-            return;
+            return Exit::Pq;
         }
         if self.deep_requires_pt && pt <= 0.0 {
             diag[3] += 1.0;
-            return;
+            return Exit::Pt;
         }
         if self.bl_trigger_rh > 0.0 && !self.bl_triggered(ctx, st) {
             if release && self.shallow_adjust(ctx, st, tp, top, true) {
@@ -451,7 +499,7 @@ impl ColumnScheme for SimplifiedBettsMiller {
             } else {
                 diag[3] += 1.0;
             }
-            return;
+            return Exit::Rh;
         }
         diag[2] += 1.0;
         // energy closure: shift T_ref by a uniform ΔT so that heating balances drying,
@@ -489,6 +537,7 @@ impl ColumnScheme for SimplifiedBettsMiller {
         diag[0] += precip;
         st.conv_precip += precip;
         st.conv_top = st.conv_top.min(top);
+        Exit::Ran
     }
 }
 

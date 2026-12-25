@@ -12948,7 +12948,103 @@ Offline bucket on the saved gate year; no model run, no model code. Plan with li
 
 **In plain words.** A brake on the plants would help, but it would not cure. Over a year it removes roughly a fifth to a half of the surplus evaporation, mostly on wet and northern land, and that water would run into the rivers as it should. In Europe's spring the larger part of the surplus comes from winters that are too mild and too wet, and a brake on plants does not repair those.
 
+## 2026-12-24 (run-folder-guard) — A restart into a folder that already goes past it is refused (question 293; branch `run-folder-guard`)
+
+- **Built** (`check_run_folder` in `crates/toyclim-headless/src/main.rs`): after the restart is read and before anything is written, the last time in `diagnostics.csv` is compared with the restart's. If it is later and the case has a climatology, the run stops: "already holds output up to day …, later than the restart …: its climatology would count these days twice; use a new --out". Without a climatology it only warns. A last line cut off by a kill does not count.
+- **Tests:** new `restart_into_a_folder_with_later_output`: refused with no byte of the old output changed; only a warning without a climatology; the cut line passes. The true continuation, whose old output ends exactly at the restart, stays bit for bit (existing tests, `pe_bitwise_across_threads_and_restart` and others like it). `scripts/check`: OK.
+- **Not touched:** runs without `--restart`, runs into a new folder, and every tool that only reads, so also the 39 cut years of the scoring tools. The check lives in `toyclim run` alone.
+- **What now needs a new folder:** a killed run started again from its first restart. Stations and weather could cut their later samples, the climatology never could.
+- **Stricter than necessary in one case** (code review, low, its only finding; kept as ordered): rows of `diagnostics.csv` can be newer than the saved sums, which are written only every `output_every`. A continuation killed before its first output is refused although nothing would count twice yet. No wrong number comes of it; the days since the restart are lost anyway, and the way out is to remove the later rows by hand.
+  An exact check needs the time of the last write in `sums.json`, one more entry in an output file that `scripts/regress` compares. Not built.
+- **`moisture_budget.json` after a true continuation holds the last part only: tried and true.** Smallest run (T21, 1 + 1 day against 2 days): 48 of 96 steps, while `sums.json`, the maps and `diagnostics.csv` are those of the whole run. `start_day` still names the start of the whole. The code says so in its description (`primitive/qbudget.rs`); the file does not.
+  Of the 103 saved budgets none lost a part this way: each covers its folder from the start of the climatology or from the folder's first row.
+  *Proposal, not built:* load the old sums at a restart, as the climatology does; first and last part add up to the whole within 9·10⁻¹⁶ of the largest value. The smaller way: refuse, as the heat and vapour budgets do.
+
+**In plain words.** If someone starts a run again into a folder that already holds later days, the program now says no, in place of counting those days twice in silence. Real continuations go on as before. One side file, the moisture budget, forgets its first part when a run is continued; so far this has hurt no saved result.
+
+## 2026-12-24 (bitwise-repeat) — Main no longer repeats the gate's saved day 5: PR #72 (the Sun's longitude) is the only cause (question 291; branch `bitwise-repeat`)
+
+Trace only, nothing repaired; own builds and runs under `out/bitwise`, no frozen binary touched.
+
+- **It is a real change of a value, not rounding, and it is already decided.** #72 (merged 2026-12-18, "not bitwise by design") moves the Sun on a tilted planet by up to 10 minutes of time. The frozen Earth stays on the old binary by the owner's ruling (entry "2026-12-18 (Q56-5)": the year's sunlight per latitude within 7·10⁻⁴ W m⁻²). Nothing new touches the frozen Earth.
+- **Shown by taking #72 out of today's main** (9e8435c with only `orbit.rs` turned back; compared with `out/q56/toyclim_defaults`):
+
+| compared with the old binary | files with the same bits |
+|---|---|
+| own build of the frozen commit e1153d6, compiler of today, 2 steps | 257 of 257 |
+| main, 2 steps | 69 of 257 |
+| **main without #72**, 2 steps, restart in double precision | **257 of 257** |
+| main without #72, 12 steps | 367 of 367 |
+| main without #72, 5 days, against the gate's own saved fields (single precision) | 54 of 54 |
+
+- So compiler, dependencies and thread count (2 and 1 here, 8 in the gate) are ruled out, and every other merge up to 9e8435c leaves this Earth case bit for bit, over these 5 days.
+- **Size after 2 steps, double precision:** temperature coefficients 6.6·10⁻⁷ K, ground 1.2·10⁻⁴ K, absorbed sunlight up to 0.016 W m⁻² in half of all cells, the sunlit half. Far more than rounding (10⁻¹⁵), as the coordinator suspected. It fits by hand: after one step noon has moved by 1.6·10⁻⁵ rad, times 1361 W m⁻² is 0.021 W m⁻² before reflection. Step 1 agrees because the new term is zero at the start.
+- **Why no test raised it:** none had to. `scripts/regress` does react (`gray_aquaplanet_t21` differs after 2 hours; `tidally_locked_gray_t21`, without tilt, does not), but it compares a branch with the main before it, and the change was wanted there. Later branches were neutral against a main that already held #72. Nothing compares main with the frozen Earth.
+- **Proposal, not built: one more regress case**, `t42_earth_default` over 12 steps with restart, against a **fixed** anchor commit instead of the last main. Two steps take 1.5 s. It would also cover what no regress case has now: Earth's radiation, clouds, given sea surface and land. The anchor must be a main after #72, and moves only when a change of Earth is decided. It needs the reference files, so it runs locally, not in CI.
+- **A trap found on the way (open):** my first five builds shared one target folder and came out as one and the same program. Cargo takes a tree whose files are older than the last build as already built. A second try showed it plainly: main without #72, built after main in the same folder, gave main's results without any warning.
+  `scripts/regress` builds all its references in one shared folder too. Going back to a reference that was checked out before the last build could give the wrong program there. *Not tried in the script itself, and no past result is known to be wrong.* Cure: one target folder per reference.
+- **Not shown:** other cases than Earth's default, and longer runs than 5 days. `testworld_t21` was not compared (its map was missing in my folder).
+
+**In plain words.** The old Earth does not come back because the Sun was put right a week ago: noon now falls up to ten minutes earlier or later. That was known, wanted and decided. When this one change is taken out, today's program repeats the old Earth to the last digit.
+
+## 2026-12-24 (bitwise-repeat, 2) — The build trap: no saved program is affected; `scripts/regress` repaired; today's Earth has a fixed anchor (question 293; branch `bitwise-repeat`)
+
+**The trap.** Cargo takes a source tree whose files are older than the last build in the same target folder as already built. The top part, which carries the commit, is compiled anew, but the model below it can stay the one of the other tree. So the commit in `meta.json` does not prove which model ran.
+
+**1. The running year and the sea year are right.** Each was built again from a clean checkout into a new, empty target folder and compared file by file:
+
+| program | keys on, 2 days | keys off | its own case |
+|---|---|---|---|
+| year at 7.5 min, `out/globe-step/toyclim_year` (5eef70d) | 2171 files the same | 2 days: 1955 the same | first 6 h: 473 the same |
+| sea year, ladder step 1, `toyclim_ladder_sea` (2f0b206) | 614 the same | 3 days: 614 the same | – |
+
+**2. All saved programs, without a rerun.** The debug information names the folder in which each part was compiled (`scripts/built_from`; it recognises the wrong program I had made by accident). Found and read: 169 saved `toyclim` programs in all work folders and the archive.
+- **None is mixed:** in all 169 the model and the program on top come from one and the same tree.
+- 112 were built from the folder they lie in; 34 belong to regress runs. **23 come from a second tree:**
+  - 11 from a folder named after its commit (`src-<commit>`), and name and commit agree. Used for judging: `q146/bin/toyclim_main`, `lw-few-band/toyclim_old`, `bursts/toyclim_main`, `p2/toyclim_main_65a5f5d`, `p4/toyclim_662f27f` and `_f34d016`, `q39b/runs/toyclim_fda7d84`, `p7/toyclim_main`.
+  - 12 from other work folders: `globe-step/toyclim_year` and `_control` (also by point 1), `q56/toyclim_view` (also by its 2-day comparison and checksum), `physfix/bin/toyclim_bench`, `_main_9938585`, `_main_abfcd17`, `t42rel/bin/toyclim_q53_8e9c899` (also bitwise the gate with its key off), `p5/toyclim_de09870`, `q26/bin/toyclim_main`, `q32/bin/toyclim_defaults`, `p7/toyclim_fix`, one build folder.
+- In all 28 programs built in a `src-<commit>` folder (17 of them references of regress), folder name and commit agree.
+- **Not covered:** programs that no longer exist, test programs and the viewer. The method cannot tell two states of the *same* folder apart; there cargo sees the new file dates.
+
+**3. `scripts/regress` repaired.** Shown first: `scripts/test_regress_build` takes the build function out of a given script and builds A, then B, then A again in a tiny repository. **The old script gives B's program for the second A; the new one gives A.**
+- One new, empty target folder per reference, removed after the program is copied, also when the script is stopped. Cost: 0.5 GB while it exists and 3 to 4 minutes per reference with 2 jobs on the busy machine. Before, an unchanged reference cost nothing the second time.
+- Both programs are checked for commit and source tree before anything is compared; a wrong one stops the script.
+- The six cases, their lengths and the comparison are unchanged.
+
+**4. The Earth of today against a fixed anchor.** `t42_earth_default`, 12 steps with restart, runs in every `scripts/regress --against`, whatever the reference. The anchor is in `scripts/regress_earth_anchor`: 1088db4, the merge of #72, the first main with today's Earth. A new anchor is a new line with date and reason; without a reason the script stops. Where the reference files are missing it prints "SKIPPED" and names them.
+
+**Run (2026-12-24, 22:04 to 22:30, 2 threads):** `scripts/regress --against origin/main` (9b63892): **PASS**, the six cases and the Earth against its anchor identical (498 files). So today's Earth is bit for bit that of the merge of #72.
+After taking in main with #174 to #176 (6c938a5) the Earth case again: identical at 1 and 2 threads. `scripts/check`: OK. The guards were tried: with the frozen commit e1153d6 (before #72) as anchor the case **fails**, as it must; an anchor without a reason stops the script; a missing reference file gives the "SKIPPED" line.
+
+**Reviewed** (`/code-review` medium): seven findings, all mended (among them: the advice after a wrong build did not clean the release build; an interrupted build left its folder; a missing record of the model part passed).
+
+### Proposal only: a second run into a folder that already holds output
+- **What happens.** `run_model` (`crates/toyclim-headless/src/main.rs`): with `--restart` and an existing folder, `climatology::read_into` (`io/climatology.rs`) loads the old sums and counts and adds to them, and `diagnostics.csv` is continued. Nobody compares the time. If the first run already went past the restart, those days count twice, without a warning. Without `--restart` nothing is doubled.
+- **Stations and weather are safe:** they drop samples later than the restart. The heat and vapour budgets refuse. Only sums, zonal means and `diagnostics.csv` are open.
+- **A deliberate continuation relies on it:** SPEC.md wants a run that is continued into the same folder to extend it. There the old output ends exactly at the restart, because the model writes a restart only at the end of a run or at a crash.
+- **Smallest safe refusal:** after the restart is read and before anything is written: if the last `time_s` in `diagnostics.csv` is later than the restart's time and the case has a climatology, stop with "holds output after the restart: use a new --out"; without a climatology only warn. About ten lines and one test. A real continuation passes. The likely victim is a run that was killed and started again from its first restart into the same folder.
+  *From reading the code, not tried:* `moisture_budget.json` has the opposite fault. A true continuation starts it anew, so it holds the last part only.
+- **Runs on record:** 1122 saved `diagnostics.csv` read: time goes back in **one**, the control `out/globe-step/on` (two scripts wrote it). The same one holds 10 samples where 5 fit. Among 1068 saved climatologies no other run has too many (39 folders of cut single years carry the whole run's count on purpose; they are made by the scoring tools). **So no judged run was written twice.** Its fields and restart are right; its sums should not be used.
+
+**In plain words.** The tool that builds our programs can hand out yesterday's model under today's name. We checked every program we still have: it never happened to one that counted. The script that could have been fooled now builds each version in a clean room and checks the label and the content. And from now on every change is also held against the same fixed Earth, not only against the day before.
+
+
+## 2026-12-24 (moisture-budget-continue) — The moisture budget goes on through a continuation (question 293 closed; branch `moisture-budget-continue`)
+
+A bug, ordered by the coordinator: after a true continuation `moisture_budget.json` held the last part only, under the `start_day` of the whole.
+
+- **Now** the old sums are loaded at a restart into the same folder (`Primitive::continue_moisture_budget`, `primitive/qbudget.rs`), as the climatology does with its own.
+- **Loaded only if they fit:** same processes, levels, latitudes, step and `start_day`, and exactly as many steps as lie between the start and the restart. Otherwise the run is **refused before anything is written**; the message gives both counts and the way out (a new `--out`, or move the file away).
+  Refused, not begun anew, because a new beginning would overwrite the old part.
+- **Tests:** new `moisture_budget_continues`, T21, 1 + 1 day against 2 days, start after 6 hours: 84 steps in both. Limit 10⁻¹² of the largest value; **measured 0, every number the same**. A file with 30 of 36 steps is refused.
+- **A run without a restart is bit for bit as before:** the 2-day T21 case against the program before, 151 files the same; `scripts/regress --only t42_earth_default`, which has the budget on, 498 files the same as the anchor. `scripts/check`: OK (556 passed). `/code-review` low: no important findings.
+- **What to know:** a folder whose first run was itself started from a restart, later than the climatology's `start`, has a budget from its own first step. In such a new folder the program now warns that the earlier steps are missing. A continuation there is refused, because the file cannot cover what its `start_day` promises. The five vegetation runs of this kind (`out/pv`) are finished, and each budget holds every step of its folder.
+
+**In plain words.** A run that is stopped and continued now keeps its whole moisture budget. If the old file does not fit, the program says so and touches nothing.
+
 ## Open questions for the owner
+
+293. **Did a shared build folder give a wrong program anywhere?** (coordinator; entries "2026-12-24 (bitwise-repeat, 2)", "(run-folder-guard)", "(moisture-budget-continue)".) No, in none of the 169 saved ones; `scripts/regress` repaired. **Closed 2026-12-24:** a restart into a folder that already goes past it is refused, and the moisture budget is continued.
 
 292. **Would a resistance of plants lower the year's evaporation of land?** (coordinator; entry "2026-12-24 (plant-resistance-year)".) Offline: by 5 to 14 of the 24 W m⁻² excess at 67 s/m; "undecided" by the rule fixed before. *Open:* whether it becomes a repair of its own.
 
@@ -13051,8 +13147,9 @@ Latest ruling each; history in [open-questions.md](progress/open-questions.md), 
      The frozen Earth's radiation balance was tuned at 15 min and may hold only at that step. Is a reading of the balance at the top ordered (both radiations, clear and cloudy sky, cloud water, at both steps)? *Proposed:* yes, before the next Earth tuning.
      **Coordinator, 2026-12-24: yes, before any tuning; time and form to be fixed, no run ordered.** Reason: the longwave repair replaces the radiation that would be read, so a reading now might have to be repeated.
      **Coordinator, 2026-12-24: whether the two forms of rain evaporation (ladder step 3) are read again at 7.5 min stays open** until the series of the step in the column is in (question 285, branch `time-step-convergence`). A ruling of the same evening, "not read again", is taken back.
-285. **Does the physics converge as the time step shrinks?** (coordinator; entry "2026-12-24 (time-step-convergence)".) Read in the column, result accepted by the coordinator. Without clouds nearly, with clouds not proven; the length and number of showers never. *Open:* the reading on the globe (one year at 7.5 min, designed in `docs/plans/time-step-convergence.md`, section 10): **not ordered yet, the advisor is asked.** The rain forms at 7.5 min (question 278) stay open.
-287. **Convective cloud is made from the rain of a single time step.** (entry "2026-12-24 (time-step-convergence)"; `physics/clouds/mod.rs` 240 and 375.) It exists only in the steps in which convection is on, 6 to 8 % of them in the column, at every step length. With the rain averaged over 2 h (a test value) a column over a fixed sea changes by −41 W m⁻² in longwave and −98 in absorbed sunlight.
+     **Coordinator, 2026-12-24, after question 285: they are not read again at 7.5 min.** Reason: at half the step each shower keeps its rate and only lasts half as long (`docs/plans/time-step-convergence.md`, 8b), and the evaporation law works on the rate.
+285. **Does the physics converge as the time step shrinks?** (coordinator; entry "2026-12-24 (time-step-convergence)".) Read in the column, result accepted by the coordinator. Without clouds nearly, with clouds not proven; the length and number of showers never. *Open:* the reading on the globe (one year at 7.5 min, designed in `docs/plans/time-step-convergence.md`, section 10): **done 2026-12-25 (section 12): the net at the top does not matter (−0.35 ± 0.46 W m⁻²); longwave (+1.3 ± 0.5) and sunlight (+0.9 ± 0.9) undecided, in the tropics the longwave changes (+3.0 ± 0.9).** *Open:* a third step length, for the coordinator to decide. The rain forms are not read again at 7.5 min (question 278).
+287. **Convective cloud is made from the rain of a single time step.** (entry "2026-12-24 (time-step-convergence)"; `physics/clouds/mod.rs` 240 and 375.) It exists only in the steps in which convection is on, 6 to 8 % of them in the column, at every step length. With the rain averaged over 2 h (a test value) a column over a fixed sea changes by −41 W m⁻² in longwave and −98 in absorbed sunlight. **Globe, 2026-12-25** (`docs/plans/time-step-convergence.md`, 12): the present convective cloud changes the net by −0.5 W m⁻² at 15 min and −0.3 at 7.5; made from the 2 h mean rain it would push by a further −1.7 at once (sunlight −2.4, longwave +0.65), without any answer of the model. No proposal.
      The size on the globe is not measured. **Open, reading only, no repair proposed.**
 254c. **What follows from the undecided soil test?** (for the owner; entry "2026-12-24 (land-soil-resistance, 3)".) (a) The scheme stays on branch `land-soil-resistance`, not in main, recorded as not passed; no Earth year. (b) A new test with a new rule on **other** lysimeter or field data, with a control that does not take day 1 for fully wet; the Bushland events are now seen and cannot judge again. (c) Drop the key. **My recommendation: (a) now, (b) only if bare ground becomes important**, since the globe has only one wet cell of bare ground at this grid. **Closed. Owner, 2026-12-24: (a).**
 254b. **Is a key wanted that applies the soil factor to the potential evaporation (Milly 1992)?** (for the owner; entry "2026-12-24 (land-soil-resistance, 2)".) Measured: large at a given wetness (13 W m⁻²), 1 W m⁻² over the year. **My recommendation: not now.** It is not the cause of the wet land. The runoff, which comes only from a full bucket and is 0.28 of the rain against 0.39, is the larger candidate and could be looked at together with the vegetation work.
@@ -13942,3 +14039,13 @@ trigger — replaced (2026-11-18). 6 APE westerlies — known limitation (2026-1
 (2026-11-23). 11 CO₂ term — forcing error accepted, band off (2026-11-22). 12 Equilibrium test —
 10-year version, ±0.3 W m⁻² (2026-11-21). 14 Decisions of 2026-11-23 — record, history file. 15 T21 shape row — option (a) with a
 control gate (2026-12-04); both gates pass (2026-12-05). 16 P7 numerical safety — adopted as the first item of P7 (2026-12-05). 18 P5 NH snow row — recorded limitation, record complete (2026-12-05). 17 P2 slab50 equilibrium — closed as recorded, rows pass (2026-12-06). 19–22, 24–31 P6a and the energy balance — closed with P6a (2026-12-12) and P6 (2026-12-15). 33–35, 37, 38 P6b runs, friction and Munk — answered (2026-12-13/14). 40 P6b close — (a), closed with four rows not met (2026-12-15). 39 red-star suspects — closed as sized, the gap is cloud (2026-12-15). 42 Linsenmeier obliquity 90° — recorded NOT MET, stays on the P7 list, envelope unchanged (2026-12-15). 48–50 NCAR note, 2600 K, the Sun's spectrum — closed (2026-12-16). 52–55 G1a row 11, the Sun's surface row, the cover rules, cost — recorded NOT MET or accepted (2026-12-16). 92 zigzag aloft at 0.3 bar — (a) leave it, a known limitation (2026-12-18). 114 invented storms — go, built (2026-12-18). 111 the tested range — told, not refused; 0.5–3 bar (0.3–3 with the release as default), global-mean T_s 285–302 K, widened only by full-physics runs recorded inside the published spread (gray runs and failed benchmarks listed, not widening; owner correction the same day), no per-cell limit, no start-time estimate; one table `docs/tested-range.md` (2026-12-18).
+
+## 2026-12-25 (globe-step-year) — One year of the globe at half the time step: the net holds, its parts shift (question 285; branch `globe-step-year`)
+- **Run:** T42, gate's case with 7.5 min from the gate's restart, 30 days thrown away, one year read against the gate's years 2–6; 60-day twin at 15 min. Exit code 0 for both. New diagnostics, off by default, state bit for bit unchanged: `[climatology] step_stats`, `[clouds] conv_probe`, `[convection] exit_probe`. Limits and readings written before (`docs/plans/time-step-convergence.md`, 10 and 11), result there in 12.
+- **Net at the top: 2.49 against 2.84, −0.35 ± 0.46 W m⁻²: does not matter.**
+- **Longwave +1.27 ± 0.54, sunlight +0.95 ± 0.93: undecided** at the limit of 1; they cancel in part. 20° S–20° N: longwave +3.0 ± 0.9, changes. Air a little drier aloft, convective rain −20 %, all rain +1.9 %.
+- **Showers:** over the tropical sea 1.55 and 1.54 steps long, so half as long in hours. **98 % of the stops there are made by the humidity trigger.** Over all steps "no rain" (P_q ≤ 0) keeps convection off 69 % of the time.
+- **Convective cloud:** its part of the net is −0.49 (15 min) and −0.33 W m⁻² (7.5 min). From the 2 h mean rain: −1.7 more at once; a sketch, no proposal.
+- **Finding beside it:** main no longer repeats the gate bit for bit from its cold start (round-off size at step 2, between e1153d64ab0a and 847eb37dba95). The vegetation folder's worker traces it.
+- Rain forms are not read again at 7.5 min (coordinator, question 278).
+- *In plain words:* We ran the model Earth for a year with a time step half as long. The heat balance at the top stays the same within the usual difference between years, so the balance does not hang on the step. But two changes cancel in part: more heat goes out and more sunlight comes in, mostly in the tropics. The rain showers of the tropics last one or two steps whatever the step is, so they are made by the calculation and not by the weather. What cuts them off is almost always the rule that the lowest air must be more than 85 % humid.

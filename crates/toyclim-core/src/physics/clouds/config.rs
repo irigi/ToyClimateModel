@@ -26,6 +26,7 @@ pub const CLOUD_KEYS: &[&str] = &[
     "k_lw_liquid",
     "cre_split",
     "cre_split_low_sigma",
+    "conv_probe",
     "low_cloud",
     "low_sigma",
     "low_omega",
@@ -61,6 +62,26 @@ fn choice<T: Copy>(p: &toml::Table, key: &str, choices: &[(&str, T)]) -> Result<
     }
 }
 
+/// `[clouds] conv_probe`: a duration; returns the weight of the newest step in the running mean
+/// of the convective rain, step / duration (at most 1; 0 = off).
+fn conv_probe(p: &toml::Table, env: &RadiationEnv) -> Result<f64, String> {
+    let Some(v) = p.get("conv_probe") else {
+        return Ok(0.0);
+    };
+    let d: crate::config::Duration = v
+        .as_str()
+        .ok_or("[clouds] conv_probe must be a duration string, e.g. \"2h\"")?
+        .parse()
+        .map_err(|e| format!("[clouds] conv_probe: {e}"))?;
+    if d.seconds() <= 0.0 {
+        return Err("[clouds] conv_probe must be > 0".into());
+    }
+    if env.step <= 0.0 {
+        return Err("[clouds] conv_probe needs the model step".into());
+    }
+    Ok((env.step / d.seconds()).min(1.0))
+}
+
 pub(crate) fn diagnostic_clouds(
     p: &toml::Table,
     moisture: Option<&Condensable>,
@@ -83,6 +104,7 @@ pub(crate) fn diagnostic_clouds(
         freeze_dry_pressure: num(p, "freeze_dry_pressure", d.freeze_dry_pressure)?,
         cre_split: boolean(p, "cre_split", false)?,
         cre_split_low_sigma: num(p, "cre_split_low_sigma", 0.0)?,
+        conv_probe: conv_probe(p, env)?,
         low_cloud: choice(
             p,
             "low_cloud",
@@ -147,6 +169,9 @@ pub(crate) fn diagnostic_clouds(
     }
     if c.cre_split_low_sigma > 0.0 && !c.cre_split {
         return Err("[clouds] cre_split_low_sigma needs cre_split = true".into());
+    }
+    if c.conv_probe > 0.0 && !c.cre_split {
+        return Err("[clouds] conv_probe needs cre_split = true".into());
     }
     if c.conv_max > 1.0 {
         return Err("[clouds] conv_max must be ≤ 1".into());

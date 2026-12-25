@@ -305,3 +305,65 @@ fn cloud_bands_against_rrtmg() {
     }
     assert!(failures.is_empty(), "{failures:#?}");
 }
+
+/// The convective-cloud probe (`[clouds] conv_probe`) changes no flux, tendency or earlier
+/// diagnostic, by day and night, and gives the fluxes of fresh calls with its own clouds;
+/// with the clouds of the model's call it repeats that call.
+#[test]
+fn conv_probe_gives_fresh_calls_and_changes_nothing() {
+    let geo = Geometry::l26();
+    let l = 26;
+    let planet = Planet::earth();
+    let (t, q) = moist_adiabat(&geo, 290.0, 0.8);
+    let sun = super::spectrum::Spectrum::Blackbody(5772.0);
+    let make = |probe: bool| {
+        let mut s = TwoStream::new(Box::new(scheme(true, true)), &sun);
+        s.clouds = Some(CloudOpticsParams::new(10.0, 30.0, 0.090361, &sun));
+        (s.cre_split, s.conv_probe) = (true, probe);
+        s
+    };
+    let full = cloud_memory(l);
+    let mut less = full.clone();
+    less[8] = 0.0;
+    let mut more = full.clone();
+    (more[10], more[l + 10], more[2 * l + 10]) = (0.3, 0.01, 0.01);
+    let none = vec![0.0; 3 * l];
+    for (cos_zenith, sunlight) in [(0.6, 900.0), (0.0, 0.0)] {
+        let mut ctx = geo.ctx(&planet, None, 1800.0);
+        (ctx.insolation, ctx.cos_zenith) = (sunlight, cos_zenith);
+        for (main, a, b) in [
+            (&full, &less, &more),
+            (&full, &none, &full),
+            (&none, &none, &more),
+        ] {
+            let mut sfc = SurfaceExchange::default();
+            let mut tile = Tile::new(TileKind::Ocean, 1.0, 290.0, f64::INFINITY, 0.06);
+            tile.albedo_bands = [0.06, 0.25];
+            sfc.tiles.push(tile);
+            let run = |probe: bool, clouds: &[f64]| {
+                let mut st = ColumnState::new(l, 1);
+                st.begin(1800.0);
+                st.t.copy_from_slice(&t);
+                st.q.copy_from_slice(&q);
+                let mut x = sfc.clone();
+                x.cloud = clouds.to_vec();
+                let s = make(probe);
+                let mut d = vec![0.0; s.diagnostics().len()];
+                s.apply(&ctx, &mut st, &mut x, &mut d, &mut Workspace::new(l));
+                (d, st.dt, [x.sw_down, x.lw_down, x.toa_net, x.albedo()])
+            };
+            let split = &main[..l];
+            let plain = [&main[..], split].concat();
+            let probed = [&main[..], split, &[0.0, 0.0], &a[..], &b[..]].concat();
+            let (d0, dt0, s0) = run(false, &plain);
+            let (d1, dt1, s1) = run(true, &probed);
+            assert_eq!((d0.len(), d1.len()), (10, 17));
+            assert_eq!((&d0[..], dt0, s0), (&d1[..10], dt1, s1));
+            assert_eq!(d1[10], d1[1]);
+            for (i, m) in [a, b].into_iter().enumerate() {
+                let (d, ..) = run(false, &[&m[..], &m[..l]].concat());
+                assert_eq!(d1[11 + 3 * i..14 + 3 * i], [d[1], d[2], d[5]], "{i}");
+            }
+        }
+    }
+}

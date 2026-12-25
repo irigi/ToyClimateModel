@@ -116,10 +116,10 @@ impl Primitive {
         // also with the held radiation's block after it (`[radiation] interval`)
         let (mlen, _) = self.physics.memory_layout();
         let nl = self.nlev();
-        if mlen == 3 * nl || mlen == 4 * nl {
+        if mlen == 3 * nl || mlen >= 4 * nl {
             v.extend_from_slice(&["cl", "cldwp"]);
         }
-        if mlen == 4 * nl {
+        if mlen >= 4 * nl {
             // `[clouds] cre_split`: the fourth memory block
             v.push("cl_split");
         }

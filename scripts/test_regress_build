@@ -1,0 +1,42 @@
+#!/usr/bin/env bash
+# Does a reference of scripts/regress carry the wanted commit after another one was built? (question 293; about 10 s)
+#
+#   scripts/test_regress_build [REGRESS_SCRIPT]     default scripts/regress; exit 0 = right program every time
+#
+# Takes build_ref (and what it calls) out of the script and lets it work on a tiny repository of its own: a library
+# crates/toyclim-core whose number changes from commit to commit, and a program on top that prints it. Order: A, B, A.
+set -euo pipefail
+here=$(cd "$(dirname "$0")" && pwd)
+script=$(realpath "${1:-$here/regress}")
+tmp=$(mktemp -d); trap 'rm -rf "$tmp"' EXIT
+ROOT=$tmp/repo; OUT=$tmp/out; mkdir -p "$ROOT/scripts" "$OUT"; cd "$ROOT"
+export CARGO_BUILD_JOBS=${CARGO_BUILD_JOBS:-2}
+mkdir -p crates/toyclim-core/src crates/toyclim-headless/src
+printf '[workspace]\nresolver = "2"\nmembers = ["crates/*"]\n[profile.release]\ndebug = 1\n' > Cargo.toml
+printf '[package]\nname = "toyclim-core"\nversion = "0.1.0"\nedition = "2021"\n' > crates/toyclim-core/Cargo.toml
+printf '[package]\nname = "toyclim-headless"\nversion = "0.1.0"\nedition = "2021"\n[[bin]]\nname = "toyclim"\npath = "src/main.rs"\n[dependencies]\ntoyclim-core = { path = "../toyclim-core" }\n' > crates/toyclim-headless/Cargo.toml
+cp "$here/../crates/toyclim-headless/build.rs" crates/toyclim-headless/
+# the real program writes commit, precision and meta.json one after the other; so does this one
+printf 'fn main() {\n    std::hint::black_box(concat!(env!("TOYCLIM_GIT_HASH"), "f64meta.json"));\n    println!("{}", toyclim_core::number());\n}\n' > crates/toyclim-headless/src/main.rs
+printf 'target\n' > .gitignore
+cp "$here/built_from" scripts/
+git init -q .
+save() { git add -A && git -c user.name=test -c user.email=test@localhost -c commit.gpgsign=false commit -qm "$1" && git rev-parse --short=12 HEAD; }
+number() { printf '#[inline(never)]\npub fn number() -> u32 {\n    std::hint::black_box(%s)\n}\n' "$1" > crates/toyclim-core/src/lib.rs; }
+number 1; cargo generate-lockfile -q --offline; A=$(save A)
+number 2; B=$(save B)
+
+sed -n '/^build_ref() {/,/^}/p; /^check_built() {/,/^}/p' "$script" > "$tmp/functions"
+# shellcheck disable=SC1091
+source "$tmp/functions"
+bad=0
+step() { # name commit expected
+  (build_ref "$2" "$OUT/toyclim_$1") > "$OUT/log_$1" 2>&1 || { cat "$OUT/log_$1"; exit 2; }
+  local got; got=$("$OUT/toyclim_$1")
+  if [ "$got" = "$3" ]; then echo "$1: reference $2 gives $got, right"; else echo "$1: reference $2 gives $got, but its source says $3: WRONG PROGRAM"; bad=1; fi
+}
+step "first A" "$A" 1
+sleep 1
+step "then B" "$B" 2
+step "A again" "$A" 1
+exit $bad
