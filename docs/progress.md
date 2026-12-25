@@ -13298,7 +13298,17 @@ Ordered by the coordinator (decision 1 of 2026-12-25, 09:08). The form missed it
 - **Key off:** `scripts/regress` against main passes (six cases, 1 and 8 threads); step 1's Earth case over 2 days is the same in all 614 files.
 - **Prediction from columns, before any 3-D number:** outgoing longwave +3.8 W m⁻², net at the top −3.8, rain at most +0.06 mm/day, longwave to the ground −1.9 (sea) and −2.8 (land); 50 hPa −9 K, 20 hPa −31 K, 100 hPa +5 K.
 - **Hypothesis, not a result:** today's weak longwave cooling hides weak ozone heating in the high air. 20 hPa at or above 219.9 K (globe) would contradict it.
-- The new unseen columns were not opened. **No 3-D step was run with the new form; the timing and the year are open** and wait for the coordinator's word.
+- The new unseen columns were not opened. **The year is open** and waits for the coordinator's word.
+- **Timing, 11:18 to 11:48 (the form's first 3-D steps; only time and safety were read).** 8.5 days T42 from the gate restart, A = step 1's program and case, B = this branch's code (a673e03) with the 54-term case, in the order A-B-A-B. ms per step over the whole run (816 steps):
+
+  | threads | A | B | A | B | B/A |
+  |---|---|---|---|---|---|
+  | 4 | 223.0 | 466.5 | 200.7 | 464.8 | **2.20** (pairs 2.09, 2.32) |
+  | 8 | 125.7 | 312.6 | 139.8 | 293.8 | **2.28** (pairs 2.49, 2.10) |
+
+  The machine was **not idle**: tests of another project used about 6 to 7 cores all the time (load 5 to 16, processor at 98 to 100 °C). An idle machine was not measured.
+  All runs ended with exit code 0 and without a warning; largest Courant number 0.570 (A 0.567), vertical 0.476 (A 0.429), no step above a limit; coldest layer in the two snapshots 167.3 K, and no 150 K warning at any step; the four B runs report the same Courant and wind maxima at 4 and at 8 threads.
+  **Two model years (70128 steps), estimated:** 4 threads 9.1 h at the measured rate, 11.0 h if step 1's own mean of its two years (256.7 ms) is taken times 2.20; 8 threads 5.9 h at the measured rate (without the output of year 8). Limit 24 h = 1232 ms per step. Files: `out/infoyear/timing/` (run.sh, run.txt, logs). The year was not started.
 
 **In plain words.** The new heat radiation formula is now in the model, but switched off, because it did not pass its test. One year of the Earth is planned with it, only to look. We have written down beforehand what we expect: the ordinary weather layer hardly changes, but the thin air above 20 km becomes much colder, probably colder than on the real Earth.
 
