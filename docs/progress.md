@@ -13002,6 +13002,21 @@ The smooth-snow year runs now, on top of step 1, still "not passed" by its own r
 
 **Owner, 2026-12-25, in person, asked both questions of the morning (longwave: one Earth year as information, put aside for good, or a new attempt later; trigger repair: column test before step 3 or not): "please ask Fable", to each.** Both decisions are handed to the advisor, and its answers count as the owner's. The change of the owner's term 6 was named in the question. Still in person: switching on for good, the tuning, #65, unsealing the new columns, runs above 24 h.
 
+**DECISIONS (through the advisor, in the owner's place, 2026-12-25, 09:08; the advisor tells the owner, who can overrule before either Earth run starts):**
+1. **Longwave: one Earth year as information only.**
+   - *Term 6 is changed by this, openly: changed after the result, by the owner through the advisor.* The form stays NOT PASSED and put aside as a candidate; no judging; the new columns stay sealed.
+   - *Form: 54 terms*, chosen after the result, for a use that gives no verdict. Its agreement at 20–40 kg m⁻² is partly cancelling errors.
+   - *A new attempt later stays open, not ordered;* the owner's in person after this year is read. Nobody prepares it meanwhile.
+   - *Base:* step 1's year, sea on, snow off. A side branch, no ladder step; nothing is measured on top of it or tuned on it.
+   - *Before 3-D:* the Rust form repeats the Python reference (0.00025 W m⁻²) and passes the single-column conservation test, reviewed; then a timing of a few days. Above 24 h estimated: the owner in person.
+   - *Read, fixed before the run, no pass or fail, each against the year-to-year error:* rain, 850 hPa temperature, heat into the sea, net, longwave and sunlight at the top, clear-sky longwave by band, longwave down and net heat at the ground (land and sea apart, tropics apart), evaporation and sensible heat, low and high cloud, temperature at 200, 100 and 50 hPa and at the tropical tropopause (with the trend, if one year is too short to settle), longwave to space 20° S–20° N. The worker's prediction of sign and rough size of each row is written before the run.
+2. **Repair of convection's humidity trigger: column work now.** If it passes its rule it gets a ladder place ahead of step 3, with its own Earth run on step 1's base; if not, step 3 goes ahead as planned.
+   - *Source first* (Molteni 2003, doi 10.1007/s00382-002-0268-2); the paper wins. If its constants are tied to the Earth in a way that is not general: stop before building.
+   - *One change:* the strength of the trigger as in the source. The no-rain exit and the mixing stay. No constant fitted on a column. Option off: bitwise as today.
+   - *The rule holds rows for* showers in minutes, share of steps, convective rain, longwave and sunlight at 7.5 and 15 min, mean tropical rain, no collapse of sunlight in S2, BOMEX no worse; predicted beforehand; every row tried once on the unchanged model before the rule is frozen.
+   - *Before the Earth year:* a short 3-D look with a must-hold row on the Hadley strength, the same row in the year. If the look fails, no year.
+- Both rule texts go to the advisor before they are frozen.
+
 ## 2026-12-24 (vegetation-tuning-reading) — Vegetation, land evaporation and the tuning: plants have no resistance in plan or code; vegetation makes the land evaporate more (question 290; branch `vegetation-tuning-reading`)
 
 A reading: code, records, saved output, papers. Nothing built or run; steps 8–10 stay paused. All of it: `docs/plans/vegetation-tuning-reading.md`; tool `tools/vegetation_evaporation.py`.
