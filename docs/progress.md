@@ -12919,9 +12919,86 @@ Reading only. Plan with its rule, committed before any temperature was read: `do
 - Europe in April (130 against 38 W m⁻²): net radiation is right (94 against 91); the ground is nearly full from winter rain about twice the observed, and mild air supplies most of the heat. The resistance would take a third to a half of it; the rest belongs to the mild, wet winters (question 196).
 - Goes to the owner with the tuning decision.
 
-**Merge order, 2026-12-24:** #173 merged (3127ad2, checks passed). #174 (head afe4703) ordered: smooth snow, option off, NOT PASSED; the option by the owner (entry 46), the B2 wording by the owner through the advisor (entry 52). #174 merged (9b63892). #175 (head 00f349b) ordered: documents, test code, tool; no model behaviour.
+**Merge order, 2026-12-24:** #173 merged (3127ad2, checks passed). #174 (head afe4703) ordered: smooth snow, option off, NOT PASSED; the option by the owner (entry 46), the B2 wording by the owner through the advisor (entry 52). #174 merged (9b63892). #175 (head 00f349b) ordered: documents, test code, tool; no model behaviour. #175 merged (35d6673). #176 (head e2373f6) ordered: questions 290 and 292, the entries of the evening.
 - *293, step 1:* the running year's program equals a clean build bit for bit (new keys on, off, and the year's own case); the sea year's program too with its key on, off still running. All 169 saved programs found come from one source tree each.
 - *Seen on the way:* a run started twice into the same folder doubles its climatology sums and its table without a warning (a control folder of the 7.5 min year; the year's own folder was written once, checked by the coordinator). Not repaired; a refusal or a warning would be the cure.
+
+**Longwave form in Rust, built, off by default (branch `lw-few-band`, 89a6157; no PR, no SPEC.md text).** As a copy of the Python it meets every limit fixed beforehand: fluxes within 0.00025 W m⁻² (limit 0.005), layers within 0.00016 K/day (0.01), key off bit for bit. The table in it is round 3 (36 terms), not the judged round 5; the form is data, the continuum one function.
+- **One more miss of the form, not of the copy:** the standing P3 criterion 2 of SPEC.md (within 8 W m⁻² rms of RRTMG over 378 columns) reads 8.88 for outgoing radiation, 8.33 with CH₄ and N₂O; today's scheme 3.60. It comes from 12 columns at 310 K with more than 0.1 kg/kg of vapour, outside the form's stated range; without them 6.59. Recorded as missed; a next version is read against it before its judging.
+- Rough cost: T21 with 36 terms 16.0 s against 11.7 s for 2 days, one try on a busy machine; no fair timing yet.
+
+**OWNER'S DECISION, 2026-12-24, late evening, in person to the advisor, word for word: "One last version of the formula, and yes to the snow year."** The terms they were shown (advisor's wording):
+1. Diagnosis first on the columns now seen, and on the 12 hot, wet P3 columns; reported before the form is changed.
+2. One last version, one change: vapour absorption in warm, wet air computed in place of fitted. If the diagnosis points elsewhere, back to the advisor before any other change.
+3. Practice columns include Earth-like warm, moist air; practice limits are absolute (W m⁻²).
+4. Before the judging: read against the standing P3 criterion 2 and the Earth columns now seen; every row first run on today's model.
+5. Freshly drawn unseen columns; the owner's four conditions unchanged; one judging; the opening needs the owner's go in person.
+6. **If it fails, the formula is put aside.** No Earth year with the failed form meanwhile. Told to the owner: roughly 3 to 5 days.
+
+The smooth-snow year runs now, on top of step 1, still "not passed" by its own rule. Not chosen: Earth years with the failed form; putting the longwave aside now. Both ordered at 22:50.
+
+**Merge orders, late evening:** #176 merged (6c938a5). #177 (head 5ce93f8) ordered: regression script repaired and today's Earth added to it (question 293); scripts only. #178 (guard against a second run into the same folder) follows with #177 already in it. *Found on the way:* `moisture_budget.json` keeps only the last part after a true continuation; 103 saved budgets checked, none affected; repair ordered.
+
+**Smooth-snow Earth year started 2026-12-24 23:01** (ladder step 4 on step 1; branch `ladder-snow`, e67af36; program from 6c938a5, sha256 4792acd1…, 4 threads; end expected 04:00 to 07:00). Snow key off, sea key on: three days bit for bit equal to step 1's program, commit line apart. Prediction, D rows, reading and ranges committed before the start (section 6 of the ladder file there). Sensible heat predicted [W m⁻²]: Greenland +15.0, Antarctica +16.5, open land north of 50° N +5.1, forest cells +2.1.
+- *Known beforehand:* open land north of 50° N differs by 3.8 W m⁻² between equal years, so one year can hardly place it; the ice sheets it can. Summit differs by 12 W m⁻² between equal years and says little.
+- #177 merged (533b443), #178 merged (d5c9ea5), #179 (head 9db09a0, moisture budget continued after a restart) ordered.
+
+**Longwave, diagnosis (lw-dry-repair 0965846, plan 10.21 and 10.22; rule fixed before the look): "ELSEWHERE", the continuum alone does not carry the miss.** Stopped as the owner's term 2 says; asked of the advisor as DECISION, nothing runs until then.
+- With the source's continuum put in, the flux to the ground moves from +5.2 to +7.9 W m⁻² at 3–5 kg m⁻² and from +7.7 to −3.6 above 40. The fitted vapour lines and the fitted continuum balance each other's faults: lines too strong at 350–580 cm⁻¹, continuum too strong and lines too weak at 980–1250. So it is all water vapour, not one part of it.
+- Two versions of the published continuum differ in this flux by 5.8 W m⁻² above 40 kg m⁻²; the row's limit is 2.08.
+- P3 criterion 2: in the 12 hot, wet columns the form is 3 W m⁻² from line by line, RRTMG 34. The miss reported this evening is there mostly the reference's; the criterion stays as written.
+- Draft: all vapour absorption computed, nothing fitted, 54 to 63 terms in place of 42.
+- Fault of our line-by-line reference: no self-broadening above 100 hPa; outgoing radiation up to 1.7 W m⁻² too high in very hot, wet columns, at the ground under 0.02. The verdict's four rows are not affected.
+
+**Decision on the longwave, 2026-12-24, 23:28 (the owner's, given through the advisor):** the draft "all vapour absorption computed, nothing fitted" **is the owner's one change.** No condition of the owner's is touched; the 44 terms were the frame of path B and go. The advisor tells the owner the cost (whole step × 2.5–4.5, not timed) so that they can stop it.
+1. Last version, one judging; terms 3 to 6 unchanged. Every choice that is left (class limits, grid, averages, overlap) written down with its reason before computing, from spectra alone where possible. No fitted constant comes back.
+2. The smallest number of classes that meets the practice limits, at most 4 per interval, two tries, 64 terms. Missed after two tries: no judging, the formula is put aside, back to the owner.
+3. P3 criterion 2 unchanged; beside it the row against line by line and without the 12 columns. Missed only through those 12: to the owner in person. *For that note:* today's scheme is itself about 26 W m⁻² from line by line there, so its pass is agreement with RRTMG's fault.
+4. Practice limits: the judging's numbers less the sampling spread (resampled over the 160 seen Earth-like columns). The difference between two versions of the continuum is information, no allowance.
+5. The reference's missing self-broadening is mended for all new columns.
+- *Plan 10.23 committed (b478575) before anything was computed; accepted.* Two tries: 54, then 64 terms, each further class where the spectral error falls most. Estimate: freeze ready on 25 December between midday and late afternoon (the new reference columns take about 22 hours of one thread). Likeliest reasons for a miss on practice, named now: part 4 and addition E, both missed by round 5 there. "Dry, down, largest" (hot dry air with much CO₂) cannot be met by any change of the vapour; named on practice, counted in the judging.
+- **Known before the opening, from inputs only:** 21 of the 240 judged new columns lie in the hot corner with much CO₂ (air above 300 K, more than 25 kg m⁻² of CO₂), 6 of them dry; two are of the kind of practice column 73 (+30.9 W m⁻², limit 12) with nearly twice its CO₂. Part 1 will therefore probably be missed through the frozen CO₂ part, whatever the vapour does. The columns stay as drawn, no cure is looked for. What a miss in this corner alone would mean goes to the owner before the opening.
+- *The corner on seen columns (plan 10.24):* the form is beyond 12 W m⁻² in 1 of 171 dry cases, today's scheme in 148; column 73 +31 against today's +104. Cause: one CO₂ strength per interval at 850–1250 cm⁻¹ absorbs too much. Air that cools with height keeps the limit up to 152 kg m⁻² of CO₂; air of one temperature crosses it at 320 K between 47 and 74. A miss is therefore likely, not certain. No case of the repository lies in the corner (largest 18.6 kg m⁻²). Proposal before the owner, asked in person by coordinator and advisor: missed only there and everything else met = "not passed", named, off, Earth years allowed; own repair later.
+
+**Last longwave version, try 1 (54 terms, lw-dry-repair d40eb0b, plan 10.26; 2026-12-25, 00:30): practice limits NOT MET, 5 rows; try 2 (64 terms) runs, the last one.**
+- *Repaired on the seen columns:* all four rows that failed the judging are inside its limits (ground flux rms 4.63 → 1.61, limit 2.70; above 40 kg m⁻² +7.69 → +1.52, limit 2.08).
+- *Missed:* CO₂ doubling 1600 to 3200 ppm in moist tropical air (+0.711 of 0.70 on the seen, +1.04 and +1.09 on the 104) and the cooling above 50 hPa on the 104 (rms 0.66, 0–5 hPa −0.65, limit 0.5; on seen `earth` + `held` 0.36). Both were known misses of round 5 on the same columns when the rule was written.
+- *The coordinator's oversight, named before try 2 is known:* the additions block nothing in the judging (ruling of 24 December) but count in the practice rule. The rule stays as written; whatever is done after a second miss is the owner's.
+- **P3 criterion 2 is missed by the line-by-line code itself (8.35 of 8 against RRTMG);** a perfect scheme would fail it. New form 9.79 (9.04 with CH₄ and N₂O), 2.96 against line by line; today's scheme 3.60 and 8.73. The criterion is the owner's; not urgent.
+- *Fixed before the numbers of try 2 (advisor, 00:35):* should the owner allow a judging although practice is missed, the smaller form (54) is judged, unless 64 terms meets a counting practice row that 54 misses. The advisor names the hole in the practice rule as its own too and would recommend to the owner to let the one judging run: a blind judging with unchanged limits cannot give a false pass. The decision is the owner's in person.
+
+**LAST LONGWAVE VERSION, TRY 2 (64 terms, lw-dry-repair e910ac7, plan 10.26 and 10.27; 2026-12-25, 01:26): PRACTICE LIMITS NOT MET, 6 rows. Both tries are used: no judging, the formula is put aside, back to the owner in person.** The new unseen columns are unopened.
+
+| missed or near | columns | limit | today | round 5 | 54 terms | 64 terms |
+|---|---|---|---|---|---|---|
+| part 2, ground flux, 20–40 kg m⁻² [W m⁻²] | seen `earth` | 1.515 | +0.51 | +1.21 | −1.30, near | **−1.77, missed** |
+| the same | `warm` | 1.515 | +0.83 | +1.36 | −0.95, near | **−1.54, missed** |
+| part 4, rms / 0–5 hPa [K/day] | the 104 | 0.5 | 3.27 / −3.47 | 1.00 / −0.90 | **0.66 / −0.65** | **0.62 / −0.63** |
+| CO₂ 1600 → 3200, top / tropopause (addition) | the 104 | 0.70 | +0.60 / +0.51 | +1.00 / +1.02 | **+1.04 / +1.09** | **+1.00 / +1.04** |
+
+- *Repaired:* the four rows that failed the judging, ground flux on seen `earth`: rms 4.63 → 1.46, above 40 kg m⁻² +7.69 → +0.61 (64 terms). Part 4 on seen `earth` + `held` 0.34 of 0.5 (today 2.23). Against line by line over the 378 P3 columns: outgoing 1.8 to 3.0 W m⁻², today's scheme 8.7.
+- **The rule of 00:35 for which form would be judged gives 64 terms** (it meets one counting row that 54 misses, by 0.03). That form already misses an owner's row on the seen columns; in 59 to 93 % of resampled draws it would miss it again. The coordinator does not change that rule after the result. So a judging would now probably be a judging known to fail, which is not what was in view at 00:35.
+- **Advisor (01:27; advice, the word is the owner's in person):** no judging; its picking rule of 00:35 forgot rows lost, it stands and is not mended afterwards. The new unseen columns stay sealed; their references are computed since 04:22 (all columns present; only counted, no value looked at). The question of the hot CO₂ corner falls away.
+  To put to the owner: (i) put aside entirely; (ii) *a change of the owner's own term 6:* one Earth year as information, a side branch and no ladder step, nothing measured or tuned on it, never called passed, only to learn whether a better longwave moves the Earth's known faults; (iii) a new line later with its own rule. Both lean to (ii), and only if (iii) is open at all. For (ii) the form (54 or 64 terms) is the owner's choice, recorded as made after the result.
+
+**Earth year at half the time step (question 285, PR #180, `docs/plans/time-step-convergence.md` 12; 2026-12-25, 03:45): read and checked by the coordinator; exit code 0 for the year and the twin.**
+- *By the limits fixed before the run:* net at the top 2.49 against 2.84 W m⁻², −0.35 ± 0.46: **does not matter.** Longwave +1.27 ± 0.54 and sunlight +0.95 ± 0.93: undecided, partly cancelling. Between 20° S and 20° N the longwave changes (+3.0 ± 0.9).
+- *Meaning for the tuning:* the balance does not hang on the step, but its two parts may; a tuning is made at a fixed step, and the step is written beside it.
+- *Convection:* tropical showers last 1.5 steps at both lengths, and 98 % of their ends are made by the humidity trigger. So the column's finding (question 289) holds on the globe. A mean over the rain would treat the result, not the cause.
+- **A third step length (3.75 min, about 12 h): not ordered; the coordinator proposes "not now"** and asks the advisor. Reason: the showers' cause is found, and a repair of the trigger would make the reading old.
+- PR #180: diagnostics only, all keys off by default, state bit for bit unchanged; content checked, checks green, **merged as aba5f49, checks of main passed.** The lost bitwise repeat of the gate named there is already explained (question 291, PR #72).
+
+- **Decision (through the advisor, in the owner's place, 2026-12-25): no year at 3.75 min now.** The test of a repaired trigger gets both step lengths instead.
+- *Advice, for the owner's word:* a fourth repair, the trigger's strength as in the source, is written and tested in the column first, by a rule fixed beforehand and at both step lengths, **before** the years of the rain forms (step 3). If it passes, it takes a place on the ladder ahead of step 3; if not, step 3 goes ahead as planned. Reason: rain forms would otherwise be read on a convection that depends on the step just where they act. Nothing is started; adding a ladder step is the owner's.
+
+**Smooth-snow Earth year (ladder step 4 on step 1, PR #181, `docs/plans/earth-ladder.md` 6a and `earth-ladder-step4-sheet.md`; 2026-12-25, 04:38): read and checked by the coordinator; exit code 0, every "must hold" row met. Status unchanged: NOT PASSED (C1), option off.**
+- *Sensible heat, real / predicted [W m⁻²]:* Antarctica +3.6 / +16.5 (r = 0.22), Greenland +6.5 / +15.0 (r = 0.43); open land and forest north of 50° N not to be told from the weather. The sign is right, the size is not: the prediction held the wind, and the 10 m wind over the ice rises by 60 to 70 % (likely the reason, not shown).
+- *Stations:* the heat at the South Pole goes 54.0 → 49.2 (estimate 17.8); its wind passes the measured value (4.7 → 7.3, measured 6.2); skin minus 2 m moves away (−1.5 → −3.0 K, measured −1.4). Summit moves toward the measurements in all three, still far off in wind.
+- *Meaning:* smooth snow alone does not repair the heat over the ice. The globe hardly notices.
+- PR #181: a case, plan documents, reading tools; no model code, no default. Merged as e6fcb55, checks of main passed.
+- **Decision (through the advisor, in the owner's place, 2026-12-25): the base of the next ladder steps is step 1's year, sea on, snow off.** "Compared with the step before" means the last step that is kept; this replaces the advisor's wording "as run" of 24 December. The snow year stays a recorded side reading.
+- *Advisor's reading, taken over with one limit:* roughness alone does not bring the polar heat flux down. What holds it up is not shown by this year.
+- **To the owner in person this morning, two questions:** what follows for the longwave ((i), (ii) or (iii) above; cost of (ii) 14 to 22 h at 4 threads, not timed), and whether the repair of the humidity trigger is written and tested in the column before step 3.
 
 ## 2026-12-24 (vegetation-tuning-reading) — Vegetation, land evaporation and the tuning: plants have no resistance in plan or code; vegetation makes the land evaporate more (question 290; branch `vegetation-tuning-reading`)
 
