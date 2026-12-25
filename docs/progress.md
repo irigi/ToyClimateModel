@@ -13055,6 +13055,7 @@ The smooth-snow year runs now, on top of step 1, still "not passed" by its own r
 - *Rain:* the amount stays, the convective share goes from 15 to 63 %. The rain forms are judged with 15 %; this belongs to the condition in section 5 of the ladder plan.
 - *Step dependence:* showers last 30 → 208 min at 15 min, but still 42 % shorter at half the step. **The trigger is not the whole of it.**
 - *Not learnt:* the climate without the trigger, the Hadley cells, and which state is nearer to nature. No repair, no default; it goes to the owner with the tuning decision.
+- *For the note to the owner with the tuning decision (advisor, 10:49):* the convective share of 15 % is probably a fault to name itself, since tropical rain is observed to be mostly convective. A lead, not a target: the observed share is still to be read from satellite papers (TRMM). Whoever takes convection up later starts from which test ends a shower with the trigger off.
 
 ## 2026-12-24 (vegetation-tuning-reading) — Vegetation, land evaporation and the tuning: plants have no resistance in plan or code; vegetation makes the land evaporate more (question 290; branch `vegetation-tuning-reading`)
 
