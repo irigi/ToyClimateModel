@@ -13050,6 +13050,12 @@ The smooth-snow year runs now, on top of step 1, still "not passed" by its own r
 - **#184 is not merged (draft):** the form is not passed and this year is a side branch. Whether the code goes into main, off, is decided after the year is read.
 - Timing: between two ladder runs, on the coordinator's word.
 
+**The globe without the trigger, two runs of 60 days (question 294, PR #185, `docs/plans/convection-trigger.md` 8; 2026-12-25, 10:50): read and checked by the coordinator; exit code 0 for both, information only.**
+- *Radiation, 15 / 7.5 min:* sunlight changes by −14 / −15 W m⁻² through convective cloud and by +16 / +14 through the other clouds. The net hardly moves (−0.9 ± 1.4 / −0.5 ± 0.8), only because the two cancel.
+- *Rain:* the amount stays, the convective share goes from 15 to 63 %. The rain forms are judged with 15 %; this belongs to the condition in section 5 of the ladder plan.
+- *Step dependence:* showers last 30 → 208 min at 15 min, but still 42 % shorter at half the step. **The trigger is not the whole of it.**
+- *Not learnt:* the climate without the trigger, the Hadley cells, and which state is nearer to nature. No repair, no default; it goes to the owner with the tuning decision.
+
 ## 2026-12-24 (vegetation-tuning-reading) — Vegetation, land evaporation and the tuning: plants have no resistance in plan or code; vegetation makes the land evaporate more (question 290; branch `vegetation-tuning-reading`)
 
 A reading: code, records, saved output, papers. Nothing built or run; steps 8–10 stay paused. All of it: `docs/plans/vegetation-tuning-reading.md`; tool `tools/vegetation_evaporation.py`.
