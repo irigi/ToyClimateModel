@@ -13035,6 +13035,12 @@ The smooth-snow year runs now, on top of step 1, still "not passed" by its own r
 - *Predicted from columns:* rain at most +0.06 mm/day, heat into the sea −1.9 W m⁻², outgoing longwave +3.8, −9 K at 50 hPa and −31 K at 20 hPa. If the year confirms this, a better longwave is no cure for the Earth's known faults.
 - **Order on the machine:** last, after year 9 and both rain forms, and only if the timing gives less than 24 h.
 
+**What the trigger stands in for (question 294, PR #183, `docs/plans/convection-trigger.md` 7; 2026-12-25, 09:40): read and checked by the coordinator.**
+- *Shown in the cloudy column:* with the trigger off, convective cloud carries the whole loss of sunlight (−131 of a sum of −105 W m⁻²; without that cloud +9). The cover is a capped logarithm of one step's rain, so short bursts make little cloud and steady rain much.
+- *So two faults hide each other:* showers that blink, and a cloud formula that hangs on the blinking. On the globe the effect is not measured, probably much smaller.
+- No relaxation scheme read has such a trigger. Two published candidates, neither recommended.
+- *The coordinator's proposal, asked of the advisor:* no repair now; the pair goes to the owner with the tuning decision; one short run with the trigger off, information only, to size it on the globe.
+
 ## 2026-12-24 (vegetation-tuning-reading) — Vegetation, land evaporation and the tuning: plants have no resistance in plan or code; vegetation makes the land evaporate more (question 290; branch `vegetation-tuning-reading`)
 
 A reading: code, records, saved output, papers. Nothing built or run; steps 8–10 stay paused. All of it: `docs/plans/vegetation-tuning-reading.md`; tool `tools/vegetation_evaporation.py`.
