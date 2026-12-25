@@ -1,6 +1,6 @@
 # The strength of convection's humidity trigger, as in its source (question 294)
 
-Ordered 2026-12-25 (coordinator, for the advisor's decision of 09:08, item 2). **State: step 1, the source and its possible readings. Nothing built, no rule yet, no choice made here.**
+Ordered 2026-12-25 (coordinator, for the advisor's decision of 09:08, item 2). **State: the repair is NOT built** (decided 2026-12-25 by the advisor in the owner's place): no form R1 to R3, no rule. Sections 1–6 are kept as the reason. Section 7 is a reading that followed; it proposes no switch either.
 Ruling: one change, the strength of the trigger as in the source; the exit "no rain" and the mixing stay; no constant fitted on a column; off = bitwise as today; valid for any planet.
 
 ## 1. The source
@@ -69,6 +69,85 @@ A ramp from 0 at the threshold to 1 at saturation is simpler but is not in the s
 **In their origin, yes:** 0.9 and 6 h are chosen for an Earth model, without a derivation in the note, just as our 2 h, 0.7 and 0.85 are. 6 h is a fixed time, not scaled with gravity or rotation. I read the stop condition ("tied to the Earth in a way that is not general") as not met, because this is the same kind of constant the scheme already has. **The advisor may see it otherwise.**
 
 ## 6. To be decided before the rule is written
+**Closed: not built, so none of these was decided.**
 1. Is the technical note enough as the source, since the paper is closed? (The order names "its appendix or technical note"; the paper could still be bought or asked for.)
 2. R1, R2 or R3? 3. Threshold in Q_thr: 0.85 or 0.9?
 4. **Is the form still wanted, although by section 3 it probably does not end the showers of S2?** After a miss no second form is allowed, so this should be settled now, not after the column test.
+
+## 7. What the trigger stands in for, and what others do (reading, 2026-12-25)
+Order: reading only. Column S2 (sea 290 K, clouds), unchanged model, existing keys; no 3-D run. No recommendation to switch anything.
+
+### 7.1 What carries the −105 W/m² of sunlight in S2
+`what_carries_the_lost_sunlight` in `scm/tests_convection_switch.rs` (not run by default). Last 200 of 300 days, four starts; half range of the starts ≤ 0.08 W/m². The table is for 15 min; at 7.5 min every flux is within 0.4 W/m².
+
+| trigger off minus as is [W/m²] | sunlight absorbed | longwave out |
+|---|---|---|
+| clear sky (humidity, temperature) | −0.2 | +4.9 |
+| cloud from humidity (large-scale) | **+26.3** | +21.0 |
+| **convective cloud** | **−131.1** | **−52.3** |
+| **sum** | **−105.0** | **−26.4** |
+| the same pair run **without** convective cloud (`conv_coef = 0`) | **+8.8** | +0.9 |
+
+| | as is | trigger off |
+|---|---|---|
+| steps with convection | 6 % | 100 % |
+| convective rain [mm/day] | 1.62 | 2.29 |
+| convective cover, mean over all steps | 0.032 (0.52, the cap, in one step of 16) | 0.22 in every step |
+| cloud water, all / from humidity alone [g/m²] | 26.0 / 9.5 | 113.9 / 2.1 |
+| humidity, σ 0.43–0.97 | 0.79–0.99 | 0.70–0.74 |
+
+The lines of the first table are differences of the model's own radiation calls: clear, cloud without the convective part, all cloud. "From humidity alone" is the sum of the printed levels.
+
+**Shown, in this column:**
+- **The convective cloud carries all of the loss, and more.** Two ways agree: the split, and the pair without that cloud, where the loss is gone.
+- **It is not humidity, and not the large-scale cloud.** With the trigger off the air is drier, the large-scale cloud at σ 0.43–0.51 is gone, and that alone *adds* sunlight.
+- **The cover grows mainly because the rain is spread out, not because there is more of it.** The cover is a capped logarithm of one step's rain. The same 1.62 mm/day falling evenly would give 0.18 instead of 0.032; the extra rain brings it to 0.22 (arithmetic from the formula).
+
+**So here the trigger stands in for a limit on convective cloud.** It cuts the rain into bursts, and bursts make little cloud on average. This is a side effect, not its purpose.
+
+**Only fits, not shown:**
+- That the cloud is too bright rather than too frequent. Convective cloud has the full water of every layer it passes, down to σ 0.97, while low large-scale cloud is thinned to 320 m. How much of the 131 W/m² comes from those low layers was not separated.
+- That the globe does the same. **The record speaks for caution:** in the P5 sweep the trigger *raised* cover (0.558 → 0.591) and lowered the net balance (+11.0 → +9.9 W/m²), the opposite sign to S2. That was with other cloud constants and with weather that moves the vapour.
+- That less cloud would be right. The column has no observed counterpart.
+
+### 7.2 Why the trigger was introduced, and what it cured on the globe
+| when | why | result |
+|---|---|---|
+| 2026-11-26, P4 question 13 | winter air over the sea at 40–60° too dry (0.70 / 0.67; ICOADS 0.80 / 0.82); suspected: deep convection fires too often (53–61 % of samples) | **Not cured** (threshold 0.90: 0.709 / 0.662). Pattern correlation of rain 0.704 → 0.664. Hadley cells N / S 5.47 / 10.88 → 4.35 / 7.34 (NCEP 6.24 / 8.16; 10¹⁰ kg/s): the north further off, the south from too strong to slightly weak. At 0.80: 3.98 / 11.27. No variant met the bar; it stayed off |
+| 2026-12-02/03, P5 | selection among 24 states with many cloud sets | On since then, with `deep_requires_pt`: **the shape of the cloud by latitude and the energy balance passed online only with this pair**. Cost: zonal rain correlation 0.873 → 0.815 (sweep means) |
+
+So it cured neither the Hadley strength nor the rain. It was kept for the cloud rows, **and the cloud constants (P5, and again on 2026-12-18) were chosen with it on**. The collapse of the Hadley cell in the records belongs to the mixing without rain ("shallower"), not to the trigger. (`docs/progress/P4.md`, `P5.md`; `docs/tuning.md` 2026-11-26, 12-02, 12-03, 12-18.)
+
+### 7.3 Relaxation schemes: what starts and stops them
+| source | trigger, and what happens without rain | on frequent weak rain or blinking |
+|---|---|---|
+| Betts 1986, Q. J. R. Meteorol. Soc. 112, 677 | no humidity trigger. Deep or shallow by cloud top (about 780 mb), p. 687. Shallow gives no rain (13a). Deep "is suppressed if it ever gives PR < 0", p. 687 | none found on the pages read (686–689). Rain starts once the column passes a moisture threshold and goes on "for a while" after the forcing ends, pp. 687–688 |
+| Betts & Miller 1986, same volume, 693 | τ 2 h (Table 1, p. 694) | none found on the pages read (694–695, 708). In their global model mixing without rain went with a *stronger* Hadley circulation (p. 708); ours became weaker |
+| **Betts & Miller 1993**, Meteorol. Monogr. 24 (46), ch. 9 | where deep convection would give negative rain it is **swapped** to shallow mixing, p. 114, Fig. 9.9 | **yes, twice.** A lagged adjustment has "less of a tendency to 'blink' on and off at grid points in a physically unrealistic way", p. 113. And the boundary layer gets its **own, slower time**, from rain evaporating into downdraughts (9.26–9.31): "much smoother precipitation patterns … presumably because the convection scheme is less apt to be shut off by rapid changes of θe in the BL", p. 119 |
+| Frierson 2007, J. Atmos. Sci. 64, 1959 | no humidity trigger. Mixing without rain made continuous at zero rain, sect. 2c, p. 1962; doing nothing there gives "a certain amount of discontinuity" | the circulation is sensitive to "the abruptness of the convective criterion", p. 1973. In the rain belt convection occurs "most of the time", p. 1971: steady rain is the scheme's normal state |
+| O'Gorman & Schneider 2008, J. Climate 21, 3815 | as Frierson with "shallower"; when the drying is larger than the heating its time is lengthened, p. 3817 | nothing found. The model has no clouds, so steady rain costs no sunlight there |
+| Isca, documentation page of the scheme | CAPE > 0; deep and shallow as in Frierson | nothing |
+| Janjić 1994, Mon. Weather Rev. 122, 927 | **not read** (publisher refuses, HTTP 403). A US weather service note (TA 96-06, p. 4) says only that its Eta model uses parts of it and calls convection about every 10 min | – |
+
+**None of the relaxation schemes read has a humidity trigger like ours.** Ours comes from a mass-flux scheme (section 1). No published *continuous* humidity trigger for a relaxation scheme was found. What they do have is mixing without rain and, in 1993, the slower boundary layer.
+
+### 7.4 Convective cloud from rain that comes and goes
+The table in `docs/plans/convection-switch.md`, section 4, stays valid. Three ways exist:
+1. **Average the rain, then the formula:** Slingo 1987, 3 h, p. 904, eq. 1. Our column has shown what that does here: sunlight −92 to −108 W/m² (question 289). It gives nearly the cloud of the trigger switched off, for the same reason as in 7.1.
+2. **Average the cloud, not the rain:** NASA GEOS-1 (Takacs et al. 1994, NASA TM 104606 vol. 1, sect. 3.2.3, p. 15). Convection every 10 min; "the cloud fraction values are time-averaged over the period between Radiation calls (every 3 hours)". A second example besides Slingo, but its cover is not made from rain: 1.0 at the outflow level of deep towers, 0.5 for shallow ones, none between (sect. 3.1.2, p. 12).
+3. **A cover linear in the strength of convection:** Met Office GA8 (Willett et al. 2026, doi:10.5194/gmd-19-1473-2026, sect. 3.5.12, eq. 10). Their reason is our finding: the logarithm of rain "is difficult to justify", and because it "does not scale linearly with mass flux the time-averaged CCA becomes dependent on the level of intermittency" (CCA = convective cloud amount).
+
+GA8 also smooths convection's heating and drying over 45 min (sect. 3.5.1, eqs. 3–4). The authors call the time "not physically constrained" and the step "not intended to represent a real physical process". So it is not listed below.
+
+### 7.5 Two candidates (no recommendation)
+| | **C1. Cover linear in the strength of convection** | **C2. Slower boundary layer in convection** |
+|---|---|---|
+| Source | GA8, eq. 10: cover = mass flux / (air density × 1 m/s) | Betts & Miller 1993, sect. 9.4, eqs. 9.26–9.33 |
+| Treats | the cloud: its mean no longer hangs on whether the rain comes in bursts | the showers: convection switches itself off less |
+| Would change | only the convective cloud amount; rain and trigger stay | heating and drying of the lowest levels; it would stand in place of the trigger |
+| Any planet? | the form yes. 1 m/s is an Earth observation; in weaker or stronger gravity it need not hold | the form yes. "Near 850 mb" and "three lowest levels" would have to become shares of surface pressure. The evaporated share (0.25) is from tropical Earth budgets |
+| **Risk** | **Our scheme has no mass flux.** One would have to be derived from the heating, and that step is not in the source. GA8 retuned its scalings after the change; ours would ask for a new choice of cloud constants, frozen today | **By 7.1 steady rain with today's cloud formula costs S2 about 100 W/m².** So C2 alone would probably repeat that loss. In S2 the layer that closes the trigger is σ 0.77–0.9, partly above the layer C2 slows down. The effect on the Hadley cell is unknown |
+
+**What ties them [inference]:** today two faults hide each other, showers that blink and a cloud formula that hangs on the blinking. Repairing the showers alone brings the cloud out, in this column by about 100 W/m². Whether the globe follows is not known (7.1).
+
+**Not read or not found:** Janjić 1994; Molteni 2003. Betts 1986, Betts & Miller 1986 and 1993 are scans without text, read as page images: pp. 686–689; 694–695 and 708; 111–120. GEOS-1: only sections 3.1.2 and 3.2.3. No source code was opened.

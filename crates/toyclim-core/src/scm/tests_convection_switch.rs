@@ -292,3 +292,123 @@ fn which_layer_closes_the_trigger() {
         }
     }
 }
+
+/// Not a test: on the unchanged model, by existing keys, what carries the sunlight that column S2 loses
+/// with the trigger off (docs/plans/convection-trigger.md, section 7). Means of the last 200 of 300 days
+/// over four starts 0.01 K apart, and profiles of the first start.
+#[test]
+#[ignore = "a reading for docs/plans/convection-trigger.md"]
+fn what_carries_the_lost_sunlight() {
+    let names = [
+        "asr",
+        "asr_cs",
+        "asr_noconv",
+        "olr",
+        "olr_cs",
+        "olr_noconv",
+        "clt",
+        "clt_noconv",
+        "clwvi",
+        "precip_conv",
+        "precip_ls",
+        "conv_active",
+    ];
+    let sigma = build(&sea(true)).sigma.clone();
+    println!("{:44} {}", "", names.map(|n| format!("{n:>11}")).concat());
+    for dt in ["15min", "7.5min"] {
+        for (what, trigger, coef) in [
+            ("as is", "", ""),
+            ("T: trigger off", "bl_trigger_rh = 0.0", ""),
+            ("as is, no convective cloud", "", "conv_coef = 0.0"),
+            (
+                "T, no convective cloud",
+                "bl_trigger_rh = 0.0",
+                "conv_coef = 0.0",
+            ),
+        ] {
+            let runs: Vec<(Vec<f64>, Vec<[f64; 6]>)> = (0..4)
+                .into_par_iter()
+                .map(|i| {
+                    let keys = format!("cre_split = true\nconv_probe = \"2h\"\n{coef}\n");
+                    let text = with_keys(&sea(true), trigger)
+                        .replace("dt = \"15min\"", &format!("dt = \"{dt}\""))
+                        .replace(
+                            "t_air = 290.0",
+                            &format!("t_air = {}", 290.0 + 0.01 * i as f64),
+                        )
+                        .replace(
+                            "scheme = \"diagnostic\"\n",
+                            &format!("scheme = \"diagnostic\"\n{keys}"),
+                        );
+                    let mut m = build(&text);
+                    let at = names.map(|n| m.diag_index(n).unwrap_or_else(|| panic!("{n}")));
+                    let l = m.sigma.len();
+                    let steps = (300.0 * 86400.0 / m.settings.dt) as usize;
+                    let (mut sum, mut prof) = (vec![0.0; names.len()], vec![[0.0; 6]; l]);
+                    for n in 0..steps {
+                        let r = m.step();
+                        if 3 * n < steps {
+                            continue;
+                        }
+                        for (s, &j) in sum.iter_mut().zip(&at) {
+                            *s += r.diag[j];
+                        }
+                        let c = &m.sfc.cloud;
+                        let none = 4 * l + 2;
+                        for (k, p) in prof.iter_mut().enumerate() {
+                            let qs = m
+                                .cond
+                                .as_ref()
+                                .unwrap()
+                                .qsat(&m.planet, m.state.t[k], m.p[k]);
+                            let x = [
+                                m.state.t[k],
+                                m.state.q[k] / qs,
+                                c[k],
+                                c[none + k],
+                                1e3 * c[k] * (c[l + k] + c[2 * l + k]),
+                                1e3 * c[none + k] * (c[none + l + k] + c[none + 2 * l + k]),
+                            ];
+                            for (a, b) in p.iter_mut().zip(x) {
+                                *a += b;
+                            }
+                        }
+                    }
+                    let n = (steps - steps.div_ceil(3)) as f64;
+                    sum.iter_mut().for_each(|x| *x /= n);
+                    prof.iter_mut().flatten().for_each(|x| *x /= n);
+                    (sum, prof)
+                })
+                .collect();
+            let col = |j: usize| runs.iter().map(move |r| r.0[j]);
+            let scale = |n: &str| match n {
+                "clwvi" => 1e3,
+                n if n.starts_with("precip") => 86400.0,
+                _ => 1.0,
+            };
+            let mean = |j: usize| scale(names[j]) * col(j).sum::<f64>() / 4.0;
+            let half = |j: usize| {
+                let (lo, hi) = col(j).fold((f64::MAX, f64::MIN), |a, x| (a.0.min(x), a.1.max(x)));
+                scale(names[j]) * (hi - lo) / 2.0
+            };
+            let row = |f: &dyn Fn(usize) -> f64| {
+                (0..names.len())
+                    .map(|j| format!("{:11.3}", f(j)))
+                    .collect::<String>()
+            };
+            println!("{:44} {}", format!("{dt} {what}"), row(&mean));
+            println!("{:44} {}", "   half range of the four starts", row(&half));
+            if dt == "15min" {
+                println!(
+                    "   sigma      T     RH  cloud  without conv.  water [g/m2]  without conv."
+                );
+                for (k, p) in runs[0].1.iter().enumerate().filter(|x| sigma[x.0] > 0.1) {
+                    println!(
+                        "   {:.3} {:6.1} {:6.3} {:6.3} {:9.3} {:12.2} {:12.2}",
+                        sigma[k], p[0], p[1], p[2], p[3], p[4], p[5]
+                    );
+                }
+            }
+        }
+    }
+}
