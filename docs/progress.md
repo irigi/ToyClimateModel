@@ -13022,6 +13022,12 @@ The smooth-snow year runs now, on top of step 1, still "not passed" by its own r
 - In the column without clouds the lowest layer closes the trigger, in the column with clouds the upper one, in every dry step. So the ordered repair would probably miss in the cloudy column [estimate, no run].
 - **Building is held.** The coordinator proposes not to build, to read for a published continuous form instead, and to go on with step 3 on step 1's base; the advisor is asked.
 
+**DECISIONS (through the advisor, in the owner's place, 2026-12-25, 09:15; the advisor tells the owner, who can overrule before the runs start):**
+- **The trigger repair is not built.** Decision 2 of 09:08 is withdrawn as it stood, and no ladder place is reserved. "Strength as in the source" was said before the source was read. Instead one reading, no build: what the trigger stands in for in S2 (perhaps cloud water, not convection); published continuous closures for relaxation schemes; how other models make convective cloud from rain that comes and goes. A new proposal goes to the advisor, a ladder place for it to the owner again.
+- **The rain forms (steps 3a, 3b) go ahead on step 1**, since there is no step 2. First step 1 is continued by year 9, same binary and case; the limits are written from years 8 and 9 before either run; "not judgeable" and no run if E is below twice its chance error; then 3a and 3b, three years each.
+- A rain-form row at 20° S–20° N smaller than the change with the time step (longwave +3.0 ± 0.9 W m⁻²) is read as "within what the step alone does".
+- The ladder runs go before the longwave information year where they compete for the machine.
+
 ## 2026-12-24 (vegetation-tuning-reading) — Vegetation, land evaporation and the tuning: plants have no resistance in plan or code; vegetation makes the land evaporate more (question 290; branch `vegetation-tuning-reading`)
 
 A reading: code, records, saved output, papers. Nothing built or run; steps 8–10 stay paused. All of it: `docs/plans/vegetation-tuning-reading.md`; tool `tools/vegetation_evaporation.py`.
