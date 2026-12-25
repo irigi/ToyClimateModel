@@ -13154,6 +13154,22 @@ Years 8 and 9 against step 1's; exit code 0, all "must hold" rows met. Rule and 
 - **|ln(rain/GPCP)|:** driest class 0.96 → 0.36, all land 0.32 → 0.20. Southern Africa moves away (0.09 → 0.44), the Sahara is now too dry (35 against 55 mm/yr).
 - **Prediction:** met in every row but one: the south-west US is hardly too dry (272 against 307).
 
+## 2026-12-25 (ladder-rain, 3) — Ladder step 3b, second rain form on step 1: "Contributes" (branch `ladder-rain`)
+
+Exit code 0, all "must hold" rows met; opened after 3a was pushed. `docs/plans/earth-ladder.md` 5d; sheet `docs/plans/earth-ladder-step3b-sheet.md`. Option stays off.
+- **Driest class below 60°:** 303 → 239.5 mm/yr (limits 210 and 266), 0.34 ± 0.17 of the excess goes; less than one chance error from both limits. Humidity on rainless days +0.060 (limit +0.024), in both years: not "Main cause", and that is no chance.
+- **Why:** 80 % of the class's large-scale rain evaporates, but convective rain there rises from 21 to 173 mm/yr, and that does not evaporate.
+- **Globe:** rain −0.35 mm/day, convective share 0.14 → 0.63, outgoing longwave −3.3, absorbed sunlight −4.3, net −0.96 W m⁻². All land comes nearest to GPCP (|ln| 0.32 → 0.14); Arabia (435 against 93 mm/yr) and Australia (146 against 314) move away.
+- **Prediction:** met but for the Sahara, which is as dry as with the first form.
+
+| step 1 → | 3a, first form | 3b, second form |
+|---|---|---|
+| verdict | **Main cause** | **Contributes** |
+| share of the excess that goes | 0.73 ± 0.17 | 0.34 ± 0.17 |
+| humidity rise (limit 0.024) | +0.019 | +0.060 |
+
+**In plain words.** Rain that dries up while it falls explains most of the surplus rain in the driest lands if the simple published rule is used. With the more detailed rule even more rain dries up, but the water stays in the air there and comes back as showers, which the model does not let dry up. So the deserts get less relief. Both results hold only for the showers the model makes today. Nothing is switched on.
+
 ## Open questions for the owner
 
 294. **What is "the strength of the trigger as in the source" inside our convection, and is it still wanted?** (`docs/plans/convection-trigger.md`; entries "2026-12-25 (convection-trigger)".) **Decided 2026-12-25 by the advisor in the owner's place: the repair is NOT built, no form R1 to R3, no rule.** Reason: in the cloudy column the upper layer closes the trigger, and for that layer the source has an on/off too. **Read since (section 7, no switch proposed):** with the trigger off the cloudy column loses 105 W/m² of sunlight, and the convective cloud carries all of it; without that cloud nothing is lost (+9). Two published candidates are listed with their risks: a cover linear in the strength of convection (GA8), a slower boundary layer in convection (Betts & Miller 1993). **Decided 2026-12-25 (advisor in the owner's place): no repair now, neither of the two; "showers and convective cloud" goes to the owner with the tuning decision.** **Size on the globe (section 8, 60 days without the trigger):** convective cloud takes −14 W/m² of sunlight, the other clouds give +14 to +16 back; net −0.9 ± 1.4 and −0.5 ± 0.8 at 15 and 7.5 min, within chance. Convective rain 0.5 → 2.1 mm/day. Showers become hours long but still shorten with the time step.

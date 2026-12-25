@@ -186,6 +186,41 @@ The rain limit is met by 44 mm/yr, 1.4 chance errors. The humidity limit is met 
 - **Stations:** mean +0.1 K, day-night range −0.04 K: nothing beyond two equal years.
 - **What it does not say:** convective rain does not evaporate in this form; the verdict holds for the convection of today (15 % of the rain, showers of one or two steps); the constant is an Earth value. Switching it on is the owner's.
 
+### 5d. Step 3b, second form: result (2026-12-25; opened after 5c was pushed as 744cf66)
+Exit code 0 after 6 h 35 min, no warnings, all of A met. Whole sheet and score: `docs/plans/earth-ladder-step3b-sheet.md`.
+
+**Verdict by 5b: "Contributes".**
+
+| driest class below 60° | step 1 | 3a | 3b | limits |
+|---|---|---|---|---|
+| rain, mm/yr | 303 | 166 | **239.5** | 210 and 266 |
+| share of E that goes | – | 0.73 | **0.34 ± 0.17** | 0.5 and 0.2 |
+| humidity on rainless days | 0.3225 | 0.341 | **0.382, +0.060** (years 0.386, 0.379) | +0.024 |
+
+The rain lies less than one chance error (31) from both limits, so the word could by chance have been the one beside it. **That it is not "Main cause" is not chance:** the humidity rises by two and a half times the limit in both years. The effect itself is two chance errors from nothing.
+
+| prediction (5a) | predicted | real |
+|---|---|---|
+| large-scale rain lost on its way: driest class; all land | 0.83; 0.57 | 0.80; 0.57 |
+| share of E that goes | 0.3 to 0.7 | 0.34, at the lower edge |
+| humidity there | +0.05 (0.03 to 0.07) | +0.060, finding |
+| rain and evaporation of the globe, mm/day (latent heat, W m⁻²) | −0.36 (−10.5) | −0.35, finding (−10.1) |
+| rain, all land, mm/day | −0.5 | −0.48, finding |
+| convective share of the globe's rain | 0.6 | 0.63 (from 0.14), finding |
+| outgoing longwave, W m⁻²: globe; 20° S–20° N | −3; −7 | −3.3, finding; −6.2 |
+| absorbed sunlight, globe | −4 | −4.3, finding |
+| net at the top (every step) | −1 to 0 | −0.96, finding |
+| regions | south-west US and Sahara wetter than with 3a; Australia and southern Africa too dry; Arabia wetter | south-west US yes (328 against 272); **Sahara not** (33 against 35); Australia too dry (146, GPCP 314); southern Africa too dry (312, GPCP 395) but wetter than with 3a; Arabia yes (435, GPCP 93) |
+
+- **Tropical rule, 20° S–20° N:** outgoing longwave −6.2, clear-sky longwave −2.8, absorbed sunlight −7.9 W m⁻²: all larger than what the step alone does (3.0, 1.5, 2.7).
+- **Why less goes than with 3a although more evaporates:** 273 of 340 mm/yr of the class's large-scale rain never arrive, but convective rain, which does not evaporate in the scheme, rises there from 21 to 173 mm/yr (3a: 33). Arabia: 13 to 377.
+- **\|ln(rain/GPCP)\|, step 1, 3a, 3b:** driest class 0.96, 0.36, 0.72; all land 0.32, 0.20, **0.14**; Sahara 1.24, 0.43, 0.51; Arabia 1.15, 0.05, **1.54**; south-west US 0.22, 0.12, 0.06; Australia 0.28, 0.09, **0.76**; southern Africa 0.09, 0.44, 0.24.
+- **Clouds, findings:** shortwave cloud effect −49.3 (away), longwave 25.0, cover 0.569, cloud water +19 %.
+- **Heat:** evaporation over land 60 → 50 W m⁻² (X-BASE 39), sensible heat over the globe 8.0 → 14.3 (Stephens 24 ± 7). Net heat into the open sea 10.9 → 9.6.
+- **Stations:** mean +0.2 K (nights +0.3), day-night range −0.10 K, away from the 10.3 K observed; two equal years differ by 0.1 and 0.08.
+
+**Both forms beside the first pair (gate Earth):** 3a "Main cause" again (share 0.72 then, 0.73 now). 3b then "Moved, not removed" at 0.50, now "Contributes" at 0.34; the two shares differ by 0.16, less than their errors together (0.20). **What both verdicts hang on:** the convection of today, whose humidity trigger alone decides between 15 and 63 % of the rain (section 5a). With 3b the convective share is 63 % with the trigger in place. Neither form is switched on; the choice is the owner's.
+
 ## 6. Step 4 on step 1, smooth snow: entered before the start (2026-12-24)
 **Program:** release build of commit 6c938a54a26a (main; source tree proved with `scripts/built_from` of PR #177), sha256 4792acd1485287de8f28e7afda0c8a1a20649a81a6de5afaf649b05be8449760. Snow key off, sea key on: three days from the same restart
 bitwise equal to step 1's program in all 615 files but `meta.json`, which differs in the commit alone. **Case** `cases/bench/ladder/gate_sea_snow_t42.toml`: step 1's case plus `snow_roughness = "smooth"` and the map of trees (sha256 7f39cc49…); output only: `u` in the snapshots,
