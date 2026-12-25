@@ -81,6 +81,8 @@ pub struct TwoStream {
     /// convective cloud removed (same in-cloud water), reported as `olr_nc` and `asr_nc`.
     /// The fluxes that heat the model are unchanged.
     pub cre_split: bool,
+    /// Solve the two extra cloud fields of `[clouds] conv_probe` (diagnostic only).
+    pub conv_probe: bool,
     /// Calling interval \[s\] (`[radiation] interval`); 0 (default) = every physics step.
     /// See [`TwoStream::apply_held`].
     pub interval: f64,
@@ -100,6 +102,7 @@ impl TwoStream {
             planetary_albedo: None,
             clouds: None,
             cre_split: false,
+            conv_probe: false,
             interval: 0.0,
         }
     }
@@ -220,6 +223,40 @@ impl TwoStream {
         self.top_reflectance(ctx, out);
     }
 
+    /// The convective-cloud probe (`[clouds] conv_probe`): the column of the last call on `w`,
+    /// whose result is `f`, solved again with the two extra cloud fields of the memory `cloud`.
+    /// Writes diagnostics only.
+    #[allow(clippy::too_many_arguments)]
+    fn probe(
+        &self,
+        ctx: &ColumnCtx,
+        cloud: &[f64],
+        l: usize,
+        f: &Fluxes,
+        cl: &mut CloudOptics,
+        w: &mut RadWork,
+        diag: &mut [f64],
+    ) {
+        let present = [f.lw_up[0], f.sw_net[0], f.cloud_cover];
+        diag[0] += present[0];
+        for (i, out) in diag[1..7].chunks_mut(3).enumerate() {
+            let at = 4 * l + 2 + 3 * l * i;
+            let mut top = present;
+            // the same clouds give the same fluxes: no second solve
+            if cloud.len() >= at + 3 * l && cloud[at..at + 3 * l] != cloud[..3 * l] {
+                let any = self.optics_of(&cloud[at..at + 3 * l], l, cl);
+                WORK_NC.with(|g| {
+                    let g = &mut *g.borrow_mut();
+                    self.fluxes_again(ctx, any.then_some(&*cl), g, w);
+                    top = [g.lw_up[0], g.sw_net[0], g.cloud_cover];
+                });
+            }
+            for (d, x) in out.iter_mut().zip(top) {
+                *d += x;
+            }
+        }
+    }
+
     /// The optional extra top reflectance (`reflectance` or a prescribed planetary albedo).
     fn top_reflectance(&self, ctx: &ColumnCtx, out: &mut Fluxes) {
         let s0 = ctx.insolation;
@@ -242,10 +279,14 @@ impl TwoStream {
     /// In-cloud optics of the column's clouds (`sfc.cloud`, see [`SurfaceExchange::cloud`])
     /// into `c`; false when the column has none.
     pub fn cloud_optics(&self, sfc: &SurfaceExchange, nlev: usize, c: &mut CloudOptics) -> bool {
+        self.optics_of(&sfc.cloud, nlev, c)
+    }
+
+    /// As [`Self::cloud_optics`] for the clouds `m` = `[frac | liquid | ice]`.
+    fn optics_of(&self, m: &[f64], nlev: usize, c: &mut CloudOptics) -> bool {
         let Some(par) = &self.clouds else {
             return false;
         };
-        let m = &sfc.cloud;
         if m.len() < 3 * nlev || m[..nlev].iter().all(|&f| f <= 0.0) {
             return false;
         }
@@ -304,7 +345,29 @@ impl ColumnScheme for TwoStream {
         }
     }
     fn diagnostics(&self) -> &'static [&'static str] {
-        if self.clouds.is_some() && self.cre_split {
+        if self.clouds.is_some() && self.cre_split && self.conv_probe {
+            &[
+                "rsdt",
+                "olr",
+                "asr",
+                "rsds",
+                "rlds",
+                "clt",
+                "olr_cs",
+                "asr_cs",
+                "olr_nc",
+                "asr_nc",
+                // the call the model uses (without the surface's later change of emission),
+                // then the same call without convective cloud and with it from the mean rain
+                "olr_call",
+                "olr_noconv",
+                "asr_noconv",
+                "clt_noconv",
+                "olr_cmean",
+                "asr_cmean",
+                "clt_cmean",
+            ]
+        } else if self.clouds.is_some() && self.cre_split {
             &[
                 "rsdt", "olr", "asr", "rsds", "rlds", "clt", "olr_cs", "asr_cs", "olr_nc", "asr_nc",
             ]
@@ -349,6 +412,9 @@ impl ColumnScheme for TwoStream {
                     self.fluxes_again(ctx, any.then_some(&cl), g, work);
                     nc = (g.lw_up[0], g.sw_net[0]);
                 });
+            }
+            if self.conv_probe {
+                self.probe(ctx, &sfc.cloud, l, f, &mut cl, work, &mut diag[10..17]);
             }
             work.clouds = cl;
             std::mem::take(f)

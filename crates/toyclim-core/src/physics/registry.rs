@@ -135,6 +135,7 @@ pub(super) fn sbm(
         deep_requires_pt,
         keep_lowest: keep as usize,
         release_cape: release,
+        exit_probe: boolean(t, "exit_probe", false)?,
         bl_trigger_rh: {
             let r = num(t, "bl_trigger_rh", 0.85)?;
             if !(0.0..1.0).contains(&r) {

@@ -17,6 +17,7 @@ fn parcel_converges_with_substeps() {
         keep_lowest: 0,
         bl_trigger_rh: 0.0,
         release_cape: 0.0,
+        exit_probe: false,
         substeps: n,
     };
     let mut b = vec![0.0; 26];
@@ -92,6 +93,7 @@ fn shallow_convection_conserves_and_moistens_aloft() {
             keep_lowest: 0,
             bl_trigger_rh: 0.0,
             release_cape: 0.0,
+            exit_probe: false,
             substeps: 1,
         };
         let mut st = ColumnState::new(l, 1);
@@ -171,6 +173,7 @@ fn deep_convection_requires_pt_when_asked() {
             keep_lowest: 0,
             bl_trigger_rh: 0.0,
             release_cape: 0.0,
+            exit_probe: false,
             substeps: 1,
         };
         let mut st = ColumnState::new(l, 1);
@@ -228,6 +231,7 @@ fn keep_lowest_leaves_bottom_levels_and_conserves() {
             keep_lowest: n,
             bl_trigger_rh: 0.0,
             release_cape: 0.0,
+            exit_probe: false,
             substeps: 1,
         };
         let mut st = ColumnState::new(l, 1);
@@ -302,6 +306,7 @@ fn bl_trigger_gates_deep_convection_and_conserves() {
             keep_lowest: 0,
             bl_trigger_rh: trigger,
             release_cape: 0.0,
+            exit_probe: false,
             substeps: 1,
         };
         let mut st = ColumnState::new(l, 1);
@@ -434,6 +439,7 @@ fn cape_release_conserves_and_only_acts_above_the_limit() {
         keep_lowest: 0,
         bl_trigger_rh: 0.85,
         release_cape: release,
+        exit_probe: false,
         substeps: 1,
     };
     let apply = |sbm: &SimplifiedBettsMiller, st: &mut ColumnState| {
@@ -555,6 +561,7 @@ fn lengthened_humidity_time_scale() {
         keep_lowest: 0,
         bl_trigger_rh: 0.0,
         release_cape: 0.0,
+        exit_probe: false,
         substeps: 1,
     };
     // `cool`: how much colder than the parcel the column is; `rh` its relative humidity

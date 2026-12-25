@@ -188,7 +188,8 @@ impl Config {
                     sponge,
                     cond.as_ref(),
                     &crate::physics::RadiationEnv::from_system(self.system.as_ref())
-                        .map_err(inv)?,
+                        .map_err(inv)?
+                        .with_step(self.dt.seconds()),
                 )
                 .map_err(inv)?;
             }

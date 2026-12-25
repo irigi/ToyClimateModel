@@ -383,20 +383,22 @@ impl PhysicsDriver {
                 full[p * (ml + hl)..p * (ml + hl) + ml]
                     .copy_from_slice(&padded[p * ml..(p + 1) * ml]);
             }
-            if old == 3 * l && ml == 4 * l {
+            if old == 3 * l && ml >= 4 * l {
                 log::info!("restart: cloud memory without the CRE-split block, padded with zeros");
             }
             self.memory.copy_from_slice(&full);
             return Ok(());
         }
-        if self.mem_len == 4 * l && hl == 0 && n > 0 && m.len() == n * 3 * l {
-            log::info!("restart: cloud memory without the CRE-split block, padded with zeros");
-            for p in 0..n {
-                let dst = &mut self.memory[p * 4 * l..(p + 1) * 4 * l];
-                dst[..3 * l].copy_from_slice(&m[p * 3 * l..(p + 1) * 3 * l]);
-                dst[3 * l..].fill(0.0);
+        // the cloud memory without its diagnostic blocks (CRE split, convective-cloud probe)
+        for old in [3 * l, 4 * l] {
+            if hl == 0 && n > 0 && old < ml && ml >= 4 * l && m.len() == n * old {
+                log::info!("restart: cloud memory without a diagnostic block, padded with zeros");
+                for (dst, src) in self.memory.chunks_mut(ml).zip(m.chunks(old)) {
+                    dst[..old].copy_from_slice(src);
+                    dst[old..].fill(0.0);
+                }
+                return Ok(());
             }
-            return Ok(());
         }
         if m.len() != self.memory().len() {
             return Err(format!(
@@ -421,8 +423,11 @@ impl PhysicsDriver {
         if self.held_len > 0 {
             v.push(n * self.mem_len);
         }
-        if self.mem_len == 4 * l {
+        if self.mem_len >= 4 * l {
             v.push(n * 3 * l);
+        }
+        if self.mem_len > 4 * l {
+            v.push(n * 4 * l);
         }
         v
     }
