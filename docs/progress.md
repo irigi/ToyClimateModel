@@ -13028,6 +13028,13 @@ The smooth-snow year runs now, on top of step 1, still "not passed" by its own r
 - A rain-form row at 20° S–20° N smaller than the change with the time step (longwave +3.0 ± 0.9 W m⁻²) is read as "within what the step alone does".
 - The ladder runs go before the longwave information year where they compete for the machine.
 
+**Longwave information year: reading and prediction FROZEN (advisor, in the owner's place, 2026-12-25, 09:31; `docs/plans/lw-info-year.md`, branch `lw-info-year` dab3868, before any 3-D number).**
+- The Rust form repeats Python within 0.00025 W m⁻²; key off is bit for bit in two days of the Earth.
+- CH₄ and N₂O on, because today's constants already hold both; "by band" means bands of latitude; net at the top is read from every step (coordinator).
+- *Added by the advisor:* watch rows for Courant numbers, upper wind and polar night jet; an unstable run is stopped and reported, never carried through by another step or damping; "weak cooling hides weak ozone heating" is a hypothesis, with the row that would contradict it named.
+- *Predicted from columns:* rain at most +0.06 mm/day, heat into the sea −1.9 W m⁻², outgoing longwave +3.8, −9 K at 50 hPa and −31 K at 20 hPa. If the year confirms this, a better longwave is no cure for the Earth's known faults.
+- **Order on the machine:** last, after year 9 and both rain forms, and only if the timing gives less than 24 h.
+
 ## 2026-12-24 (vegetation-tuning-reading) — Vegetation, land evaporation and the tuning: plants have no resistance in plan or code; vegetation makes the land evaporate more (question 290; branch `vegetation-tuning-reading`)
 
 A reading: code, records, saved output, papers. Nothing built or run; steps 8–10 stay paused. All of it: `docs/plans/vegetation-tuning-reading.md`; tool `tools/vegetation_evaporation.py`.
