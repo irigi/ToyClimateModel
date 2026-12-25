@@ -13017,6 +13017,11 @@ The smooth-snow year runs now, on top of step 1, still "not passed" by its own r
    - *Before the Earth year:* a short 3-D look with a must-hold row on the Hadley strength, the same row in the year. If the look fails, no year.
 - Both rule texts go to the advisor before they are frozen.
 
+**Trigger repair, source read (question 294, `docs/plans/convection-trigger.md`, branch `convection-trigger` b60c7be; 2026-12-25): the source's strength fades only for the lowest layer; for the layer above it has an on/off like ours.**
+- Read was the authors' technical note (SPEEDY version 41); the paper of 2003 is closed.
+- In the column without clouds the lowest layer closes the trigger, in the column with clouds the upper one, in every dry step. So the ordered repair would probably miss in the cloudy column [estimate, no run].
+- **Building is held.** The coordinator proposes not to build, to read for a published continuous form instead, and to go on with step 3 on step 1's base; the advisor is asked.
+
 ## 2026-12-24 (vegetation-tuning-reading) — Vegetation, land evaporation and the tuning: plants have no resistance in plan or code; vegetation makes the land evaporate more (question 290; branch `vegetation-tuning-reading`)
 
 A reading: code, records, saved output, papers. Nothing built or run; steps 8–10 stay paused. All of it: `docs/plans/vegetation-tuning-reading.md`; tool `tools/vegetation_evaporation.py`.
