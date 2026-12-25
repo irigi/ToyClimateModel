@@ -134,3 +134,24 @@ Two land years do not bring the deep snow into balance.
 **Stations, said beforehand: the option may lead AWAY from the measurement at Summit in the dark.** Step 1's year 8 draws 29.5 W m⁻² there (measured 17.7, range 16.5–19.2) with a wind of 2.8 m s⁻¹ (measured 6.4, "too low"): no verdict on the roughness. With the predicted 14 to 29 W m⁻² less in the winter months (mean over Greenland) it could fall well below the measurement.
 At the South Pole (54.0 against an estimate of 17.8, wind within the limits) it should lead toward it. One station's year is weather too: from step 0 to step 1 Summit moved by 6 W m⁻² without any change to snow, and the two equal years differ there by 12 (35.6 and 23.9).
 The station tool now reads the window of the run's climatology only (before, it took all hours of the station files, so year 7 as well); the gate's recorded values do not change.
+
+### 6a. Result (2026-12-25): exit code 0, all of A met. Status stays "NOT PASSED (C1), option off"
+The run ended by itself at day 2922 after 5.5 h. Whole sheet with the station reading: `docs/plans/earth-ladder-step4-sheet.md`. Nothing in this section 6 was changed after the result.
+
+| sensible heat, W m⁻² | predicted | real | r | reading | skin, K: predicted / real |
+|---|---|---|---|---|---|
+| Greenland | +15.0 | **+6.5** (moves without the option by 2.1) | 0.43 ± 0.14 | the air makes up part of it | −3.0 / +0.4, within the range |
+| Antarctica | +16.5 | **+3.6** (0.2) | 0.22 ± 0.01 | the air makes up most of it | −4.5 / **−2.1, finding** |
+| open land north of 50° N | +5.1 | +1.4 (3.8) | 0.27 ± 0.75 | not to be told from the weather | −0.5 / −0.3, within the range |
+| forest cells north of 50° N | +2.1 | −1.2 (1.9) | – | smaller than without the option | −0.1 / −0.1, within the range |
+| all land | +2.7 | −0.4 (1.3) | – | smaller than without the option | −0.6 / −0.3, within the range |
+
+- **The 10 m wind over the ice rises by 60 to 70 %:** Greenland 3.0 → 5.0, Antarctica 3.9 → 6.6 m s⁻¹ (two equal years: 0.2 and 0.01); the stress falls by about 30 %. The prediction held the wind; a faster wind brings back part of the exchange. That this is the main reason for the low r is likely, not shown: step 1 did not save `u` of the lowest level.
+- **The skin comes loose from the air more often:** share of the snow with the lowest level more than 5 K warmer, Antarctica 0.31 → 0.47, Greenland 0.41 → 0.51. Skin minus 2 m: −1.0 → −2.0 K and −1.0 → −1.6 K, findings.
+- **Signs:** land winter colder (−0.4 K, within the range), less longwave to space over Greenland (−0.9, two equal years differ by as much) and Antarctica (−3.1, marginal), stronger wind: met. **Snow stays longer: not met** (−4 days, within the range).
+- **C2:** less loss at the ground, predicted +0.6 to +0.8 W m⁻² over the globe: real change of the sensible heat +0.1 upward (two equal years: 0.3). Not seen.
+- **Surprises by the rule** (no prediction, beyond the range): rain −0.022 mm/day (range 0.016), evaporation −0.023 (0.014), temperature at 850 hPa over the sea −0.08 K (0.07), sea minus 2 m air +0.03 K; all marginal, none beyond two ranges. About one row in ten passes its range by chance. Net heat into the open sea +1.1 W m⁻² (range not known; two equal years: 0.5).
+- **Stations, reading without verdict.** South Pole: heat 54.0 → 49.2 (estimate 17.8), toward; wind 4.7 → 7.3 (6.2; largest year 6.8), toward but now above; **skin minus 2 m −1.5 → −3.0 K (−1.4), AWAY.** Summit: wind 2.8 → 4.3 (6.4), toward, still "too low", so no verdict on the heat (29.5 → 23.0, measured 17.7); skin minus 2 m −1.2 → −1.9 (−4.1), toward. The move away at Summit that was feared did not come; it came at the Pole, in the skin.
+- **Coastal cells:** stress of the whole cell round Antarctica 192 → 158 mN m⁻², sensible heat +5.0 W m⁻². On the water alone 167 (round Antarctica) and 61 mN m⁻² (north of 50° N), with no year to compare: whether the shared friction velocity matters for the water stays open.
+
+**What the year does not say:** whether the option is right (C1 is missed, whatever the year shows); anything about open land and forest north of 50° N, where one year's weather is larger than the effect; the deep snow's balance; the measured heat at Summit; the water's stress.
