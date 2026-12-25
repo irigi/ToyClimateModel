@@ -13057,6 +13057,10 @@ The smooth-snow year runs now, on top of step 1, still "not passed" by its own r
 - *Not learnt:* the climate without the trigger, the Hadley cells, and which state is nearer to nature. No repair, no default; it goes to the owner with the tuning decision.
 - *For the note to the owner with the tuning decision (advisor, 10:49):* the convective share of 15 % is probably a fault to name itself, since tropical rain is observed to be mostly convective. A lead, not a target: the observed share is still to be read from satellite papers (TRMM). Whoever takes convection up later starts from which test ends a shower with the trigger off.
 
+**Owner to the advisor, in person, 2026-12-25 (as the advisor passed it on, 10:52): "Proceed as planned"**, after asking whether the convection fault stays in the final product and what a repair would cost. The answer had been: put off, not dropped.
+- *Order confirmed:* rain forms, then the longwave information year, then ONE decision of the owner on the tuning, the pair "showers and convective cloud", the plant resistance and a possible new longwave attempt.
+- *For that decision the coordinator prepares a note with the cost of each item:* days of work, machine hours, effect on speed.
+
 ## 2026-12-24 (vegetation-tuning-reading) — Vegetation, land evaporation and the tuning: plants have no resistance in plan or code; vegetation makes the land evaporate more (question 290; branch `vegetation-tuning-reading`)
 
 A reading: code, records, saved output, papers. Nothing built or run; steps 8–10 stay paused. All of it: `docs/plans/vegetation-tuning-reading.md`; tool `tools/vegetation_evaporation.py`.
