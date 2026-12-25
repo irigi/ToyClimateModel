@@ -13070,7 +13070,7 @@ The smooth-snow year runs now, on top of step 1, still "not passed" by its own r
 - **Ruling:** the tropical rule "within what the step alone does" also holds for clear-sky longwave (1.5) and sunlight (2.7), by the same reasoning. Both runs go side by side, 4 threads each, once each, after the longwave timing.
 
 **Timing of the 54-term longwave (`lw-info-year` 531c819; 2026-12-25, 11:18 to 11:48): the whole model takes 2.2 ± 0.2 times as long; two model years about 9 to 11 h at 4 threads [estimate], under the 24 h that would need the owner.** Measured A-B-A-B at 4 and 8 threads on a machine that another project loaded with 6 to 7 cores. 8.5 days each, exit code 0, no warning, Courant numbers as with today's form. No climate number was read.
-- **Order: the two rain forms start now (11:55), side by side; the longwave year follows when they have ended.**
+- **Order: the two rain forms start now (about 11:50), side by side; the longwave year follows when they have ended.**
 
 ## 2026-12-24 (vegetation-tuning-reading) — Vegetation, land evaporation and the tuning: plants have no resistance in plan or code; vegetation makes the land evaporate more (question 290; branch `vegetation-tuning-reading`)
 
