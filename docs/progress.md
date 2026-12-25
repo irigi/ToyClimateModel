@@ -12981,6 +12981,13 @@ The smooth-snow year runs now, on top of step 1, still "not passed" by its own r
 - **Advisor (01:27; advice, the word is the owner's in person):** no judging; its picking rule of 00:35 forgot rows lost, it stands and is not mended afterwards. The new unseen columns stay sealed; their references go on computing. The question of the hot CO₂ corner falls away.
   To put to the owner: (i) put aside entirely; (ii) *a change of the owner's own term 6:* one Earth year as information, a side branch and no ladder step, nothing measured or tuned on it, never called passed, only to learn whether a better longwave moves the Earth's known faults; (iii) a new line later with its own rule. Both lean to (ii), and only if (iii) is open at all. For (ii) the form (54 or 64 terms) is the owner's choice, recorded as made after the result.
 
+**Earth year at half the time step (question 285, PR #180, `docs/plans/time-step-convergence.md` 12; 2026-12-25, 03:45): read and checked by the coordinator; exit code 0 for the year and the twin.**
+- *By the limits fixed before the run:* net at the top 2.49 against 2.84 W m⁻², −0.35 ± 0.46: **does not matter.** Longwave +1.27 ± 0.54 and sunlight +0.95 ± 0.93: undecided, partly cancelling. Between 20° S and 20° N the longwave changes (+3.0 ± 0.9).
+- *Meaning for the tuning:* the balance does not hang on the step, but its two parts may; a tuning is made at a fixed step, and the step is written beside it.
+- *Convection:* tropical showers last 1.5 steps at both lengths, and 98 % of their ends are made by the humidity trigger. So the column's finding (question 289) holds on the globe. A mean over the rain would treat the result, not the cause.
+- **A third step length (3.75 min, about 12 h): not ordered; the coordinator proposes "not now"** and asks the advisor. Reason: the showers' cause is found, and a repair of the trigger would make the reading old.
+- PR #180: diagnostics only, all keys off by default, state bit for bit unchanged; content checked, merge ordered once its checks are green. The lost bitwise repeat of the gate named there is already explained (question 291, PR #72).
+
 ## 2026-12-24 (vegetation-tuning-reading) — Vegetation, land evaporation and the tuning: plants have no resistance in plan or code; vegetation makes the land evaporate more (question 290; branch `vegetation-tuning-reading`)
 
 A reading: code, records, saved output, papers. Nothing built or run; steps 8–10 stay paused. All of it: `docs/plans/vegetation-tuning-reading.md`; tool `tools/vegetation_evaporation.py`.
