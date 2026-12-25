@@ -1050,6 +1050,67 @@ fn check_restart_numerics(stored: &serde_json::Value, config: &Config) -> Result
     Ok(())
 }
 
+/// Model time \[s\] of the last complete row of `diagnostics.csv` (second column), if any. A last
+/// line without its newline, cut when a run was killed, does not count.
+fn last_output_time(diagnostics: &Path) -> Result<Option<f64>> {
+    let text = match fs::read_to_string(diagnostics) {
+        Ok(t) => t,
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(None),
+        Err(e) => {
+            return Err(e).with_context(|| format!("reading {}", diagnostics.display()));
+        }
+    };
+    let complete = text.rfind('\n').map_or("", |i| &text[..i]);
+    Ok(complete
+        .lines()
+        .rev()
+        .find_map(|l| l.split(',').nth(1)?.trim().parse().ok()))
+}
+
+/// A restart into a folder that already holds output later than the restart: the climatology's
+/// sums would count those days twice (question 293), so it is refused; without a climatology only
+/// the rows of `diagnostics.csv` repeat, which is a warning. A true continuation, whose old output
+/// ends at the restart, passes. On the safe side: the rows can be newer than the saved sums (a run
+/// killed before its next `output_every`), and then the refusal is stricter than necessary.
+fn check_run_folder(out: &Path, restart_time: f64, climatology: bool) -> Result<()> {
+    let Some(last) = last_output_time(&out.join("diagnostics.csv"))? else {
+        return Ok(());
+    };
+    if last <= restart_time + 1e-6 {
+        return Ok(());
+    }
+    let what = format!(
+        "{} already holds output up to day {:.3}, later than the restart (day {:.3})",
+        out.display(),
+        last / 86400.0,
+        restart_time / 86400.0
+    );
+    if climatology {
+        bail!("{what}: its climatology would count these days twice; use a new --out");
+    }
+    log::warn!("{what}: diagnostics.csv will hold these days twice");
+    Ok(())
+}
+
+/// Go on with the moisture budget of the earlier segment in this folder; refused, before anything
+/// is written, if its sums do not reach from the start of the climatology to the restart.
+fn continue_moisture_budget(model: &mut dyn Model, file: &Path) -> Result<()> {
+    let old: Option<serde_json::Value> = match fs::read_to_string(file) {
+        Ok(t) => {
+            Some(serde_json::from_str(&t).with_context(|| format!("reading {}", file.display()))?)
+        }
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => None,
+        Err(e) => return Err(e).with_context(|| format!("reading {}", file.display())),
+    };
+    model.continue_moisture_budget(old.as_ref()).map_err(|e| {
+        anyhow::anyhow!(
+            "{} does not end at this restart or belongs to another run ({e}): use a new --out, or \
+             move the file away to begin the budget anew",
+            file.display()
+        )
+    })
+}
+
 fn run_model(config: &Config, out: &Path, restart_dir: Option<&Path>) -> Result<()> {
     // before anything is written to `out`: the refused run must leave the earlier segment as it is
     let clim_dir = out.join("climatology");
@@ -1078,6 +1139,15 @@ fn run_model(config: &Config, out: &Path, restart_dir: Option<&Path>) -> Result<
             dir.display(),
             model.step_count()
         );
+        check_run_folder(out, model.time(), config.climatology.is_some())?;
+    }
+    if let Some(c) = config.climatology.as_ref().filter(|c| c.moisture_budget) {
+        model
+            .enable_moisture_budget(c.start.seconds())
+            .map_err(anyhow::Error::msg)?;
+        if restart_dir.is_some() {
+            continue_moisture_budget(model.as_mut(), &clim_dir.join("moisture_budget.json"))?;
+        }
     }
     let fields_dir = out.join("fields");
     fs::create_dir_all(&fields_dir).with_context(|| format!("creating {}", out.display()))?;
@@ -1202,11 +1272,6 @@ fn run_model(config: &Config, out: &Path, restart_dir: Option<&Path>) -> Result<
                                 .map_err(anyhow::Error::msg)?;
                         }
                     }
-                }
-                if c.moisture_budget {
-                    model
-                        .enable_moisture_budget(c.start.seconds())
-                        .map_err(anyhow::Error::msg)?;
                 }
                 cl
             })
