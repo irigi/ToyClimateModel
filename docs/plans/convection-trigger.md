@@ -168,12 +168,13 @@ Read on days 2200–2250 (January, February; 10 blocks of 5 days), each run agai
 
 ### 8.2 Chance, and what 60 days cannot settle
 - **Error given:** twice the standard error over the ten blocks, for a difference of two runs. It treats the blocks as independent, so it is rather too small.
-- **Another weather:** after about two weeks the two runs have different weather. The gate's years 2–6 on the same days of the year show how far two such means may differ by chance (95 %): **net on the globe 1.9 W/m²; Hadley 5.5 (N) and 3.2 (S) · 10¹⁰ kg/s**, with cells of about 17 and 2.
+- **Another weather:** after about two weeks the two runs have different weather. The gate's years 2–6 on the same days of the year show how far two such means may differ by chance (95 %): **globe, net 1.9, sunlight 4.3, longwave 1.6 W/m²** (the last two from ten moments a year, so upper estimates); **Hadley 5.5 (N) and 3.2 (S) · 10¹⁰ kg/s**, with cells of about 17 and 2.
 - **Not settled by 60 days:**
-  - the Hadley cells, unless they change by a third or more;
-  - net, sunlight and longwave on the globe below about 2 W/m²; more over the tropical sea and land;
+  - the northern Hadley cell, unless it changes by about a third (5.5); the southern, unless it changes by more than its own size (3.2);
+  - on the globe: net below about 2, longwave below about 1.6, sunlight below about 4 W/m². For the tropical sea and land this scatter was not worked out; it is larger;
   - the slow part of the answer. The start is a state with the trigger, and reading begins after 8.5 days. The first and second half of the days are shown separately, so that a drift can be seen;
   - other seasons; and the climate's answer, because the sea temperature is prescribed.
+- **Shower length** is steps with convection divided by showers begun. Where it rains across the edges of the 50 days this is too long. So the shares of the showers by length and the area that rains without a break are read beside it.
 - **Step dependence:** with the trigger on, 7.5 minus 15 min is +1.6 ± 1.0 (longwave) and +1.2 ± 0.8 (sunlight) on these days. The change of such a difference has an error of about 1.5. So the radiation rows can hardly say whether the trigger is *all* of it; shower length, share of steps and convective rain can.
 
 ### 8.3 Prediction (guess, written before the runs; trigger off minus on, globe)
@@ -199,3 +200,4 @@ Basis: the runs of 2026-11-26 without a trigger (convection in 33 % of samples a
 - **Cases:** 15 min differs from its partner in `convection.bl_trigger_rh` alone (not given, so 0.85 → 0.0); 7.5 min in that key and the length.
 - **Tool:** last night's reading of the old pair comes again, 70 of 70 lines letter for letter. The new rows agree with the old tool's to 1e-13; the parts add up to the sums. The step differences of section 12 of `time-step-convergence.md` come again (+1.60 ± 1.04, +1.16 ± 0.80, −0.11 ± 0.04).
 - **Dry run:** the old pair read against itself gives zeros.
+- **Review** (`/code-review` medium, before the runs): four findings, all repaired: one scatter for each quantity instead of one for all, the southern cell's own limit, the caution on shower length, and a check that each run folder holds the run its name claims, from the settings the binary wrote down.
