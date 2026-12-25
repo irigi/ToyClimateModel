@@ -130,6 +130,7 @@
 //! the fitted values and residuals are in `docs/radiation/` and these defaults.
 
 use super::cloud_bands;
+use super::few_band::{Extras, FewBand};
 use super::planck;
 use super::solver::{LayerOptics, DIFFUSIVITY};
 use super::spectrum::Spectrum;
@@ -171,7 +172,7 @@ impl WindowTable {
                 .collect(),
         }
     }
-    fn get(&self, t: f64) -> f64 {
+    pub(super) fn get(&self, t: f64) -> f64 {
         let x = (t - TABLE_T0) / TABLE_DT;
         if x >= 0.0 && x < (TABLE_N - 1) as f64 {
             let i = x as usize;
@@ -185,7 +186,7 @@ impl WindowTable {
 
 /// Planck fraction of a set of wavelength intervals \[m\], tabulated like [`WindowTable`].
 #[derive(Debug, Clone)]
-struct IntervalTable {
+pub(super) struct IntervalTable {
     intervals: Vec<[f64; 2]>,
     values: Vec<f64>,
 }
@@ -197,13 +198,13 @@ impl IntervalTable {
             .map(|e| planck::fraction_between(e[0], e[1], t))
             .sum()
     }
-    fn new(intervals: Vec<[f64; 2]>) -> Self {
+    pub(super) fn new(intervals: Vec<[f64; 2]>) -> Self {
         let values = (0..TABLE_N)
             .map(|i| Self::direct(&intervals, TABLE_T0 + i as f64 * TABLE_DT))
             .collect();
         IntervalTable { intervals, values }
     }
-    fn get(&self, t: f64) -> f64 {
+    pub(super) fn get(&self, t: f64) -> f64 {
         let x = (t - TABLE_T0) / TABLE_DT;
         if x >= 0.0 && x < (TABLE_N - 1) as f64 {
             let i = x as usize;
@@ -300,6 +301,9 @@ pub struct SemiGray {
     /// per solver band, (gas term, Slingo cloud band); None = `"combined"`, one
     /// solver band per gas term. Set with [`SemiGray::with_cloud_nir_bands`].
     pub cloud_split: Option<cloud_bands::Split>,
+    /// The few-band longwave (`lw_form = "few_band"`, [`super::few_band`]); None = the semi-gray
+    /// longwave above (`"semigray"`, the default). The shortwave is the same in both.
+    pub lw_few_band: Option<FewBand>,
     /// Window Planck fractions for `window` (built on first use).
     pub table: PlanckCache,
 }
@@ -341,6 +345,7 @@ impl Default for SemiGray {
             co2_ppm: 400.0,
             sw_star_bands: None,
             cloud_split: None,
+            lw_few_band: None,
             table: PlanckCache::default(),
         }
     }
@@ -539,6 +544,9 @@ impl Opacity for SemiGray {
             .map_or_else(|| self.gas_sw_bands(), |s| s.len())
     }
     fn lw_bands(&self) -> usize {
+        if let Some(fb) = &self.lw_few_band {
+            return fb.bands(self.lw_ozone_band.is_some());
+        }
         let base = if self.co2_band_on() { 4 } else { 3 };
         base + self.n_co2_strat() + self.n_ozone_band()
     }
@@ -637,33 +645,35 @@ impl Opacity for SemiGray {
                 }
             }
             // longwave (flux optical depths → vertical)
-            let pr = ctx.p[k] / self.lw_p_ref;
-            let pd = pr.powf(self.lw_n);
-            let pc = pr.powf(self.lw_n_co2) * lc;
-            let rest = (pd * (a + b * (c * qk).ln_1p()) + d * pc).max(0.0);
-            let strong = (pd * (a2 + b2 * (c2 * qk).ln_1p()) + d2 * pc).max(0.0);
-            let pdw = self.lw_n_window.map_or(pd, |n| pr.powf(n));
-            let win = (pdw * (aw + bw * qk) + dw * pc + cw * qk * qk * pr).max(0.0);
-            out.lw_tau[k] = win * x / DIFFUSIVITY + win_o3;
-            out.lw_tau[l + k] = rest * x / DIFFUSIVITY;
-            out.lw_tau[2 * l + k] = strong * x / DIFFUSIVITY;
-            if self.co2_band_on() {
-                let tau = CO2_D * self.lw_co2_band[2] * qc * (ctx.p[k] / CO2_P_REF) * m;
-                out.lw_tau[3 * l + k] = tau / DIFFUSIVITY;
-            }
-            if let Some([_, kappa0, p_d]) = self.lw_co2_strat {
-                let pb = ctx.p[k].max(p_d);
-                let base = CO2_D * kappa0 * qc * (pb / CO2_P_REF) * m / DIFFUSIVITY;
-                let weak = out.lw_tau[l + k];
-                for j in 0..CO2_STRAT_EDGES.len() - 1 {
-                    let mid = 0.5 * (CO2_STRAT_EDGES[j] + CO2_STRAT_EDGES[j + 1]);
-                    out.lw_tau[(s0 + j) * l + k] = base * (-mid).exp() + weak;
+            if self.lw_few_band.is_none() {
+                let pr = ctx.p[k] / self.lw_p_ref;
+                let pd = pr.powf(self.lw_n);
+                let pc = pr.powf(self.lw_n_co2) * lc;
+                let rest = (pd * (a + b * (c * qk).ln_1p()) + d * pc).max(0.0);
+                let strong = (pd * (a2 + b2 * (c2 * qk).ln_1p()) + d2 * pc).max(0.0);
+                let pdw = self.lw_n_window.map_or(pd, |n| pr.powf(n));
+                let win = (pdw * (aw + bw * qk) + dw * pc + cw * qk * qk * pr).max(0.0);
+                out.lw_tau[k] = win * x / DIFFUSIVITY + win_o3;
+                out.lw_tau[l + k] = rest * x / DIFFUSIVITY;
+                out.lw_tau[2 * l + k] = strong * x / DIFFUSIVITY;
+                if self.co2_band_on() {
+                    let tau = CO2_D * self.lw_co2_band[2] * qc * (ctx.p[k] / CO2_P_REF) * m;
+                    out.lw_tau[3 * l + k] = tau / DIFFUSIVITY;
                 }
-            }
-            if let Some(([_, t_core, t_wing], w)) = &oz_band {
-                let bg = win * x / DIFFUSIVITY;
-                out.lw_tau[o0 * l + k] = t_core * w[k] + bg;
-                out.lw_tau[(o0 + 1) * l + k] = t_wing * w[k] + bg;
+                if let Some([_, kappa0, p_d]) = self.lw_co2_strat {
+                    let pb = ctx.p[k].max(p_d);
+                    let base = CO2_D * kappa0 * qc * (pb / CO2_P_REF) * m / DIFFUSIVITY;
+                    let weak = out.lw_tau[l + k];
+                    for j in 0..CO2_STRAT_EDGES.len() - 1 {
+                        let mid = 0.5 * (CO2_STRAT_EDGES[j] + CO2_STRAT_EDGES[j + 1]);
+                        out.lw_tau[(s0 + j) * l + k] = base * (-mid).exp() + weak;
+                    }
+                }
+                if let Some(([_, t_core, t_wing], w)) = &oz_band {
+                    let bg = win * x / DIFFUSIVITY;
+                    out.lw_tau[o0 * l + k] = t_core * w[k] + bg;
+                    out.lw_tau[(o0 + 1) * l + k] = t_wing * w[k] + bg;
+                }
             }
             if let Some(w) = &aer {
                 // shortwave: extinction added to the gas layer, ω and g weighted by scattering
@@ -683,6 +693,9 @@ impl Opacity for SemiGray {
                     out.sw_ssa[i] = if t > 0.0 { s / t } else { 0.0 };
                     out.sw_tau[i] = t;
                 }
+                if self.lw_few_band.is_some() {
+                    continue; // its own longwave below
+                }
                 // longwave: absorption in the window and the ozone band carved from it
                 let ta = self.aerosol_lw_tau * w[k];
                 out.lw_tau[k] += ta;
@@ -691,6 +704,16 @@ impl Opacity for SemiGray {
                     out.lw_tau[(o0 + 1) * l + k] += ta;
                 }
             }
+        }
+        if let Some(fb) = &self.lw_few_band {
+            let tau: Option<Vec<f64>> =
+                (aer.as_ref()).map(|w| w.iter().map(|w| self.aerosol_lw_tau * w).collect());
+            let extras = Extras {
+                co2_ppm: self.co2_ppm,
+                ozone: (oz_band.as_ref()).map(|(v, w)| (*v, w.as_slice())),
+                aerosol: tau.as_ref().map(|t| (self.window, t.as_slice())),
+            };
+            fb.optical_depth(ctx, st, &extras, &mut out.lw_tau);
         }
         self.spread_split(l, out);
     }
@@ -724,6 +747,10 @@ impl Opacity for SemiGray {
         self.cloud_split.as_ref().map(|split| split[band].1)
     }
     fn lw_planck_fraction(&self, t: f64, out: &mut [f64]) {
+        if let Some(fb) = &self.lw_few_band {
+            fb.planck_fraction(t, self.lw_ozone_band.map(|o| o[0]), out);
+            return;
+        }
         let tab = self.table.0.get_or_init(|| WindowTable::new(self.window));
         let w = if tab.edges == self.window {
             tab.get(t)
@@ -814,6 +841,9 @@ pub const KEYS: &[&str] = &[
     "aerosol_lw_tau",
     "aerosol_exp",
     "lw_p_ref",
+    "lw_form",
+    "ch4_ppm",
+    "n2o_ppm",
     "sw_form",
     "sw_terms",
     "sw_term_weights",

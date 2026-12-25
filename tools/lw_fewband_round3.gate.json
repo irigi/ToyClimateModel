@@ -1,0 +1,1256 @@
+{
+ "result": "MISSED: 16 of 139 rows, 6 count neither way",
+ "rows": [
+  [
+   "G1 all",
+   "part 4, all (104 columns)",
+   "rms over layers and columns",
+   1.5084229768733493,
+   "0.500",
+   false,
+   104
+  ],
+  [
+   "G1 all",
+   "part 4, all (104 columns)",
+   "0-5 hPa mean (reference +3.93)",
+   -1.2923416379174049,
+   "0.500",
+   false,
+   69
+  ],
+  [
+   "G1 all",
+   "part 4, all (104 columns)",
+   "0-5 hPa ratio to the reference (0.7-1.4)",
+   0.6715142438144515,
+   "0.7-1.4",
+   false,
+   69
+  ],
+  [
+   "G1 all",
+   "part 4, all (104 columns)",
+   "5-10 hPa mean (reference +2.44)",
+   -0.2673703162085289,
+   "0.500",
+   true,
+   104
+  ],
+  [
+   "G1 all",
+   "part 4, all (104 columns)",
+   "5-10 hPa ratio to the reference (0.7-1.4)",
+   0.8904951783891917,
+   "0.7-1.4",
+   true,
+   104
+  ],
+  [
+   "G1 all",
+   "part 4, all (104 columns)",
+   "10-20 hPa mean (reference +2.38)",
+   -0.19874992931154029,
+   "0.500",
+   true,
+   69
+  ],
+  [
+   "G1 all",
+   "part 4, all (104 columns)",
+   "10-20 hPa ratio to the reference (0.7-1.4)",
+   0.9165933284885939,
+   "0.7-1.4",
+   true,
+   69
+  ],
+  [
+   "G1 all",
+   "part 4, all (104 columns)",
+   "20-50 hPa mean (reference +1.83)",
+   -0.10296119296873278,
+   "0.500",
+   true,
+   104
+  ],
+  [
+   "G1 all",
+   "part 4, all (104 columns)",
+   "20-50 hPa ratio to the reference (0.7-1.4)",
+   0.9437799612640241,
+   "0.7-1.4",
+   true,
+   104
+  ],
+  [
+   "G1 up to 8",
+   "part 4, up to 8 (82 columns)",
+   "rms over layers and columns",
+   0.3593676631361158,
+   "0.500",
+   true,
+   82
+  ],
+  [
+   "G1 up to 8",
+   "part 4, up to 8 (82 columns)",
+   "0-5 hPa mean (reference +2.65)",
+   -0.4028288404062488,
+   "0.500",
+   true,
+   49
+  ],
+  [
+   "G1 up to 8",
+   "part 4, up to 8 (82 columns)",
+   "0-5 hPa ratio to the reference (0.7-1.4)",
+   0.8482116510173666,
+   "0.7-1.4",
+   true,
+   49
+  ],
+  [
+   "G1 up to 8",
+   "part 4, up to 8 (82 columns)",
+   "5-10 hPa mean (reference +1.77)",
+   -0.1676657694466387,
+   "0.500",
+   true,
+   82
+  ],
+  [
+   "G1 up to 8",
+   "part 4, up to 8 (82 columns)",
+   "5-10 hPa ratio to the reference (0.7-1.4)",
+   0.9053503592737435,
+   "0.7-1.4",
+   true,
+   82
+  ],
+  [
+   "G1 up to 8",
+   "part 4, up to 8 (82 columns)",
+   "10-20 hPa mean (reference +1.28)",
+   -0.07840341540651202,
+   "0.500",
+   true,
+   49
+  ],
+  [
+   "G1 up to 8",
+   "part 4, up to 8 (82 columns)",
+   "10-20 hPa ratio to the reference (0.7-1.4)",
+   0.9389038922488504,
+   "0.7-1.4",
+   true,
+   49
+  ],
+  [
+   "G1 up to 8",
+   "part 4, up to 8 (82 columns)",
+   "20-50 hPa mean (reference +0.85)",
+   -0.031255748006293174,
+   "0.500",
+   true,
+   82
+  ],
+  [
+   "G1 up to 8",
+   "part 4, up to 8 (82 columns)",
+   "20-50 hPa ratio to the reference (0.7-1.4)",
+   0.9631414163899605,
+   "0.7-1.4",
+   true,
+   82
+  ],
+  [
+   "G1 8 to 120",
+   "part 4, 8 to 120 (17 columns)",
+   "rms over layers and columns",
+   1.1160826555230505,
+   "0.500",
+   false,
+   17
+  ],
+  [
+   "G1 8 to 120",
+   "part 4, 8 to 120 (17 columns)",
+   "0-5 hPa mean (reference +4.42)",
+   -1.7000295096206908,
+   "0.500",
+   false,
+   15
+  ],
+  [
+   "G1 8 to 120",
+   "part 4, 8 to 120 (17 columns)",
+   "0-5 hPa ratio to the reference (0.7-1.4)",
+   0.6152489266992096,
+   "0.7-1.4",
+   false,
+   15
+  ],
+  [
+   "G1 8 to 120",
+   "part 4, 8 to 120 (17 columns)",
+   "5-10 hPa mean (reference +2.71)",
+   -0.975224002194737,
+   "0.500",
+   false,
+   17
+  ],
+  [
+   "G1 8 to 120",
+   "part 4, 8 to 120 (17 columns)",
+   "5-10 hPa ratio to the reference (0.7-1.4)",
+   0.6407221227636254,
+   "0.7-1.4",
+   false,
+   17
+  ],
+  [
+   "G1 8 to 120",
+   "part 4, 8 to 120 (17 columns)",
+   "10-20 hPa mean (reference +2.26)",
+   -0.8358639464556997,
+   "0.500",
+   false,
+   15
+  ],
+  [
+   "G1 8 to 120",
+   "part 4, 8 to 120 (17 columns)",
+   "10-20 hPa ratio to the reference (0.7-1.4)",
+   0.6297886908393482,
+   "0.7-1.4",
+   false,
+   15
+  ],
+  [
+   "G1 8 to 120",
+   "part 4, 8 to 120 (17 columns)",
+   "20-50 hPa mean (reference +1.53)",
+   -0.560923207748607,
+   "0.500",
+   false,
+   17
+  ],
+  [
+   "G1 8 to 120",
+   "part 4, 8 to 120 (17 columns)",
+   "20-50 hPa ratio to the reference (0.7-1.4)",
+   0.632805112954576,
+   "0.7-1.4",
+   false,
+   17
+  ],
+  [
+   "G1 above 120",
+   "part 4, above 120 (5 columns)",
+   "rms over layers and columns",
+   4.738146210084358,
+   "0.500",
+   false,
+   5
+  ],
+  [
+   "G1 above 120",
+   "part 4, above 120 (5 columns)",
+   "0-5 hPa mean (reference +11.17)",
+   -6.192084519755477,
+   "0.500",
+   false,
+   5
+  ],
+  [
+   "G1 above 120",
+   "part 4, above 120 (5 columns)",
+   "0-5 hPa ratio to the reference (0.7-1.4)",
+   0.44572237115983804,
+   "0.7-1.4",
+   false,
+   5
+  ],
+  [
+   "G1 above 120",
+   "part 4, above 120 (5 columns)",
+   "5-10 hPa mean (reference +12.51)",
+   0.5041776492495798,
+   "0.500",
+   false,
+   5
+  ],
+  [
+   "G1 above 120",
+   "part 4, above 120 (5 columns)",
+   "5-10 hPa ratio to the reference (0.7-1.4)",
+   1.0403167774181572,
+   "0.7-1.4",
+   true,
+   5
+  ],
+  [
+   "G1 above 120",
+   "part 4, above 120 (5 columns)",
+   "10-20 hPa mean (reference +10.56)",
+   0.27269460657499095,
+   "0.500",
+   true,
+   5
+  ],
+  [
+   "G1 above 120",
+   "part 4, above 120 (5 columns)",
+   "10-20 hPa ratio to the reference (0.7-1.4)",
+   1.025816287373835,
+   "0.7-1.4",
+   true,
+   5
+  ],
+  [
+   "G1 above 120",
+   "part 4, above 120 (5 columns)",
+   "20-50 hPa mean (reference +10.81)",
+   0.1705455719262062,
+   "0.500",
+   true,
+   5
+  ],
+  [
+   "G1 above 120",
+   "part 4, above 120 (5 columns)",
+   "20-50 hPa ratio to the reference (0.7-1.4)",
+   1.0157759410943394,
+   "0.7-1.4",
+   true,
+   5
+  ],
+  [
+   "G2",
+   "CO2 gate",
+   "tropopause mean, all",
+   -0.15,
+   "0.3",
+   true,
+   45
+  ],
+  [
+   "G2",
+   "CO2 gate",
+   "tropopause mean, 0.3 bar",
+   -0.09,
+   "0.4",
+   true,
+   15
+  ],
+  [
+   "G2",
+   "CO2 gate",
+   "tropopause mean, 1.0 bar",
+   -0.09,
+   "0.4",
+   true,
+   15
+  ],
+  [
+   "G2",
+   "CO2 gate",
+   "tropopause mean, 3.0 bar",
+   -0.28,
+   "0.4",
+   true,
+   15
+  ],
+  [
+   "G2",
+   "CO2 gate",
+   "tropopause mean, Earth-like (8)",
+   -0.18,
+   "0.5",
+   true,
+   8
+  ],
+  [
+   "G2",
+   "CO2 gate",
+   "tropopause rms",
+   0.28,
+   "0.7",
+   true,
+   45
+  ],
+  [
+   "G2",
+   "CO2 gate",
+   "top mean",
+   -0.11,
+   "0.3",
+   true,
+   60
+  ],
+  [
+   "G2",
+   "CO2 gate",
+   "top rms",
+   0.25,
+   "0.7",
+   true,
+   60
+  ],
+  [
+   "G2",
+   "CO2 gate",
+   "cooling > 50 hPa rms, Earth-like (10)",
+   0.25,
+   "0.5",
+   true,
+   10
+  ],
+  [
+   "G2",
+   "CO2 gate",
+   "cooling 0-5 hPa mean, Earth-like",
+   -0.4,
+   "0.5",
+   true,
+   10
+  ],
+  [
+   "G2",
+   "CO2 gate",
+   "cooling 5-10 hPa mean, Earth-like",
+   -0.07,
+   "0.5",
+   true,
+   10
+  ],
+  [
+   "G2",
+   "CO2 gate",
+   "cooling 10-20 hPa mean, Earth-like",
+   -0.05,
+   "0.5",
+   true,
+   10
+  ],
+  [
+   "G2",
+   "CO2 gate",
+   "cooling 20-50 hPa mean, Earth-like",
+   0.01,
+   "0.5",
+   true,
+   10
+  ],
+  [
+   "G2",
+   "CO2 gate",
+   "cooling > 50 hPa rms, all (60)",
+   0.37,
+   "0.5",
+   true,
+   60
+  ],
+  [
+   "G2",
+   "CO2 gate",
+   "cooling 0-5 hPa mean, all",
+   -0.42,
+   "0.5",
+   true,
+   60
+  ],
+  [
+   "G2",
+   "CO2 gate",
+   "cooling 5-10 hPa mean, all",
+   -0.12,
+   "0.5",
+   true,
+   60
+  ],
+  [
+   "G2",
+   "CO2 gate",
+   "cooling 10-20 hPa mean, all",
+   -0.07,
+   "0.5",
+   true,
+   60
+  ],
+  [
+   "G2",
+   "CO2 gate",
+   "cooling 20-50 hPa mean, all",
+   0.01,
+   "0.5",
+   true,
+   60
+  ],
+  [
+   "G2",
+   "CO2 gate",
+   "CO2 entries as in the frozen file",
+   0.0,
+   "0",
+   true,
+   0
+  ],
+  [
+   "G3 part 1",
+   "1 dry air [owner]",
+   "dry OLR rms, CO2 0/400/1600",
+   0.8650696906153585,
+   "3.000",
+   true,
+   45
+  ],
+  [
+   "G3 part 1",
+   "1 dry air [owner]",
+   "dry OLR mean, CO2 0/400/1600",
+   0.3327141877549863,
+   "2.000",
+   true,
+   45
+  ],
+  [
+   "G3 part 1",
+   "1 dry air [owner]",
+   "dry OLR largest, CO2 0/400/1600",
+   3.588007912027365,
+   "8.000",
+   true,
+   45
+  ],
+  [
+   "G3 part 1",
+   "1 dry air [owner]",
+   "dry OLR rms, 0.3-1 bar",
+   0.8738280776701398,
+   "4.000",
+   true,
+   30
+  ],
+  [
+   "G3 part 1",
+   "1 dry air [owner]",
+   "dry OLR rms, 1-3 bar",
+   0.8472813524530519,
+   "4.000",
+   true,
+   15
+  ],
+  [
+   "G3 part 1",
+   "1 dry air [owner]",
+   "dry OLR rms, CO2 0",
+   0.6063642973628512,
+   "4.000",
+   true,
+   45
+  ],
+  [
+   "G3 part 1",
+   "1 dry air [owner]",
+   "dry OLR rms, CO2 400",
+   0.7740868003248802,
+   "4.000",
+   true,
+   45
+  ],
+  [
+   "G3 part 1",
+   "1 dry air [owner]",
+   "dry OLR rms, CO2 1600",
+   1.1305523753062046,
+   "4.000",
+   true,
+   45
+  ],
+  [
+   "G3 part 1",
+   "1 dry air [owner]",
+   "dry down rms, CO2 0/400/1600",
+   3.146518764608236,
+   "5.000",
+   true,
+   60
+  ],
+  [
+   "G3 part 1",
+   "1 dry air [owner]",
+   "dry down mean, CO2 0/400/1600",
+   -0.20409336738362452,
+   "3.000",
+   null,
+   60
+  ],
+  [
+   "G3 part 1",
+   "1 dry air [owner]",
+   "dry down largest, CO2 0/400/1600",
+   30.849694515030137,
+   "12.000",
+   null,
+   60
+  ],
+  [
+   "G3 part 1",
+   "1 dry air [owner]",
+   "dry down rms, 0.3-1 bar",
+   1.9965452844346727,
+   "7.000",
+   true,
+   40
+  ],
+  [
+   "G3 part 1",
+   "1 dry air [owner]",
+   "dry down rms, 1-3 bar",
+   4.661475609986453,
+   "7.000",
+   true,
+   20
+  ],
+  [
+   "G3 part 1",
+   "1 dry air [owner]",
+   "dry down rms, CO2 0",
+   2.2756224113884422,
+   "7.000",
+   true,
+   60
+  ],
+  [
+   "G3 part 1",
+   "1 dry air [owner]",
+   "dry down rms, CO2 400",
+   1.9989644841858094,
+   "7.000",
+   true,
+   60
+  ],
+  [
+   "G3 part 1",
+   "1 dry air [owner]",
+   "dry down rms, CO2 1600",
+   4.530720101688652,
+   "7.000",
+   true,
+   60
+  ],
+  [
+   "G3 part 1",
+   "1 addition: between",
+   "between OLR rms",
+   2.0691718676543385,
+   "4.000",
+   true,
+   21
+  ],
+  [
+   "G3 part 1",
+   "1 addition: between",
+   "between down rms",
+   4.871545323441606,
+   "6.000",
+   true,
+   21
+  ],
+  [
+   "G3 part 2",
+   "moist and between apart",
+   "moist OLR rms (today 8.77 + 0.2)",
+   2.1452881228933958,
+   "8.971",
+   true,
+   23
+  ],
+  [
+   "G3 part 2",
+   "moist and between apart",
+   "moist down rms (today 10.61 + 0.2)",
+   4.990403699137482,
+   "10.813",
+   true,
+   23
+  ],
+  [
+   "G3 part 3",
+   "moist and between apart",
+   "moist forcing x4 top mean",
+   0.5415686218592196,
+   "1.000",
+   true,
+   23
+  ],
+  [
+   "G3 part 3",
+   "moist and between apart",
+   "moist forcing x4 top rms",
+   0.732134532778329,
+   "1.400",
+   true,
+   23
+  ],
+  [
+   "G3 part 3",
+   "moist and between apart",
+   "moist forcing x4 tropopause mean",
+   0.47914689835930074,
+   "1.000",
+   true,
+   22
+  ],
+  [
+   "G3 part 3",
+   "moist and between apart",
+   "moist forcing x4 tropopause rms",
+   0.6874240709052348,
+   "1.400",
+   true,
+   22
+  ],
+  [
+   "G3 part 3",
+   "moist and between apart",
+   "between forcing x4 top mean",
+   -0.13296801366811364,
+   "1.000",
+   true,
+   21
+  ],
+  [
+   "G3 part 3",
+   "moist and between apart",
+   "between forcing x4 top rms",
+   0.2066469587200654,
+   "1.400",
+   true,
+   21
+  ],
+  [
+   "G3 part 3",
+   "moist and between apart",
+   "between forcing x4 tropopause mean",
+   -0.10846630508862716,
+   "1.000",
+   true,
+   21
+  ],
+  [
+   "G3 part 3",
+   "moist and between apart",
+   "between forcing x4 tropopause rms",
+   0.2006939107689229,
+   "1.400",
+   true,
+   21
+  ],
+  [
+   "G3, 40 columns",
+   "1 dry air [owner]",
+   "dry OLR rms, CO2 0/400/1600",
+   0.41774016893171134,
+   "3.000",
+   true,
+   7
+  ],
+  [
+   "G3, 40 columns",
+   "1 dry air [owner]",
+   "dry OLR mean, CO2 0/400/1600",
+   0.15221165805254294,
+   "2.000",
+   true,
+   7
+  ],
+  [
+   "G3, 40 columns",
+   "1 dry air [owner]",
+   "dry OLR largest, CO2 0/400/1600",
+   1.2645938361244475,
+   "8.000",
+   true,
+   7
+  ],
+  [
+   "G3, 40 columns",
+   "1 dry air [owner]",
+   "dry OLR rms, 0.3-1 bar",
+   0.4928500420865725,
+   "4.000",
+   true,
+   5
+  ],
+  [
+   "G3, 40 columns",
+   "1 dry air [owner]",
+   "dry OLR rms, 1-3 bar",
+   0.05933852563883525,
+   "4.000",
+   true,
+   2
+  ],
+  [
+   "G3, 40 columns",
+   "1 dry air [owner]",
+   "dry OLR rms, CO2 0",
+   0.22239723483585308,
+   "4.000",
+   true,
+   7
+  ],
+  [
+   "G3, 40 columns",
+   "1 dry air [owner]",
+   "dry OLR rms, CO2 400",
+   0.4267575771866154,
+   "4.000",
+   true,
+   7
+  ],
+  [
+   "G3, 40 columns",
+   "1 dry air [owner]",
+   "dry OLR rms, CO2 1600",
+   0.540312859802967,
+   "4.000",
+   true,
+   7
+  ],
+  [
+   "G3, 40 columns",
+   "1 dry air [owner]",
+   "dry down rms, CO2 0/400/1600",
+   2.251169031226003,
+   "5.000",
+   true,
+   10
+  ],
+  [
+   "G3, 40 columns",
+   "1 dry air [owner]",
+   "dry down mean, CO2 0/400/1600",
+   -0.6701951427394808,
+   "3.000",
+   null,
+   10
+  ],
+  [
+   "G3, 40 columns",
+   "1 dry air [owner]",
+   "dry down largest, CO2 0/400/1600",
+   7.982421678503158,
+   "12.000",
+   true,
+   10
+  ],
+  [
+   "G3, 40 columns",
+   "1 dry air [owner]",
+   "dry down rms, 0.3-1 bar",
+   2.495367611866319,
+   "7.000",
+   true,
+   7
+  ],
+  [
+   "G3, 40 columns",
+   "1 dry air [owner]",
+   "dry down rms, 1-3 bar",
+   1.5372706813321577,
+   "7.000",
+   true,
+   3
+  ],
+  [
+   "G3, 40 columns",
+   "1 dry air [owner]",
+   "dry down rms, CO2 0",
+   1.2526662032274536,
+   "7.000",
+   true,
+   10
+  ],
+  [
+   "G3, 40 columns",
+   "1 dry air [owner]",
+   "dry down rms, CO2 400",
+   2.817647198044939,
+   "7.000",
+   true,
+   10
+  ],
+  [
+   "G3, 40 columns",
+   "1 dry air [owner]",
+   "dry down rms, CO2 1600",
+   2.386415234634218,
+   "7.000",
+   true,
+   10
+  ],
+  [
+   "G3, 40 columns",
+   "1 addition: between",
+   "between OLR rms",
+   2.449505304791885,
+   "4.000",
+   true,
+   7
+  ],
+  [
+   "G3, 40 columns",
+   "1 addition: between",
+   "between down rms",
+   4.981634667891883,
+   "6.000",
+   true,
+   7
+  ],
+  [
+   "G3, 40 columns",
+   "2 moist air no worse than today [owner]",
+   "fit OLR rms (today 8.77 + 0.2)",
+   2.1452881228933895,
+   "8.971",
+   true,
+   23
+  ],
+  [
+   "G3, 40 columns",
+   "2 moist air no worse than today [owner]",
+   "fit down rms (today 10.61 + 0.2)",
+   4.990403699137482,
+   "10.813",
+   true,
+   23
+  ],
+  [
+   "G3, 40 columns",
+   "2 moist air no worse than today [owner]",
+   "fit OLR change for +1 K rms (today 0.435 + 0.02)",
+   0.14625442633240368,
+   "0.455",
+   true,
+   23
+  ],
+  [
+   "G3, 40 columns",
+   "2 moist air no worse than today [owner]",
+   "fit OLR mean, vapour 3-5 (|today| 5.32 + 1)",
+   -2.3195107377813713,
+   "6.315",
+   true,
+   2
+  ],
+  [
+   "G3, 40 columns",
+   "2 moist air no worse than today [owner]",
+   "fit down mean, vapour 3-5 (|today| 0.98 + 1)",
+   5.479046602940201,
+   "1.979",
+   null,
+   2
+  ],
+  [
+   "G3, 40 columns",
+   "2 moist air no worse than today [owner]",
+   "fit OLR mean, vapour 5-10 (|today| 5.31 + 1)",
+   0.4269545952283352,
+   "6.310",
+   true,
+   5
+  ],
+  [
+   "G3, 40 columns",
+   "2 moist air no worse than today [owner]",
+   "fit down mean, vapour 5-10 (|today| 1.39 + 1)",
+   1.4329489227658372,
+   "2.388",
+   null,
+   5
+  ],
+  [
+   "G3, 40 columns",
+   "2 moist air no worse than today [owner]",
+   "fit OLR mean, vapour 10-20 (|today| 4.92 + 1)",
+   -1.2744009247219736,
+   "5.924",
+   true,
+   2
+  ],
+  [
+   "G3, 40 columns",
+   "2 moist air no worse than today [owner]",
+   "fit down mean, vapour 10-20 (|today| 7.25 + 1)",
+   -3.572682564491288,
+   "8.246",
+   true,
+   2
+  ],
+  [
+   "G3, 40 columns",
+   "2 moist air no worse than today [owner]",
+   "fit OLR mean, vapour 20-40 (|today| 5.98 + 1)",
+   -0.13210842327268324,
+   "6.983",
+   true,
+   4
+  ],
+  [
+   "G3, 40 columns",
+   "2 moist air no worse than today [owner]",
+   "fit down mean, vapour 20-40 (|today| 7.93 + 1)",
+   0.5856322833616048,
+   "8.933",
+   true,
+   4
+  ],
+  [
+   "G3, 40 columns",
+   "2 moist air no worse than today [owner]",
+   "fit OLR mean, vapour 40- (|today| 5.03 + 1)",
+   -0.9071008176456502,
+   "6.031",
+   true,
+   10
+  ],
+  [
+   "G3, 40 columns",
+   "2 moist air no worse than today [owner]",
+   "fit down mean, vapour 40- (|today| 6.48 + 1)",
+   1.8762903263167232,
+   "7.478",
+   true,
+   10
+  ],
+  [
+   "G3, 40 columns",
+   "3 CO2 warming [owner]",
+   "fit columns: 400 to 800, top, mean",
+   0.10236464846012323,
+   "0.500",
+   true,
+   40
+  ],
+  [
+   "G3, 40 columns",
+   "3 CO2 warming [owner]",
+   "fit columns: 400 to 800, top, rms",
+   0.20313578288028375,
+   "0.700",
+   true,
+   40
+  ],
+  [
+   "G3, 40 columns",
+   "3 CO2 warming [owner]",
+   "fit columns: 400 to 1600, top, mean",
+   0.2786307708997088,
+   "1.000",
+   true,
+   40
+  ],
+  [
+   "G3, 40 columns",
+   "3 CO2 warming [owner]",
+   "fit columns: 400 to 1600, top, rms",
+   0.562162608290374,
+   "1.400",
+   true,
+   40
+  ],
+  [
+   "G3, 40 columns",
+   "3 CO2 warming [owner]",
+   "fit columns: 400 to 800, tropopause, mean",
+   0.09775638656395665,
+   "0.500",
+   true,
+   36
+  ],
+  [
+   "G3, 40 columns",
+   "3 CO2 warming [owner]",
+   "fit columns: 400 to 800, tropopause, rms",
+   0.18580615391925503,
+   "0.700",
+   true,
+   36
+  ],
+  [
+   "G3, 40 columns",
+   "3 CO2 warming [owner]",
+   "fit columns: 400 to 1600, tropopause, mean",
+   0.2723827896394461,
+   "1.000",
+   true,
+   36
+  ],
+  [
+   "G3, 40 columns",
+   "3 CO2 warming [owner]",
+   "fit columns: 400 to 1600, tropopause, rms",
+   0.5473282276963354,
+   "1.400",
+   true,
+   36
+  ],
+  [
+   "G4",
+   "exact tests",
+   "exact tests of the form",
+   0.0,
+   "0",
+   true,
+   0
+  ],
+  [
+   "G3 part 1, trace of vapour",
+   "1 dry air [owner]",
+   "dry OLR rms, CO2 0/400/1600",
+   0.7324905141486023,
+   "3.000",
+   true,
+   3
+  ],
+  [
+   "G3 part 1, trace of vapour",
+   "1 dry air [owner]",
+   "dry OLR mean, CO2 0/400/1600",
+   0.5960964144452972,
+   "2.000",
+   true,
+   3
+  ],
+  [
+   "G3 part 1, trace of vapour",
+   "1 dry air [owner]",
+   "dry OLR largest, CO2 0/400/1600",
+   0.9609007976194306,
+   "8.000",
+   true,
+   3
+  ],
+  [
+   "G3 part 1, trace of vapour",
+   "1 dry air [owner]",
+   "dry OLR rms, 0.3-1 bar",
+   0.8930328162123222,
+   "4.000",
+   true,
+   2
+  ],
+  [
+   "G3 part 1, trace of vapour",
+   "1 dry air [owner]",
+   "dry OLR rms, 1-3 bar",
+   0.12087943699748295,
+   "4.000",
+   true,
+   1
+  ],
+  [
+   "G3 part 1, trace of vapour",
+   "1 dry air [owner]",
+   "dry OLR rms, CO2 0",
+   0.6966260933813854,
+   "4.000",
+   true,
+   3
+  ],
+  [
+   "G3 part 1, trace of vapour",
+   "1 dry air [owner]",
+   "dry OLR rms, CO2 400",
+   0.7321013260159512,
+   "4.000",
+   true,
+   3
+  ],
+  [
+   "G3 part 1, trace of vapour",
+   "1 dry air [owner]",
+   "dry OLR rms, CO2 1600",
+   0.7670507117648261,
+   "4.000",
+   true,
+   3
+  ],
+  [
+   "G3 part 1, trace of vapour",
+   "1 dry air [owner]",
+   "dry down rms, CO2 0/400/1600",
+   3.6890818384962363,
+   "5.000",
+   true,
+   3
+  ],
+  [
+   "G3 part 1, trace of vapour",
+   "1 dry air [owner]",
+   "dry down mean, CO2 0/400/1600",
+   -2.993106832789746,
+   "3.000",
+   null,
+   3
+  ],
+  [
+   "G3 part 1, trace of vapour",
+   "1 dry air [owner]",
+   "dry down largest, CO2 0/400/1600",
+   5.217678372297314,
+   "12.000",
+   true,
+   3
+  ],
+  [
+   "G3 part 1, trace of vapour",
+   "1 dry air [owner]",
+   "dry down rms, 0.3-1 bar",
+   4.516718346400058,
+   "7.000",
+   true,
+   2
+  ],
+  [
+   "G3 part 1, trace of vapour",
+   "1 dry air [owner]",
+   "dry down rms, 1-3 bar",
+   0.1627427170554231,
+   "7.000",
+   true,
+   1
+  ],
+  [
+   "G3 part 1, trace of vapour",
+   "1 dry air [owner]",
+   "dry down rms, CO2 0",
+   3.6480706739586193,
+   "7.000",
+   true,
+   3
+  ],
+  [
+   "G3 part 1, trace of vapour",
+   "1 dry air [owner]",
+   "dry down rms, CO2 400",
+   3.688651805650523,
+   "7.000",
+   true,
+   3
+  ],
+  [
+   "G3 part 1, trace of vapour",
+   "1 dry air [owner]",
+   "dry down rms, CO2 1600",
+   3.730067378458808,
+   "7.000",
+   true,
+   3
+  ]
+ ]
+}

@@ -1,0 +1,98 @@
+offline - saved, today's form: OLR +0.08, clear -0.07 W m-2 (saved at the last radiation step)
+new - today at the same state, W m-2; `air` = loss of the air (+ = cools more). In brackets without CH4 and N2O
+  all sky  globe          olr  +7.17 ( +9.24)  down  -2.18 ( -2.84)  net_ground  -2.18 ( -2.84)  air  +4.99 ( +6.41)
+  all sky  land           olr  +6.66 ( +8.44)  down  -2.84 ( -3.63)  net_ground  -2.84 ( -3.63)  air  +3.82 ( +4.81)
+  all sky  sea            olr  +7.35 ( +9.54)  down  -1.93 ( -2.53)  net_ground  -1.93 ( -2.53)  air  +5.43 ( +7.01)
+  all sky  20S-20N        olr  +8.66 (+10.94)  down  -2.58 ( -3.08)  net_ground  -2.58 ( -3.08)  air  +6.08 ( +7.86)
+  all sky  land 20S-20N   olr  +7.93 ( +9.94)  down  -3.73 ( -4.27)  net_ground  -3.73 ( -4.27)  air  +4.20 ( +5.67)
+  all sky  sea 20S-20N    olr  +8.89 (+11.28)  down  -2.34 ( -2.83)  net_ground  -2.34 ( -2.83)  air  +6.55 ( +8.44)
+  all sky  30S-30N        olr  +8.28 (+10.67)  down  -2.66 ( -3.25)  net_ground  -2.66 ( -3.25)  air  +5.62 ( +7.42)
+  all sky  90S-60S        olr  +6.37 ( +7.49)  down  -0.36 ( -1.30)  net_ground  -0.36 ( -1.30)  air  +6.01 ( +6.19)
+  all sky  60S-30S        olr  +6.04 ( +7.98)  down  -1.60 ( -2.23)  net_ground  -1.60 ( -2.23)  air  +4.43 ( +5.75)
+  all sky  30S-0          olr  +8.29 (+10.80)  down  -2.52 ( -3.14)  net_ground  -2.52 ( -3.14)  air  +5.77 ( +7.66)
+  all sky  0-30N          olr  +8.26 (+10.54)  down  -2.79 ( -3.36)  net_ground  -2.79 ( -3.36)  air  +5.47 ( +7.17)
+  all sky  30N-60N        olr  +5.95 ( +7.83)  down  -2.23 ( -2.95)  net_ground  -2.23 ( -2.95)  air  +3.72 ( +4.88)
+  all sky  60N-90N        olr  +5.76 ( +7.11)  down  -1.59 ( -2.40)  net_ground  -1.59 ( -2.40)  air  +4.18 ( +4.71)
+  clear    globe          olr  +9.28 (+11.87)  down  -4.72 ( -5.75)  net_ground  -4.72 ( -5.75)  air  +4.57 ( +6.12)
+  clear    land           olr  +8.54 (+10.77)  down  -5.09 ( -6.22)  net_ground  -5.09 ( -6.22)  air  +3.45 ( +4.55)
+  clear    sea            olr  +9.55 (+12.27)  down  -4.56 ( -5.56)  net_ground  -4.56 ( -5.56)  air  +4.98 ( +6.71)
+  clear    20S-20N        olr +11.47 (+14.19)  down  -5.63 ( -6.40)  net_ground  -5.63 ( -6.40)  air  +5.84 ( +7.79)
+  clear    land 20S-20N   olr +11.04 (+13.56)  down  -7.20 ( -8.04)  net_ground  -7.20 ( -8.04)  air  +3.84 ( +5.52)
+  clear    sea 20S-20N    olr +11.51 (+14.31)  down  -5.23 ( -5.99)  net_ground  -5.23 ( -5.99)  air  +6.29 ( +8.31)
+  clear    30S-30N        olr +10.69 (+13.48)  down  -5.28 ( -6.13)  net_ground  -5.28 ( -6.13)  air  +5.41 ( +7.35)
+  clear    90S-60S        olr  +7.06 ( +8.62)  down  -1.72 ( -3.17)  net_ground  -1.72 ( -3.17)  air  +5.34 ( +5.45)
+  clear    60S-30S        olr  +8.21 (+10.89)  down  -4.32 ( -5.47)  net_ground  -4.32 ( -5.47)  air  +3.89 ( +5.42)
+  clear    30S-0          olr +10.28 (+13.13)  down  -4.81 ( -5.67)  net_ground  -4.81 ( -5.67)  air  +5.48 ( +7.46)
+  clear    0-30N          olr +11.09 (+13.83)  down  -5.75 ( -6.60)  net_ground  -5.75 ( -6.60)  air  +5.35 ( +7.23)
+  clear    30N-60N        olr  +7.97 (+10.46)  down  -4.87 ( -6.04)  net_ground  -4.87 ( -6.04)  air  +3.10 ( +4.42)
+  clear    60N-90N        olr  +6.92 ( +8.85)  down  -3.74 ( -5.13)  net_ground  -3.74 ( -5.13)  air  +3.18 ( +3.72)
+cooling, new - today, K/day, by sigma level: globe, 20S-20N
+  0.0024 +0.132 +0.218
+  0.0072 +1.506 +1.645
+  0.0138 +2.089 +2.005
+  0.0237 +1.616 +1.460
+  0.0370 +0.739 +0.675
+  0.0529 +0.066 +0.109
+  0.0699 -0.309 -0.247
+  0.0853 -0.389 -0.391
+  0.1004 -0.357 -0.352
+  0.1181 -0.311 -0.262
+  0.1390 -0.254 -0.164
+  0.1635 -0.225 -0.123
+  0.1923 -0.163 -0.045
+  0.2263 -0.052 +0.037
+  0.2662 +0.002 -0.011
+  0.3132 +0.160 +0.212
+  0.3684 +0.304 +0.353
+  0.4334 +0.187 +0.037
+  0.5099 -0.076 -0.317
+  0.5999 -0.135 -0.161
+  0.6963 -0.055 +0.078
+  0.7873 +0.049 +0.144
+  0.8669 +0.110 +0.146
+  0.9295 +0.031 +0.050
+  0.9705 +0.003 +0.081
+  0.9925 -0.055 -0.202
+
+tropopause [hPa]: {'globe': 135.90802099548213, 'tropics': 99.16705871316691}
+change of temperature, K, after days: 30 90 180 365 547 (middle of the year read) 730; old value
+  200 hPa globe     +0.90  +1.26  +1.28  +1.29  +1.29  +1.29   212.5
+  200 hPa 20S-20N   +0.00  +0.00  +0.00  +0.00  +0.00  +0.00   216.2
+  100 hPa globe     +5.31  +5.65  +5.36  +5.31  +5.31  +5.31   200.7
+  100 hPa 20S-20N   +3.92  +3.03  +2.51  +2.44  +2.44  +2.44   192.4
+   50 hPa globe     -4.66  -8.01  -8.82  -8.93  -8.93  -8.93   215.5
+   50 hPa 20S-20N   -5.76 -10.39 -11.65 -11.81 -11.82 -11.82   210.6
+   20 hPa globe    -22.66 -29.41 -30.57 -30.71 -30.72 -30.72   233.0
+   20 hPa 20S-20N  -22.46 -30.38 -31.99 -32.20 -32.20 -32.20   229.0
+  coldest layer 40-300 hPa 20S-20N  +2.10  +2.10  +2.08  +2.07  +2.07  +2.07   192.3
+clear sky, new - today, W m-2: outgoing; loss of the air below the tropopause; down at the ground; loss of the air above
+  at the old temperature           globe    +10.14  +1.52  -5.95  +2.67
+  at the old temperature           20S-20N  +12.73  +1.10  -7.24  +4.39
+  at the old temperature           90S-60S   +6.49  +1.75  -3.80  +0.94
+  at the old temperature           60S-30S   +8.69  +2.70  -4.91  +1.08
+  at the old temperature           30S-0    +11.40  +0.44  -6.69  +4.27
+  at the old temperature           0-30N    +12.63  +0.67  -7.73  +4.24
+  at the old temperature           30N-60N   +8.65  +2.34  -5.06  +1.25
+  at the old temperature           60N-90N   +6.94  +3.28  -3.37  +0.29
+  when the high air has answered   globe     +6.79  +0.84  -5.95  +0.00
+  when the high air has answered   20S-20N   +8.84  +1.59  -7.24  +0.00
+  when the high air has answered   90S-60S   +3.31  -0.48  -3.79  +0.00
+  when the high air has answered   60S-30S   +5.85  +0.94  -4.91  +0.00
+  when the high air has answered   30S-0     +7.56  +0.86  -6.69  +0.00
+  when the high air has answered   0-30N     +8.80  +1.07  -7.74  +0.00
+  when the high air has answered   30N-60N   +5.87  +0.81  -5.06  +0.00
+  when the high air has answered   60N-90N   +4.26  +0.90  -3.36  +0.00
+  sigma 0.0024: globe 198.5 -> 172.8, 20S-20N 199.3 -> 170.2 K
+  sigma 0.0072: globe 223.9 -> 188.4, 20S-20N 223.3 -> 185.0 K
+  sigma 0.0138: globe 233.4 -> 197.7, 20S-20N 230.4 -> 193.2 K
+  sigma 0.0237: globe 232.7 -> 204.0, 20S-20N 228.4 -> 198.4 K
+  sigma 0.0370: globe 224.1 -> 206.1, 20S-20N 219.3 -> 199.4 K
+  sigma 0.0529: globe 214.6 -> 206.5, 20S-20N 209.2 -> 198.6 K
+  sigma 0.0699: globe 207.0 -> 206.5, 20S-20N 200.1 -> 197.1 K
+  sigma 0.0853: globe 202.7 -> 206.3, 20S-20N 194.1 -> 195.6 K
+  sigma 0.1004: globe 200.9 -> 206.1, 20S-20N 192.3 -> 194.9 K
+  sigma 0.1181: globe 201.1 -> 205.8, 20S-20N 194.4 -> 194.4 K
+  sigma 0.1390: globe 203.0 -> 207.3, 20S-20N 199.4 -> 199.4 K
+  sigma 0.1635: globe 206.1 -> 209.7, 20S-20N 205.9 -> 205.9 K
+  sigma 0.1923: globe 210.5 -> 212.7, 20S-20N 213.6 -> 213.6 K
+  sigma 0.2263: globe 216.3 -> 216.6, 20S-20N 221.9 -> 221.9 K

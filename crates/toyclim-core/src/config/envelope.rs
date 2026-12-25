@@ -75,3 +75,22 @@ pub fn tested_range_notes(cfg: &super::Config) -> Vec<String> {
         )]
     }
 }
+
+/// The same for the stated range of the few-band longwave, if the case uses it (its limits are
+/// in its table; those that need the state are watched during the run).
+pub fn few_band_notes(cfg: &super::Config) -> Vec<String> {
+    let Some(r) = cfg.physics.as_ref().map(|p| &p.radiation) else {
+        return Vec::new();
+    };
+    if r.scheme != "semigray" {
+        return Vec::new();
+    }
+    // a faulty table or key is reported where the scheme is built
+    let Ok(Some(form)) = crate::physics::lw_form(&r.params) else {
+        return Vec::new();
+    };
+    let Ok(p) = cfg.planet.resolve() else {
+        return Vec::new();
+    };
+    form.start_notes(p.p0, crate::physics::co2_ppm(cfg.system.as_ref()))
+}

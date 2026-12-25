@@ -1,0 +1,636 @@
+The form was changed FOUR times after errors were seen on the practice columns: three times for CO2 (a fourth class; classes in equal steps; tabulated strengths) and once for vapour (a class for its strongest lines).
+The nine vapour constants were fitted in FIVE rounds on the same columns, three before and two after the last change; round 5 is judged (42 terms).
+The gate on the practice columns (plan, 10.18) was MISSED in 8 of 139 rows, all in part 4: too little cooling at pressures below 10 hPa where the air there holds more than 8 mg/kg of vapour.
+Already missed on the practice columns and not counted in that gate: 'dry, down, largest', +30.9 of 12 W m-2, through column 73 (3 bar, 320 K, 1600 ppm: hot dry air with much CO2). Here the row counts as written.
+Expected beforehand: part 4 missed; part 1 open (held columns 30, 37, 43 lie in that hot corner; part 1 is printed with and without them, the verdict rests on all); parts 2 and 3 met; addition E missed.
+Anything but 'parts 1 to 3 met and part 4 missed only above 8 mg/kg' goes back to the owner in person.
+FAILED: owner's part(s) missed: 2
+WHAT FOLLOWS (fixed before): NO STEP: part(s) 2 missed; back to the owner
+
+  MISS: 2 moist air no worse than today [owner] | earth down rms (today 2.50 + 0.2): +4.628, limit 2.703
+  MISS: 2 moist air no worse than today [owner] | earth down mean, vapour 3-5 (|today| 2.98 + 1): +5.206, limit 3.978
+  MISS: 2 moist air no worse than today [owner] | earth down mean, vapour 5-10 (|today| 1.30 + 1): +3.628, limit 2.300
+  MISS: 2 moist air no worse than today [owner] | earth down mean, vapour 40- (|today| 1.08 + 1): +7.692, limit 2.083
+  cannot be judged (error of the reference 5.00): 1 dry air [owner] | dry down mean, CO2 0/400/1600: -0.704, limit 3.000
+  cannot be judged (error of the reference 1.50): 2 moist air no worse than today [owner] | earth down mean, vapour 10-20 (|today| 0.28 + 1): +1.161, limit 1.280
+  exact tests of the form (Python): met
+  not run here, need the Rust key: exact tests in the model, offline tests 2, 4, 5 and the 8 W m-2 of SPEC.md P3 (part 2) still open; addition H
+  above 1.1 bar the reference's CO2 error is an estimate scaled from 1 bar; no independent code checks it (plan, 10.6)
+
+Columns (all complete, none left out for a missing number):
+  held: 336 columns, 8774 ordered variants; judged (0.3-3 bar) 240: dry 111, between 53, moist 76; the other 96 only in the blocks outside the range; left out by the rule itself: 20 without a tropopause (its rows only), 0 with fewer than 3 layers above 50 hPa (part 4 only), 20 dry of one temperature (OLR of part 1 only); part 4 by vapour: 209 up to 8, 22 8 to 120, 9 above 120 mg/kg
+  earth: 160 columns, 3858 ordered variants; judged (0.3-3 bar) 160: dry 0, between 70, moist 90; the other 0 only in the blocks outside the range; left out by the rule itself: 0 without a tropopause (its rows only), 0 with fewer than 3 layers above 50 hPa (part 4 only), 0 dry of one temperature (OLR of part 1 only); part 4 by vapour: 160 up to 8, 0 8 to 120, 0 above 120 mg/kg
+  limit: 10 columns, 20 ordered variants
+
+--- 1 dry air [owner]
+  dry OLR rms, CO2 0/400/1600                                                n   91    +1.002  limit   3.000  solver  +0.17  ok
+  dry OLR mean, CO2 0/400/1600                                               n   91    +0.388  limit   2.000  solver  -0.06  ok
+  dry OLR largest, CO2 0/400/1600                                            n   91    +4.264  limit   8.000  solver  +0.77  ok
+  dry OLR rms, 0.3-1 bar                                                     n   45    +1.014  limit   4.000  solver  +0.10  ok
+  dry OLR rms, 1-3 bar                                                       n   46    +0.991  limit   4.000  solver  +0.22  ok
+  dry OLR rms, CO2 0                                                         n   91    +0.418  limit   4.000  solver  +0.01  ok
+  dry OLR rms, CO2 400                                                       n   91    +1.011  limit   4.000  solver  +0.14  ok
+  dry OLR rms, CO2 1600                                                      n   91    +1.348  limit   4.000  solver  +0.26  ok
+  dry down rms, CO2 0/400/1600                                               n  111    +1.549  limit   5.000  solver  +0.15  ok
+  dry down mean, CO2 0/400/1600                                              n  111    -0.704  limit   3.000  solver  -0.08  cannot be judged
+  dry down largest, CO2 0/400/1600                                           n  111    +6.318  limit  12.000  solver  +0.66  ok
+  dry down rms, 0.3-1 bar                                                    n   57    +1.681  limit   7.000  solver  +0.12  ok
+  dry down rms, 1-3 bar                                                      n   54    +1.395  limit   7.000  solver  +0.17  ok
+  dry down rms, CO2 0                                                        n  111    +1.074  limit   7.000  solver  +0.01  ok
+  dry down rms, CO2 400                                                      n  111    +1.500  limit   7.000  solver  +0.15  ok
+  dry down rms, CO2 1600                                                     n  111    +1.947  limit   7.000  solver  +0.20  ok
+--- 1 addition: between
+  between OLR rms                                                            n  123    +0.977  limit   4.000  solver  +0.38  ok
+  between down rms                                                           n  123    +4.769  limit   6.000  solver  +0.27  ok
+--- C part 1 WITHOUT the hot corner with much CO2 (columns held 30, held 37, held 43)
+  dry OLR rms, CO2 0/400/1600                                                n   88    +0.885  limit   3.000  solver  +0.17  ok (reported)
+  dry OLR mean, CO2 0/400/1600                                               n   88    +0.326  limit   2.000  solver  -0.06  ok (reported)
+  dry OLR largest, CO2 0/400/1600                                            n   88    +4.188  limit   8.000  solver  +0.77  ok (reported)
+  dry OLR rms, 0.3-1 bar                                                     n   45    +1.014  limit   4.000  solver  +0.10  ok (reported)
+  dry OLR rms, 1-3 bar                                                       n   43    +0.725  limit   4.000  solver  +0.22  ok (reported)
+  dry OLR rms, CO2 0                                                         n   88    +0.413  limit   4.000  solver  +0.01  ok (reported)
+  dry OLR rms, CO2 400                                                       n   88    +0.904  limit   4.000  solver  +0.14  ok (reported)
+  dry OLR rms, CO2 1600                                                      n   88    +1.167  limit   4.000  solver  +0.26  ok (reported)
+  dry down rms, CO2 0/400/1600                                               n  108    +1.471  limit   5.000  solver  +0.13  ok (reported)
+  dry down mean, CO2 0/400/1600                                              n  108    -0.663  limit   3.000  solver  -0.07  cannot be judged (reported)
+  dry down largest, CO2 0/400/1600                                           n  108    +6.318  limit  12.000  solver  +0.60  ok (reported)
+  dry down rms, 0.3-1 bar                                                    n   57    +1.681  limit   7.000  solver  +0.12  ok (reported)
+  dry down rms, 1-3 bar                                                      n   51    +1.194  limit   7.000  solver  +0.15  ok (reported)
+  dry down rms, CO2 0                                                        n  108    +1.066  limit   7.000  solver  +0.01  ok (reported)
+  dry down rms, CO2 400                                                      n  108    +1.429  limit   7.000  solver  +0.14  ok (reported)
+  dry down rms, CO2 1600                                                     n  108    +1.820  limit   7.000  solver  +0.18  ok (reported)
+--- C part 1 WITHOUT the hot corner with much CO2 (columns held 30, held 37, held 43), between
+  between OLR rms                                                            n  123    +0.977  limit   4.000  solver  +0.38  ok (reported)
+  between down rms                                                           n  123    +4.769  limit   6.000  solver  +0.27  ok (reported)
+--- C part 1, the hot corner alone
+  dry OLR rms, CO2 0/400/1600                                                n    3    +2.741  limit   3.000  solver  +0.13  ok (reported)
+  dry OLR mean, CO2 0/400/1600                                               n    3    +2.222  limit   2.000  solver  +0.08  MISS (reported)
+  dry OLR largest, CO2 0/400/1600                                            n    3    +4.264  limit   8.000  solver  +0.22  ok (reported)
+  dry OLR rms, 0.3-1 bar                                                     n    0      +nan  limit   4.000  solver   +nan  missing (reported)
+  dry OLR rms, 1-3 bar                                                       n    3    +2.741  limit   4.000  solver  +0.13  ok (reported)
+  dry OLR rms, CO2 0                                                         n    3    +0.534  limit   4.000  solver  +0.03  ok (reported)
+  dry OLR rms, CO2 400                                                       n    3    +2.656  limit   4.000  solver  +0.14  ok (reported)
+  dry OLR rms, CO2 1600                                                      n    3    +3.899  limit   4.000  solver  +0.18  ok (reported)
+  dry down rms, CO2 0/400/1600                                               n    3    +3.290  limit   5.000  solver  +0.42  ok (reported)
+  dry down mean, CO2 0/400/1600                                              n    3    -2.170  limit   3.000  solver  -0.35  cannot be judged (reported)
+  dry down largest, CO2 0/400/1600                                           n    3    +5.641  limit  12.000  solver  +0.66  ok (reported)
+  dry down rms, 0.3-1 bar                                                    n    0      +nan  limit   7.000  solver   +nan  missing (reported)
+  dry down rms, 1-3 bar                                                      n    3    +3.290  limit   7.000  solver  +0.42  ok (reported)
+  dry down rms, CO2 0                                                        n    3    +1.331  limit   7.000  solver  +0.03  ok (reported)
+  dry down rms, CO2 400                                                      n    3    +3.119  limit   7.000  solver  +0.44  ok (reported)
+  dry down rms, CO2 1600                                                     n    3    +4.580  limit   7.000  solver  +0.58  ok (reported)
+--- C part 1, the hot corner alone, between
+  between OLR rms                                                            n    0      +nan  limit   4.000  solver   +nan  missing (reported)
+  between down rms                                                           n    0      +nan  limit   6.000  solver   +nan  missing (reported)
+--- 2 moist air no worse than today [owner]
+  earth OLR rms (today 5.28 + 0.2)                                           n   90    +1.298  limit   5.477  solver  +1.21  ok
+  earth down rms (today 2.50 + 0.2)                                          n   90    +4.628  limit   2.703  solver  +1.17  MISS
+  earth OLR change for +1 K rms (today 0.172 + 0.02)                         n   90    +0.138  limit   0.192  solver   +nan  ok
+  earth OLR mean, vapour 3-5 (|today| 4.74 + 1)                              n   10    +0.456  limit   5.737  solver  +0.73  ok
+  earth down mean, vapour 3-5 (|today| 2.98 + 1)                             n   10    +5.206  limit   3.978  solver  -0.47  MISS
+  earth OLR mean, vapour 5-10 (|today| 4.28 + 1)                             n   20    +0.131  limit   5.284  solver  +0.82  ok
+  earth down mean, vapour 5-10 (|today| 1.30 + 1)                            n   20    +3.628  limit   2.300  solver  -0.62  MISS
+  earth OLR mean, vapour 10-20 (|today| 3.68 + 1)                            n   20    -0.230  limit   4.680  solver  +1.13  ok
+  earth down mean, vapour 10-20 (|today| 0.28 + 1)                           n   20    +1.161  limit   1.280  solver  -0.88  cannot be judged
+  earth OLR mean, vapour 20-40 (|today| 4.26 + 1)                            n   20    -0.640  limit   5.258  solver  +1.28  ok
+  earth down mean, vapour 20-40 (|today| 0.51 + 1)                           n   20    +1.206  limit   1.515  solver  -1.33  ok
+  earth OLR mean, vapour 40- (|today| 7.01 + 1)                              n   20    -2.380  limit   8.012  solver  +1.62  ok
+  earth down mean, vapour 40- (|today| 1.08 + 1)                             n   20    +7.692  limit   2.083  solver  -1.67  MISS
+  held OLR rms (today 11.32 + 0.2)                                           n   76    +1.778  limit  11.521  solver  +1.09  ok
+  held down rms (today 10.30 + 0.2)                                          n   76    +5.660  limit  10.498  solver  +0.71  ok
+  held OLR change for +1 K rms (today 0.303 + 0.02)                          n   76    +0.122  limit   0.323  solver   +nan  ok
+--- D heating below 50 hPa [added]
+  moist, mean of the columns' rms (today 0.355 + 0.02)                       n  166    +0.265  limit   0.375  solver  +0.29  ok
+  earth alone: moist, mean of the columns' rms (today 0.342 + 0.02)          n   90    +0.250  limit   0.362  solver  +0.34  ok (reported)
+--- 3 CO2 warming [owner]
+  earth columns: 400 to 800, top, mean                                       n  160    -0.080  limit   0.500  solver  -0.05  ok
+  earth columns: 400 to 800, top, rms                                        n  160    +0.100  limit   0.700  solver  +0.05  ok
+  earth columns: 400 to 1600, top, mean                                      n  160    -0.078  limit   1.000  solver  -0.12  ok
+  earth columns: 400 to 1600, top, rms                                       n  160    +0.100  limit   1.400  solver  +0.12  ok
+  earth columns: 400 to 800, tropopause, mean                                n  160    -0.091  limit   0.500  solver  -0.01  ok
+  earth columns: 400 to 800, tropopause, rms                                 n  160    +0.101  limit   0.700  solver  +0.05  ok
+  earth columns: 400 to 1600, tropopause, mean                               n  160    -0.136  limit   1.000  solver  -0.01  ok
+  earth columns: 400 to 1600, tropopause, rms                                n  160    +0.147  limit   1.400  solver  +0.12  ok
+  earth columns, up to 1.1 bar: 400 to 800, top, mean                        n  160    -0.080  limit   0.500  solver  -0.05  ok (reported)
+  earth columns, up to 1.1 bar: 400 to 800, top, rms                         n  160    +0.100  limit   0.700  solver  +0.05  ok (reported)
+  earth columns, up to 1.1 bar: 400 to 1600, top, mean                       n  160    -0.078  limit   1.000  solver  -0.12  ok (reported)
+  earth columns, up to 1.1 bar: 400 to 1600, top, rms                        n  160    +0.100  limit   1.400  solver  +0.12  ok (reported)
+  earth columns, up to 1.1 bar: 400 to 800, tropopause, mean                 n  160    -0.091  limit   0.500  solver  -0.01  ok (reported)
+  earth columns, up to 1.1 bar: 400 to 800, tropopause, rms                  n  160    +0.101  limit   0.700  solver  +0.05  ok (reported)
+  earth columns, up to 1.1 bar: 400 to 1600, tropopause, mean                n  160    -0.136  limit   1.000  solver  -0.01  ok (reported)
+  earth columns, up to 1.1 bar: 400 to 1600, tropopause, rms                 n  160    +0.147  limit   1.400  solver  +0.12  ok (reported)
+  dry held: 400 to 800, top, mean                                            n  111    -0.095  limit   0.500  solver  +0.03  ok
+  dry held: 400 to 800, top, rms                                             n  111    +0.208  limit   0.700  solver  +0.05  ok
+  dry held: 400 to 1600, top, mean                                           n  111    -0.187  limit   1.000  solver  +0.06  ok
+  dry held: 400 to 1600, top, rms                                            n  111    +0.386  limit   1.400  solver  +0.11  ok
+  dry held: 400 to 800, tropopause, mean                                     n   91    -0.131  limit   0.500  solver  -0.06  ok
+  dry held: 400 to 800, tropopause, rms                                      n   91    +0.236  limit   0.700  solver  +0.09  ok
+  dry held: 400 to 1600, tropopause, mean                                    n   91    -0.256  limit   1.000  solver  -0.13  ok
+  dry held: 400 to 1600, tropopause, rms                                     n   91    +0.441  limit   1.400  solver  +0.19  ok
+  dry held, up to 1.1 bar: 400 to 800, top, mean                             n   62    -0.057  limit   0.500  solver  +0.01  ok (reported)
+  dry held, up to 1.1 bar: 400 to 800, top, rms                              n   62    +0.126  limit   0.700  solver  +0.03  ok (reported)
+  dry held, up to 1.1 bar: 400 to 1600, top, mean                            n   62    -0.104  limit   1.000  solver  +0.03  ok (reported)
+  dry held, up to 1.1 bar: 400 to 1600, top, rms                             n   62    +0.241  limit   1.400  solver  +0.07  ok (reported)
+  dry held, up to 1.1 bar: 400 to 800, tropopause, mean                      n   49    -0.096  limit   0.500  solver  -0.07  ok (reported)
+  dry held, up to 1.1 bar: 400 to 800, tropopause, rms                       n   49    +0.161  limit   0.700  solver  +0.09  ok (reported)
+  dry held, up to 1.1 bar: 400 to 1600, tropopause, mean                     n   49    -0.174  limit   1.000  solver  -0.14  ok (reported)
+  dry held, up to 1.1 bar: 400 to 1600, tropopause, rms                      n   49    +0.308  limit   1.400  solver  +0.19  ok (reported)
+  dry held, above 1.1 bar: 400 to 800, top, mean                             n   49    -0.144  limit   0.500  solver  +0.04  ok (reported)
+  dry held, above 1.1 bar: 400 to 800, top, rms                              n   49    +0.279  limit   0.700  solver  +0.06  ok (reported)
+  dry held, above 1.1 bar: 400 to 1600, top, mean                            n   49    -0.292  limit   1.000  solver  +0.09  ok (reported)
+  dry held, above 1.1 bar: 400 to 1600, top, rms                             n   49    +0.514  limit   1.400  solver  +0.14  ok (reported)
+  dry held, above 1.1 bar: 400 to 800, tropopause, mean                      n   42    -0.172  limit   0.500  solver  -0.06  ok (reported)
+  dry held, above 1.1 bar: 400 to 800, tropopause, rms                       n   42    +0.301  limit   0.700  solver  +0.09  ok (reported)
+  dry held, above 1.1 bar: 400 to 1600, tropopause, mean                     n   42    -0.352  limit   1.000  solver  -0.12  ok (reported)
+  dry held, above 1.1 bar: 400 to 1600, tropopause, rms                      n   42    +0.558  limit   1.400  solver  +0.18  ok (reported)
+  moist held: 400 to 800, top, mean                                          n   76    +0.028  limit   0.500  solver  +0.05  ok
+  moist held: 400 to 800, top, rms                                           n   76    +0.144  limit   0.700  solver  +0.07  ok
+  moist held: 400 to 1600, top, mean                                         n   76    +0.218  limit   1.000  solver  +0.11  ok
+  moist held: 400 to 1600, top, rms                                          n   76    +0.481  limit   1.400  solver  +0.15  ok
+  moist held: 400 to 800, tropopause, mean                                   n   76    +0.004  limit   0.500  solver  -0.06  ok
+  moist held: 400 to 800, tropopause, rms                                    n   76    +0.150  limit   0.700  solver  +0.09  ok
+  moist held: 400 to 1600, tropopause, mean                                  n   76    +0.159  limit   1.000  solver  -0.13  ok
+  moist held: 400 to 1600, tropopause, rms                                   n   76    +0.456  limit   1.400  solver  +0.19  ok
+  moist held, up to 1.1 bar: 400 to 800, top, mean                           n   41    +0.062  limit   0.500  solver  +0.04  ok (reported)
+  moist held, up to 1.1 bar: 400 to 800, top, rms                            n   41    +0.103  limit   0.700  solver  +0.06  ok (reported)
+  moist held, up to 1.1 bar: 400 to 1600, top, mean                          n   41    +0.172  limit   1.000  solver  +0.10  ok (reported)
+  moist held, up to 1.1 bar: 400 to 1600, top, rms                           n   41    +0.240  limit   1.400  solver  +0.14  ok (reported)
+  moist held, up to 1.1 bar: 400 to 800, tropopause, mean                    n   41    +0.041  limit   0.500  solver  -0.06  ok (reported)
+  moist held, up to 1.1 bar: 400 to 800, tropopause, rms                     n   41    +0.100  limit   0.700  solver  +0.09  ok (reported)
+  moist held, up to 1.1 bar: 400 to 1600, tropopause, mean                   n   41    +0.125  limit   1.000  solver  -0.12  ok (reported)
+  moist held, up to 1.1 bar: 400 to 1600, tropopause, rms                    n   41    +0.227  limit   1.400  solver  +0.18  ok (reported)
+  moist held, above 1.1 bar: 400 to 800, top, mean                           n   35    -0.013  limit   0.500  solver  +0.06  ok (reported)
+  moist held, above 1.1 bar: 400 to 800, top, rms                            n   35    +0.180  limit   0.700  solver  +0.07  ok (reported)
+  moist held, above 1.1 bar: 400 to 1600, top, mean                          n   35    +0.271  limit   1.000  solver  +0.12  ok (reported)
+  moist held, above 1.1 bar: 400 to 1600, top, rms                           n   35    +0.659  limit   1.400  solver  +0.16  ok (reported)
+  moist held, above 1.1 bar: 400 to 800, tropopause, mean                    n   35    -0.040  limit   0.500  solver  -0.07  ok (reported)
+  moist held, above 1.1 bar: 400 to 800, tropopause, rms                     n   35    +0.193  limit   0.700  solver  +0.10  ok (reported)
+  moist held, above 1.1 bar: 400 to 1600, tropopause, mean                   n   35    +0.200  limit   1.000  solver  -0.14  ok (reported)
+  moist held, above 1.1 bar: 400 to 1600, tropopause, rms                    n   35    +0.626  limit   1.400  solver  +0.20  ok (reported)
+  all columns: 400 to 800, top, mean                                         n  400    -0.055  limit   0.500  solver  +0.00  ok (reported)
+  all columns: 400 to 800, top, rms                                          n  400    +0.143  limit   0.700  solver  +0.05  ok (reported)
+  all columns: 400 to 1600, top, mean                                        n  400    -0.049  limit   1.000  solver  -0.00  ok (reported)
+  all columns: 400 to 1600, top, rms                                         n  400    +0.303  limit   1.400  solver  +0.12  ok (reported)
+  all columns: 400 to 800, tropopause, mean                                  n  380    -0.071  limit   0.500  solver  -0.04  ok (reported)
+  all columns: 400 to 800, tropopause, rms                                   n  380    +0.151  limit   0.700  solver  +0.08  ok (reported)
+  all columns: 400 to 1600, tropopause, mean                                 n  380    -0.096  limit   1.000  solver  -0.09  ok (reported)
+  all columns: 400 to 1600, tropopause, rms                                  n  380    +0.316  limit   1.400  solver  +0.16  ok (reported)
+  all columns, up to 1.1 bar: 400 to 800, top, mean                          n  292    -0.045  limit   0.500  solver  -0.01  ok (reported)
+  all columns, up to 1.1 bar: 400 to 800, top, rms                           n  292    +0.103  limit   0.700  solver  +0.05  ok (reported)
+  all columns, up to 1.1 bar: 400 to 1600, top, mean                         n  292    -0.039  limit   1.000  solver  -0.04  ok (reported)
+  all columns, up to 1.1 bar: 400 to 1600, top, rms                          n  292    +0.164  limit   1.400  solver  +0.11  ok (reported)
+  all columns, up to 1.1 bar: 400 to 800, tropopause, mean                   n  279    -0.064  limit   0.500  solver  -0.03  ok (reported)
+  all columns, up to 1.1 bar: 400 to 800, tropopause, rms                    n  279    +0.110  limit   0.700  solver  +0.07  ok (reported)
+  all columns, up to 1.1 bar: 400 to 1600, tropopause, mean                  n  279    -0.093  limit   1.000  solver  -0.06  ok (reported)
+  all columns, up to 1.1 bar: 400 to 1600, tropopause, rms                   n  279    +0.193  limit   1.400  solver  +0.15  ok (reported)
+  all columns, above 1.1 bar: 400 to 800, top, mean                          n  108    -0.080  limit   0.500  solver  +0.04  ok (reported)
+  all columns, above 1.1 bar: 400 to 800, top, rms                           n  108    +0.217  limit   0.700  solver  +0.06  ok (reported)
+  all columns, above 1.1 bar: 400 to 1600, top, mean                         n  108    -0.075  limit   1.000  solver  +0.09  ok (reported)
+  all columns, above 1.1 bar: 400 to 1600, top, rms                          n  108    +0.517  limit   1.400  solver  +0.14  ok (reported)
+  all columns, above 1.1 bar: 400 to 800, tropopause, mean                   n  101    -0.091  limit   0.500  solver  -0.07  ok (reported)
+  all columns, above 1.1 bar: 400 to 800, tropopause, rms                    n  101    +0.228  limit   0.700  solver  +0.10  ok (reported)
+  all columns, above 1.1 bar: 400 to 1600, tropopause, mean                  n  101    -0.104  limit   1.000  solver  -0.14  ok (reported)
+  all columns, above 1.1 bar: 400 to 1600, tropopause, rms                   n  101    +0.522  limit   1.400  solver  +0.20  ok (reported)
+--- 4 cooling above 50 hPa [owner]
+  rms over layers and columns                                                n  400    +0.475  limit   0.500  solver   +nan  ok
+  0-5 hPa mean (reference +2.00)                                             n  362    -0.424  limit   0.500  solver   +nan  ok
+  0-5 hPa ratio to the reference (0.7-1.4)                                   n  362    +0.788  limit   1.400  solver   +nan  ok
+  5-10 hPa mean (reference +2.00)                                            n  362    -0.289  limit   0.500  solver   +nan  ok
+  5-10 hPa ratio to the reference (0.7-1.4)                                  n  362    +0.855  limit   1.400  solver   +nan  ok
+  10-20 hPa mean (reference +2.47)                                           n  389    -0.212  limit   0.500  solver   +nan  ok
+  10-20 hPa ratio to the reference (0.7-1.4)                                 n  389    +0.914  limit   1.400  solver   +nan  ok
+  20-50 hPa mean (reference +1.71)                                           n  400    -0.104  limit   0.500  solver   +nan  ok
+  20-50 hPa ratio to the reference (0.7-1.4)                                 n  400    +0.939  limit   1.400  solver   +nan  ok
+  against the true reference: rms over layers and columns                    n  400    +0.498  limit   0.500  solver   +nan  ok (reported)
+  against the true reference: 0-5 hPa mean (reference +2.11)                 n  362    -0.537  limit   0.500  solver   +nan  MISS (reported)
+  against the true reference: 0-5 hPa ratio to the reference (0.7-1.4)       n  362    +0.745  limit   1.400  solver   +nan  ok (reported)
+  against the true reference: 5-10 hPa mean (reference +1.99)                n  362    -0.282  limit   0.500  solver   +nan  ok (reported)
+  against the true reference: 5-10 hPa ratio to the reference (0.7-1.4)      n  362    +0.858  limit   1.400  solver   +nan  ok (reported)
+  against the true reference: 10-20 hPa mean (reference +2.35)               n  389    -0.094  limit   0.500  solver   +nan  ok (reported)
+  against the true reference: 10-20 hPa ratio to the reference (0.7-1.4)     n  389    +0.960  limit   1.400  solver   +nan  ok (reported)
+  against the true reference: 20-50 hPa mean (reference +1.68)               n  400    -0.069  limit   0.500  solver   +nan  ok (reported)
+  against the true reference: 20-50 hPa ratio to the reference (0.7-1.4)     n  400    +0.959  limit   1.400  solver   +nan  ok (reported)
+--- T today's scheme, part 4
+  rms over layers and columns                                                n  400    +2.234  limit   0.500  solver   +nan  MISS (reported)
+  0-5 hPa mean (reference +2.00)                                             n  362    -1.663  limit   0.500  solver   +nan  MISS (reported)
+  0-5 hPa ratio to the reference (0.7-1.4)                                   n  362    +0.167  limit   1.400  solver   +nan  MISS (reported)
+  5-10 hPa mean (reference +2.00)                                            n  362    -1.449  limit   0.500  solver   +nan  MISS (reported)
+  5-10 hPa ratio to the reference (0.7-1.4)                                  n  362    +0.276  limit   1.400  solver   +nan  MISS (reported)
+  10-20 hPa mean (reference +2.47)                                           n  389    -1.644  limit   0.500  solver   +nan  MISS (reported)
+  10-20 hPa ratio to the reference (0.7-1.4)                                 n  389    +0.334  limit   1.400  solver   +nan  MISS (reported)
+  20-50 hPa mean (reference +1.71)                                           n  400    -0.715  limit   0.500  solver   +nan  MISS (reported)
+  20-50 hPa ratio to the reference (0.7-1.4)                                 n  400    +0.582  limit   1.400  solver   +nan  MISS (reported)
+--- G part 4, vapour above 50 hPa up to 8 mg/kg
+  rms over layers and columns                                                n  369    +0.312  limit   0.500  solver   +nan  ok (reported)
+  0-5 hPa mean (reference +1.65)                                             n  333    -0.289  limit   0.500  solver   +nan  ok (reported)
+  0-5 hPa ratio to the reference (0.7-1.4)                                   n  333    +0.825  limit   1.400  solver   +nan  ok (reported)
+  5-10 hPa mean (reference +1.85)                                            n  332    -0.245  limit   0.500  solver   +nan  ok (reported)
+  5-10 hPa ratio to the reference (0.7-1.4)                                  n  332    +0.867  limit   1.400  solver   +nan  ok (reported)
+  10-20 hPa mean (reference +2.26)                                           n  359    -0.215  limit   0.500  solver   +nan  ok (reported)
+  10-20 hPa ratio to the reference (0.7-1.4)                                 n  359    +0.905  limit   1.400  solver   +nan  ok (reported)
+  20-50 hPa mean (reference +1.45)                                           n  369    -0.104  limit   0.500  solver   +nan  ok (reported)
+  20-50 hPa ratio to the reference (0.7-1.4)                                 n  369    +0.928  limit   1.400  solver   +nan  ok (reported)
+  against the true reference: rms over layers and columns                    n  369    +0.281  limit   0.500  solver   +nan  ok (reported)
+  against the true reference: 0-5 hPa mean (reference +1.77)                 n  333    -0.406  limit   0.500  solver   +nan  ok (reported)
+  against the true reference: 0-5 hPa ratio to the reference (0.7-1.4)       n  333    +0.771  limit   1.400  solver   +nan  ok (reported)
+  against the true reference: 5-10 hPa mean (reference +1.83)                n  332    -0.229  limit   0.500  solver   +nan  ok (reported)
+  against the true reference: 5-10 hPa ratio to the reference (0.7-1.4)      n  332    +0.875  limit   1.400  solver   +nan  ok (reported)
+  against the true reference: 10-20 hPa mean (reference +2.12)               n  359    -0.076  limit   0.500  solver   +nan  ok (reported)
+  against the true reference: 10-20 hPa ratio to the reference (0.7-1.4)     n  359    +0.964  limit   1.400  solver   +nan  ok (reported)
+  against the true reference: 20-50 hPa mean (reference +1.40)               n  369    -0.055  limit   0.500  solver   +nan  ok (reported)
+  against the true reference: 20-50 hPa ratio to the reference (0.7-1.4)     n  369    +0.961  limit   1.400  solver   +nan  ok (reported)
+--- T today's scheme, part 4, up to 8 mg/kg
+  rms over layers and columns                                                n  369    +1.769  limit   0.500  solver   +nan  MISS (reported)
+  0-5 hPa mean (reference +1.65)                                             n  333    -1.362  limit   0.500  solver   +nan  MISS (reported)
+  0-5 hPa ratio to the reference (0.7-1.4)                                   n  333    +0.176  limit   1.400  solver   +nan  MISS (reported)
+  5-10 hPa mean (reference +1.85)                                            n  332    -1.335  limit   0.500  solver   +nan  MISS (reported)
+  5-10 hPa ratio to the reference (0.7-1.4)                                  n  332    +0.277  limit   1.400  solver   +nan  MISS (reported)
+  10-20 hPa mean (reference +2.26)                                           n  359    -1.537  limit   0.500  solver   +nan  MISS (reported)
+  10-20 hPa ratio to the reference (0.7-1.4)                                 n  359    +0.318  limit   1.400  solver   +nan  MISS (reported)
+  20-50 hPa mean (reference +1.45)                                           n  369    -0.687  limit   0.500  solver   +nan  MISS (reported)
+  20-50 hPa ratio to the reference (0.7-1.4)                                 n  369    +0.527  limit   1.400  solver   +nan  MISS (reported)
+--- G part 4, vapour above 50 hPa 8 to 120 mg/kg
+  rms over layers and columns                                                n   22    +0.916  limit   0.500  solver   +nan  MISS (reported)
+  0-5 hPa mean (reference +4.48)                                             n   21    -1.467  limit   0.500  solver   +nan  MISS (reported)
+  0-5 hPa ratio to the reference (0.7-1.4)                                   n   21    +0.672  limit   1.400  solver   +nan  MISS (reported)
+  5-10 hPa mean (reference +2.50)                                            n   21    -0.685  limit   0.500  solver   +nan  MISS (reported)
+  5-10 hPa ratio to the reference (0.7-1.4)                                  n   21    +0.726  limit   1.400  solver   +nan  ok (reported)
+  10-20 hPa mean (reference +2.19)                                           n   21    -0.329  limit   0.500  solver   +nan  ok (reported)
+  10-20 hPa ratio to the reference (0.7-1.4)                                 n   21    +0.850  limit   1.400  solver   +nan  ok (reported)
+  20-50 hPa mean (reference +1.26)                                           n   22    -0.068  limit   0.500  solver   +nan  ok (reported)
+  20-50 hPa ratio to the reference (0.7-1.4)                                 n   22    +0.946  limit   1.400  solver   +nan  ok (reported)
+  against the true reference: rms over layers and columns                    n   22    +0.883  limit   0.500  solver   +nan  MISS (reported)
+  against the true reference: 0-5 hPa mean (reference +4.39)                 n   21    -1.375  limit   0.500  solver   +nan  MISS (reported)
+  against the true reference: 0-5 hPa ratio to the reference (0.7-1.4)       n   21    +0.687  limit   1.400  solver   +nan  MISS (reported)
+  against the true reference: 5-10 hPa mean (reference +2.55)                n   21    -0.736  limit   0.500  solver   +nan  MISS (reported)
+  against the true reference: 5-10 hPa ratio to the reference (0.7-1.4)      n   21    +0.712  limit   1.400  solver   +nan  ok (reported)
+  against the true reference: 10-20 hPa mean (reference +2.21)               n   21    -0.346  limit   0.500  solver   +nan  ok (reported)
+  against the true reference: 10-20 hPa ratio to the reference (0.7-1.4)     n   21    +0.843  limit   1.400  solver   +nan  ok (reported)
+  against the true reference: 20-50 hPa mean (reference +1.33)               n   22    -0.136  limit   0.500  solver   +nan  ok (reported)
+  against the true reference: 20-50 hPa ratio to the reference (0.7-1.4)     n   22    +0.897  limit   1.400  solver   +nan  ok (reported)
+--- T today's scheme, part 4, 8 to 120 mg/kg
+  rms over layers and columns                                                n   22    +2.256  limit   0.500  solver   +nan  MISS (reported)
+  0-5 hPa mean (reference +4.48)                                             n   21    -3.626  limit   0.500  solver   +nan  MISS (reported)
+  0-5 hPa ratio to the reference (0.7-1.4)                                   n   21    +0.190  limit   1.400  solver   +nan  MISS (reported)
+  5-10 hPa mean (reference +2.50)                                            n   21    -1.591  limit   0.500  solver   +nan  MISS (reported)
+  5-10 hPa ratio to the reference (0.7-1.4)                                  n   21    +0.364  limit   1.400  solver   +nan  MISS (reported)
+  10-20 hPa mean (reference +2.19)                                           n   21    -1.069  limit   0.500  solver   +nan  MISS (reported)
+  10-20 hPa ratio to the reference (0.7-1.4)                                 n   21    +0.512  limit   1.400  solver   +nan  MISS (reported)
+  20-50 hPa mean (reference +1.26)                                           n   22    -0.290  limit   0.500  solver   +nan  ok (reported)
+  20-50 hPa ratio to the reference (0.7-1.4)                                 n   22    +0.769  limit   1.400  solver   +nan  ok (reported)
+--- G part 4, vapour above 50 hPa above 120 mg/kg
+  rms over layers and columns                                                n    9    +1.630  limit   0.500  solver   +nan  MISS (reported)
+  0-5 hPa mean (reference +6.03)                                             n    8    -1.896  limit   0.500  solver   +nan  MISS (reported)
+  0-5 hPa ratio to the reference (0.7-1.4)                                   n    8    +0.686  limit   1.400  solver   +nan  MISS (reported)
+  5-10 hPa mean (reference +6.84)                                            n    9    -1.018  limit   0.500  solver   +nan  MISS (reported)
+  5-10 hPa ratio to the reference (0.7-1.4)                                  n    9    +0.851  limit   1.400  solver   +nan  ok (reported)
+  10-20 hPa mean (reference +9.08)                                           n    9    +0.091  limit   0.500  solver   +nan  ok (reported)
+  10-20 hPa ratio to the reference (0.7-1.4)                                 n    9    +1.010  limit   1.400  solver   +nan  ok (reported)
+  20-50 hPa mean (reference +9.58)                                           n    9    -0.176  limit   0.500  solver   +nan  ok (reported)
+  20-50 hPa ratio to the reference (0.7-1.4)                                 n    9    +0.982  limit   1.400  solver   +nan  ok (reported)
+  against the true reference: rms over layers and columns                    n    9    +1.995  limit   0.500  solver   +nan  MISS (reported)
+  against the true reference: 0-5 hPa mean (reference +6.41)                 n    8    -2.268  limit   0.500  solver   +nan  MISS (reported)
+  against the true reference: 0-5 hPa ratio to the reference (0.7-1.4)       n    8    +0.646  limit   1.400  solver   +nan  MISS (reported)
+  against the true reference: 5-10 hPa mean (reference +7.07)                n    9    -1.250  limit   0.500  solver   +nan  MISS (reported)
+  against the true reference: 5-10 hPa ratio to the reference (0.7-1.4)      n    9    +0.823  limit   1.400  solver   +nan  ok (reported)
+  against the true reference: 10-20 hPa mean (reference +9.26)               n    9    -0.084  limit   0.500  solver   +nan  ok (reported)
+  against the true reference: 10-20 hPa ratio to the reference (0.7-1.4)     n    9    +0.991  limit   1.400  solver   +nan  ok (reported)
+  against the true reference: 20-50 hPa mean (reference +9.74)               n    9    -0.334  limit   0.500  solver   +nan  ok (reported)
+  against the true reference: 20-50 hPa ratio to the reference (0.7-1.4)     n    9    +0.966  limit   1.400  solver   +nan  ok (reported)
+--- T today's scheme, part 4, above 120 mg/kg
+  rms over layers and columns                                                n    9    +7.577  limit   0.500  solver   +nan  MISS (reported)
+  0-5 hPa mean (reference +6.03)                                             n    8    -5.577  limit   0.500  solver   +nan  MISS (reported)
+  0-5 hPa ratio to the reference (0.7-1.4)                                   n    8    +0.076  limit   1.400  solver   +nan  MISS (reported)
+  5-10 hPa mean (reference +6.84)                                            n    9    -5.622  limit   0.500  solver   +nan  MISS (reported)
+  5-10 hPa ratio to the reference (0.7-1.4)                                  n    9    +0.178  limit   1.400  solver   +nan  MISS (reported)
+  10-20 hPa mean (reference +9.08)                                           n    9    -5.871  limit   0.500  solver   +nan  MISS (reported)
+  10-20 hPa ratio to the reference (0.7-1.4)                                 n    9    +0.354  limit   1.400  solver   +nan  MISS (reported)
+  20-50 hPa mean (reference +9.58)                                           n    9    -2.260  limit   0.500  solver   +nan  MISS (reported)
+  20-50 hPa ratio to the reference (0.7-1.4)                                 n    9    +0.764  limit   1.400  solver   +nan  ok (reported)
+--- A absorbers one by one [added]
+  earth H2O, effect on OLR (reference -46.59)                                n  160    -1.124  limit   6.988  solver  +0.66  ok
+  earth H2O, effect on down (reference +146.26)                              n  160    +5.665  limit  21.939  solver  -0.50  ok
+  earth CO2, effect on OLR (reference -18.53)                                n  160    -0.010  limit   2.779  solver  +0.07  ok
+  earth CO2, effect on down (reference +23.07)                               n  160    -0.285  limit   4.000  solver  -0.09  ok
+  earth N2-N2, effect on OLR (reference -0.29)                               n  160    +0.062  limit   2.000  solver  -0.01  ok
+  earth N2-N2, effect on down (reference +0.18)                              n  160    -0.110  limit   4.000  solver  -0.00  ok
+  held H2O, effect on OLR (reference -55.74)                                 n  140    -0.813  limit   8.360  solver  +0.66  ok
+  held H2O, effect on down (reference +142.03)                               n  140    +3.588  limit  21.305  solver  -0.34  ok
+  held CO2, effect on OLR (reference -20.41)                                 n  240    +0.063  limit   3.061  solver  -0.09  ok
+  held CO2, effect on down (reference +27.38)                                n  240    -0.873  limit   4.107  solver  -0.09  ok
+  held N2-N2, effect on OLR (reference -1.84)                                n  240    -0.026  limit   2.000  solver  -0.01  ok
+  held N2-N2, effect on down (reference +7.28)                               n  240    +0.080  limit   4.000  solver  -0.00  ok
+  earth O3 against RRTMG, effect on OLR (reference -3.96)                    n  160    -0.005  limit   2.000  solver   +nan  ok
+--- CH4 + N2O (missing unless given; 10.2)
+  earth, joint effect on OLR (RRTMG -2.38)                                   n  160    +0.595  limit   1.000  solver   +nan  ok (reported)
+--- A absorbers one by one [added]
+  earth O3 against RRTMG, effect on down (reference +2.29)                   n  160    -0.344  limit   4.000  solver   +nan  ok
+--- CH4 + N2O (missing unless given; 10.2)
+  earth, joint effect on down (RRTMG +1.66)                                  n  160    -0.461  limit   1.000  solver   +nan  ok (reported)
+--- A' nothing baked in [added]
+  earth alone: all absorbers zero                                            n  160    +0.000  limit   0.000  solver   +nan  ok (reported)
+  all absorbers zero: OLR = sigma Ts^4, nothing down                         n  400    +0.000  limit   0.000  solver   +nan  ok
+--- D heating below 50 hPa [added]
+  dry, mean of the columns' rms                                              n  111    +0.021  limit   0.300  solver  +0.05  ok
+--- E doublings [added]
+  dry polar (ground < 250 K, w < 2): 200 to 400, top, mean                   n  150    -0.038  limit   0.700  solver  +0.00  ok
+  dry polar (ground < 250 K, w < 2): 400 to 800, top, mean                   n  150    -0.033  limit   0.700  solver  +0.00  ok
+  dry polar (ground < 250 K, w < 2): 800 to 1600, top, mean                  n  150    -0.024  limit   0.700  solver  +0.00  ok
+  dry polar (ground < 250 K, w < 2): 1600 to 3200, top, mean                 n  150    -0.030  limit   0.700  solver  -0.00  ok
+  dry polar (ground < 250 K, w < 2), top: vapour taken out, wrong sign in (0 cases) n    1    +0.000  limit   0.000  solver   +nan  ok
+  dry polar (ground < 250 K, w < 2): 200 to 400, tropopause, mean            n  137    -0.038  limit   0.700  solver  -0.05  ok
+  dry polar (ground < 250 K, w < 2): 400 to 800, tropopause, mean            n  137    -0.050  limit   0.700  solver  -0.05  ok
+  dry polar (ground < 250 K, w < 2): 800 to 1600, tropopause, mean           n  137    -0.037  limit   0.700  solver  -0.06  ok
+  dry polar (ground < 250 K, w < 2): 1600 to 3200, tropopause, mean          n  137    -0.036  limit   0.700  solver  -0.06  ok
+  dry polar (ground < 250 K, w < 2), tropopause: vapour taken out, wrong sign in (0 cases) n    1    +0.000  limit   0.000  solver   +nan  ok
+  moist tropical (ground > 295 K, w > 30): 200 to 400, top, mean             n   44    -0.075  limit   0.700  solver  +0.01  ok
+  moist tropical (ground > 295 K, w > 30): 400 to 800, top, mean             n   44    -0.058  limit   0.700  solver  +0.01  ok
+  moist tropical (ground > 295 K, w > 30): 800 to 1600, top, mean            n   44    +0.111  limit   0.700  solver  +0.00  ok
+  moist tropical (ground > 295 K, w > 30): 1600 to 3200, top, mean           n   44    +0.543  limit   0.700  solver  -0.00  ok
+  moist tropical (ground > 295 K, w > 30), top: vapour taken out, wrong sign in (176 cases) n  176    +0.000  limit   0.000  solver   +nan  ok
+  moist tropical (ground > 295 K, w > 30): 200 to 400, tropopause, mean      n   44    -0.060  limit   0.700  solver  +0.01  ok
+  moist tropical (ground > 295 K, w > 30): 400 to 800, tropopause, mean      n   44    -0.029  limit   0.700  solver  +0.01  ok
+  moist tropical (ground > 295 K, w > 30): 800 to 1600, tropopause, mean     n   44    +0.078  limit   0.700  solver  +0.01  ok
+  moist tropical (ground > 295 K, w > 30): 1600 to 3200, tropopause, mean    n   44    +0.447  limit   0.700  solver  +0.01  ok
+  moist tropical (ground > 295 K, w > 30), tropopause: vapour taken out, wrong sign in (176 cases) n  176    +0.000  limit   0.000  solver   +nan  ok
+--- F moist limit [added]
+  OLR step 280 to 285 K (reference +9.52)                                    n    1    -0.471  limit   3.000  solver   +nan  ok
+  OLR step 285 to 290 K (reference +8.50)                                    n    1    -0.852  limit   3.000  solver   +nan  ok
+  OLR step 290 to 295 K (reference +7.15)                                    n    1    -1.322  limit   3.000  solver   +nan  ok
+  OLR step 295 to 300 K (reference +5.88)                                    n    1    -1.526  limit   3.000  solver   +nan  ok
+  OLR step 300 to 305 K (reference +5.24)                                    n    1    -1.337  limit   3.000  solver   +nan  ok
+  OLR step 305 to 310 K (reference +4.91)                                    n    1    -0.821  limit   3.000  solver   +nan  ok
+  OLR step 310 to 315 K (reference +5.04)                                    n    1    -0.414  limit   3.000  solver   +nan  ok (reported)
+  OLR step 315 to 320 K (reference +5.97)                                    n    1    -0.322  limit   3.000  solver   +nan  ok (reported)
+  OLR step 320 to 325 K (reference +5.28)                                    n    1    -0.047  limit   3.000  solver   +nan  ok (reported)
+--- B block 0.1-0.3 bar: part 1
+  dry OLR rms, CO2 0/400/1600                                                n   17    +0.607  limit   3.000  solver  +0.03  ok (reported)
+  dry OLR mean, CO2 0/400/1600                                               n   17    +0.266  limit   2.000  solver  +0.00  ok (reported)
+  dry OLR largest, CO2 0/400/1600                                            n   17    +2.148  limit   8.000  solver  +0.11  ok (reported)
+  dry OLR rms, 0.3-1 bar                                                     n   17    +0.607  limit   4.000  solver  +0.03  ok (reported)
+  dry OLR rms, 1-3 bar                                                       n    0      +nan  limit   4.000  solver   +nan  missing (reported)
+  dry OLR rms, CO2 0                                                         n   17    +0.167  limit   4.000  solver  +0.00  ok (reported)
+  dry OLR rms, CO2 400                                                       n   17    +0.656  limit   4.000  solver  +0.03  ok (reported)
+  dry OLR rms, CO2 1600                                                      n   17    +0.804  limit   4.000  solver  +0.05  ok (reported)
+  dry down rms, CO2 0/400/1600                                               n   21    +1.050  limit   5.000  solver  +0.08  ok (reported)
+  dry down mean, CO2 0/400/1600                                              n   21    -0.822  limit   3.000  solver  -0.03  cannot be judged (reported)
+  dry down largest, CO2 0/400/1600                                           n   21    +2.853  limit  12.000  solver  +0.30  ok (reported)
+  dry down rms, 0.3-1 bar                                                    n   21    +1.050  limit   7.000  solver  +0.08  ok (reported)
+  dry down rms, 1-3 bar                                                      n    0      +nan  limit   7.000  solver   +nan  missing (reported)
+  dry down rms, CO2 0                                                        n   21    +0.673  limit   7.000  solver  +0.00  ok (reported)
+  dry down rms, CO2 400                                                      n   21    +1.138  limit   7.000  solver  +0.07  ok (reported)
+  dry down rms, CO2 1600                                                     n   21    +1.248  limit   7.000  solver  +0.11  ok (reported)
+--- B block 0.1-0.3 bar: part 1, between
+  between OLR rms                                                            n   10    +1.377  limit   4.000  solver  +0.21  ok (reported)
+  between down rms                                                           n   10    +2.688  limit   6.000  solver  +0.11  ok (reported)
+--- B block 0.1-0.3 bar: part 3
+  earth columns: 400 to 800, top, mean                                       n    0      +nan  limit   0.500  solver   +nan  missing (reported)
+  earth columns: 400 to 800, top, rms                                        n    0      +nan  limit   0.700  solver   +nan  missing (reported)
+  earth columns: 400 to 1600, top, mean                                      n    0      +nan  limit   1.000  solver   +nan  missing (reported)
+  earth columns: 400 to 1600, top, rms                                       n    0      +nan  limit   1.400  solver   +nan  missing (reported)
+  earth columns: 400 to 800, tropopause, mean                                n    0      +nan  limit   0.500  solver   +nan  missing (reported)
+  earth columns: 400 to 800, tropopause, rms                                 n    0      +nan  limit   0.700  solver   +nan  missing (reported)
+  earth columns: 400 to 1600, tropopause, mean                               n    0      +nan  limit   1.000  solver   +nan  missing (reported)
+  earth columns: 400 to 1600, tropopause, rms                                n    0      +nan  limit   1.400  solver   +nan  missing (reported)
+  dry held: 400 to 800, top, mean                                            n   21    -0.033  limit   0.500  solver  +0.00  ok (reported)
+  dry held: 400 to 800, top, rms                                             n   21    +0.090  limit   0.700  solver  +0.01  ok (reported)
+  dry held: 400 to 1600, top, mean                                           n   21    -0.064  limit   1.000  solver  +0.01  ok (reported)
+  dry held: 400 to 1600, top, rms                                            n   21    +0.159  limit   1.400  solver  +0.02  ok (reported)
+  dry held: 400 to 800, tropopause, mean                                     n   17    -0.047  limit   0.500  solver  -0.04  ok (reported)
+  dry held: 400 to 800, tropopause, rms                                      n   17    +0.107  limit   0.700  solver  +0.06  ok (reported)
+  dry held: 400 to 1600, tropopause, mean                                    n   17    -0.106  limit   1.000  solver  -0.09  ok (reported)
+  dry held: 400 to 1600, tropopause, rms                                     n   17    +0.194  limit   1.400  solver  +0.13  ok (reported)
+  moist held: 400 to 800, top, mean                                          n   17    +0.191  limit   0.500  solver  +0.01  ok (reported)
+  moist held: 400 to 800, top, rms                                           n   17    +0.208  limit   0.700  solver  +0.03  ok (reported)
+  moist held: 400 to 1600, top, mean                                         n   17    +0.370  limit   1.000  solver  +0.02  ok (reported)
+  moist held: 400 to 1600, top, rms                                          n   17    +0.414  limit   1.400  solver  +0.08  ok (reported)
+  moist held: 400 to 800, tropopause, mean                                   n   15    +0.151  limit   0.500  solver  -0.01  ok (reported)
+  moist held: 400 to 800, tropopause, rms                                    n   15    +0.164  limit   0.700  solver  +0.07  ok (reported)
+  moist held: 400 to 1600, tropopause, mean                                  n   15    +0.305  limit   1.000  solver  -0.02  ok (reported)
+  moist held: 400 to 1600, tropopause, rms                                   n   15    +0.336  limit   1.400  solver  +0.16  ok (reported)
+  all columns: 400 to 800, top, mean                                         n   48    +0.054  limit   0.500  solver  +0.01  ok (reported)
+  all columns: 400 to 800, top, rms                                          n   48    +0.138  limit   0.700  solver  +0.02  ok (reported)
+  all columns: 400 to 1600, top, mean                                        n   48    +0.099  limit   1.000  solver  +0.01  ok (reported)
+  all columns: 400 to 1600, top, rms                                         n   48    +0.268  limit   1.400  solver  +0.05  ok (reported)
+  all columns: 400 to 800, tropopause, mean                                  n   42    +0.038  limit   0.500  solver  -0.03  ok (reported)
+  all columns: 400 to 800, tropopause, rms                                   n   42    +0.121  limit   0.700  solver  +0.07  ok (reported)
+  all columns: 400 to 1600, tropopause, mean                                 n   42    +0.060  limit   1.000  solver  -0.07  ok (reported)
+  all columns: 400 to 1600, tropopause, rms                                  n   42    +0.239  limit   1.400  solver  +0.15  ok (reported)
+--- B block 0.1-0.3 bar: part 4
+  rms over layers and columns                                                n   48    +1.271  limit   0.500  solver   +nan  MISS (reported)
+  0-5 hPa mean (reference +4.45)                                             n   48    -0.961  limit   0.500  solver   +nan  MISS (reported)
+  0-5 hPa ratio to the reference (0.7-1.4)                                   n   48    +0.784  limit   1.400  solver   +nan  ok (reported)
+  5-10 hPa mean (reference +4.73)                                            n   48    -0.341  limit   0.500  solver   +nan  ok (reported)
+  5-10 hPa ratio to the reference (0.7-1.4)                                  n   48    +0.928  limit   1.400  solver   +nan  ok (reported)
+  10-20 hPa mean (reference +4.85)                                           n   48    -0.157  limit   0.500  solver   +nan  ok (reported)
+  10-20 hPa ratio to the reference (0.7-1.4)                                 n   48    +0.968  limit   1.400  solver   +nan  ok (reported)
+  20-50 hPa mean (reference +3.95)                                           n   48    -0.057  limit   0.500  solver   +nan  ok (reported)
+  20-50 hPa ratio to the reference (0.7-1.4)                                 n   48    +0.985  limit   1.400  solver   +nan  ok (reported)
+--- B block 3-10 bar: part 1
+  dry OLR rms, CO2 0/400/1600                                                n   19    +6.205  limit   3.000  solver  +0.29  MISS (reported)
+  dry OLR mean, CO2 0/400/1600                                               n   19    -4.008  limit   2.000  solver  -0.06  MISS (reported)
+  dry OLR largest, CO2 0/400/1600                                            n   19   +18.609  limit   8.000  solver  +1.02  MISS (reported)
+  dry OLR rms, 0.3-1 bar                                                     n    0      +nan  limit   4.000  solver   +nan  missing (reported)
+  dry OLR rms, 1-3 bar                                                       n   19    +6.205  limit   4.000  solver  +0.29  MISS (reported)
+  dry OLR rms, CO2 0                                                         n   19    +6.847  limit   4.000  solver  +0.09  MISS (reported)
+  dry OLR rms, CO2 400                                                       n   19    +4.740  limit   4.000  solver  +0.25  MISS (reported)
+  dry OLR rms, CO2 1600                                                      n   19    +6.793  limit   4.000  solver  +0.43  MISS (reported)
+  dry down rms, CO2 0/400/1600                                               n   23   +13.148  limit   5.000  solver  +0.38  MISS (reported)
+  dry down mean, CO2 0/400/1600                                              n   23    +7.145  limit   3.000  solver  -0.22  cannot be judged (reported)
+  dry down largest, CO2 0/400/1600                                           n   23   +66.394  limit  12.000  solver  +1.03  MISS (reported)
+  dry down rms, 0.3-1 bar                                                    n    0      +nan  limit   7.000  solver   +nan  missing (reported)
+  dry down rms, 1-3 bar                                                      n   23   +13.148  limit   7.000  solver  +0.38  MISS (reported)
+  dry down rms, CO2 0                                                        n   23    +8.927  limit   7.000  solver  +0.10  MISS (reported)
+  dry down rms, CO2 400                                                      n   23   +11.701  limit   7.000  solver  +0.40  MISS (reported)
+  dry down rms, CO2 1600                                                     n   23   +17.379  limit   7.000  solver  +0.51  MISS (reported)
+--- B block 3-10 bar: part 1, between
+  between OLR rms                                                            n    8    +0.887  limit   4.000  solver  +0.37  ok (reported)
+  between down rms                                                           n    8    +4.063  limit   6.000  solver  +0.40  ok (reported)
+--- B block 3-10 bar: part 3
+  earth columns: 400 to 800, top, mean                                       n    0      +nan  limit   0.500  solver   +nan  missing (reported)
+  earth columns: 400 to 800, top, rms                                        n    0      +nan  limit   0.700  solver   +nan  missing (reported)
+  earth columns: 400 to 1600, top, mean                                      n    0      +nan  limit   1.000  solver   +nan  missing (reported)
+  earth columns: 400 to 1600, top, rms                                       n    0      +nan  limit   1.400  solver   +nan  missing (reported)
+  earth columns: 400 to 800, tropopause, mean                                n    0      +nan  limit   0.500  solver   +nan  missing (reported)
+  earth columns: 400 to 800, tropopause, rms                                 n    0      +nan  limit   0.700  solver   +nan  missing (reported)
+  earth columns: 400 to 1600, tropopause, mean                               n    0      +nan  limit   1.000  solver   +nan  missing (reported)
+  earth columns: 400 to 1600, tropopause, rms                                n    0      +nan  limit   1.400  solver   +nan  missing (reported)
+  dry held: 400 to 800, top, mean                                            n   23    -0.057  limit   0.500  solver  +0.04  ok (reported)
+  dry held: 400 to 800, top, rms                                             n   23    +0.710  limit   0.700  solver  +0.08  MISS (reported)
+  dry held: 400 to 1600, top, mean                                           n   23    +0.448  limit   1.000  solver  +0.09  ok (reported)
+  dry held: 400 to 1600, top, rms                                            n   23    +2.263  limit   1.400  solver  +0.17  MISS (reported)
+  dry held: 400 to 800, tropopause, mean                                     n   19    -0.057  limit   0.500  solver  -0.07  ok (reported)
+  dry held: 400 to 800, tropopause, rms                                      n   19    +0.720  limit   0.700  solver  +0.10  MISS (reported)
+  dry held: 400 to 1600, tropopause, mean                                    n   19    +0.513  limit   1.000  solver  -0.16  ok (reported)
+  dry held: 400 to 1600, tropopause, rms                                     n   19    +2.319  limit   1.400  solver  +0.21  MISS (reported)
+  moist held: 400 to 800, top, mean                                          n   17    +0.743  limit   0.500  solver  +0.09  MISS (reported)
+  moist held: 400 to 800, top, rms                                           n   17    +1.388  limit   0.700  solver  +0.11  MISS (reported)
+  moist held: 400 to 1600, top, mean                                         n   17    +2.548  limit   1.000  solver  +0.19  MISS (reported)
+  moist held: 400 to 1600, top, rms                                          n   17    +3.713  limit   1.400  solver  +0.25  MISS (reported)
+  moist held: 400 to 800, tropopause, mean                                   n   17    +0.608  limit   0.500  solver  -0.08  MISS (reported)
+  moist held: 400 to 800, tropopause, rms                                    n   17    +1.075  limit   0.700  solver  +0.13  MISS (reported)
+  moist held: 400 to 1600, tropopause, mean                                  n   17    +2.210  limit   1.000  solver  -0.16  MISS (reported)
+  moist held: 400 to 1600, tropopause, rms                                   n   17    +3.179  limit   1.400  solver  +0.26  MISS (reported)
+  all columns: 400 to 800, top, mean                                         n   48    +0.195  limit   0.500  solver  +0.06  ok (reported)
+  all columns: 400 to 800, top, rms                                          n   48    +0.968  limit   0.700  solver  +0.09  MISS (reported)
+  all columns: 400 to 1600, top, mean                                        n   48    +1.035  limit   1.000  solver  +0.13  MISS (reported)
+  all columns: 400 to 1600, top, rms                                         n   48    +2.720  limit   1.400  solver  +0.20  MISS (reported)
+  all columns: 400 to 800, tropopause, mean                                  n   44    +0.165  limit   0.500  solver  -0.08  ok (reported)
+  all columns: 400 to 800, tropopause, rms                                   n   44    +0.827  limit   0.700  solver  +0.12  MISS (reported)
+  all columns: 400 to 1600, tropopause, mean                                 n   44    +0.979  limit   1.000  solver  -0.17  ok (reported)
+  all columns: 400 to 1600, tropopause, rms                                  n   44    +2.509  limit   1.400  solver  +0.25  MISS (reported)
+--- B block 3-10 bar: part 4
+  rms over layers and columns                                                n    9    +0.231  limit   0.500  solver   +nan  ok (reported)
+  0-5 hPa mean: no layer                                                     n    0      +nan  limit   0.500  solver   +nan  missing (reported)
+  5-10 hPa mean (reference +1.04)                                            n    9    -0.150  limit   0.500  solver   +nan  ok (reported)
+  5-10 hPa ratio to the reference (0.7-1.4)                                  n    9    +0.856  limit   1.400  solver   +nan  ok (reported)
+  10-20 hPa mean: no layer                                                   n    0      +nan  limit   0.500  solver   +nan  missing (reported)
+  20-50 hPa mean (reference +0.53)                                           n    9    -0.052  limit   0.500  solver   +nan  ok (reported)
+  20-50 hPa ratio to the reference (0.7-1.4)                                 n    9    +0.900  limit   1.400  solver   +nan  ok (reported)
+--- B block CO2 10000 ppm: part 1
+  dry OLR rms, CO2 10000                                                     n   91    +2.000  limit   3.000  solver  +0.53  ok (reported)
+  dry OLR mean, CO2 10000                                                    n   91    +0.158  limit   2.000  solver  -0.29  ok (reported)
+  dry OLR largest, CO2 10000                                                 n   91   +10.841  limit   8.000  solver  +1.43  MISS (reported)
+  dry OLR rms, 0.3-1 bar                                                     n   45    +1.066  limit   4.000  solver  +0.35  ok (reported)
+  dry OLR rms, 1-3 bar                                                       n   46    +2.608  limit   4.000  solver  +0.66  ok (reported)
+  dry OLR rms, CO2 10000                                                     n   91    +2.000  limit   4.000  solver  +0.53  ok (reported)
+  dry down rms, CO2 10000                                                    n  111    +5.148  limit   5.000  solver  +0.29  MISS (reported)
+  dry down mean, CO2 10000                                                   n  111    +0.785  limit   3.000  solver  -0.18  cannot be judged (reported)
+  dry down largest, CO2 10000                                                n  111   +26.267  limit  12.000  solver  +0.95  MISS (reported)
+  dry down rms, 0.3-1 bar                                                    n   57    +2.555  limit   7.000  solver  +0.24  ok (reported)
+  dry down rms, 1-3 bar                                                      n   54    +6.898  limit   7.000  solver  +0.34  ok (reported)
+  dry down rms, CO2 10000                                                    n  111    +5.148  limit   7.000  solver  +0.29  ok (reported)
+--- B block CO2 10000 ppm: part 1, between
+  between OLR rms                                                            n   53    +1.015  limit   4.000  solver  +0.44  ok (reported)
+  between down rms                                                           n   53    +5.511  limit   6.000  solver  +0.41  ok (reported)
+--- B block CO2 10000 ppm: part 3
+  dry held: 400 to 10000, per doubling, top, mean                            n  111    +0.049  limit   0.500  solver  +0.04  ok (reported)
+  dry held: 400 to 10000, per doubling, top, rms                             n  111    +0.419  limit   0.700  solver  +0.08  ok (reported)
+  dry held: 400 to 10000, per doubling, tropopause, mean                     n   91    +0.028  limit   0.500  solver  -0.07  ok (reported)
+  dry held: 400 to 10000, per doubling, tropopause, rms                      n   91    +0.436  limit   0.700  solver  +0.10  ok (reported)
+  moist held: 400 to 10000, per doubling, top, mean                          n   76    +0.790  limit   0.500  solver  +0.07  MISS (reported)
+  moist held: 400 to 10000, per doubling, top, rms                           n   76    +1.082  limit   0.700  solver  +0.10  MISS (reported)
+  moist held: 400 to 10000, per doubling, tropopause, mean                   n   76    +0.713  limit   0.500  solver  -0.07  MISS (reported)
+  moist held: 400 to 10000, per doubling, tropopause, rms                    n   76    +0.999  limit   0.700  solver  +0.10  MISS (reported)
+  all: 400 to 10000, per doubling, top, mean                                 n  240    +0.274  limit   0.500  solver  +0.05  ok (reported)
+  all: 400 to 10000, per doubling, top, rms                                  n  240    +0.674  limit   0.700  solver  +0.09  ok (reported)
+  all: 400 to 10000, per doubling, tropopause, mean                          n  220    +0.252  limit   0.500  solver  -0.07  ok (reported)
+  all: 400 to 10000, per doubling, tropopause, rms                           n  220    +0.652  limit   0.700  solver  +0.10  ok (reported)
+--- B block CO2 10000 ppm: part 4
+  rms over layers and columns                                                n  240    +0.770  limit   0.500  solver   +nan  MISS (reported)
+  0-5 hPa mean (reference +10.78)                                            n  202    -0.930  limit   0.500  solver   +nan  MISS (reported)
+  0-5 hPa ratio to the reference (0.7-1.4)                                   n  202    +0.914  limit   1.400  solver   +nan  ok (reported)
+  5-10 hPa mean (reference +4.97)                                            n  202    -0.092  limit   0.500  solver   +nan  ok (reported)
+  5-10 hPa ratio to the reference (0.7-1.4)                                  n  202    +0.981  limit   1.400  solver   +nan  ok (reported)
+  10-20 hPa mean (reference +3.04)                                           n  229    +0.000  limit   0.500  solver   +nan  ok (reported)
+  10-20 hPa ratio to the reference (0.7-1.4)                                 n  229    +1.000  limit   1.400  solver   +nan  ok (reported)
+  20-50 hPa mean (reference +1.44)                                           n  240    -0.039  limit   0.500  solver   +nan  ok (reported)
+  20-50 hPa ratio to the reference (0.7-1.4)                                 n  240    +0.973  limit   1.400  solver   +nan  ok (reported)
+--- B block CO2 30000 ppm: part 1
+  dry OLR rms, CO2 30000                                                     n   91    +4.606  limit   3.000  solver  +0.77  MISS (reported)
+  dry OLR mean, CO2 30000                                                    n   91    -1.600  limit   2.000  solver  -0.43  ok (reported)
+  dry OLR largest, CO2 30000                                                 n   91   +21.235  limit   8.000  solver  +2.03  MISS (reported)
+  dry OLR rms, 0.3-1 bar                                                     n   45    +3.207  limit   4.000  solver  +0.53  ok (reported)
+  dry OLR rms, 1-3 bar                                                       n   46    +5.649  limit   4.000  solver  +0.94  MISS (reported)
+  dry OLR rms, CO2 30000                                                     n   91    +4.606  limit   4.000  solver  +0.77  MISS (reported)
+  dry down rms, CO2 30000                                                    n  111   +10.310  limit   5.000  solver  +0.36  MISS (reported)
+  dry down mean, CO2 30000                                                   n  111    +4.768  limit   3.000  solver  -0.22  cannot be judged (reported)
+  dry down largest, CO2 30000                                                n  111   +42.010  limit  12.000  solver  +1.17  MISS (reported)
+  dry down rms, 0.3-1 bar                                                    n   57    +7.698  limit   7.000  solver  +0.30  MISS (reported)
+  dry down rms, 1-3 bar                                                      n   54   +12.488  limit   7.000  solver  +0.41  MISS (reported)
+  dry down rms, CO2 30000                                                    n  111   +10.310  limit   7.000  solver  +0.36  MISS (reported)
+--- B block CO2 30000 ppm: part 1, between
+  between OLR rms                                                            n   53    +1.816  limit   4.000  solver  +0.60  ok (reported)
+  between down rms                                                           n   53    +8.518  limit   6.000  solver  +0.46  MISS (reported)
+--- B block CO2 30000 ppm: part 3
+  dry held: 400 to 30000, per doubling, top, mean                            n  111    +0.268  limit   0.500  solver  +0.05  ok (reported)
+  dry held: 400 to 30000, per doubling, top, rms                             n  111    +0.762  limit   0.700  solver  +0.09  MISS (reported)
+  dry held: 400 to 30000, per doubling, tropopause, mean                     n   91    +0.280  limit   0.500  solver  -0.07  ok (reported)
+  dry held: 400 to 30000, per doubling, tropopause, rms                      n   91    +0.775  limit   0.700  solver  +0.10  MISS (reported)
+  moist held: 400 to 30000, per doubling, top, mean                          n   76    +1.508  limit   0.500  solver  +0.09  MISS (reported)
+  moist held: 400 to 30000, per doubling, top, rms                           n   76    +1.802  limit   0.700  solver  +0.13  MISS (reported)
+  moist held: 400 to 30000, per doubling, tropopause, mean                   n   76    +1.391  limit   0.500  solver  -0.08  MISS (reported)
+  moist held: 400 to 30000, per doubling, tropopause, rms                    n   76    +1.679  limit   0.700  solver  +0.11  MISS (reported)
+  all: 400 to 30000, per doubling, top, mean                                 n  240    +0.643  limit   0.500  solver  +0.06  MISS (reported)
+  all: 400 to 30000, per doubling, top, rms                                  n  240    +1.148  limit   0.700  solver  +0.10  MISS (reported)
+  all: 400 to 30000, per doubling, tropopause, mean                          n  220    +0.626  limit   0.500  solver  -0.08  MISS (reported)
+  all: 400 to 30000, per doubling, tropopause, rms                           n  220    +1.112  limit   0.700  solver  +0.10  MISS (reported)
+--- B block CO2 30000 ppm: part 4
+  rms over layers and columns                                                n  240    +0.885  limit   0.500  solver   +nan  MISS (reported)
+  0-5 hPa mean (reference +15.75)                                            n  202    -0.869  limit   0.500  solver   +nan  MISS (reported)
+  0-5 hPa ratio to the reference (0.7-1.4)                                   n  202    +0.945  limit   1.400  solver   +nan  ok (reported)
+  5-10 hPa mean (reference +5.99)                                            n  202    -0.019  limit   0.500  solver   +nan  ok (reported)
+  5-10 hPa ratio to the reference (0.7-1.4)                                  n  202    +0.997  limit   1.400  solver   +nan  ok (reported)
+  10-20 hPa mean (reference +3.06)                                           n  229    -0.067  limit   0.500  solver   +nan  ok (reported)
+  10-20 hPa ratio to the reference (0.7-1.4)                                 n  229    +0.978  limit   1.400  solver   +nan  ok (reported)
+  20-50 hPa mean (reference +1.43)                                           n  240    -0.044  limit   0.500  solver   +nan  ok (reported)
+  20-50 hPa ratio to the reference (0.7-1.4)                                 n  240    +0.969  limit   1.400  solver   +nan  ok (reported)
+--- B block CO2 100000 ppm: part 1
+  dry OLR rms, CO2 100000                                                    n   91    +7.447  limit   3.000  solver  +1.09  MISS (reported)
+  dry OLR mean, CO2 100000                                                   n   91    -3.787  limit   2.000  solver  -0.62  MISS (reported)
+  dry OLR largest, CO2 100000                                                n   91   +29.703  limit   8.000  solver  +2.79  MISS (reported)
+  dry OLR rms, 0.3-1 bar                                                     n   45    +8.015  limit   4.000  solver  +0.80  MISS (reported)
+  dry OLR rms, 1-3 bar                                                       n   46    +6.847  limit   4.000  solver  +1.31  MISS (reported)
+  dry OLR rms, CO2 100000                                                    n   91    +7.447  limit   4.000  solver  +1.09  MISS (reported)
+  dry down rms, CO2 100000                                                   n  111   +13.373  limit   5.000  solver  +0.44  MISS (reported)
+  dry down mean, CO2 100000                                                  n  111    +7.917  limit   3.000  solver  -0.27  cannot be judged (reported)
+  dry down largest, CO2 100000                                               n  111   +46.014  limit  12.000  solver  +1.46  MISS (reported)
+  dry down rms, 0.3-1 bar                                                    n   57   +14.279  limit   7.000  solver  +0.37  MISS (reported)
+  dry down rms, 1-3 bar                                                      n   54   +12.344  limit   7.000  solver  +0.51  MISS (reported)
+  dry down rms, CO2 100000                                                   n  111   +13.373  limit   7.000  solver  +0.44  MISS (reported)
+--- B block CO2 100000 ppm: part 1, between
+  between OLR rms                                                            n   53    +4.951  limit   4.000  solver  +0.88  MISS (reported)
+  between down rms                                                           n   53   +14.227  limit   6.000  solver  +0.52  MISS (reported)
+--- B block CO2 100000 ppm: part 3
+  dry held: 400 to 100000, per doubling, top, mean                           n  111    +0.435  limit   0.500  solver  +0.06  ok (reported)
+  dry held: 400 to 100000, per doubling, top, rms                            n  111    +0.943  limit   0.700  solver  +0.11  MISS (reported)
+  dry held: 400 to 100000, per doubling, tropopause, mean                    n   91    +0.506  limit   0.500  solver  -0.07  MISS (reported)
+  dry held: 400 to 100000, per doubling, tropopause, rms                     n   91    +0.969  limit   0.700  solver  +0.10  MISS (reported)
+  moist held: 400 to 100000, per doubling, top, mean                         n   76    +2.142  limit   0.500  solver  +0.11  MISS (reported)
+  moist held: 400 to 100000, per doubling, top, rms                          n   76    +2.329  limit   0.700  solver  +0.15  MISS (reported)
+  moist held: 400 to 100000, per doubling, tropopause, mean                  n   76    +2.036  limit   0.500  solver  -0.08  MISS (reported)
+  moist held: 400 to 100000, per doubling, tropopause, rms                   n   76    +2.223  limit   0.700  solver  +0.12  MISS (reported)
+  all: 400 to 100000, per doubling, top, mean                                n  240    +0.991  limit   0.500  solver  +0.08  MISS (reported)
+  all: 400 to 100000, per doubling, top, rms                                 n  240    +1.494  limit   0.700  solver  +0.12  MISS (reported)
+  all: 400 to 100000, per doubling, tropopause, mean                         n  220    +1.016  limit   0.500  solver  -0.08  MISS (reported)
+  all: 400 to 100000, per doubling, tropopause, rms                          n  220    +1.476  limit   0.700  solver  +0.11  MISS (reported)
+--- B block CO2 100000 ppm: part 4
+  rms over layers and columns                                                n  240    +0.868  limit   0.500  solver   +nan  MISS (reported)
+  0-5 hPa mean (reference +22.33)                                            n  202    -0.609  limit   0.500  solver   +nan  MISS (reported)
+  0-5 hPa ratio to the reference (0.7-1.4)                                   n  202    +0.973  limit   1.400  solver   +nan  ok (reported)
+  5-10 hPa mean (reference +6.52)                                            n  202    -0.076  limit   0.500  solver   +nan  ok (reported)
+  5-10 hPa ratio to the reference (0.7-1.4)                                  n  202    +0.988  limit   1.400  solver   +nan  ok (reported)
+  10-20 hPa mean (reference +2.95)                                           n  229    -0.028  limit   0.500  solver   +nan  ok (reported)
+  10-20 hPa ratio to the reference (0.7-1.4)                                 n  229    +0.990  limit   1.400  solver   +nan  ok (reported)
+  20-50 hPa mean (reference +1.44)                                           n  240    +0.040  limit   0.500  solver   +nan  ok (reported)
+  20-50 hPa ratio to the reference (0.7-1.4)                                 n  240    +1.027  limit   1.400  solver   +nan  ok (reported)
+
+Frozen files (sha256):
+  a124efa0ce1f2a97700f3c4965c9f9d23fb1c92af6a54c5b32b73eb0663f43c3  tools/lw_judge.py
+  9a9e7245911d9a69b15121c3a1c1cf1a4a2c6c98617c044db9a6580115f67046  tools/lw_fewband.py
+  be91074d7d31bb90a6de2f46f8b45b18a4d9dcf4d55c03fcad863da302b3df04  tools/lw_strengths.py
+  2a2f0752f24fc260e460e9a1abe4d93f1a4cb3761fc41a31c40671bf4425c94d  tools/lw_strengths3.json
+  d62f295fd360f5df3536eb3603bde5a8b20a28ecdf945ef421c586bab18b177e  tools/earth_dry_lw.py
+  dee6ec3d7eeee639762507e72e7ca810664aa90b3d3fdc8e703bc94492958d6e  tools/ben1_lbl.py
+  ac848fa7d6b5d0ca363141c6c086aacca9a076e50c1d459e1d6aebc4271e186d  tools/lbl_columns.py
+  9651afd73ba5f9da44fe230e2b01805e7d1a20ede224a1901340e4d49eb7eee3  tools/lbl_ref.py
+  af5871b47eb357f6a6f199c2530c32d6316ee0c9c51b57cf8d21a64fe3cbe02c  tools/lbl_dry.py
+  0212acf7aa0a2e737d0d84b7700518f250334933275f283af90f15de12a06e70  tools/calibrate_radiation.py
+  61e6972cc091008029ad8dc5b29defb3836fdf692fd83b72e8be64705b9148cd  tools/ben1_columns.py
+  ddc4cc02eb2dac3f78376607887a0d337ff05a0afffbd6f6ec1638f7c2ae7492  tools/ben1_budget.py
+  13afea6f494452438fa39099359e18201f92480c5e2d9b6132fa66ac452df16b  tools/restart_regrid.py
+  9994d1fb5d2f672a10f8496b253653978ec2ccc857d2bfd8ddc432946a3454e7  crates/toyclim-core/src/primitive/vertical.rs
+  0bdc56421a949a98f69f40e8eafa64e922cda0aab1260422cff14d4e4b500cb3  tools/lw_fewband_round5.json
+  35bab80ec2a17c72a6623eb39f2009f02759f143ee4bab60ba0fb4ed90abff91  out/lwfix/columns/held.npz
+  1f7bb11525c488b170244aeba77d76738dafb49d75a42531399d8b47f54339ef  out/lwfix/columns/earth.npz
+  ba8139a58d452de2623f1805ca5a6599c951519ce22bddd397affddec6fa4520  out/lwfix/columns/limit.npz
+  8bef3ad87ddfae12b78e73bf515a3c51a1c997c30f1a0218785f16a964151407  out/lwfix/ref/held
+  d3f32be5be0631f9f1319e08c4cba5f73b080941393a9a137d96cbc0b21a6a4a  out/lwfix/ref/earth
+  74a10abba88760dce1679e91b267cd07768dde9c0507cfc43f56898a582f6b5f  out/lwfix/ref/limit
+  f0525f75c667802e8dbbfd7054a0a7e07863d8a4ffdb449fe80666bc658c849d  out/lwfix/hitran/N2-N2_2021.cia
+  a8949e9b930ebc0fe1a60ac77ebe206e16db34d790689504da14b23f85517e9f  /home/blue-whale/Projects/ToyClimateModel/out/q56/toyclim_defaults
+  3bd23a7cbe53ff237f442f25f198fe9ca6559885345b9d88365314d72badef3c  /home/blue-whale/Projects/ToyClimateModel/.rrtmg/lib/python3.12/site-packages/climlab_rrtmg/rrtmg_lw/_rrtmg_lw.cpython-312-x86_64-linux-gnu.so
+  e9e7a0045339bf3dcf683b4885467ff210e1bc529b2fcb841c142aaa12217801  /home/blue-whale/Projects/ToyClimateModel/.rrtmg/lib/python3.12/site-packages/climlab/radiation/radiation.py
+  1a2640683a0a4589af196d4e9b9c8dc8c0cefbe3df451eb5ad99412580f72c18  /home/blue-whale/Projects/ToyClimateModel/.rrtmg/lib/python3.12/site-packages/climlab/radiation/rrtm/rrtmg_lw.py
+  bc659bfa129fafa4ed9368bb19278ae15724a5a66599affd317c143ba511ff84  /home/blue-whale/.cache/pooch/0e7ac27a9b97c3a843dcfdd7cd89a9b7-apeozone_cam3_5_54.nc
+  5afb7a6c6c42588da1bf2eb64d093f6f2ac3e82432a571f67afd45457dc445e4  tools/lw_strengths4.json

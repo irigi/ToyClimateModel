@@ -305,6 +305,9 @@ impl Scm {
         let sponge = cfg.dynamics.as_ref().and_then(|d| d.sponge.as_ref());
         let env = crate::physics::RadiationEnv::from_system(cfg.system.as_ref())?
             .with_step(cfg.dt.seconds());
+        for w in cfg.tested_range_notes() {
+            log::warn!("tested range: {w}");
+        }
         let schemes = crate::physics::build_world(pc, sponge, cond.as_ref(), &env)?;
         let levels = match (&cfg.sigma_half, cfg.levels) {
             (Some(h), _) => SigmaLevels::from_half(h.clone()),

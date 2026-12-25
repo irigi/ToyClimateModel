@@ -871,6 +871,72 @@ fn monthly_budgets_are_neutral_and_restart() {
     }
 }
 
+/// The few-band longwave (`docs/plans/lw-few-band-rust.md`, part E) with clouds, ozone, trace gases and
+/// a calling interval: bitwise across thread counts and restarts.
+#[test]
+fn few_band_longwave_bitwise() {
+    let text = r#"
+schema = 2
+model = "primitive"
+truncation = 21
+levels = "L26"
+dt = "20min"
+length = "1day"
+output_every = "12h"
+output_fields = ["t", "q", "precip", "olr", "olr_cs", "clt", "ts"]
+initial_condition = { case = "jw06", perturbed = true }
+[star]
+t_eff = 5772.0
+luminosity = 1.0
+mass = 1.0
+[orbit]
+semi_major_axis = 1.0
+obliquity = 23.44
+spin = "free"
+diurnal = true
+[planet]
+preset = "earth"
+[atmosphere]
+surface_pressure = 100000.0
+composition = { N2 = 0.7808, O2 = 0.2095, Ar = 0.0093, CO2 = 0.0004 }
+[moisture]
+condensable = "water"
+initial = "tj16"
+[radiation]
+scheme = "semigray"
+lw_form = "few_band"
+ch4_ppm = 1.9
+n2o_ppm = 0.33
+ozone_tau = 0.02425
+ozone_p = 6429.6
+lw_ozone_band = [0.121, 10.38, 0.2386]
+interval = "1h"
+[clouds]
+scheme = "diagnostic"
+[boundary_layer]
+scheme = "kprofile"
+[convection]
+scheme = "sbm"
+[surface.ocean]
+model = "slab"
+mixed_layer_depth = 50.0
+"#;
+    let cfg = tmp("few.toml");
+    std::fs::write(&cfg, text).unwrap();
+    let (a, b, c) = (tmp("fa"), tmp("fb"), tmp("fc"));
+    run(&cfg, &a, "1", &[]);
+    run(&cfg, &b, "3", &[]);
+    assert_same(&a, &b);
+    run(&cfg, &c, "2", &["--length", "12h"]);
+    let r = c.join("restart");
+    run(&cfg, &c, "3", &["--restart", r.to_str().unwrap()]);
+    assert_same(&a, &c);
+    for d in [&a, &b, &c] {
+        std::fs::remove_dir_all(d).ok();
+    }
+    std::fs::remove_file(&cfg).ok();
+}
+
 /// `[clouds] conv_probe` and `[climatology] step_stats` change nothing: a cloudy run with both on
 /// has every output and restart array of the run without them, bit for bit, but for the physics
 /// memory, whose first four blocks are the same and which only gains the probe's. A restart

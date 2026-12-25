@@ -297,13 +297,18 @@ impl Config {
 
     /// Notes for settings outside the tested range (question 111), a narrower range than
     /// the supported envelope: the mean surface pressure (the surface temperature is checked
-    /// during the run, `primitive::health`).
+    /// during the run, `primitive::health`), and for every model with it the stated range of the
+    /// few-band longwave.
     pub fn tested_range_notes(&self) -> Vec<String> {
-        if self.model == ModelKind::Primitive && (self.orbit.is_some() || self.system.is_some()) {
+        let mut notes = if self.model == ModelKind::Primitive
+            && (self.orbit.is_some() || self.system.is_some())
+        {
             envelope::tested_range_notes(self)
         } else {
             Vec::new()
-        }
+        };
+        notes.extend(envelope::few_band_notes(self));
+        notes
     }
 
     /// Warnings for settings outside the supported envelope (SPEC.md §9.2 P-5).
