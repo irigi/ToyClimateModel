@@ -13146,6 +13146,14 @@ Everything stands in `docs/plans/earth-ladder.md`, sections 5a (base, forms, pre
 
 **In plain words.** The model's driest land gets 303 mm of rain a year, where 116 are observed. The next two runs test whether rain that dries up while falling explains this. The passing marks were calculated from the two finished years and written down before the runs. The runs wait for the word to start.
 
+## 2026-12-25 (ladder-rain, 2) — Ladder step 3a, first rain form on step 1: "Main cause" (branch `ladder-rain`)
+
+Years 8 and 9 against step 1's; exit code 0, all "must hold" rows met. Rule and limits fixed before the start. `docs/plans/earth-ladder.md` 5c; sheet `docs/plans/earth-ladder-step3a-sheet.md`. Option stays off.
+- **Driest class below 60°:** 303 → 166 mm/yr (limit 210, GPCP 116), 0.73 ± 0.17 of the excess goes. Humidity on rainless days +0.019 (limit +0.024; second year alone +0.0235).
+- **Globe:** rain 3.29 → 3.02 mm/day, convective share 0.14 → 0.33, outgoing longwave −4.4, absorbed sunlight −4.8, net −0.37 W m⁻² (within the range). 20° S–20° N longwave −7.7, more than the step does alone (3.0).
+- **|ln(rain/GPCP)|:** driest class 0.96 → 0.36, all land 0.32 → 0.20. Southern Africa moves away (0.09 → 0.44), the Sahara is now too dry (35 against 55 mm/yr).
+- **Prediction:** met in every row but one: the south-west US is hardly too dry (272 against 307).
+
 ## Open questions for the owner
 
 294. **What is "the strength of the trigger as in the source" inside our convection, and is it still wanted?** (`docs/plans/convection-trigger.md`; entries "2026-12-25 (convection-trigger)".) **Decided 2026-12-25 by the advisor in the owner's place: the repair is NOT built, no form R1 to R3, no rule.** Reason: in the cloudy column the upper layer closes the trigger, and for that layer the source has an on/off too. **Read since (section 7, no switch proposed):** with the trigger off the cloudy column loses 105 W/m² of sunlight, and the convective cloud carries all of it; without that cloud nothing is lost (+9). Two published candidates are listed with their risks: a cover linear in the strength of convection (GA8), a slower boundary layer in convection (Betts & Miller 1993). **Decided 2026-12-25 (advisor in the owner's place): no repair now, neither of the two; "showers and convective cloud" goes to the owner with the tuning decision.** **Size on the globe (section 8, 60 days without the trigger):** convective cloud takes −14 W/m² of sunlight, the other clouds give +14 to +16 back; net −0.9 ± 1.4 and −0.5 ± 0.8 at 15 and 7.5 min, within chance. Convective rain 0.5 → 2.1 mm/day. Showers become hours long but still shorten with the time step.
