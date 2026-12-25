@@ -6,7 +6,7 @@
     $P tools/ladder_sheet.py air RUN K N              # 10 m state over the open sea from the hourly stream, part K of N
     $P tools/ladder_sheet.py measure RUN              # every row of the sheet -> out/ladder/sheet/<name>.json
     $P tools/ladder_sheet.py split TEST CONTROL K N   # step 1: evaporation of the new law on the control's air, term by term
-    $P tools/ladder_sheet.py sheet TEST CONTROL [--step1 | --snow]
+    $P tools/ladder_sheet.py sheet TEST CONTROL [--step1 | --snow | --rain]   # CONTROL A+B: mean of two years in two folders
     $P tools/ladder_sheet.py snow_ranges              # section D: years 2-6 of the gate -> docs/plans/earth-ladder-ranges-snow.json
     $P tools/ladder_sheet.py predicted                # step 1: the prediction for the net heat into the sea, by band
 
@@ -46,6 +46,7 @@ ROOT, DATA = wb.ROOT, wb.DATA
 GATE = DATA / "out/q56/t42_gate_x81"
 OUT = ROOT / "out/ladder/sheet"
 RANGES = ROOT / "docs/plans/earth-ladder-ranges.json"
+STEP1 = ROOT / "out/ladder/sea/years"
 VEG, FIX = ROOT.parent / "tcm-wt-veg/out/surface-heat", ROOT.parent / "tcm-wt-physfix3/out/sea-air"
 sc.ROOT, shs.OUT, sea_air.OUT = DATA, str(VEG), FIX  # references, read only
 LV, CP, G, RD, K = shs.LV, shs.CP, shs.G, shs.RD, shs.K
@@ -141,8 +142,9 @@ def running(diag, day, before=None):
 
 
 def totals(r):
-    """Global means of every step over the window, from the running totals. Every run of the ladder continues the gate."""
-    before = None if r.path == GATE else sc.load(GATE)[3]
+    """Global means of every step over the window, from the running totals. Every run of the ladder continues the gate, step 1's year 9
+    continues step 1."""
+    before = None if r.path == GATE else sc.load(STEP1 if r.path == STEP1.with_name("year9") else GATE)[3]
     a, b = running(r.diag, r.t0, before), running(r.diag, r.t1)
     area = 4 * np.pi * r.meta["planet"]["radius"] ** 2
     f = lambda n: (b[n] - a[n]) / ((r.t1 - r.t0) * 86400) / area  # noqa: E731
@@ -610,6 +612,7 @@ C = [("1. heat of the surface", [("H sea", "sensible, open sea", "W m-2", 1), ("
       + [(f"net {side(a)}-{side(b)}", f"open sea {side(a)}-{side(b)}", "W m-2", 1) for a, b in TENS]),
      ("7. storms (information only)", [("storms", "tropical storms in the year", "", 1), ("storm wind", "strongest wind of a storm", "m/s", 0), ("largest wind", "largest hourly 10 m wind", "m/s", 1)])]
 PREDICTED = {"rain globe", "LE sea", "net sea", "net sea globe"}
+PREDICTED_RAIN = {"rain globe", "evaporation globe", "LE globe", "convective share", "rain land", "rain driest", "rainless humidity", "olr", "sw cloud"}  # section 5
 
 
 def verdict(key, change, rng, predicted=PREDICTED):
@@ -834,13 +837,28 @@ def section_d(t, r, main):
     return out
 
 
-def sheet(test, control, step1, snow=False):
-    t, r = Run(test), Run(control)
-    ta, ra = (json.loads((OUT / f"{x.name}.json").read_text()) for x in (t, r))
+def joined(parts):
+    """The saved rows of a control that lies in several folders of equal length: means; a row of A or of P4 and P5 is met if it is in all."""
+    if len(parts) == 1:
+        return parts[0]
+    if len({len(p["years"]) for p in parts}) > 1 or any(p["rows"].keys() != parts[0]["rows"].keys() for p in parts):
+        raise SystemExit("the folders of the control differ in length or in their rows")
+    ok = lambda v: False if False in v else None if None in v else True  # noqa: E731
+    a = {k: [ok([p["A"][k][0] for p in parts]), " and ".join(p["A"][k][1] for p in parts)] for k in parts[0]["A"]}
+    return {"commit": ", ".join(sorted({p["commit"] for p in parts})), "A": a, "gate rows": {k: all(p["gate rows"][k] for p in parts) for k in parts[0]["gate rows"]},
+            "rows": {k: float(np.mean([p["rows"][k] for p in parts])) for k in parts[0]["rows"]}}
+
+
+def sheet(test, control, step1, snow=False, rain=False):
+    t, more = Run(test), [Run(x) for x in control.split("+")]
+    r = more[0]
+    if len(more) > 1 and (step1 or snow):
+        raise SystemExit("section 4 and section D read one folder of the control only")
+    ta, ra = json.loads((OUT / f"{t.name}.json").read_text()), joined([json.loads((OUT / f"{x.name}.json").read_text()) for x in more])
     rng, obs = json.loads(RANGES.read_text())["rows"], observed()
     a, b = ta["rows"], ra["rows"]
-    known = set() if snow else PREDICTED  # step 4 predicts none of the rows of B and C that have a range with a number
-    print(f"# {t.path}, years {t.years}, commit {ta['commit']}\nbeside {r.path}, years {r.years}, commit {ra['commit']}\n\n## A. Must hold\n| | step | before |\n|---|---|---|")
+    known = set() if snow else PREDICTED_RAIN if rain else PREDICTED  # step 4 predicts none of the rows of B and C that have a range with a number
+    print(f"# {t.path}, years {t.years}, commit {ta['commit']}\nbeside {' + '.join(str(x.path) for x in more)}, years {sum((x.years for x in more), [])}, commit {ra['commit']}\n\n## A. Must hold\n| | step | before |\n|---|---|---|")
     word = {True: "met", False: "**MISSED**", None: "not known"}
     for k, (ok, v) in ta["A"].items():
         print(f"| {k} | {word[ok]} ({v}) | {word[ra['A'][k][0]]} ({ra['A'][k][1]}) |")
@@ -862,7 +880,7 @@ def sheet(test, control, step1, snow=False):
         out["4"] = section4(a, b, rng, t, r)
     if snow:
         out["D"] = section_d(t, r, {k: a[k] - b[k] for k in ("T land winter",)})
-    (OUT / f"sheet_{t.name}_{r.name}.json").write_text(json.dumps(out, indent=1))
+    (OUT / f"sheet_{t.name}_{'+'.join(x.name for x in more)}.json").write_text(json.dumps(out, indent=1))
 
 
 def predicted():
@@ -891,6 +909,7 @@ def main():
         if n == "sheet":
             q.add_argument("--step1", action="store_true")
             q.add_argument("--snow", action="store_true")
+            q.add_argument("--rain", action="store_true")
     a = vars(p.parse_args())
     globals()[a.pop("cmd")](*a.values())
 

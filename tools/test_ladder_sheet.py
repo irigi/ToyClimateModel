@@ -56,6 +56,12 @@ def test_same_law_as_the_reference_tool():
     assert (new[1] < now[1]).all() and np.allclose(new[2], now[2], rtol=0) and (abs(new[0]) < abs(now[0])).all()
 
 
+def test_joined_control():
+    p = [{"years": [y], "commit": "c", "A": {"x": [ok, str(y)]}, "gate rows": {"g": ok is True}, "rows": {"r": float(y)}} for y, ok in ((8, True), (9, None))]
+    j = ls.joined(p)
+    assert j["rows"]["r"] == 8.5 and j["A"]["x"] == [None, "8 and 9"] and not j["gate rows"]["g"] and ls.joined(p[:1]) is p[0]
+
+
 def test_snow_readings():
     f = ls.reading_snow
     assert f("open land N of 50N", 3.8) == f("open land N of 50N", -3.0) == "not to be told from the weather"

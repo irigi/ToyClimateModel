@@ -98,6 +98,45 @@ If the radiation does not pass, there is no step 2; then, and only on the owner'
 
 **Output, added 2026-12-24 before any run of step 2:** every year from step 2 on also writes `tauu_sea` and `tauv_sea` (stress on the water alone, off by default), so that the smooth snow of step 4 can be compared over coastal water with the year before it. Output only; no limit changes.
 
+### 5a. Steps 3a and 3b on step 1 (amended 2026-12-25, before any number of year 9 and before either run)
+**Base: step 1, sea on, snow off.** The longwave form failed, so there is no step 2; the owner let the advisor decide (docs/progress.md, "DECISIONS" of 2026-12-25, 09:15). "Step 2" in section 5 now reads "step 1". "Compared with the step before" means the last step that is kept; the snow year is a side reading.
+**Control: years 8 and 9 of step 1.** Step 1 ran to the end of year 8; year 9 continues it with the same program (sha256 7762c585…) from a copy of its restart, into a folder of its own: case `cases/bench/ladder/gate_sea_y9_t42.toml`, other windows and three more output fields only. Proof before the start: three days on from day 2922
+with step 1's own case and with this one give the same 224 restart arrays, fields, tables and streams bit for bit; only lists of names and start days differ; snow, soil water and sea ice of the restart equal the last snapshot of year 8.
+**The construction is not changed.** What follows from it here: chance error of the difference of two two-year means 31 · √(1/2 + 1/2) = **31 mm/yr** (31 is the scatter of seven single years of the frozen Earth, kept like the 0.024 because step 1 has too few years); judgeable if E ≥ 62; limits in whole mm/yr as in the first rule.
+The conditions of section 5 stay, among them: **both verdicts hold for convective rain that falls in showers of one or two steps.** The trigger that cuts the showers is not repaired (question 294); if it ever is, both forms are judged again.
+**New, 20° S–20° N:** a change smaller than what the time step alone does (15 → 7.5 min, `docs/plans/time-step-convergence.md`, section 12) is read as **"within what the step alone does"**: outgoing longwave +3.0 ± 0.9 W m⁻² (the ruling); in the same way, by their own numbers there, clear-sky longwave +1.5 ± 0.3 and absorbed sunlight +2.7 ± 1.9. The size counts, not the sign.
+
+| | 3a | 3b |
+|---|---|---|
+| key, `[condensation]` | `reevaporation = true` (form `"cam3"`, the default form) | `reevaporation = true`, `reevaporation_form = "ifs_cy41r2"` |
+| source | NCAR/TN-464+STR (CAM 3.0), eq. 4.139, k_e = 1e-5 | IFS Documentation Cy41r2, part IV, eqs. 7.71–7.77 after Abel and Boutle (2012, not read); eq. 7.76 is misprinted, its integral is built |
+| code | `physics/rain_evaporation.rs`, 58f066c, PR #151 | `physics/rain_evaporation_ifs.rs`, da72cfa and the review's repairs, PR #156 |
+| in main | yes, off by default | yes, off by default |
+| tests | rate and bounds by hand, water and energy closure, never above saturation, off = bitwise | the same, the integral over drops, step size, against the offline tool |
+| earlier verdict on the gate Earth (PR #151, #156) | "Main cause": 349 → 181 mm/yr, share 0.72 ± 0.11, humidity +0.017 | "Moved, not removed": 232.7 (limit 233), share 0.50 ± 0.11, humidity +0.051 |
+
+Neither treats convective rain. Cases `cases/bench/ladder/gate_sea_rain_cam3_t42.toml` and `gate_sea_rain_ifs_t42.toml`: step 1's case, one form each, years 7 to 9 from the same start, plus `u`, `tauu_sea`, `tauv_sea`. Rule and limits: `tools/ladder_rain.py`; the ladder's sheet against the mean of years 8 and 9: `tools/ladder_sheet.py sheet RUN CONTROL8+CONTROL9 --rain`.
+
+**Prediction, against step 1.** From the finished pair of the gate Earth (test minus its control), since the sea option changed the land's rain little; the loss offline on the air of step 1's year 8 (`tools/ladder_rain.py offline`), less the 6 and 7 points by which the runs came out below such an estimate:
+
+| | 3a, first form | 3b, second form |
+|---|---|---|
+| large-scale rain of the driest class lost on its way (offline 0.61, 0.90) | 0.55 | 0.83 |
+| the same, all land (offline 0.33, 0.67) | 0.25 | 0.57 |
+| rain, driest class below 60° | falls; 0.6 to 0.8 of E goes | falls; 0.3 to 0.7 of E goes |
+| humidity on rainless days there | +0.02 (0.01 to 0.03) | +0.05 (0.03 to 0.07) |
+| **expected word** | "Main cause"; the humidity limit is near | not "Main cause": "Moved, not removed" or "Contributes", which of the two is near chance |
+| rain of the globe, mm/day | −0.26 | −0.36 |
+| rain, all land, mm/day | −0.25 | −0.5 |
+| convective share of the globe's rain | 0.14 → 0.3 | 0.14 → 0.6 |
+| outgoing longwave, W m⁻²: globe; 20° S–20° N | −4; −7 (beyond the step's 3.0) | −3; −7 |
+| absorbed sunlight, globe (clouds reflect more) | −4 | −4 |
+| net at the top | within ±0.5 | within −1 to 0 |
+| south-west US and Sahara | too dry | wetter than with 3a; Australia and southern Africa too dry, Arabia wetter |
+
+A row of the sheet predicted here with a number is a finding beyond one range; all others by section 2. No limit follows from this table.
+**Order:** 3a, then 3b, each once, on the coordinator's word. The limits are written into section 5b from years 8 and 9 before either starts.
+
 ## 6. Step 4 on step 1, smooth snow: entered before the start (2026-12-24)
 **Program:** release build of commit 6c938a54a26a (main; source tree proved with `scripts/built_from` of PR #177), sha256 4792acd1485287de8f28e7afda0c8a1a20649a81a6de5afaf649b05be8449760. Snow key off, sea key on: three days from the same restart
 bitwise equal to step 1's program in all 615 files but `meta.json`, which differs in the commit alone. **Case** `cases/bench/ladder/gate_sea_snow_t42.toml`: step 1's case plus `snow_roughness = "smooth"` and the map of trees (sha256 7f39cc49…); output only: `u` in the snapshots,
