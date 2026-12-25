@@ -9,6 +9,9 @@
 //! - water vapour lines, after Williams (2026, JAMES, doi:10.1029/2025MS005405): the interval's
 //!   strength × p/p_r × exp(a (T' − T_r)), or the term's own table; continuum: strength × e/e_r ×
 //!   exp(σ (T_r − T')); both × the vapour mass;
+//!   Or, for a term with a vapour class (`docs/plans/lw-dry-repair.md`, 10.23: nothing fitted):
+//!   lines exp(a + (b − a) x/x_b), a and b the tables at vapour share 0 and x_b, x the share by
+//!   volume; continuum (s x + f (1 − x)) p/p₀, ln s and ln f by T'; both × the vapour molecules;
 //! - CO₂: ln κ from a table, bilinear in ln p and T', or κ = k (p/p_ref)^m exp(α d + β d²),
 //!   d = T' − t_ref; × the CO₂ molecules;
 //! - N₂–N₂ collision-induced absorption (HITRAN): a table in T × the number density of the dry
@@ -71,16 +74,52 @@ pub struct Interval {
     n2: Option<Vec<f64>>,
 }
 
+/// All vapour absorption of a term, computed per class of the spectrum.
+#[derive(Debug, Clone, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct VapourClass {
+    /// Numbers of the tables of the lines without vapour and at the share `self_share`.
+    pub table: usize,
+    pub table_self: usize,
+    /// ln of the self and the foreign continuum on `t` \[cm² molecule⁻¹ at p₀\].
+    pub ln_self: Vec<f64>,
+    pub ln_foreign: Vec<f64>,
+}
+
+/// What the vapour classes share: p₀ of the continuum \[Pa\], vapour share of `table_self`.
+#[derive(Debug, Clone, Copy, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct ClassReference {
+    p_0: f64,
+    self_share: f64,
+}
+
 #[derive(Debug, Clone, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Term {
     pub interval: usize,
+    /// Share of the interval's Planck flux; with `emission` that of the class at one temperature,
+    /// for the record.
     pub share: f64,
+    /// The share on `t`, where it changes with temperature.
+    #[serde(default)]
+    pub emission: Option<Vec<f64>>,
     #[serde(default)]
     pub co2: Option<Strength>,
     /// Vapour strength in place of the interval's lines \[cm² molecule⁻¹\].
     #[serde(default)]
     pub h2o: Option<Strength>,
+    /// Vapour lines and continuum of the term's own part of the spectrum, in place of both of the
+    /// interval's.
+    #[serde(default)]
+    pub class: Option<VapourClass>,
+}
+
+impl Term {
+    /// Share of the interval's Planck flux at a place on `t`.
+    fn share_at(&self, (j, h): (usize, f64)) -> f64 {
+        (self.emission.as_ref()).map_or(self.share, |e| (1.0 - h) * e[j] + h * e[j + 1])
+    }
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -181,6 +220,8 @@ pub struct Data {
     pub ln_p: Vec<f64>,
     pub t: Vec<f64>,
     vapour: Vapour,
+    #[serde(default)]
+    classes: Option<ClassReference>,
     pub intervals: Vec<Interval>,
     n2_t: Vec<f64>,
     ozone_interval: usize,
@@ -253,11 +294,16 @@ impl Table {
             {
                 return err(format!("interval {b}: strengths"));
             }
-            let sum: f64 = (d.terms.iter().filter(|t| t.interval == b))
-                .map(|t| t.share)
-                .sum();
-            if (sum - 1.0).abs() > 1e-9 {
-                return err(format!("the shares of interval {b} sum to {sum}"));
+            if (d.terms.iter()).any(|t| t.emission.as_ref().is_some_and(|e| e.len() != d.t.len())) {
+                return err("shares by temperature: size".into());
+            }
+            for j in 0..d.t.len() {
+                let sum: f64 = (d.terms.iter().filter(|t| t.interval == b))
+                    .map(|t| t.emission.as_ref().map_or(t.share, |e| e[j]))
+                    .sum();
+                if (sum - 1.0).abs() > 1e-9 {
+                    return err(format!("the shares of interval {b} sum to {sum}"));
+                }
             }
         }
         let law_ok = |l: &Law| {
@@ -276,14 +322,32 @@ impl Table {
                 Some(Strength::Table(n)) => *n < d.tables.len(),
                 Some(Strength::Law(l)) => law_ok(l),
             };
-            if t.interval >= nb || !(t.share >= 0.0 && ok(&t.co2) && ok(&t.h2o)) {
+            let shares = t.emission.iter().flatten().chain([&t.share]);
+            if t.interval >= nb
+                || !(shares.into_iter().all(|x| *x >= 0.0) && ok(&t.co2) && ok(&t.h2o))
+            {
                 return err(format!("term {i}"));
+            }
+            if let Some(c) = &t.class {
+                let fine = |x: &[f64]| x.len() == d.t.len() && x.iter().all(|x| x.is_finite());
+                if t.h2o.is_some()
+                    || d.classes.is_none()
+                    || c.table.max(c.table_self) >= d.tables.len()
+                    || !(fine(&c.ln_self) && fine(&c.ln_foreign))
+                {
+                    return err(format!("vapour class of term {i}"));
+                }
             }
         }
         if (d.ch4.iter().chain(&d.n2o)).any(|t| t.interval >= nb || !law_ok(&t.law))
             || d.ozone_interval >= nb
         {
             return err("trace gases or ozone".into());
+        }
+        if (d.classes).is_some_and(|c| {
+            !(c.p_0 > 0.0 && c.p_0.is_finite() && c.self_share > 0.0 && c.self_share <= 1.0)
+        }) {
+            return err("reference of the vapour classes".into());
         }
         let v = &d.vapour;
         if ![v.t_ref, v.p_ref, v.e_ref].iter().all(|x| *x > 0.0)
@@ -326,10 +390,20 @@ impl Table {
         T.get_or_init(|| Table::read(TABLE).map(Arc::new)).clone()
     }
 
-    /// Vapour continuum: optical depth of a layer in every interval, from its pressure \[Pa\], the
-    /// volume share `vm` of vapour, the cut temperature and the vapour mass `wet` \[kg m⁻²\]. The only
-    /// place that knows its form: strength × e/e_r × exp(σ (T_r − T')), e = p vm. A table in T with a
-    /// self part (× p vm) and a foreign part (× p (1 − vm)) would go here.
+    /// Vapour of a class: optical depth per 1 of `wet` molecules \[cm⁻²\], from the strengths of
+    /// `look_up`, the volume share `vm` of vapour and the place on `t`.
+    fn class(&self, c: &VapourClass, kappa: &[f64], p: f64, vm: f64, at: (usize, f64)) -> f64 {
+        let r = self.data.classes.expect("checked when the table was read");
+        let (j, h) = at;
+        let on_t = |y: &[f64]| ((1.0 - h) * y[j] + h * y[j + 1]).exp();
+        let (a, b) = (kappa[c.table], kappa[c.table_self]);
+        (a + (b - a) * vm / r.self_share).exp()
+            + (on_t(&c.ln_self) * vm + on_t(&c.ln_foreign) * (1.0 - vm)) * p / r.p_0
+    }
+
+    /// Vapour continuum of the terms without a class: optical depth of a layer in every interval, from its pressure \[Pa\], the
+    /// volume share `vm` of vapour, the cut temperature and the vapour mass `wet` \[kg m⁻²\]:
+    /// strength × e/e_r × exp(σ (T_r − T')), e = p vm.
     fn continuum(&self, p: f64, vm: f64, tc: f64, wet: f64, out: &mut [f64]) {
         let v = &self.data.vapour;
         let c = p * vm / v.e_ref * (v.continuum_t * (v.t_ref - tc)).exp() * wet;
@@ -398,6 +472,7 @@ impl FewBand {
         let d = &self.table.data;
         let mut band = 0;
         let mut rest = 1.0;
+        let on_t = place(&d.t, t);
         let mut at = usize::MAX;
         let mut fr = 0.0;
         for term in &d.terms {
@@ -406,7 +481,7 @@ impl FewBand {
                 fr = self.table.planck[at].get(t);
                 rest -= fr;
             }
-            let x = fr * term.share;
+            let x = fr * term.share_at(on_t);
             match core_share {
                 Some(f) if at == d.ozone_interval => {
                     out[band] = x * f;
@@ -442,6 +517,7 @@ impl FewBand {
             .collect();
         let mut gray = vec![0.0; d.intervals.len()];
         let mut line = vec![0.0; d.intervals.len()];
+        let mut continuum = vec![0.0; d.intervals.len()];
         let mut kappa = vec![0.0; d.tables.len()];
         for k in 0..l {
             let (p, t) = (ctx.p[k], st.t[k]);
@@ -454,7 +530,9 @@ impl FewBand {
             let lines = p / v.p_ref * (v.line_t * (tc - v.t_ref)).exp() * wet;
             let (i, w) = place(&d.n2_t, t);
             let n2 = p * (1.0 - vm) / (BOLTZMANN * t) / 1e6 * dry * (1.0 - co2).powi(2);
-            self.table.continuum(p, vm, tc, wet, &mut gray);
+            self.table.continuum(p, vm, tc, wet, &mut continuum);
+            gray.fill(0.0);
+            let on_t = place(&d.t, t);
             for (b, iv) in d.intervals.iter().enumerate() {
                 line[b] = iv.line * lines;
                 if let Some(y) = &iv.n2 {
@@ -480,9 +558,10 @@ impl FewBand {
             for term in &d.terms {
                 let b = term.interval;
                 let mut tau = gray[b]
-                    + match &term.h2o {
-                        None => line[b],
-                        Some(s) => strength(s) * wet * per_vapour,
+                    + match (&term.class, &term.h2o) {
+                        (Some(c), _) => self.table.class(c, &kappa, p, vm, on_t) * wet * per_vapour,
+                        (None, None) => continuum[b] + line[b],
+                        (None, Some(s)) => continuum[b] + strength(s) * wet * per_vapour,
                     };
                 if let Some(s) = &term.co2 {
                     tau += strength(s) * dry * co2;

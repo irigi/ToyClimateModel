@@ -14,6 +14,12 @@ use crate::surface::{Tile, TileKind};
 fn data() -> Data {
     Table::built_in().unwrap().data.clone()
 }
+/// The older form with fitted vapour: terms without a vapour class.
+fn round3() -> Data {
+    Table::read(include_str!("testdata/few_band_table_round3.json"))
+        .unwrap()
+        .data
+}
 fn form_of(d: Data) -> FewBand {
     FewBand::new(Arc::new(Table::new(d).unwrap()), 0.0, 0.0)
 }
@@ -135,9 +141,9 @@ struct TauCase {
 }
 
 /// The made-up vapour classes of `vapour_table` in `tools/lw_few_band_table.py`: six intervals
-/// without CO₂ get one more term, 42 in all.
+/// without CO₂ of the older form get one more term, 42 in all.
 fn with_vapour_classes() -> FewBand {
-    let mut d = data();
+    let mut d = round3();
     let mut terms = Vec::new();
     for t in &d.terms {
         if t.co2.is_some() {
@@ -172,14 +178,18 @@ fn with_vapour_classes() -> FewBand {
 }
 
 /// Part B, rows 3 and 4: optical depths and fluxes against the Python reference, with the built-in
-/// table and with one that has more terms.
+/// table, with the older one and with one that has more terms.
 #[test]
 fn equals_the_python_reference() {
-    let r: Ref = serde_json::from_str(include_str!("testdata/few_band_ref.json")).unwrap();
-    let forms = [
-        FewBand::new(Table::built_in().unwrap(), 0.0, 0.0),
-        with_vapour_classes(),
-    ];
+    let built_in = FewBand::new(Table::built_in().unwrap(), 0.0, 0.0);
+    compare(include_str!("testdata/few_band_ref_full.json"), &[built_in]);
+    compare(
+        include_str!("testdata/few_band_ref.json"),
+        &[form_of(round3()), with_vapour_classes()],
+    );
+}
+fn compare(numbers: &str, forms: &[FewBand]) {
+    let r: Ref = serde_json::from_str(numbers).unwrap();
     let col = |c: &super::super::offline::Column, co2_ppm: f64| {
         // the reference's molar mass changes with CO₂, its vapour ratio does not
         let (ma, mc, x) = (28.965e-3, 44.0095e-3, co2_ppm * 1e-6);
@@ -265,8 +275,12 @@ fn energy_closes() {
     let planet = Planet::earth();
     for c in cols() {
         let l = c.t.len();
-        for (cloudy, interval) in [(false, 0.0), (true, 0.0), (true, 3600.0)] {
-            let mut sg = scheme(with_vapour_classes(), 400.0);
+        let settings = [(false, 0.0), (true, 0.0), (true, 3600.0)];
+        for (form, (cloudy, interval)) in [form_of(data()), with_vapour_classes()]
+            .iter()
+            .flat_map(|f| settings.map(|s| (f, s)))
+        {
+            let mut sg = scheme(form.clone(), 400.0);
             sg.lw_ozone_band = Some([0.12, 10.4, 0.24]);
             sg.aerosol_lw_tau = 0.02;
             let sun = Spectrum::Blackbody(5772.0);
@@ -308,9 +322,11 @@ fn energy_closes() {
 /// the gravity halves every optical depth.
 #[test]
 fn isothermal_empty_and_heavy() {
-    for mut c in cols() {
-        let o = optics(&scheme(with_vapour_classes(), 400.0), &c, 9.81);
-        let h = optics(&scheme(with_vapour_classes(), 400.0), &c, 19.62);
+    let forms = [form_of(data()), with_vapour_classes()];
+    let all = (forms.iter()).flat_map(|f| cols().into_iter().map(move |c| (c, f.clone())));
+    for (mut c, form) in all {
+        let o = optics(&scheme(form.clone(), 400.0), &c, 9.81);
+        let h = optics(&scheme(form.clone(), 400.0), &c, 19.62);
         for (a, b) in o.lw_tau.iter().zip(&h.lw_tau) {
             assert!((b - 0.5 * a).abs() <= 1e-12 * a, "{a} {b}");
         }
@@ -326,7 +342,7 @@ fn isothermal_empty_and_heavy() {
         assert!(f.lw_down.iter().all(|x| *x == 0.0));
         c.t.fill(255.0);
         c.ts = 255.0;
-        let f = solve(&scheme(with_vapour_classes(), 400.0), &c);
+        let f = solve(&scheme(form, 400.0), &c);
         let want = sigma_t4(255.0);
         assert!((f.lw_up.iter()).all(|x| (x / want - 1.0).abs() < 1e-9));
     }
@@ -374,9 +390,15 @@ fn absorbers_and_the_thick_limit() {
         }
         // vapour strengths × 1000 (the vapour amount itself cannot grow that far)
         let mut d = data();
-        for v in &mut d.intervals {
-            v.line *= 1e3;
-            v.continuum *= 1e6;
+        for c in d.terms.iter_mut().flat_map(|t| &mut t.class) {
+            for i in [c.table, c.table_self] {
+                for x in d.tables[i].iter_mut().flatten() {
+                    *x += 1e3f64.ln();
+                }
+            }
+            for x in c.ln_self.iter_mut().chain(&mut c.ln_foreign) {
+                *x += 1e6f64.ln();
+            }
         }
         if c.ts > 280.0 {
             let form = form_of(d);
@@ -398,15 +420,22 @@ fn edges_and_shares() {
             c.ts = t;
             for (q, co2) in [(0.0, 0.0), (0.0, 400.0), (0.05, 0.0), (0.05, 1e5)] {
                 c.q.fill(q);
-                let mut sg = scheme(with_vapour_classes(), co2);
-                sg.lw_ozone_band = Some([0.1, 10.0, 0.2]);
-                let f = solve(&sg, &c);
-                assert!(f.lw_up.iter().chain(&f.lw_down).all(|x| x.is_finite()));
+                for form in [form_of(data()), with_vapour_classes()] {
+                    let mut sg = scheme(form, co2);
+                    sg.lw_ozone_band = Some([0.1, 10.0, 0.2]);
+                    let f = solve(&sg, &c);
+                    assert!(f.lw_up.iter().chain(&f.lw_down).all(|x| x.is_finite()));
+                }
             }
         }
     }
-    let form = with_vapour_classes();
-    for (share, n) in [(None, 43), (Some(0.12), 44)] {
+    let (new, old) = (form_of(data()), with_vapour_classes());
+    for (form, share, n) in [
+        (&old, None, 43),
+        (&old, Some(0.12), 44),
+        (&new, None, 55),
+        (&new, Some(0.12), 57),
+    ] {
         assert_eq!(form.bands(share.is_some()), n);
         let mut x = vec![0.0; n];
         for i in 0..=30 {
@@ -419,7 +448,7 @@ fn edges_and_shares() {
             );
         }
     }
-    let round3 = form_of(data());
+    let round3 = form_of(round3());
     assert_eq!((round3.bands(false), round3.bands(true)), (37, 38));
 }
 
@@ -427,19 +456,32 @@ fn edges_and_shares() {
 #[test]
 fn faults_are_refused() {
     assert!(Table::read(TABLE).is_ok());
-    let hurt = TABLE.replacen("\"share\": 0.003575", "\"share\": 0.003576", 1);
+    let hurt = TABLE.replacen("\"share\": 0.01003", "\"share\": 0.01004", 1);
     assert_ne!(hurt, TABLE);
     assert!(Table::read(&hurt).unwrap_err().contains("checksum"));
     type Fault = fn(&mut Data);
-    let bad: [(&str, Fault); 7] = [
-        ("shares", |d| d.terms[0].share = 0.9),
+    let bad: [(&str, Fault); 12] = [
+        ("shares", |d| d.terms[0].emission.as_mut().unwrap()[4] = 0.9),
+        ("shares", |d| {
+            d.terms[0].emission.as_mut().unwrap().pop();
+        }),
+        ("class of term 0", |d| {
+            d.terms[0].class.as_mut().unwrap().table_self = 999
+        }),
+        ("class of term 0", |d| {
+            d.terms[0].class.as_mut().unwrap().ln_self.pop();
+        }),
+        ("class of term 0", |d| d.classes = None),
+        ("reference of the vapour", |d| {
+            d.classes.as_mut().unwrap().p_0 = 0.0
+        }),
         ("size", |d| {
             d.tables[3].pop();
         }),
         ("values", |d| d.tables[3][2][1] = f64::NAN),
         ("rise", |d| d.t[1] = 0.0),
-        ("order", |d| d.terms.swap(0, 1)),
-        ("term", |d| d.terms[3].co2 = Some(Strength::Table(99))),
+        ("order", |d| d.terms.swap(0, 5)),
+        ("term", |d| d.terms[3].co2 = Some(Strength::Table(999))),
         ("limits", |d| d.limits[0].all.clear()),
     ];
     for (what, f) in bad {
