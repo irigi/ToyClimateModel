@@ -13101,6 +13101,29 @@ The smooth-snow year runs now, on top of step 1, still "not passed" by its own r
 - *Possible reason, well supported, not proven:* the model's ozone is one layer centred at 64 hPa, so the top layer gets hardly any sunlight even in the polar day (step 1, June, 74° N: +0.19 K/day from sunlight, −0.58 from rising air). The cold summer pole is already in today's model. It belongs to the ozone remark in the owner's note.
 - The sheet tool has its hemispheres right (checked on step 1's year by an independent sum); the mix-up was in one hand-made check.
 
+**Longwave information year: ended with exit code 0 (2026-12-26, 00:23, 5.9 h at 6 threads) and read once by the frozen text (`lw-info-year` 9922654, `docs/plans/lw-info-reading.md`); checked by the coordinator (00:28).** The form stays NOT PASSED; nothing is switched on. The net at the top was summed again from the raw diagnostics: 0.83 against 3.35 W m⁻².
+
+| year 8 | step 1 | this year | change | predicted |
+|---|---|---|---|---|
+| rain, mm/day | 3.281 | 3.283 | +0.002 | at most +0.06 |
+| net at the top, W m⁻² | 3.36 | 0.84 | −2.52 | −3.8 |
+| outgoing longwave | 240.5 | 241.8 | +1.3 | +3.8 |
+| heat into the open sea | 11.2 | 7.6 | −3.7 | −1.9 |
+| 20 hPa, K (ERA5 221.1) | 233.0 | 202.2 | −30.8 | −30.7 |
+| 50 hPa, K (211.2) | 215.3 | 205.5 | −9.8 | −8.9 |
+| 100 hPa, K (204.7) | 200.6 | 205.2 | +4.5 | +5.3 |
+
+- *Held:* weather hardly moves (2 m −0.13 K; the sea temperature is held), the high air moves as the columns said, no step above the Courant limit.
+- *Missed:* outgoing longwave a third of the predicted change (clouds hold back more, +3.5 instead of +2.1; clear sky gives less); sea heat twice the prediction, partly because 1.2 W m⁻² less sunlight is kept, which was not predicted; longwave loss of the air with the wrong sign; coldest layer 19 K too warm and at the wrong place.
+- *Outside the tested range:* top layer below 150 K at both summer poles, 26 of 74 snapshots of the year read, coldest 145.0 K, at most 0.96 % of the globe's area. Direct effect on the globe's outgoing longwave below 0.0001 W m⁻²; an effect on the winds below was not tested.
+- *"Weak longwave cooling hides weak ozone heating":* not contradicted (202.2 K; limit 219.9), not proven.
+- **In one sentence:** a better longwave does not cure the Earth's known faults; its worth is for other planets and the high air, and it would need the ozone heating looked at with it.
+- #184 stays a draft; what of it goes into main is asked of the advisor.
+
+**Observed share of convective rain, read from the source:** stratiform rain is 40 % of the rain between 20° S and 20° N, so convective about 60 % (TRMM radar, 1998–2000; Schumacher & Houze 2003, J. Climate 16, 1739, abstract). Regional 25 to 60 % stratiform. The model has about 15 % convective over the globe. A comparison, not a target.
+
+**Draft of the note for the owner's one decision:** `docs/plans/owner-decision-tuning.md`, with the cost of each item; it goes to the advisor first.
+
 ## 2026-12-24 (vegetation-tuning-reading) — Vegetation, land evaporation and the tuning: plants have no resistance in plan or code; vegetation makes the land evaporate more (question 290; branch `vegetation-tuning-reading`)
 
 A reading: code, records, saved output, papers. Nothing built or run; steps 8–10 stay paused. All of it: `docs/plans/vegetation-tuning-reading.md`; tool `tools/vegetation_evaporation.py`.
