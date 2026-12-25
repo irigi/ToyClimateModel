@@ -211,3 +211,84 @@ fn columns_of_the_convection_switch() {
         std::fs::write(p.with_extension("names"), text).unwrap();
     });
 }
+
+/// Not a test: on the unchanged model, which of the trigger's two layers is too dry, step by step, and how
+/// fast the scheme dries the lowest layer against eq. 12 of the trigger's source
+/// (docs/plans/convection-trigger.md). Prints the last 200 of 300 days.
+#[test]
+#[ignore = "a reading for docs/plans/convection-trigger.md"]
+fn which_layer_closes_the_trigger() {
+    for clouds in [false, true] {
+        for dt in ["15min", "7.5min"] {
+            let text = sea(clouds).replace("dt = \"15min\"", &format!("dt = \"{dt}\""));
+            let (mut m, mut before) = (build(&text), build(&text));
+            let conv = m
+                .schemes
+                .iter()
+                .position(|s| s.name() == "simplified_betts_miller")
+                .unwrap();
+            let first: Vec<usize> = (0..conv).collect();
+            let dts = m.settings.dt;
+            let (steps, skip) = (
+                (300.0 * 86400.0 / dts) as usize,
+                (100.0 * 86400.0 / dts) as usize,
+            );
+            let mut dry = [0usize; 4];
+            let mut lag = vec![[0.0f64; 3]; 24];
+            let (mut since, mut wet, mut own, mut src) = (usize::MAX, 0usize, 0.0, 0.0);
+            for n in 0..steps {
+                before.state = m.state.clone();
+                before.surface = m.surface.clone();
+                before.time = m.time;
+                before.sfc = m.sfc.clone();
+                before.step_with(&first);
+                let layer = |s: &Scm| {
+                    let (mut q, mut qs) = ([0.0; 2], [0.0; 2]);
+                    for k in 0..s.sigma.len() {
+                        let i = match s.sigma[k] {
+                            x if x >= 0.9 => 0,
+                            x if x >= 0.77 => 1,
+                            _ => continue,
+                        };
+                        q[i] += s.state.q[k] * s.dp[k];
+                        let c = s.cond.as_ref().unwrap();
+                        qs[i] += c.qsat(&s.planet, s.state.t[k], s.p[k]) * s.dp[k];
+                    }
+                    (q, qs)
+                };
+                let (q, qs) = layer(&before);
+                let rh = [q[0] / qs[0], q[1] / qs[1]];
+                before.step_with(&[conv]);
+                let (after, _) = layer(&before);
+                let r = m.step();
+                let on = r.diag[m.diag_index("conv_active").unwrap()] > 0.0;
+                if n < skip {
+                    continue;
+                }
+                if on {
+                    since = 0;
+                    wet += 1;
+                    own += (q[0] - after[0]) / qs[0] / dts;
+                    src += (rh[0] - 0.85) / 21600.0;
+                } else {
+                    since = since.saturating_add(1);
+                    dry[usize::from(rh[0] <= 0.85) + 2 * usize::from(rh[1] <= 0.85)] += 1;
+                }
+                if since < lag.len() {
+                    lag[since][0] += 1.0;
+                    lag[since][1] += rh[0];
+                    lag[since][2] += rh[1];
+                }
+            }
+            println!("clouds {clouds} {dt}: rain in {wet} of {} steps; dry steps: neither/lowest/upper/both layers at or below 0.85: {dry:?}", steps - skip);
+            println!("  drying of the lowest layer in a rain step [1/day of saturation]: ours {:.2}, eq. 12 with 0.85 {:.3}", own / wet as f64 * 86400.0, src / wet as f64 * 86400.0);
+            for (i, x) in lag.iter().enumerate().filter(|x| x.1[0] > 0.0) {
+                println!(
+                    "  {i:2} steps after rain: RH lowest {:.4}, upper {:.4}",
+                    x[1] / x[0],
+                    x[2] / x[0]
+                );
+            }
+        }
+    }
+}

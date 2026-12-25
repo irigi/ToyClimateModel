@@ -13136,6 +13136,7 @@ A bug, ordered by the coordinator: after a true continuation `moisture_budget.js
 
 ## Open questions for the owner
 
+294. **What is "the strength of the trigger as in the source" inside our convection, and is it still wanted?** (coordinator, for the advisor; `docs/plans/convection-trigger.md`; entry "2026-12-25 (convection-trigger)".) Open, before any rule: is the technical note enough as the source; reading R1, R2 or R3; threshold 0.85 or 0.9; and whether the form is wanted although in the cloudy column the upper layer closes the trigger, for which the source has an on/off too.
 293. **Did a shared build folder give a wrong program anywhere?** (coordinator; entries "2026-12-24 (bitwise-repeat, 2)", "(run-folder-guard)", "(moisture-budget-continue)".) No, in none of the 169 saved ones; `scripts/regress` repaired. **Closed 2026-12-24:** a restart into a folder that already goes past it is refused, and the moisture budget is continued.
 
 292. **Would a resistance of plants lower the year's evaporation of land?** (coordinator; entry "2026-12-24 (plant-resistance-year)".) Offline: by 5 to 14 of the 24 W m⁻² excess at 67 s/m; "undecided" by the rule fixed before. *Open:* whether it becomes a repair of its own.
@@ -14141,3 +14142,13 @@ control gate (2026-12-04); both gates pass (2026-12-05). 16 P7 numerical safety 
 - **Finding beside it:** main no longer repeats the gate bit for bit from its cold start (round-off size at step 2, between e1153d64ab0a and 847eb37dba95). The vegetation folder's worker traces it.
 - Rain forms are not read again at 7.5 min (coordinator, question 278).
 - *In plain words:* We ran the model Earth for a year with a time step half as long. The heat balance at the top stays the same within the usual difference between years, so the balance does not hang on the step. But two changes cancel in part: more heat goes out and more sunlight comes in, mostly in the tropics. The rain showers of the tropics last one or two steps whatever the step is, so they are made by the calculation and not by the weather. What cuts them off is almost always the rule that the lowest air must be more than 85 % humid.
+
+## 2026-12-25 (convection-trigger) — The trigger's source gives a strength for the lowest layer only; in the cloudy column the other layer closes it (question 294; branch `convection-trigger`)
+- **Step 1 only:** the source and its possible readings, `docs/plans/convection-trigger.md`. Nothing built, no rule yet, no choice made.
+- **Source:** Molteni & Kucharski, technical note of version 41, pages 5, 6 and 16, equations (6) to (21). The paper of 2003 is closed and was not read.
+- In the source the strength is a relaxation of the lowest layer's humidity towards the threshold (0.9) in 6 h, so it starts from zero. **For the layer above it has an on/off, like ours.**
+- **Read on the unchanged model** (200 days, 15 and 7.5 min alike): without clouds (S5) the lowest layer closes the trigger in every dry step, with clouds (S2) the upper layer in every dry step. On the globe both are often too dry (tropical sea: only the lowest 30 %, only the upper 21 %, both 40 % of all places and snapshots).
+- **Expected [estimate]:** the form ends the showers of S5; in S2 it makes them weaker but probably does not end them.
+- Three readings are listed (R1 all levels scaled by one factor, R2 rain set by the lowest layer's vapour, R3 lowest layer alone). The largest entrainment is missing in the note, so the source's own rain cannot be computed.
+- The constants are not tied to the Earth in their form; 0.9 and 6 h were chosen for an Earth model without a derivation, like our 2 h and 0.85.
+- *In plain words:* Our rule for tropical showers was borrowed from another model, but only half of it. The other half would let the rain begin softly. It does so for the air next to the ground only. In our test column with clouds it is the next layer up that cuts the rain, and for that layer the borrowed model has the same hard switch. So the repair may help only half of the cases, and this should be decided before it is built.
