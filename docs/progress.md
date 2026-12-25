@@ -13042,6 +13042,21 @@ A bug, ordered by the coordinator: after a true continuation `moisture_budget.js
 
 **In plain words.** A run that is stopped and continued now keeps its whole moisture budget. If the old file does not fit, the program says so and touches nothing.
 
+## 2026-12-25 (ladder-snow) — Ladder step 4 on step 1, smooth snow: the air makes up most of the change over Antarctica, part over Greenland; the wind over the ice rises by 60 to 70 % (branch `ladder-snow`)
+
+**Status unchanged: NOT PASSED (C1), option off.** One run, years 7 and 8, year 8 against step 1's year 8; exit code 0, all "must hold" rows met. Prediction, rows and reading committed before the start (e67af36): `docs/plans/earth-ladder.md`, sections 6 and 6a; whole sheet `docs/plans/earth-ladder-step4-sheet.md`.
+
+- **Program** 6c938a54a26a, sha256 4792acd1…; snow key off, 3 days bitwise equal to step 1's program (615 files, only the commit in `meta.json` differs). 5.5 h with 4 threads, 5.9 GB in `tcm-wt-maps/out/ladder/snow/years`.
+- **Sensible heat, change / prediction (W m⁻²):** Antarctica +3.6 / +16.5 (r = 0.22 ± 0.01), Greenland +6.5 / +15.0 (0.43 ± 0.14), open land north of 50° N +1.4 / +5.1 (weather alone moves it by 3.8: no reading), forest cells −1.2 / +2.1 (weather 1.9).
+- **10 m wind:** Antarctica 3.9 → 6.6, Greenland 3.0 → 5.0 m s⁻¹. **Skin:** Antarctica −2.1 K (finding), Greenland +0.4 K (within the range). Skin minus 2 m twice as large over Antarctica.
+- **Signs foreseen:** five of six met, "snow stays longer" not met; two of the five (land winter, longwave over Greenland) are no larger than the weather.
+- **Stations (no verdict):** South Pole heat 54.0 → 49.2 toward the estimate 17.8, but skin minus 2 m −1.5 → −3.0 K away from −1.4; Summit wind 2.8 → 4.3, still too low against 6.4.
+- **Globe:** rain −0.022, evaporation −0.023 mm/day, marginal and not predicted; net balance at the top 3.36 → 3.38.
+- **Tools:** section D in `tools/ladder_sheet.py` (`--snow`, `snow_ranges`); step 1's sheet comes out the same byte for byte. `tools/polar_station_reading.py` now reads the window of the climatology only (before also the discarded year); the gate's recorded values stay. Reviewed before the start, three findings repaired.
+- **Open:** the stress on the coastal water has no year to compare with, because step 1 did not save it. The prediction holds the wind; for ice sheets that is a poor assumption, as the wind is what changes most.
+
+**In plain words.** With smooth snow the wind over the ice blows much faster, now a little too fast at the South Pole and closer to the measurements on Greenland. The faster wind probably brings much of the heat back that the smooth snow should have saved. So the ice takes only a little less heat from the air than before, still far too much at the South Pole. The snow surface there now gets too cold compared with the air just above it. The rest of the Earth hardly notices.
+
 ## Open questions for the owner
 
 293. **Did a shared build folder give a wrong program anywhere?** (coordinator; entries "2026-12-24 (bitwise-repeat, 2)", "(run-folder-guard)", "(moisture-budget-continue)".) No, in none of the 169 saved ones; `scripts/regress` repaired. **Closed 2026-12-24:** a restart into a folder that already goes past it is refused, and the moisture budget is continued.

@@ -6,7 +6,8 @@
     $P tools/ladder_sheet.py air RUN K N              # 10 m state over the open sea from the hourly stream, part K of N
     $P tools/ladder_sheet.py measure RUN              # every row of the sheet -> out/ladder/sheet/<name>.json
     $P tools/ladder_sheet.py split TEST CONTROL K N   # step 1: evaporation of the new law on the control's air, term by term
-    $P tools/ladder_sheet.py sheet TEST CONTROL [--step1]
+    $P tools/ladder_sheet.py sheet TEST CONTROL [--step1 | --snow]
+    $P tools/ladder_sheet.py snow_ranges              # section D: years 2-6 of the gate -> docs/plans/earth-ladder-ranges-snow.json
     $P tools/ladder_sheet.py predicted                # step 1: the prediction for the net heat into the sea, by band
 
 A run is read over the window of its own climatology, which must be whole years. How the words of the plan are put into numbers
@@ -611,18 +612,18 @@ C = [("1. heat of the surface", [("H sea", "sensible, open sea", "W m-2", 1), ("
 PREDICTED = {"rain globe", "LE sea", "net sea", "net sea globe"}
 
 
-def verdict(key, change, rng):
+def verdict(key, change, rng, predicted=PREDICTED):
     if rng is None:
         return "range not known"
     if abs(change) <= rng:
         return "within the range"
-    return "FINDING" if key in PREDICTED or abs(change) > 2 * rng else "marginal"
+    return "FINDING" if key in predicted or abs(change) > 2 * rng else "marginal"
 
 
 PAIR = json.loads(RANGES.read_text()).get("two equal years", {}) if RANGES.exists() else {}
 
 
-def table(rows, a, b, rng, obs, own):
+def table(rows, a, b, rng, obs, own, predicted=PREDICTED, pair=PAIR):
     print("| | step | before | change | range | reading | observed | |\n|---|---|---|---|---|---|---|---|")
     out = {}
     for k, words, unit, n in rows:
@@ -633,9 +634,11 @@ def table(rows, a, b, rng, obs, own):
         c, r = a[k] - b[k], rng.get(k)
         ob = obs.get(k) or ((own[f"observed {k}"], "ISD") if f"observed {k}" in own else None)
         far = "" if not ob or c == 0 else "toward" if abs(a[k] - ob[0]) < abs(b[k] - ob[0]) else "away"
-        v = verdict(k, c, r and r["range"])
+        v = verdict(k, c, r and r["range"], predicted)
+        if v in ("marginal", "FINDING") and pair is not PAIR and abs(c) <= abs(pair.get(k, 0)):  # section D: two equal years differ by as much
+            v = "not to be told from the weather"
         out[k] = {"step": a[k], "before": b[k], "change": c, "range": r and r["range"], "reading": v, "observed": ob, "direction": far}
-        print(f"| {words}{', ' + unit if unit else ''} | {a[k]:.{n}f} | {b[k]:.{n}f} | {c:+.{n}f} | {f'{r['range']:.{n}f} ({r['source']})' if r else f'- (two equal years: {abs(PAIR[k]):.{n}f})' if k in PAIR else '-'} | {v} | {f'{ob[0]:.{n}f} ({ob[1]})' if ob else '-'} | {far} |")
+        print(f"| {words}{', ' + unit if unit else ''} | {a[k]:.{n}f} | {b[k]:.{n}f} | {c:+.{n}f} | {f'{r['range']:.{n}f} ({r['source']})' if r else f'- (two equal years: {abs(pair[k]):.{n}f})' if k in pair else '-'} | {v} | {f'{ob[0]:.{n}f} ({ob[1]})' if ob else '-'} | {far} |")
     return out
 
 
@@ -683,18 +686,167 @@ def section4(a, b, rng, t, r):
     return out
 
 
-def sheet(test, control, step1):
+# ---- section D: ice sheets and snow (docs/plans/snow-smooth-option.md, sections 4 and 4b) ---------------------------------------
+SNOW_RANGES = ROOT / "docs/plans/earth-ladder-ranges-snow.json"
+SNOW_MAPS = ROOT / "out/ladder/snow/predict/forest_t42.npz", ROOT / "out/ladder/snow/cwd/reference/derived/t42/forest_lc100.npy"
+AREAS = {"Greenland": 1, "Antarctica": -1, "open land N of 50N": 1, "forest N of 50N": 1, "all land": 0}  # hemisphere of the dark half-year
+# tools/snow_roughness.py --run out/ladder/sea/years, air held, skin answering, year mean, before the start. Sensible heat (up, W m-2):
+# the option's logarithms, mean of the coefficients, burial by depth; latent heat (W m-2) and skin (K) with the logarithms
+FORESEEN = {"Greenland": (15.0, 14.8, 12.2, -2.8, -3.01), "Antarctica": (16.5, 16.2, 11.1, -1.6, -4.52), "open land N of 50N": (5.1, 4.2, 1.0, -2.6, -0.49),
+            "forest N of 50N": (2.1, 1.3, 0.4, -1.3, -0.13), "all land": (2.7, 2.4, 1.4, -0.7, -0.55)}
+ICE = ("Greenland", "Antarctica")
+READ_BY_R = ("Antarctica", "Greenland", "open land N of 50N")
+# how far the year's sensible heat moves without this option, W m-2: the larger of the two equal years' difference and step 1 minus step 0
+WEATHER = {"Greenland": 2.1, "Antarctica": 0.2, "open land N of 50N": 3.8}
+# signs foreseen without a number: {row: (sign, words, whether the row stands in the table of B)}
+SIGNS = {"T land winter": (-1, "2 m temperature over land in winter colder", True)} | {f"OLR {x} year": (-1, f"less outgoing longwave over {x}", False) for x in ICE} | {
+    "snow end": (1, "snow stays longer", False)} | {f"wind {x} year": (1, f"stronger 10 m wind over {x}", False) for x in ICE}
+# sensible heat by month, option, air held, skin answering
+FORESEEN_MONTHS = {"Greenland": (22.65, 14.24, 21.75, 13.85, 8.12, 7.04, 5.92, 7.31, 13.37, 19.09, 17.19, 29.06),
+                   "Antarctica": (7.60, 12.54, 17.92, 21.11, 19.68, 21.65, 23.64, 20.80, 17.76, 17.61, 10.56, 6.94),
+                   "open land N of 50N": (13.50, 11.74, 6.32, 4.97, 3.88, 0.06, 0.00, 0.00, 0.59, 2.00, 7.11, 11.33)}
+MONTHS = "Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec".split()
+
+
+def snow_areas():
+    """Masks as in tools/snow_roughness.py: whole land cells, ice from the Copernicus counts, trees from the map the run reads."""
+    c, trees = np.load(SNOW_MAPS[0])["counts"], np.load(SNOW_MAPS[1]).astype(float)
+    la, lo = np.broadcast_arrays(LAT[:, None], LON[None])
+    ice = (c[..., 2] / np.maximum(c.sum(-1), 1e-9) >= 0.5) | (la < -60) | ((c.sum(-1) == 0) & (la > 79) & (lo > 290) & (lo < 350))
+    dry, north = LAND > 0.99, la > 50
+    coast = (LAND > 0.01) & (LAND <= 0.99)
+    return ({"Greenland": dry & ice & (la > -60) & (lo > 280) & (lo < 350), "Antarctica": dry & (la < -60), "open land N of 50N": dry & north & ~ice & (trees < 0.2),
+             "forest N of 50N": dry & north & ~ice & (trees >= 0.5), "all land": dry}, dry & north & ~ice, {"N of 50N": coast & north, "round Antarctica": coast & (la < -60)})
+
+
+def snow_end(cover, days):
+    """Day of the year on which the cover, after 1 March, first falls below half of its February mean (linear between snapshots)."""
+    half = 0.5 * cover[(days > 31) & (days <= 59.25)].mean()
+    for i in range(1, len(days)):
+        if days[i] > 59.25 and cover[i] < half <= cover[i - 1]:
+            return float(np.interp(half, [cover[i], cover[i - 1]], [days[i], days[i - 1]]))
+    return float("nan")
+
+
+def snow_rows(r):
+    """Rows of section D that the run has saved. H, E up, longwave down; stress: size of the monthly mean vector."""
+    areas, north, coast = snow_areas()
+    d, m = {}, {}
+    scale = float(r.meta["config"]["surface"].get("snow_cover_scale", 15.0))
+    for n in ("shf", "lhf", "rlds", "rlus", "ts", "tas", "sfcwind", "tauu", "tauv", "snw", "tauu_sea", "tauv_sea", "olr"):
+        try:
+            m[n] = r.get(n)
+        except FileNotFoundError:
+            pass
+    q = {"H": m.get("shf"), "LE": m.get("lhf"), "skin": m.get("ts"), "2 m": m.get("tas"), "wind": m.get("sfcwind"), "OLR": m.get("olr")}
+    q["skin - 2 m"] = m["ts"] - m["tas"] if "tas" in m else None
+    q["LW"] = m["rlds"] - m["rlus"] if "rlds" in m else None
+    q["stress"] = 1e3 * np.hypot(m["tauu"], m["tauv"]) if "tauu" in m else None
+    q["stress water"] = 1e3 * np.hypot(m["tauu_sea"], m["tauv_sea"]) if "tauu_sea" in m else None
+    winter = {1: [9, 10, 11, 0, 1, 2], -1: [3, 4, 5, 6, 7, 8]}
+    for area, hemi in AREAS.items():
+        for k in ("H", "LE", "LW", "skin", "2 m", "skin - 2 m") + (("OLR", "wind", "stress") if area in ICE else ()):
+            if q[k] is None:
+                continue
+            d[f"{k} {area} year"] = gm(q[k].mean(0), areas[area])
+            if hemi:
+                d[f"{k} {area} dark"] = gm(q[k][winter[hemi]].mean(0), areas[area])
+            if k == "H":
+                d |= {f"H {area} {n}": gm(q[k][i], areas[area]) for i, n in enumerate(MONTHS)}
+    for area, mask in coast.items():
+        d |= {f"{k} coast {area}": gm(q[k].mean(0), mask) for k in ("stress water", "stress", "H", "LE") if q[k] is not None}
+    for i, n in enumerate(MONTHS):
+        d |= {f"snow {n}": gm(m["snw"][i], north), f"cover {n}": gm(m["snw"][i] / (m["snw"][i] + scale), north)}
+    load = lambda n, s: np.load(r.path / f"fields/{n}_{s:06d}.npy").astype(float)  # noqa: E731
+    warm, on, cover, days = dict.fromkeys(AREAS, 0.0), dict.fromkeys(AREAS, 0.0), [], []
+    for s in r.steps():
+        snw, gap = load("snw", s), load("t", s)[-1] - load("ts", s)
+        for a, x in areas.items():
+            w = W * x * (snw > 1)
+            warm[a], on[a] = warm[a] + (w * (gap > 5)).sum(), on[a] + w.sum()
+        if s / 96 <= r.t0 + YEAR:  # the end of the snow of the window's first year
+            cover.append(gm(snw / (snw + scale), north))
+            days.append(s / 96 - r.t0)
+    d |= {f"loose {a}": float(warm[a] / on[a]) for a in AREAS}
+    d["snow end"] = snow_end(np.array(cover), np.array(days))
+    return d
+
+
+def snow_ranges():
+    """Section D: years 2-6 of the gate where its snapshots hold the row; beside it the gate's viewer year minus the control."""
+    y = {n: snow_rows(Year(n)) for n in range(2, 7)}
+    out = {k: {"years 2-6": [y[n][k] for n in y], "range": max(y[n][k] for n in y) - min(y[n][k] for n in y), "source": "snapshots"} for k in y[2]}
+    a, b = (snow_rows(Run(p)) for p in (DATA / "out/q56/gate_view", ROOT / "out/q141/year"))
+    SNOW_RANGES.write_text(json.dumps({"run": str(GATE), "rows": out, "two equal years": {k: a[k] - b[k] for k in a if k in b}}, indent=1) + "\n")
+    print(SNOW_RANGES, len(out), "ranges,", len(a), "rows")
+
+
+def reading_snow(area, change):
+    """The classes of section 4, unless the change is no larger than what the area does without the option."""
+    if area not in READ_BY_R:
+        return "not read by r"
+    return "not to be told from the weather" if abs(change) <= WEATHER[area] else reading(change / FORESEEN[area][0])
+
+
+def section_d(t, r, main):
+    """main: the changes of the rows of B, {row: change}."""
+    a, b = snow_rows(t), snow_rows(r)
+    f = json.loads(SNOW_RANGES.read_text())
+    rng, pair = f["rows"], f["two equal years"]
+    known = {f"skin {x} year" for x in ICE}  # predicted with a number larger than the range: a finding beyond one range
+    show = lambda rows: table(rows, a, b, rng, {}, a, known, pair)  # noqa: E731
+    health = t.meta["run_health"].get("snow_roughness", "not on")
+    print(f"\n## D. Ice sheets and snow\nThe run's own words on its snow: {health if isinstance(health, str) else json.dumps(health)}")
+    out = {"run_health": health}
+    part = lambda k, w, u, n, areas: [(f"{k} {x} {p}", f"{w}, {x}, {'dark half-year' if p == 'dark' else p}", u, n) for x in areas for p in ("year", "dark") if p == "year" or AREAS[x]]  # noqa: E731
+    print("\n1. heat at the ground (up; longwave down)")
+    out["1"] = show([y for k, w in (("H", "sensible"), ("LE", "latent"), ("LW", "net longwave")) for y in part(k, w, "W m-2", 1, AREAS)] + part("OLR", "outgoing longwave at the top", "W m-2", 1, ICE))
+    print("\n2. skin and air")
+    out["2"] = show([y for k, w in (("skin", "skin"), ("2 m", "2 m"), ("skin - 2 m", "skin minus 2 m")) for y in part(k, w, "K", 2, AREAS)]
+                    + [(f"loose {x}", f"share of snow snapshots with the lowest level more than 5 K warmer than the skin, {x}", "", 3) for x in AREAS])
+    print("\n3. wind and stress on the ice")
+    out["3"] = show([y for k, w, u, n in (("wind", "10 m wind", "m/s", 2), ("stress", "stress", "mN m-2", 1)) for y in part(k, w, u, n, ("Greenland", "Antarctica"))])
+    print("\n4. snow on land north of 50 N without Greenland")
+    out["4"] = show([(f"{k} {m}", f"{w}, {m}", u, n) for k, w, u, n in (("snow", "snow", "kg m-2", 1), ("cover", "cover", "", 3)) for m in MONTHS] + [("snow end", "cover falls below half of February's, day of the year", "", 1)])
+    print("\n6. coastal cells (land and water in the cell); no prediction")
+    out["6"] = show([(f"{k} coast {x}", f"{w}, {x}", u, n) for x in ("N of 50N", "round Antarctica") for k, w, u, n in
+                     (("stress", "stress, whole cell", "mN m-2", 1), ("H", "sensible, whole cell", "W m-2", 1), ("LE", "latent, whole cell", "W m-2", 1))])
+    for x in ("N of 50N", "round Antarctica"):
+        if f"stress water coast {x}" in a:
+            before = b.get(f"stress water coast {x}")
+            print(f"Stress on the water alone, {x}: {a[f'stress water coast {x}']:.1f} mN m-2; the year before " + ("did not save it: no change can be given" if before is None else f"{before:.1f}"))
+    print("\nThe prediction. Sensible heat, W m-2; r = change / prediction (option) [mean of the coefficients; burial by depth]")
+    for x, (h, hd, he, le, skin) in FORESEEN.items():
+        c, e, s = (a[f"{k} {x} year"] - b[f"{k} {x} year"] for k in ("H", "LE", "skin"))
+        v = reading_snow(x, c)
+        out[f"r {x}"] = {"change": c, "predicted": h, "r": c / h, "reading": v}
+        print(f"- {x}: {c:+.1f} against {h:+.1f}, r = {c / h:.2f}{f' +- {WEATHER[x] / h:.2f}' if x in WEATHER else ''} [{c / hd:.2f}; {c / he:.2f}]: {v}; latent {e:+.1f} against {le:+.1f}; skin {s:+.2f} K against {skin:+.2f} K")
+    print("\nSensible heat by month, change (predicted)")
+    for x, p in FORESEEN_MONTHS.items():
+        print(f"- {x}: " + ", ".join(f"{m} {a[f'H {x} {m}'] - b[f'H {x} {m}']:+.1f} ({y:+.1f})" for m, y in zip(MONTHS, p)))
+    print("\nSigns foreseen, no numbers")
+    for k, (sign, words, top) in SIGNS.items():
+        c = main[k] if top else a[k] - b[k]
+        small = not top and k in pair and abs(c) <= abs(pair[k])
+        out[f"sign {k}"] = c
+        print(f"- {words}: {c:+.2f}, {'met' if c * sign > 0 else 'not met'}{'; two equal years differ by as much' if small else ''}")
+    print("\n5. Summit and South Pole: tools/polar_station_reading.py")
+    return out
+
+
+def sheet(test, control, step1, snow=False):
     t, r = Run(test), Run(control)
     ta, ra = (json.loads((OUT / f"{x.name}.json").read_text()) for x in (t, r))
     rng, obs = json.loads(RANGES.read_text())["rows"], observed()
     a, b = ta["rows"], ra["rows"]
+    known = set() if snow else PREDICTED  # step 4 predicts none of the rows of B and C that have a range with a number
     print(f"# {t.path}, years {t.years}, commit {ta['commit']}\nbeside {r.path}, years {r.years}, commit {ra['commit']}\n\n## A. Must hold\n| | step | before |\n|---|---|---|")
     word = {True: "met", False: "**MISSED**", None: "not known"}
     for k, (ok, v) in ta["A"].items():
         print(f"| {k} | {word[ok]} ({v}) | {word[ra['A'][k][0]]} ({ra['A'][k][1]}) |")
     oks = [ok for ok, _ in ta["A"].values()]
     print(f"\nA: {'MISSED: the ladder stops' if False in oks else 'not complete' if None in oks else 'all met'}\n\n## B. Differences to the step before, not to be read against limits\n({a['number of stations']} stations)")
-    out = {"A": ta["A"], "B": table(B, a, b, rng, obs, a), "C": {}}
+    out = {"A": ta["A"], "B": table(B, a, b, rng, obs, a, known), "C": {}}
     print("\nRows of P4 and P5, not to be read against limits: step (before)")
     for k, ok in ta["gate rows"].items():
         print(f"- {'pass' if ok else 'fail'} ({'pass' if ra['gate rows'][k] else 'fail'}) {k}")
@@ -703,11 +855,13 @@ def sheet(test, control, step1):
         if h.startswith("7") and not step1:
             continue
         print(f"\n{h}")
-        out["C"][h] = table(rows, a, b, rng, obs, a)
+        out["C"][h] = table(rows, a, b, rng, obs, a, known)
         if h.startswith("3"):
             print("Ratio to GPCP, step (before): " + "; ".join(f"{k} {a[k] / obs[k][0]:.2f} ({b[k] / obs[k][0]:.2f})" for k in ("rain globe", "rain sea", "rain land", "rain driest", "rain India")))
     if step1:
         out["4"] = section4(a, b, rng, t, r)
+    if snow:
+        out["D"] = section_d(t, r, {k: a[k] - b[k] for k in ("T land winter",)})
     (OUT / f"sheet_{t.name}_{r.name}.json").write_text(json.dumps(out, indent=1))
 
 
@@ -730,12 +884,13 @@ def predicted():
 def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     s = p.add_subparsers(dest="cmd", required=True)
-    for n, names in (("ranges", ""), ("predicted", ""), ("air", "run k n"), ("measure", "run"), ("split", "test control k n"), ("sheet", "test control")):
+    for n, names in (("ranges", ""), ("predicted", ""), ("snow_ranges", ""), ("air", "run k n"), ("measure", "run"), ("split", "test control k n"), ("sheet", "test control")):
         q = s.add_parser(n)
         for x in names.split():
             q.add_argument(x, type=int if x in ("k", "n") else str)
         if n == "sheet":
             q.add_argument("--step1", action="store_true")
+            q.add_argument("--snow", action="store_true")
     a = vars(p.parse_args())
     globals()[a.pop("cmd")](*a.values())
 
