@@ -154,3 +154,48 @@ GA8 also smooths convection's heating and drying over 45 min (sect. 3.5.1, eqs. 
 **What ties them [inference]:** today two faults hide each other, showers that blink and a cloud formula that hangs on the blinking. Repairing the showers alone brings the cloud out, in this column by about 100 W/m². On the globe the only reading at hand is about 40 times smaller (sunlight −2.4 W/m², at one instant, trigger on; 7.1). A run with the trigger off and today's constants does not exist.
 
 **Not read or not found:** Janjić 1994; Molteni 2003. Betts 1986, Betts & Miller 1986 and 1993 are scans without text, read as page images: pp. 686–689; 694–695 and 708; 111–120. GEOS-1: only sections 3.1.2 and 3.2.3. No source code was opened.
+
+## 8. How large is it on the globe? (information only; written 2026-12-25 before any number of the new runs)
+Decided by the advisor in the owner's place: no repair now, neither C1 nor C2. The pair "showers and convective cloud" goes to the owner with the tuning decision. This section only measures. No limits, no verdicts, no pass or fail.
+
+### 8.1 The runs
+Two runs of 60 days from the gate's restart (day 2191.5), 15 and 7.5 min, **one change: `bl_trigger_rh = 0`**. Cases `cases/bench/timestep/trigger_off_15.toml` and `trigger_off_7.toml`. Partners with the trigger: `twin_15` and `year_7` of question 285, with the same frozen binary, start and output. The 7.5 min case also ends earlier (day 2251.5 instead of 2586.75), because its partner is a year; the length does not enter the physics.
+
+Read on days 2200–2250 (January, February; 10 blocks of 5 days), each run against its partner at the same step. Tool: `tools/trigger_globe.py`. Globe, tropical sea, tropical land.
+- **The parts** come from the model's own radiation calls: clear sky; cloud from humidity (call without convective cloud minus clear sky); convective cloud (call minus call without it).
+- **Convective cover** from the single step's rain, and what it adds to the total cover. From the 2 h mean rain only the second exists.
+- **Hadley cells** at σ 0.7 from ten maps, by sign: in this season the winter cell reaches across the equator.
+
+### 8.2 Chance, and what 60 days cannot settle
+- **Error given:** twice the standard error over the ten blocks, for a difference of two runs. It treats the blocks as independent, so it is rather too small.
+- **Another weather:** after about two weeks the two runs have different weather. The gate's years 2–6 on the same days of the year show how far two such means may differ by chance (95 %): **net on the globe 1.9 W/m²; Hadley 5.5 (N) and 3.2 (S) · 10¹⁰ kg/s**, with cells of about 17 and 2.
+- **Not settled by 60 days:**
+  - the Hadley cells, unless they change by a third or more;
+  - net, sunlight and longwave on the globe below about 2 W/m²; more over the tropical sea and land;
+  - the slow part of the answer. The start is a state with the trigger, and reading begins after 8.5 days. The first and second half of the days are shown separately, so that a drift can be seen;
+  - other seasons; and the climate's answer, because the sea temperature is prescribed.
+- **Step dependence:** with the trigger on, 7.5 minus 15 min is +1.6 ± 1.0 (longwave) and +1.2 ± 0.8 (sunlight) on these days. The change of such a difference has an error of about 1.5. So the radiation rows can hardly say whether the trigger is *all* of it; shower length, share of steps and convective rain can.
+
+### 8.3 Prediction (guess, written before the runs; trigger off minus on, globe)
+Basis: the runs of 2026-11-26 without a trigger (convection in 33 % of samples at 10° S–10° N, 0.5–0.6 in winter storm tracks) and the P5 sweep.
+
+| row | sign and rough size |
+|---|---|
+| steps with convection | from 1 % to 30 % (globe), 25 % (tropical sea) |
+| shower length | from 30 min to several hours, about the same in minutes at both steps |
+| convective rain | +1.5 mm/day (0.5 → 2); all rain +0.1 |
+| exits | trigger 0. Of the 28 % it blocked, about two thirds go to "ran", the rest to "no rain" |
+| convective cover | from 0.6 % to 6–10 % |
+| sunlight, convective cloud | **−8 W/m²** (−4 to −15): much more than the −2.4 of question 285, which kept today's rare rain |
+| sunlight, cloud from humidity | +8 W/m² (drier air, less large-scale cloud) |
+| sunlight, sum | sign not certain, within ±5. The P5 sweep and the runs of November say a little more sunlight, S2 says less |
+| longwave out | +2 W/m² (drier air and less high cloud against more convective cloud) |
+| net | within ±3, sign not certain |
+| tropical sea / land | same signs, one and a half to two times the globe |
+| Hadley N | a little stronger, below the scatter |
+| step dependence | shower length and share of steps lose most of it. Radiation: smaller, not provable |
+
+### 8.4 Controls before the runs (2026-12-25)
+- **Cases:** 15 min differs from its partner in `convection.bl_trigger_rh` alone (not given, so 0.85 → 0.0); 7.5 min in that key and the length.
+- **Tool:** last night's reading of the old pair comes again, 70 of 70 lines letter for letter. The new rows agree with the old tool's to 1e-13; the parts add up to the sums. The step differences of section 12 of `time-step-convergence.md` come again (+1.60 ± 1.04, +1.16 ± 0.80, −0.11 ± 0.04).
+- **Dry run:** the old pair read against itself gives zeros.
