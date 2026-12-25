@@ -56,6 +56,29 @@ def test_same_law_as_the_reference_tool():
     assert (new[1] < now[1]).all() and np.allclose(new[2], now[2], rtol=0) and (abs(new[0]) < abs(now[0])).all()
 
 
+def test_snow_readings():
+    f = ls.reading_snow
+    assert f("open land N of 50N", 3.8) == f("open land N of 50N", -3.0) == "not to be told from the weather"
+    assert f("open land N of 50N", 4.0) == "the air hardly resists: about as predicted" and f("Antarctica", -1) == "the opposite of the prediction"
+    assert f("Greenland", 7.5) == "the air makes up part of it" and f("all land", 9) == "not read by r"
+    assert ls.verdict("skin", 1.5, 1.0, {"skin"}) == "FINDING" and ls.verdict("rain globe", 1.5, 1.0, set()) == "marginal"
+
+
+def test_snow_end():
+    days = np.arange(5, 366, 5.0)
+    cover = np.interp(days, [0, 60, 110, 160, 300, 365], [0.8, 0.8, 0.8, 0, 0, 0.8])  # half of February's (0.4) on day 135
+    assert abs(ls.snow_end(cover, days) - 135) < 1e-6 and np.isnan(ls.snow_end(np.ones(73), days))
+
+
+def test_snow_areas():
+    """The areas of tools/snow_roughness.py: 49, 634, 65, 285 and 1994 cells (its output on step 1's year)."""
+    if not ls.SNOW_MAPS[0].exists():
+        return print("   maps not here, skipped")
+    a, north, coast = ls.snow_areas()
+    assert [int(a[k].sum()) for k in ls.AREAS] == [49, 634, 65, 285, 1994] and north.sum() == 429
+    assert not any((coast[k] & a["all land"]).any() for k in coast) and not (a["Greenland"] & north).any()
+
+
 def tables(gap=0.0, offset=0.0):
     """A run of ten days that continues another; its first row is half a day after its start. Rain 3 a day, evaporation 2."""
     t0, t1 = np.arange(0, 101.0, 5), np.concatenate([[100.5], np.arange(101.0, 111)])
