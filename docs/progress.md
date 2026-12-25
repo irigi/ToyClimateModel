@@ -12988,6 +12988,9 @@ The smooth-snow year runs now, on top of step 1, still "not passed" by its own r
 - **A third step length (3.75 min, about 12 h): not ordered; the coordinator proposes "not now"** and asks the advisor. Reason: the showers' cause is found, and a repair of the trigger would make the reading old.
 - PR #180: diagnostics only, all keys off by default, state bit for bit unchanged; content checked, merge ordered once its checks are green. The lost bitwise repeat of the gate named there is already explained (question 291, PR #72).
 
+- **Decision (through the advisor, in the owner's place, 2026-12-25): no year at 3.75 min now.** The test of a repaired trigger gets both step lengths instead.
+- *Advice, for the owner's word:* a fourth repair, the trigger's strength as in the source, is written and tested in the column first, by a rule fixed beforehand and at both step lengths, **before** the years of the rain forms (step 3). If it passes, it takes a place on the ladder ahead of step 3; if not, step 3 goes ahead as planned. Reason: rain forms would otherwise be read on a convection that depends on the step just where they act. Nothing is started; adding a ladder step is the owner's.
+
 ## 2026-12-24 (vegetation-tuning-reading) — Vegetation, land evaporation and the tuning: plants have no resistance in plan or code; vegetation makes the land evaporate more (question 290; branch `vegetation-tuning-reading`)
 
 A reading: code, records, saved output, papers. Nothing built or run; steps 8–10 stay paused. All of it: `docs/plans/vegetation-tuning-reading.md`; tool `tools/vegetation_evaporation.py`.
