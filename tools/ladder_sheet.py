@@ -93,6 +93,16 @@ class Run:
         return snaps(self.path, self.t0, self.t1)
 
 
+class Both:
+    """Several years of one run in folders of equal length: the mean of their monthly maps, for the rows that are not linear in the maps."""
+
+    def __init__(self, runs):
+        self.runs, self.path, self.meta = runs, runs[0].path, runs[0].meta
+
+    def get(self, n):
+        return np.mean([r.get(n) for r in self.runs], 0)
+
+
 class Year:
     """One model year of the gate, from its snapshots."""
 
@@ -612,7 +622,7 @@ C = [("1. heat of the surface", [("H sea", "sensible, open sea", "W m-2", 1), ("
       + [(f"net {side(a)}-{side(b)}", f"open sea {side(a)}-{side(b)}", "W m-2", 1) for a, b in TENS]),
      ("7. storms (information only)", [("storms", "tropical storms in the year", "", 1), ("storm wind", "strongest wind of a storm", "m/s", 0), ("largest wind", "largest hourly 10 m wind", "m/s", 1)])]
 PREDICTED = {"rain globe", "LE sea", "net sea", "net sea globe"}
-PREDICTED_RAIN = {"rain globe", "evaporation globe", "LE globe", "convective share", "rain land", "rain driest", "rainless humidity", "olr", "sw cloud"}  # section 5
+PREDICTED_RAIN = {"rain globe", "evaporation globe", "LE globe", "convective share", "rain land", "rain driest", "rainless humidity", "olr", "asr", "net top"}  # section 5a
 
 
 def verdict(key, change, rng, predicted=PREDICTED):
@@ -857,6 +867,8 @@ def sheet(test, control, step1, snow=False, rain=False):
     ta, ra = json.loads((OUT / f"{t.name}.json").read_text()), joined([json.loads((OUT / f"{x.name}.json").read_text()) for x in more])
     rng, obs = json.loads(RANGES.read_text())["rows"], observed()
     a, b = ta["rows"], ra["rows"]
+    if len(more) > 1:  # correlations, belt and jets of the mean of the years, as in the test's own two-year maps
+        b |= common(Both(more))
     known = set() if snow else PREDICTED_RAIN if rain else PREDICTED  # step 4 predicts none of the rows of B and C that have a range with a number
     print(f"# {t.path}, years {t.years}, commit {ta['commit']}\nbeside {' + '.join(str(x.path) for x in more)}, years {sum((x.years for x in more), [])}, commit {ra['commit']}\n\n## A. Must hold\n| | step | before |\n|---|---|---|")
     word = {True: "met", False: "**MISSED**", None: "not known"}
@@ -864,7 +876,7 @@ def sheet(test, control, step1, snow=False, rain=False):
         print(f"| {k} | {word[ok]} ({v}) | {word[ra['A'][k][0]]} ({ra['A'][k][1]}) |")
     oks = [ok for ok, _ in ta["A"].values()]
     print(f"\nA: {'MISSED: the ladder stops' if False in oks else 'not complete' if None in oks else 'all met'}\n\n## B. Differences to the step before, not to be read against limits\n({a['number of stations']} stations)")
-    out = {"A": ta["A"], "B": table(B, a, b, rng, obs, a, known), "C": {}}
+    out = {"A": ta["A"], "B": table(B + ([("asr", "absorbed sunlight", "W m-2", 1)] if rain else []), a, b, rng, obs, a, known), "C": {}}
     print("\nRows of P4 and P5, not to be read against limits: step (before)")
     for k, ok in ta["gate rows"].items():
         print(f"- {'pass' if ok else 'fail'} ({'pass' if ra['gate rows'][k] else 'fail'}) {k}")

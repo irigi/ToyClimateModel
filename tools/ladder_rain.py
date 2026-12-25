@@ -124,19 +124,20 @@ def score(run):
     print(f"  rain {x['rain']:.1f} mm/yr ({lim['rain']:.1f}; limits {lim['main cause at most']} and {lim['not the main cause above']}; every step {x['every step']:.1f})")
     print(f"  share of the excess that goes: {share:.2f} +- {lim['chance error'] / lim['E']:.2f}")
     print(f"  humidity on rainless days {x['rh']:.3f}, rise {x['rh'] - lim['humidity']:+.3f} from {lim['humidity']:.3f} (limit {lim['humidity rise at most']}); by year {np.round(x['rh_years']['24 h'], 3)}")
-    print(f"  VERDICT: {r['verdict']}\n\nBESIDE IT, no weight in the verdict\n  global rain {r['global_rain']:.3f} mm/day ({k['global_rain']:.3f})")
+    print(f"  VERDICT: {r['verdict']}\n\nBESIDE IT, no weight in the verdict\n  global rain {r['global_rain']:.3f} mm/day ({k['global_rain']:.3f}; limit {pair.GLOBAL_MAX}: {'met' if r['global_rain'] <= pair.GLOBAL_MAX else 'NOT met'})")
     for n, v in r["energy"].items():
         print(f"  {n}: {v:.3f} ({k['energy'][n]:.3f})")
     for n, ok in r["energy rows"].items():
         print(f"  {'pass' if ok else 'fail'} ({'pass' if k['energy rows'][n] else 'fail'}) {n}")
     print(f"  water closure {r['water_closure_mm_day']:.1e} mm/day, energy closure {r['energy_closure_W_m2']:.3f} W/m2")
     show_tropics(k["tropics"], r["tropics"])
-    print("\nREGIONS [mm/yr]: rain | GPCP | abs. ln(rain/GPCP) | formed large-scale, evaporated on the way, convective, evaporation at the ground | rainless humidity | tas [K]")
+    print("\nREGIONS [mm/yr]: rain | GPCP | abs. ln(rain/GPCP) | formed large-scale, evaporated on the way, convective, evaporation at the ground | rainless humidity | tas, T of the boundary layer, of the layer above [K]")
     for n, d in r["regions"].items():
         for a, e in ((n, d), ("   step 1", k["regions"][n])):
             loss = e["evaporated"] / e["large-scale formed"]
-            print(f"  {a}: {e['rain']:.0f} | {e['gpcp']:.0f} | {abs(np.log(e['rain'] / e['gpcp'])):.2f} | {e['large-scale formed']:.0f}, {e['evaporated']:.0f} ({loss:.0%}), {e['convective']:.0f}, {e['evaporation']:.0f} | {e['rh']:.3f} | {e['tas']:.2f}")
-    wb.dump({"test": r, "limits": lim}, f"ladder_rain_{pathlib.Path(run).name}.json")
+            print(f"  {a}: {e['rain']:.0f} | {e['gpcp']:.0f} | {abs(np.log(e['rain'] / e['gpcp'])):.2f} | {e['large-scale formed']:.0f}, {e['evaporated']:.0f} ({loss:.0%}), {e['convective']:.0f}, {e['evaporation']:.0f} | {e['rh']:.3f} | {e['tas']:.2f}, {e['T boundary layer']:.2f}, {e['T lower']:.2f}")
+    path = pathlib.Path(run).resolve()
+    wb.dump({"test": r, "limits": lim}, f"ladder_rain_{path.parent.name}_{path.name}.json")
 
 
 def offline():

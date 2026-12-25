@@ -126,7 +126,7 @@ Neither treats convective rain. Cases `cases/bench/ladder/gate_sea_rain_cam3_t42
 | rain, driest class below 60° | falls; 0.6 to 0.8 of E goes | falls; 0.3 to 0.7 of E goes |
 | humidity on rainless days there | +0.02 (0.01 to 0.03) | +0.05 (0.03 to 0.07) |
 | **expected word** | "Main cause"; the humidity limit is near | not "Main cause": "Moved, not removed" or "Contributes", which of the two is near chance |
-| rain of the globe, mm/day | −0.26 | −0.36 |
+| rain and evaporation of the globe, mm/day (latent heat, W m⁻²) | −0.26 (−7.5) | −0.36 (−10.5) |
 | rain, all land, mm/day | −0.25 | −0.5 |
 | convective share of the globe's rain | 0.14 → 0.3 | 0.14 → 0.6 |
 | outgoing longwave, W m⁻²: globe; 20° S–20° N | −4; −7 (beyond the step's 3.0) | −3; −7 |

@@ -62,6 +62,16 @@ def test_joined_control():
     assert j["rows"]["r"] == 8.5 and j["A"]["x"] == [None, "8 and 9"] and not j["gate rows"]["g"] and ls.joined(p[:1]) is p[0]
 
 
+def test_mean_maps_not_mean_rows():
+    """A control in two folders: rows that are not linear in the maps come from the mean of the maps; the same folder twice changes nothing."""
+    p = ls.STEP1
+    if not p.exists():
+        return print("   step 1 not here, skipped")
+    r = ls.Run(p)
+    one, two = ls.common(r), ls.common(ls.Both([r, r]))
+    assert one.keys() == two.keys() and all(abs(one[k] - two[k]) < 1e-9 * max(1, abs(one[k])) for k in one)
+
+
 def test_snow_readings():
     f = ls.reading_snow
     assert f("open land N of 50N", 3.8) == f("open land N of 50N", -3.0) == "not to be told from the weather"
