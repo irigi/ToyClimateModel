@@ -414,6 +414,11 @@ pub struct SurfaceConfig {
     pub soil_conductivity: f64,
     /// Broadband bare-land albedo (default: 0.15 visible / 0.30 near-IR).
     pub land_albedo: Option<f64>,
+    /// Share of the land covered by trees, 0 to 1: `.npy` of shape (nlat, nlon) on the model's
+    /// Gaussian grid, rows north to south; for `[boundary_layer] snow_roughness = "smooth"`
+    /// without the vegetation scheme. `[surface.land] forest`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub land_forest: Option<String>,
     /// Broadband ocean albedo (default 0.06).
     pub ocean_albedo: Option<f64>,
     /// Prescribed two-band albedo of sea ice and snow (case-fidelity key B6; default: the CAM6
@@ -658,6 +663,21 @@ pub struct ClimatologyConfig {
     /// (`climatology::energy_flux`; diagnostic only, absent = off).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub energy_flux: Option<EnergyFluxConfig>,
+    /// Showers and time means from every step, from the first step of the run on, in blocks
+    /// (`climatology::step_stats`; diagnostic only, absent = off).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub step_stats: Option<StepStatsConfig>,
+}
+
+/// `[climatology] step_stats = { every = "5day", means = ["olr"] }`.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct StepStatsConfig {
+    /// Length of a block (multiple of dt).
+    pub every: Duration,
+    /// 2-D fields whose means over every step are kept beside the showers.
+    #[serde(default)]
+    pub means: Vec<String>,
 }
 
 /// `[climatology] energy_flux = { pressures_hpa = [400, 500, 600] }`.

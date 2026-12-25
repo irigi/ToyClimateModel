@@ -10,6 +10,8 @@
 //!   --own-fluxes         the model's own exchange law over the sea at 300.4 K (else as printed)
 //!   --dry                dry adjustment only (else the gate's convection)
 //!   --no-physics         forcing alone (run B0)
+//!   --keys "A = 1; B = 2"  lines for [convection] (docs/plans/convection-switch-test.md)
+//!   --exits FILE         which exit the convection takes in every step (not with --dry, --fine, --no-physics)
 //! ```
 //!
 //! Printed surface fluxes: before each step the lowest layer receives the difference between the printed
@@ -25,7 +27,10 @@
 
 use std::io::Write;
 use toyclim_core::config::Config;
-use toyclim_core::scm::Scm;
+use toyclim_core::scm::{Scm, ScmRecord};
+
+#[path = "common/exits.rs"]
+mod exits;
 
 const CASE: &str = r#"
 schema = 2
@@ -197,6 +202,22 @@ fn main() {
     } else {
         text
     };
+    let word = |k: &str| {
+        let i = args.iter().position(|a| a == k)?;
+        Some(args.get(i + 1).expect("a word").clone())
+    };
+    let keys = word("--keys").unwrap_or_default().replace(';', "\n");
+    let mut asker = word("--exits").map(|f| {
+        assert!(!has("--dry") && !has("--fine") && !has("--no-physics"));
+        let mut f = std::io::BufWriter::new(std::fs::File::create(f).expect("exits"));
+        writeln!(f, "time,exit,cape,precip_conv,precip_ls").unwrap();
+        (exits::Asker::new(&text, &keys), f)
+    });
+    let text = if keys.is_empty() {
+        text
+    } else {
+        exits::with_keys(&text, &keys)
+    };
     let mut cfg = Config::parse(&text).expect("case");
     let mut m = Scm::from_config(&cfg).expect("column");
     let (g, rd, cp) = (m.planet.gravity, m.planet.gas_constant, m.planet.cp);
@@ -239,6 +260,9 @@ fn main() {
     }
     let index = |n: &str| m.diag_index(n).unwrap_or_else(|| panic!("no {n}"));
     let (ie, ih, iu, ib) = (index("evap"), index("shf"), index("ustar"), index("pblh"));
+    let asked = asker
+        .as_ref()
+        .map(|_| ["cape", "precip_conv", "precip_ls"].map(index));
     let rains: Vec<usize> = ["precip_conv", "precip_ls"]
         .iter()
         .filter_map(|n| m.diag_index(n))
@@ -356,7 +380,15 @@ fn main() {
                 bl.surface = m.surface.clone();
                 bl.time = m.time;
                 bl.step_with(&[ibl]);
+                if let Some((a, _)) = &mut asker {
+                    a.look(&m, |_| ()); // no radiation, no clouds: nothing kept between steps
+                }
                 let r = m.step();
+                if let Some((a, f)) = &mut asker {
+                    let [cape, conv, ls] = asked.expect("indices").map(|i| r.diag[i]);
+                    let exit = exits::EXITS[a.exit(&r)];
+                    writeln!(f, "{},{exit},{cape},{conv},{ls}", r.time).unwrap();
+                }
                 worst[0] = worst[0].max(r.water_residual.abs());
                 worst[1] = worst[1].max(r.energy_residual.abs());
                 let (e, h) = (r.diag[ie], r.diag[ih]);

@@ -376,3 +376,91 @@ fn freeze_dry_rh_cloud_only_and_by_pressure() {
     assert_eq!(s.freeze_dry(q, ctx.p[25], 1.0), 1.0);
     assert!((s.layer_cloud(&ctx, qs, q, k, None) - rh_cloud).abs() < 1e-12);
 }
+
+/// Convective-cloud probe: the present blocks and diagnostics are unchanged; the first extra
+/// block is the diagnosis of the same column without convection, the second that with the
+/// running mean of the rain, which decays when the rain stops and keeps its last top.
+#[test]
+fn conv_probe_memory() {
+    let geo = Geometry::l26();
+    let planet = crate::planet::Planet::earth();
+    let ctx = geo.ctx(&planet, None, 1200.0);
+    // the present defaults: with the thinning of low decks
+    let split = DiagnosticClouds {
+        cre_split: true,
+        ..DiagnosticClouds::new(Condensable::water())
+    };
+    let on = DiagnosticClouds {
+        conv_probe: 0.125,
+        ..split.clone()
+    };
+    let step = |s: &DiagnosticClouds, rain: f64, sfc: &mut SurfaceExchange| {
+        let mut st = ColumnState::new(26, 1);
+        st.begin(1200.0);
+        for k in 0..26 {
+            st.t[k] = 295.0 - 70.0 * (1.0 - ctx.sigma[k]);
+            st.q[k] = 0.97 * s.cond.qsat(ctx.planet, st.t[k], ctx.p[k]);
+        }
+        if rain > 0.0 {
+            (st.conv_precip, st.conv_top) = (rain, 8);
+        }
+        let mut diag = [0.0; 5];
+        s.apply(&ctx, &mut st, sfc, &mut diag, &mut Workspace::new(26));
+        assert!(st.dt.iter().chain(&st.dq).all(|&x| x == 0.0));
+        diag
+    };
+    let rain = 30.0 / 86400.0;
+    let fresh = |rain: f64| {
+        let mut x = SurfaceExchange::default();
+        let d = step(&split, rain, &mut x);
+        (x.cloud, d)
+    };
+    let mut sfc = SurfaceExchange::default();
+    let mut mean = 0.0;
+    for now in [0.0, rain, 0.0, 0.0, rain, 0.0] {
+        let d = step(&on, now, &mut sfc);
+        mean += 0.125 * (now - mean);
+        let m = &sfc.cloud;
+        assert_eq!(m.len(), 104 + probe_len(26));
+        let (plain, dp) = fresh(now);
+        assert_eq!(&m[..104], &plain[..]);
+        assert_eq!(d, dp);
+        assert_eq!(m[104], mean);
+        assert_eq!(&m[106..184], &fresh(0.0).0[..78]);
+        assert_eq!(&m[184..262], &fresh(mean).0[..78]);
+        if now > 0.0 {
+            assert_ne!(&m[106..184], &m[..78]);
+        }
+    }
+}
+
+/// `conv_probe` is a duration, needs `cre_split`, the model step and radiation at every step.
+#[test]
+fn conv_probe_keys() {
+    use crate::config::SchemeConfig;
+    use crate::physics::{build_world, RadiationEnv};
+    let w = Condensable::water();
+    let build = |clouds: &str, radiation: &str, step: f64| {
+        let pc = crate::config::PhysicsConfig {
+            radiation: SchemeConfig::new("semigray", radiation.parse().unwrap()),
+            boundary_layer: SchemeConfig::new("kprofile", toml::Table::new()),
+            convection: None,
+            condensation: None,
+            clouds: Some(SchemeConfig::new("diagnostic", clouds.parse().unwrap())),
+        };
+        let env = RadiationEnv {
+            step,
+            ..Default::default()
+        };
+        build_world(&pc, None, Some(&w), &env).map(|_| ())
+    };
+    let on = "cre_split = true\nconv_probe = \"2h\"";
+    build(on, "", 900.0).unwrap();
+    assert!(build("conv_probe = \"2h\"", "", 900.0).is_err());
+    assert!(build(on, "", 0.0).is_err());
+    assert!(build(on, "interval = \"30min\"", 900.0).is_err());
+    for bad in ["2.0", "\"0h\"", "\"-1h\"", "\"soon\"", "true"] {
+        let keys = format!("cre_split = true\nconv_probe = {bad}");
+        assert!(build(&keys, "", 900.0).is_err(), "{bad}");
+    }
+}

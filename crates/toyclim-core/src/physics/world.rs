@@ -33,6 +33,7 @@ const KPROFILE_KEYS: &[&str] = &[
     "gust_stable",
     "z0_ocean",
     "ocean_scalar_roughness",
+    "snow_roughness",
 ];
 
 /// The K-profile boundary layer of a `[boundary_layer] scheme = "kprofile"` block.
@@ -48,6 +49,11 @@ pub fn kprofile(t: &toml::Table) -> Result<KProfile, String> {
                 "[boundary_layer] ocean_scalar_roughness must be \"momentum\" or \"smooth\"".into(),
             )
         }
+    };
+    let snow_on_land = match t.get("snow_roughness").map(|v| v.as_str()) {
+        None | Some(Some("land")) => SnowOnLand::Land,
+        Some(Some("smooth")) => SnowOnLand::Smooth,
+        _ => return Err("[boundary_layer] snow_roughness must be \"land\" or \"smooth\"".into()),
     };
     if ocean_scalars == OceanScalarRoughness::Smooth {
         if t.contains_key("z0_ocean") {
@@ -87,12 +93,36 @@ pub fn kprofile(t: &toml::Table) -> Result<KProfile, String> {
                 }
             },
             ocean_scalars,
+            snow_on_land,
         },
         ri_crit: num(t, "ri_crit", d.ri_crit)?,
         surface_layer_fraction: num(t, "surface_layer_fraction", d.surface_layer_fraction)?,
         background_k: num(t, "background_k", d.background_k)?,
         frictional_heating: boolean(t, "frictional_heating", d.frictional_heating)?,
     })
+}
+
+/// The smooth-snow option of the world's boundary layer, without its trees; None = off.
+pub fn snow_roughness(
+    pc: &PhysicsConfig,
+) -> Result<Option<crate::surface::snow_roughness::SnowRoughness>, String> {
+    if pc.boundary_layer.scheme != "kprofile" {
+        return Ok(None);
+    }
+    let e = kprofile(&pc.boundary_layer.params)?.exchange;
+    if e.snow_on_land == SnowOnLand::Land {
+        return Ok(None);
+    }
+    if !(e.z0_ice > 0.0 && e.z0_land > 0.0) {
+        return Err(
+            "[boundary_layer] snow_roughness = \"smooth\" needs z0_ice > 0 and z0_land > 0".into(),
+        );
+    }
+    Ok(Some(crate::surface::snow_roughness::SnowRoughness {
+        z0_snow: e.z0_ice,
+        z0_land: e.z0_land,
+        trees: Vec::new(),
+    }))
 }
 
 /// The boundary layer's checks that need the planet and its full levels.
@@ -487,6 +517,7 @@ pub fn build_world(
             }
             ts.clouds = diagnostic.as_ref().map(|d| d.1.clone());
             ts.cre_split = diagnostic.as_ref().is_some_and(|d| d.0.cre_split);
+            ts.conv_probe = diagnostic.as_ref().is_some_and(|d| d.0.conv_probe > 0.0);
             if let Some(v) = p.get("interval") {
                 // radiation called at an interval (radiation/held.rs); off by default
                 let d: crate::config::Duration = v
@@ -497,6 +528,9 @@ pub fn build_world(
                 ts.interval = d.seconds();
                 if ts.interval < 0.0 {
                     return Err("[radiation] interval must not be negative".into());
+                }
+                if ts.interval > 0.0 && ts.conv_probe {
+                    return Err("[clouds] conv_probe needs radiation at every step".into());
                 }
             }
             schemes.push(Box::new(ts));
@@ -577,6 +611,7 @@ pub fn build_world(
                     "keep_lowest",
                     "bl_trigger_rh",
                     "release_cape",
+                    "exit_probe",
                 ],
             )?;
             let cond = moisture.ok_or("convection \"sbm\" needs a [moisture] block")?;

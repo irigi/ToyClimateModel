@@ -16,6 +16,13 @@
 #       scripts/regress_ref_patches/<case>.base, if present, names the commit from which that
 #       case's own outputs changed on purpose (first non-comment word); when <git-ref> is older,
 #       the case is compared against that commit instead (built separately), without patches.
+#       Every reference is built in a new, empty target directory, removed after its binary is
+#       copied (about 0.5 GB while it exists), and scripts/built_from checks commit and source
+#       tree of both binaries: in a shared directory cargo can take an older checkout as already
+#       built and silently give the model of another commit (question 293).
+#       The Earth of today (t42_earth_default, 12 steps) is compared as well, always against the
+#       fixed commit in scripts/regress_earth_anchor; skipped with a line where the files of
+#       reference/ are missing (CI).
 #
 #   scripts/regress [--skip-hs] [--skip-gates]
 #       Milestone ratchet (P-7): all --ignored tests (the known miss B6 alone, by
@@ -40,6 +47,10 @@ CASES=(
   "cases/worlds/testworld_t21.toml 60day"
   "cases/worlds/tidally_locked_gray_t21.toml 60day"
 )
+# today's Earth, against the fixed anchor: 12 steps of 15 min, the restart in double precision
+EARTH_CASE="cases/bench/q56/t42_earth_default.toml 3hour"
+EARTH_NEEDS=(reference/derived/earth_heightmap.npy reference/derived/t42/tos.npy reference/derived/t42/sic.npy)
+ANCHOR_FILE=$ROOT/scripts/regress_earth_anchor
 # the milestone ratchet's cases (same rule)
 HS_CASE=cases/idealized/held_suarez.toml
 GATES=("cases/bench/neale_hoskins2000/ape_control_t21.toml aquaplanet")
@@ -53,14 +64,49 @@ need_case() { # tree path side -> stop unless the tree has the case at that path
   fi
 }
 
-build_ref() { # sha binary-copy: worktree target/regress/src-<sha>, build, copy the binary
-  local sha=$1 src=$ROOT/target/regress/src-$1 tgt=$ROOT/target/regress/target
+# the build directory in use, removed also when the script is stopped
+BUILD_DIR=""
+trap '[ -z "$BUILD_DIR" ] || rm -rf "$BUILD_DIR"' EXIT
+
+build_ref() { # sha binary-copy: worktree target/regress/src-<sha>, build in a new directory, copy the binary
+  local sha=$1 src=$ROOT/target/regress/src-$1 tgt ok
+  mkdir -p "$ROOT/target/regress"
   if [ ! -d "$src" ]; then
     git worktree add --detach "$src" "$sha" >/dev/null || exit 2
   fi
+  tgt=$(mktemp -d "$ROOT/target/regress/build-$sha.XXXXXX") || exit 2
+  BUILD_DIR=$tgt
   echo "== building reference $sha"
-  (cd "$src" && cargo build -q --release -p toyclim-headless --target-dir "$tgt") || exit 2
-  cp "$tgt/release/toyclim" "$2"
+  (cd "$src" && cargo build -q --release -p toyclim-headless --target-dir "$tgt") && cp "$tgt/release/toyclim" "$2"
+  ok=$?
+  rm -rf "$tgt" # made by the mktemp above, nobody else's
+  BUILD_DIR=""
+  [ $ok = 0 ] || exit 2
+  check_built "$2" "$sha" "$src" reference
+}
+
+check_built() { # binary commit tree side -> stop unless the binary is that commit, compiled from that tree
+  local rc dirty=()
+  [ "$4" = reference ] || dirty=(--dirty-ok) # uncommitted changes are what the working tree is for
+  scripts/built_from "${dirty[@]}" --commit "$2" --tree "$3" "$1"
+  rc=$?
+  if [ $rc = 3 ] && [ "$4" = reference ]; then
+    echo "   (no record of the source tree in this old or stripped build; it was built in a new, empty directory)"
+  elif [ $rc != 0 ]; then
+    echo "the $4 binary $1 is not what it should be; nothing compared. A stale build directory: cargo clean --release -p toyclim-core -p toyclim-terrain -p toyclim-headless"
+    exit 2
+  fi
+}
+
+earth_anchor() { # -> the anchor commit (12 hex): the last entry, which must give date and reason
+  local l c d why
+  l=$(grep -v '^[[:space:]]*\(#\|$\)' "$ANCHOR_FILE" | tail -1)
+  read -r c d why <<< "$l"
+  if ! [[ $d =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}$ ]] || [ ${#why} -lt 20 ]; then
+    echo "$ANCHOR_FILE: the last line needs commit, date and a reason" >&2; return 1
+  fi
+  git rev-parse --short=12 "$c^{commit}" && git merge-base --is-ancestor "$c" HEAD \
+    || { echo "$ANCHOR_FILE: $c is not a commit of this branch" >&2; return 1; }
 }
 
 case_base() { # name ref-sha -> the case's base commit (12 hex) if ref-sha is strictly older
@@ -75,14 +121,16 @@ against() {
   local ref=$1 threads=$2 jobs=$3 only=$4
   local sha
   sha=$(git rev-parse --short=12 "$ref^{commit}") || { echo "unknown ref $ref"; exit 2; }
-  local src=$ROOT/target/regress/src-$sha d=$OUT/against-$sha
+  local src=$ROOT/target/regress/src-$sha d=$OUT/against-$sha t c
   rm -rf "$d"; mkdir -p "$d"
   # Snapshot the binaries so rebuilds during the run cannot mix builds.
   build_ref "$sha" "$d/toyclim_ref"
   echo "== building working tree"
+  touch crates/toyclim-headless/build.rs # so that the embedded commit is today's also after a reset
   cargo build -q --release -p toyclim-headless || exit 2
   cp "$ROOT/target/release/toyclim" "$d/toyclim_new"
   local newbin=$d/toyclim_new
+  check_built "$newbin" "$(git rev-parse --short=12 HEAD)" "$ROOT" "working tree's"
 
   # Job list: side tree bin case length threads
   local jobsfile=$d/jobs.txt
@@ -118,6 +166,40 @@ against() {
       echo "new $ROOT $newbin $pn $len $t $name" >> "$jobsfile"
     done
   done
+  # Today's Earth against its fixed anchor, whatever <git-ref> is.
+  local cases=("${CASES[@]}") earth=${EARTH_CASE%% *} missing="" f
+  if [ -z "$only" ] || [ "$only" = "$(case_name "$earth")" ]; then
+    for f in "${EARTH_NEEDS[@]}"; do [ -f "$ROOT/$f" ] || missing="$missing $f"; done
+    if [ -n "$missing" ]; then
+      echo "SKIPPED: $(case_name "$earth") (today's Earth against its anchor), files missing:$missing"
+      [ -z "$only" ] || exit 2
+    else
+      local anchor asrc abin
+      anchor=$(earth_anchor) || exit 2
+      asrc=$ROOT/target/regress/src-$anchor abin=$d/toyclim_anchor_$anchor
+      build_ref "$anchor" "$abin"
+      need_case "$asrc" "$earth" anchor; need_case "$ROOT" "$earth" working
+      # both sides read the same input files
+      for f in "${EARTH_NEEDS[@]}"; do
+        mkdir -p "$asrc/$(dirname "$f")" && ln -sfn "$ROOT/$f" "$asrc/$f" || exit 2
+      done
+      echo "case $(case_name "$earth") compared against the Earth anchor $anchor ($(basename "$ANCHOR_FILE"))"
+      cases+=("$EARTH_CASE")
+      # a reviewed sed patch for the reference copy, as for the other cases (output only: the Earth itself needs a new anchor)
+      local pr=$earth patch
+      patch=$ROOT/scripts/regress_ref_patches/$(case_name "$earth").sed
+      if [ -f "$patch" ]; then
+        sed -f "$patch" "$asrc/$earth" > "$asrc/$earth.regress.toml"
+        if cmp -s "$asrc/$earth" "$asrc/$earth.regress.toml"; then echo "patch $patch did not change $earth"; exit 2; fi
+        pr=$earth.regress.toml
+        echo "anchor case patched with $(basename "$patch")"
+      fi
+      for t in $threads; do
+        echo "ref $asrc $abin $pr ${EARTH_CASE##* } $t $(case_name "$earth")" >> "$jobsfile"
+        echo "new $ROOT $newbin $EARTH_CASE $t $(case_name "$earth")" >> "$jobsfile"
+      done
+    fi
+  fi
   if [ ! -s "$jobsfile" ]; then echo "--only $only: no such case in the list"; exit 2; fi
   echo "== running $(wc -l < "$jobsfile") runs, $jobs at a time"
   export D=$d
@@ -133,7 +215,7 @@ against() {
 
   local fail=0
   echo "== comparing"
-  for c in "${CASES[@]}"; do
+  for c in "${cases[@]}"; do
     set -- $c
     local name
     name=$(case_name "$1")
@@ -200,7 +282,7 @@ while [ $# -gt 0 ]; do
     --only) ONLY=$2; shift 2 ;;
     --skip-hs) SKIP_HS=1; shift ;;
     --skip-gates) SKIP_GATES=1; shift ;;
-    -h|--help) sed -n '2,20p' "$0"; exit 0 ;;
+    -h|--help) sed -n '2,32p' "$0"; exit 0 ;;
     *) echo "unknown argument $1"; exit 2 ;;
   esac
 done

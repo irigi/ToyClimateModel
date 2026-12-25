@@ -31,7 +31,7 @@ pub use column::{ColumnCtx, ColumnScheme, ColumnState, SurfaceExchange, Workspac
 pub use condensation::Condensable;
 pub use registry::build;
 pub(crate) use world::lw_form;
-pub use world::{build_world, check_exchange, kprofile, needs_surface, semigray};
+pub use world::{build_world, check_exchange, kprofile, needs_surface, semigray, snow_roughness};
 
 use crate::config::{Duration, PhysicsConfig, SchemeConfig};
 use crate::planet::Planet;
@@ -44,7 +44,7 @@ use idealized::tj16::{SurfaceTemperature, Tj16BoundaryLayer, Tj16SurfaceFluxes};
 use radiation::cloud_optics::CloudOpticsParams;
 use radiation::GrayRadiation;
 use rain_evaporation::{EvaporationForm, RainEvaporation};
-use surface_flux::{ExchangeParams, OceanScalarRoughness};
+use surface_flux::{ExchangeParams, OceanScalarRoughness, SnowOnLand};
 
 /// A list of schemes in call order.
 pub type Schemes = Vec<Box<dyn ColumnScheme>>;
@@ -56,6 +56,8 @@ pub struct RadiationEnv {
     pub spectrum: radiation::spectrum::Spectrum,
     /// CO₂ volume mixing ratio \[ppm\].
     pub co2_ppm: f64,
+    /// Interval between two physics calls \[s\] (the model step), where a scheme needs it.
+    pub step: f64,
 }
 
 impl Default for RadiationEnv {
@@ -64,6 +66,7 @@ impl Default for RadiationEnv {
         RadiationEnv {
             spectrum: radiation::spectrum::Spectrum::Blackbody(5772.0),
             co2_ppm: 400.0,
+            step: 0.0,
         }
     }
 }
@@ -82,7 +85,13 @@ impl RadiationEnv {
         Ok(RadiationEnv {
             spectrum,
             co2_ppm: co2_ppm(sys),
+            step: d.step,
         })
+    }
+
+    /// The same with the model step \[s\].
+    pub fn with_step(self, step: f64) -> Self {
+        RadiationEnv { step, ..self }
     }
 }
 

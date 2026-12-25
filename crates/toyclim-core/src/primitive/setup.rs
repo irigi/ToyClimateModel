@@ -111,6 +111,43 @@ pub fn check_surface_keys(sc: &SurfaceConfig) -> Result<(), String> {
     Ok(())
 }
 
+/// The smooth-snow option with its trees (docs/plans/snow-smooth-option.md, section 2): the
+/// vegetation scheme's own, else the map, else none, which the log and the run health then say.
+pub fn snow_roughness(
+    cfg: &Config,
+    sc: &SurfaceConfig,
+    grid: Option<&crate::grid::GaussianGrid>,
+) -> Result<Option<crate::surface::snow_roughness::SnowRoughness>, String> {
+    use crate::surface::snow_roughness::{read_trees, NO_TREES};
+    let option = match &cfg.physics {
+        Some(pc) => crate::physics::snow_roughness(pc)?,
+        None => None,
+    };
+    let Some(mut r) = option else {
+        if sc.land_forest.is_some() {
+            return Err("[surface.land] forest is only used by [boundary_layer] \
+                        snow_roughness = \"smooth\""
+                .into());
+        }
+        return Ok(None);
+    };
+    let vegetation = cfg.vegetation.as_ref().is_some_and(|v| v.prognostic());
+    match (&sc.land_forest, grid) {
+        (Some(_), _) if vegetation => {
+            return Err(
+                "[surface.land] forest and the vegetation scheme both say where trees are: \
+                 give one of them"
+                    .into(),
+            )
+        }
+        (Some(path), Some(g)) => r.trees = read_trees(path, g.nlat, g.nlon)?,
+        (Some(_), None) => return Err("[surface.land] forest needs the 3-D model".into()),
+        (None, _) if !vegetation => log::warn!("[boundary_layer] snow_roughness: {NO_TREES}"),
+        (None, _) => {}
+    }
+    Ok(Some(r))
+}
+
 /// The ocean transport settings of a surface block (None: off). Only a slab ocean can carry
 /// them.
 pub fn transport_params(
@@ -511,7 +548,8 @@ pub fn from_config(cfg: &Config) -> Result<Primitive, String> {
         None => None,
     };
     let sponge = cfg.dynamics.as_ref().and_then(|d| d.sponge.as_ref());
-    let env = crate::physics::RadiationEnv::from_system(cfg.system.as_ref())?;
+    let env =
+        crate::physics::RadiationEnv::from_system(cfg.system.as_ref())?.with_step(cfg.dt.seconds());
     let physics = match &cfg.physics {
         Some(pc) => {
             crate::physics::check_exchange(pc, &planet, &levels.full)?;
@@ -623,6 +661,7 @@ pub fn from_config(cfg: &Config) -> Result<Primitive, String> {
                 }
                 sfc.ocean_grid = Some(g);
             }
+            sfc.snow_roughness = snow_roughness(cfg, sc, Some(&tr.grid))?;
             Some(sfc)
         }
     };

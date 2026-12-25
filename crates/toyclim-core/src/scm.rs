@@ -303,7 +303,8 @@ impl Scm {
             .as_ref()
             .ok_or("an scm case needs the typed physics blocks")?;
         let sponge = cfg.dynamics.as_ref().and_then(|d| d.sponge.as_ref());
-        let env = crate::physics::RadiationEnv::from_system(cfg.system.as_ref())?;
+        let env = crate::physics::RadiationEnv::from_system(cfg.system.as_ref())?
+            .with_step(cfg.dt.seconds());
         for w in cfg.tested_range_notes() {
             log::warn!("tested range: {w}");
         }
@@ -338,6 +339,7 @@ impl Scm {
             );
         }
         let mut surface = Surface::aquaplanet(params, vec![st.t_surface]);
+        surface.snow_roughness = crate::primitive::setup::snow_roughness(cfg, &st.surface, None)?;
         if st.land {
             surface.set_land(&[1.0], 0.0);
             surface.bucket[0] = st.beta.clamp(0.0, 1.0) * 0.75 * surface.params.bucket_capacity;
@@ -606,9 +608,13 @@ mod tests;
 #[cfg(test)]
 mod tests_case_keys;
 #[cfg(test)]
+mod tests_convection_switch;
+#[cfg(test)]
 mod tests_ocean_roughness;
 #[cfg(test)]
 mod tests_rain_bursts;
+#[cfg(test)]
+mod tests_snow_roughness;
 #[cfg(test)]
 mod tests_time_step;
 #[cfg(test)]
