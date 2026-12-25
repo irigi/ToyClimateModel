@@ -7,7 +7,8 @@
     $P tools/lw_info_sheet.py sheet TEST RUN    # the year beside step 1's year, with the prediction, and the trend of the high air
     $P tools/lw_info_sheet.py selftest
 
-A run is read over its climatology window (year 8), monthly maps of 6-hourly means. The gate's single years 2-6 are read from their 73 snapshots, so
+A run is read over its climatology window (year 8). Four global rows exist from every step (diagnostics.csv, as in the ladder's sheet): rain,
+evaporation, net at the top, net heat into the ground; the value from the maps stands beside each. All others: monthly maps of 6-hourly samples. The gate's single years 2-6 are read from their 73 snapshots, so
 their range also holds the error of the sampling. Land: at least 0.99 land; sea: at most 0.01, sea ice included unless "open" is said; tropics 20S-20N.
 Up = out of the surface or out of the top; heat into the ground or the sea is down."""
 import json
@@ -25,6 +26,9 @@ LAND, SEA, TROP = ls.LAND >= 0.99, ls.LAND <= 0.01, (np.abs(ls.LAT) < 20)[:, Non
 BANDS = [(-90, -60), (-60, -30), (-30, 0), (0, 30), (30, 60), (60, 90)]
 WHERE = {"globe": None, "land": LAND, "sea": SEA, "tropics": TROP, "tropical land": TROP & LAND, "tropical sea": TROP & SEA}
 HIGH = (20, 50, 100, 200)
+EVERY = {"rain, globe": "rain globe", "evaporation, globe": "evaporation globe", "net at the top, down, globe": "net top", "net heat into the ground, globe": "net surface"}
+MAPS = " (from the maps)"
+source = lambda k: "every step" if k in EVERY else "hourly" if "cloud, %" in k else "maps"  # noqa: E731
 band = lambda a, b: f"{ls.side(a) or '0'}-{ls.side(b) or '0'}"  # noqa: E731
 
 
@@ -108,7 +112,14 @@ def rows(r):
                 d[f"{n} cloud, %"] = 100 * ls.stream_mean(r, k)
             except (FileNotFoundError, StopIteration):
                 missing.append(f"{n} cloud, %")
-    return d, missing
+    exact = ls.totals(r)
+    for k, n in EVERY.items():
+        if k in d:
+            d[k + MAPS] = d[k]
+        elif k in missing:
+            missing[missing.index(k)] = k + MAPS
+        d[k] = exact[n]
+    return {k: d[k] for k in sorted(d, key=lambda k: list(dict.fromkeys(list(EVERY) + [e + MAPS for e in EVERY] + list(d))).index(k))}, missing
 
 
 def ranges():
@@ -117,10 +128,6 @@ def ranges():
         years[y], missing = rows(ls.Year(y))
         print(y, len(years[y]), "rows; not saved by the gate:", len(missing), flush=True)
     out = {k: dict(years=[years[y][k] for y in years], range=max(years[y][k] for y in years) - min(years[y][k] for y in years)) for k in years[2]}
-    exact = json.loads(ls.RANGES.read_text())["rows"]  # from the running totals of every step, not from snapshots
-    for k, n in (("rain, globe", "rain globe"), ("evaporation, globe", "evaporation globe"), ("net at the top, down, globe", "net top")):
-        assert exact[n]["source"] == "every step"
-        out[k] = dict(years=exact[n]["years 2-6"], range=exact[n]["range"])
     a, b = (rows(ls.Run(p))[0] for p in (ls.DATA / "out/q56/gate_view", ROOT.parent / "tcm-wt-maps/out/q141/year"))
     pair = {k: a[k] - b[k] for k in b if k in a}
     RANGES.write_text(json.dumps({"rows": out, "two equal years": pair}, indent=1) + "\n")
@@ -139,11 +146,11 @@ def base(path):
     d, missing = rows(ls.Run(path))
     z = json.loads(RANGES.read_text())
     p = json.loads(PREDICTION.read_text())["rows"] if PREDICTION.exists() else {}
-    print("| row | step 1 | range of years 2-6 | two equal years | predicted change | from |\n|---|---|---|---|---|---|")
+    print("| row | source | step 1 | range of years 2-6 | two equal years | predicted change | from |\n|---|---|---|---|---|---|---|")
     for k, v in d.items():
         a, b = noise(k, z)
         q = p.get(k, ["-", "no prediction"])
-        print(f"| {k} | {v:.2f} | {show(a)} | {show(b)} | {q[0]} | {q[1]} |")
+        print(f"| {k} | {source(k)} | {v:.2f} | {show(a)} | {show(b)} | {q[0]} | {q[1]} |")
     print("\nrows without a base value:", ", ".join(missing) or "none")
     assert set(p) <= set(d), set(p) - set(d)
 
@@ -167,7 +174,7 @@ def sheet(test, control):
     (a, ma), (b, mb) = rows(ls.Run(test)), rows(ls.Run(control))
     z, p = json.loads(RANGES.read_text()), json.loads(PREDICTION.read_text())["rows"]
     print(f"# {test} beside {control}\n\n**Information only: the form is NOT PASSED, no row passes or fails.**\n")
-    print("| row | this year | step 1 | change | range of years 2-6 | two equal years | beyond both | predicted | sign as predicted |\n|---|---|---|---|---|---|---|---|---|")
+    print("| row | source | this year | step 1 | change | range of years 2-6 | two equal years | beyond both | predicted | sign as predicted |\n|---|---|---|---|---|---|---|---|---|---|")
     for k in b:
         if k not in a:
             continue
@@ -175,7 +182,7 @@ def sheet(test, control):
         known = [x for x in (r, e) if x is not None]
         q = p.get(k)
         sign = "-" if not q or q[0][0] not in "+-" else "yes" if (c > 0) == (q[0][0] == "+") else "NO"
-        print(f"| {k} | {a[k]:.2f} | {b[k]:.2f} | {c:+.2f} | {show(r)} | {show(e)} | {'not known' if not known else 'yes' if abs(c) > max(known) else 'no'} | {q[0] if q else '-'} | {sign} |")
+        print(f"| {k} | {source(k)} | {a[k]:.2f} | {b[k]:.2f} | {c:+.2f} | {show(r)} | {show(e)} | {'not known' if not known else 'yes' if abs(c) > max(known) else 'no'} | {q[0] if q else '-'} | {sign} |")
     print("\nrows that could not be made:", ", ".join(sorted(set(ma) | set(mb))) or "none")
     print("\n## Has the high air settled? This run minus step 1 at the same dates, means of 73 days from the common start [K]\n")
     for k, v in trend(test, control).items():

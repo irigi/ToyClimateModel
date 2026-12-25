@@ -10,6 +10,56 @@
    ],
    "range": 0.015938055740923218
   },
+  "evaporation, globe": {
+   "years": [
+    3.379653569611822,
+    3.382894385393748,
+    3.390595397100989,
+    3.394068244152264,
+    3.38622951918791
+   ],
+   "range": 0.014414674540442096
+  },
+  "net at the top, down, globe": {
+   "years": [
+    2.923048178052583,
+    2.9847941145454775,
+    2.9024427938153368,
+    2.8082083834896734,
+    2.5944816638594075
+   ],
+   "range": 0.39031245068607
+  },
+  "net heat into the ground, globe": {
+   "years": [
+    2.974243113522289,
+    3.1104641962681128,
+    2.6722954444388414,
+    2.838676951406753,
+    2.6002746895753
+   ],
+   "range": 0.5101895066928126
+  },
+  "rain, globe (from the maps)": {
+   "years": [
+    3.3669089845194526,
+    3.382731647732779,
+    3.3509223453025987,
+    3.3777659794822688,
+    3.3884309534184425
+   ],
+   "range": 0.03750860811584378
+  },
+  "net at the top, down, globe (from the maps)": {
+   "years": [
+    5.20370431005533,
+    5.2172934175623205,
+    4.9707561922209615,
+    5.464131173734406,
+    5.046191067850995
+   ],
+   "range": 0.49337498151344406
+  },
   "rain, land": {
    "years": [
     2.8730971760075175,
@@ -99,16 +149,6 @@
     311.1049918810841
    ],
    "range": 1.6960070002469934
-  },
-  "net at the top, down, globe": {
-   "years": [
-    2.923048178052583,
-    2.9847941145454775,
-    2.9024427938153368,
-    2.8082083834896734,
-    2.5944816638594075
-   ],
-   "range": 0.39031245068607
   },
   "net at the top, down, tropics": {
    "years": [
@@ -419,24 +459,20 @@
     36.75488181588902
    ],
    "range": 0.5439881051101239
-  },
-  "evaporation, globe": {
-   "years": [
-    3.379653569611822,
-    3.382894385393748,
-    3.390595397100989,
-    3.394068244152264,
-    3.38622951918791
-   ],
-   "range": 0.014414674540442096
   }
  },
  "two equal years": {
-  "rain, globe": 0.010230502097283267,
+  "rain, globe": 0.011230972203738254,
+  "evaporation, globe": 0.012827352946575665,
+  "net at the top, down, globe": -0.042920058385961024,
+  "net heat into the ground, globe": -0.1388429082367657,
+  "rain, globe (from the maps)": 0.010230502097283267,
+  "evaporation, globe (from the maps)": 0.012069777247145197,
+  "net at the top, down, globe (from the maps)": -0.044053756576778014,
+  "net heat into the ground, globe (from the maps)": -0.12488631294878161,
   "rain, land": 0.038304594072433584,
   "rain, sea": -0.020293931904554974,
   "rain, tropics": 0.040336539651099734,
-  "evaporation, globe": 0.012069777247145197,
   "evaporation, land": 0.053073955388603045,
   "evaporation, sea": -0.012581724467169764,
   "evaporation, tropics": 0.057608309018064574,
@@ -450,7 +486,6 @@
   "outgoing longwave, tropics": -0.7583694404954144,
   "sunlight kept at the top, globe": -0.19686893170339204,
   "sunlight kept at the top, tropics": -0.8224163458097564,
-  "net at the top, down, globe": -0.044053756576778014,
   "net at the top, down, tropics": -0.06404690531424961,
   "longwave cloud effect, globe": 0.14386044881112525,
   "longwave cloud effect, tropics": 0.4490062690644194,
@@ -476,7 +511,6 @@
   "net longwave loss of the ground, tropics": -0.49174083132128743,
   "net longwave loss of the ground, tropical land": -2.4679287515544104,
   "net longwave loss of the ground, tropical sea": 0.1175467037865019,
-  "net heat into the ground, globe": -0.12488631294878161,
   "net heat into the ground, land": -0.014088608065426111,
   "net heat into the ground, sea": 0.2406708246638125,
   "net heat into the ground, tropics": -1.7929930354223345,

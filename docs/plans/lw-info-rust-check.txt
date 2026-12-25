@@ -64,3 +64,4 @@ rms (mean) in W m-2 against RRTMG; the criterion is 8 at 0.3-1 bar
   few_band alone                     2 and 3 bar  252 columns: OLR 5.75 (+2.38), down 6.18 (+2.52)
 
 == key off, step 1 case of the Earth (T42, 2 days, 4 threads, climatology and weather from the first day), program of main 97523e3 against a673e03: 614 files identical, meta.json differs in the commit alone
+== scripts/regress --against origin/main (97523e3), code a673e03: PASS, six cases, at 1 and 8 threads byte-identical
