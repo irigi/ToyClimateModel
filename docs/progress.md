@@ -13043,6 +13043,13 @@ The smooth-snow year runs now, on top of step 1, still "not passed" by its own r
 - **Decision (through the advisor, in the owner's place, 2026-12-25, 09:35): no repair now.** The pair "showers and convective cloud" goes to the owner with the tuning decision, beside the plant resistance; today's cloud constants were chosen with the trigger on, so it cannot be mended without new ones.
 - **Two runs of 60 days with `bl_trigger_rh = 0`, at 15 and 7.5 min, information only:** how large is it on the globe, and is the trigger the whole of the step dependence? The reading is written first. No default, no repair, no conclusion beyond the size.
 
+**Longwave information year: code, reading and review done (PR #184, `lw-info-year` 2bebc0b; 2026-12-25, 09:42); checked by the coordinator.**
+- Rust repeats Python within 0.00025 W m⁻², also with CH₄ and N₂O; key off passes `scripts/regress` and 614 files of the Earth. The predictions are unchanged since they were frozen; two rules for reading the sheet were added after the review, before any 3-D number.
+- The hypothesis "weak longwave cooling hides weak ozone heating" is contradicted if T at 20 hPa, globe, is at or above 219.9 K.
+- *Noted before the run:* the trend rule says "still moving" for 4 of 9 rows on weather alone; the model has no polar night jet of its own in step 1.
+- **#184 is not merged (draft):** the form is not passed and this year is a side branch. Whether the code goes into main, off, is decided after the year is read.
+- Timing: between two ladder runs, on the coordinator's word.
+
 ## 2026-12-24 (vegetation-tuning-reading) — Vegetation, land evaporation and the tuning: plants have no resistance in plan or code; vegetation makes the land evaporate more (question 290; branch `vegetation-tuning-reading`)
 
 A reading: code, records, saved output, papers. Nothing built or run; steps 8–10 stay paused. All of it: `docs/plans/vegetation-tuning-reading.md`; tool `tools/vegetation_evaporation.py`.
