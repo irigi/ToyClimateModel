@@ -13072,6 +13072,24 @@ The smooth-snow year runs now, on top of step 1, still "not passed" by its own r
 **Timing of the 54-term longwave (`lw-info-year` 531c819; 2026-12-25, 11:18 to 11:48): the whole model takes 2.2 ± 0.2 times as long; two model years about 9 to 11 h at 4 threads [estimate], under the 24 h that would need the owner.** Measured A-B-A-B at 4 and 8 threads on a machine that another project loaded with 6 to 7 cores. 8.5 days each, exit code 0, no warning, Courant numbers as with today's form. No climate number was read.
 - **Order: the two rain forms start now (about 11:50), side by side; the longwave year follows when they have ended.**
 
+**Rain forms 3a and 3b on step 1: results, checked by the coordinator against the pushed files (PR #186, `ladder-rain` 76dd9c5, `docs/plans/earth-ladder.md` 5c and 5d; 2026-12-25, 18:35).** Both exit code 0, every "must hold" row met, limits unchanged since 56e5e48; 3a's verdict was pushed (744cf66) before the commit with 3b's.
+
+| driest class below 60° | step 1 | 3a (CAM 3.0) | 3b (IFS) | limits |
+|---|---|---|---|---|
+| rain, mm/yr (GPCP 116) | 303 | **166** | **239.5** | 210 and 266 |
+| share of the excess that goes | – | 0.73 ± 0.17 | 0.34 ± 0.17 | 0.5 and 0.2 |
+| humidity on rainless days | 0.3225 | +0.019 | +0.060 | +0.024 |
+| **verdict** | | **"Main cause"** | **"Contributes"** | |
+
+- *How firm:* 3a meets the humidity limit by 0.005 only (its second year alone +0.0235). 3b's rain lies less than one chance error (31) from both limits; that it is not "main cause" is firm, by the humidity.
+- *Rain over all land* (GPCP 769): 1055 → 938 (3a), 880 (3b). *Away from the observed rain:* southern Africa with both; Arabia (435 against 93) and Australia (146 against 314) with 3b.
+- *Net at the top* −0.37 and −0.96 W m⁻²; with both the clouds reflect more sunlight (−45.0 → −49.8 and −49.3; CERES −45.2).
+- **What both hang on:** today's convection. Convective rain does not evaporate in either form, and its share of the rain goes from 14 to 33 % (3a) and 63 % (3b). If the convection is changed, both are judged again. Both hold Earth constants.
+- Nothing is switched on. Whether a form goes into the tuning, and whether that waits for the convection, is part of the owner's one decision.
+- *Merge order to the merger session:* #186 (cases, scoring tools, documents; no model code, no default) at head 76dd9c5, when its checks are green.
+
+**Longwave information year: started 18:27:07** on the coordinator's word after both rain runs had ended (exit code 0): 6 threads, limit 20 h, 38 s per model day, end expected about 02:30 to 03:30 on 26 Dec [estimate]. Program sha256 d42bd3fe…, built from a673e03, whose code is that of 531c819 (as the worker reports).
+
 ## 2026-12-24 (vegetation-tuning-reading) — Vegetation, land evaporation and the tuning: plants have no resistance in plan or code; vegetation makes the land evaporate more (question 290; branch `vegetation-tuning-reading`)
 
 A reading: code, records, saved output, papers. Nothing built or run; steps 8–10 stay paused. All of it: `docs/plans/vegetation-tuning-reading.md`; tool `tools/vegetation_evaporation.py`.
