@@ -12967,6 +12967,18 @@ The smooth-snow year runs now, on top of step 1, still "not passed" by its own r
 - **P3 criterion 2 is missed by the line-by-line code itself (8.35 of 8 against RRTMG);** a perfect scheme would fail it. New form 9.79 (9.04 with CH₄ and N₂O), 2.96 against line by line; today's scheme 3.60 and 8.73. The criterion is the owner's; not urgent.
 - *Fixed before the numbers of try 2 (advisor, 00:35):* should the owner allow a judging although practice is missed, the smaller form (54) is judged, unless 64 terms meets a counting practice row that 54 misses. The advisor names the hole in the practice rule as its own too and would recommend to the owner to let the one judging run: a blind judging with unchanged limits cannot give a false pass. The decision is the owner's in person.
 
+**LAST LONGWAVE VERSION, TRY 2 (64 terms, lw-dry-repair e910ac7, plan 10.26 and 10.27; 2026-12-25, 01:26): PRACTICE LIMITS NOT MET, 6 rows. Both tries are used: no judging, the formula is put aside, back to the owner in person.** The new unseen columns are unopened.
+
+| missed or near | columns | limit | today | round 5 | 54 terms | 64 terms |
+|---|---|---|---|---|---|---|
+| part 2, ground flux, 20–40 kg m⁻² [W m⁻²] | seen `earth` | 1.515 | +0.51 | +1.21 | −1.30, near | **−1.77, missed** |
+| the same | `warm` | 1.515 | +0.83 | +1.36 | −0.95, near | **−1.54, missed** |
+| part 4, rms / 0–5 hPa [K/day] | the 104 | 0.5 | 3.27 / −3.47 | 1.00 / −0.90 | **0.66 / −0.65** | **0.62 / −0.63** |
+| CO₂ 1600 → 3200, top / tropopause (addition) | the 104 | 0.70 | +0.60 / +0.51 | +1.00 / +1.02 | **+1.04 / +1.09** | **+1.00 / +1.04** |
+
+- *Repaired:* the four rows that failed the judging, ground flux on seen `earth`: rms 4.63 → 1.46, above 40 kg m⁻² +7.69 → +0.61 (64 terms). Part 4 on seen `earth` + `held` 0.34 of 0.5 (today 2.23). Against line by line over the 378 P3 columns: outgoing 1.8 to 3.0 W m⁻², today's scheme 8.7.
+- **The rule of 00:35 for which form would be judged gives 64 terms** (it meets one counting row that 54 misses, by 0.03). That form already misses an owner's row on the seen columns; in 59 to 93 % of resampled draws it would miss it again. The coordinator does not change that rule after the result. So a judging would now probably be a judging known to fail, which is not what was in view at 00:35.
+
 ## 2026-12-24 (vegetation-tuning-reading) — Vegetation, land evaporation and the tuning: plants have no resistance in plan or code; vegetation makes the land evaporate more (question 290; branch `vegetation-tuning-reading`)
 
 A reading: code, records, saved output, papers. Nothing built or run; steps 8–10 stay paused. All of it: `docs/plans/vegetation-tuning-reading.md`; tool `tools/vegetation_evaporation.py`.
