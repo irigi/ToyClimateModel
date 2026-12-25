@@ -13134,6 +13134,18 @@ A bug, ordered by the coordinator: after a true continuation `moisture_budget.js
 
 **In plain words.** With smooth snow the wind over the ice blows much faster, now a little too fast at the South Pole and closer to the measurements on Greenland. The faster wind probably brings much of the heat back that the smooth snow should have saved. So the ice takes only a little less heat from the air than before, still far too much at the South Pole. The snow surface there now gets too cold compared with the air just above it. The rest of the Earth hardly notices.
 
+## 2026-12-25 (ladder-rain) — Ladder steps 3a and 3b on step 1 prepared: control years 8 and 9 complete, limits written, neither run started (branch `ladder-rain`)
+
+Everything stands in `docs/plans/earth-ladder.md`, sections 5a (base, forms, prediction) and 5b (limits). Base: step 1, sea on, snow off (decision through the advisor, 2026-12-25, 09:15).
+- **Year 9 of step 1:** exit code 0, 1 h 57 min with 4 threads, `tcm-wt-maps/out/ladder/sea/year9`; same program and physics as step 1. Continuation proved on three days: state and all shared arrays bit for bit.
+- **E = 187 mm/yr** (rain 303: 306 and 301; GPCP 116), chance error 31: judgeable. "Main cause" at most 210 mm/yr with a humidity rise of at most 0.024 from 0.3225; "not the main cause" above 266.
+- **Program for 3a and 3b:** e4853206f9bf, sha256 587780fe…; both keys off, three days equal step 1's program bit for bit (615 files, only the commit in `meta.json` differs).
+- **Predicted before year 9 was read:** first form "Main cause" with the humidity limit near; second form not "Main cause". Tropical outgoing longwave about −7 W m⁻² with both, more than the time step does (3.0).
+- **Tools:** `tools/ladder_rain.py` (rule and limits), `tools/ladder_sheet.py` (control in two folders, `--rain`). The sheets of steps 1 and 4 come out the same byte for byte. Code review: four findings, all repaired before the limits were computed.
+- **Condition on both verdicts:** they hold for convection that makes 15 % of the globe's rain in showers of one or two steps; without the humidity trigger it is 63 % (PR #185).
+
+**In plain words.** The model's driest land gets 303 mm of rain a year, where 116 are observed. The next two runs test whether rain that dries up while falling explains this. The passing marks were calculated from the two finished years and written down before the runs. The runs wait for the word to start.
+
 ## Open questions for the owner
 
 293. **Did a shared build folder give a wrong program anywhere?** (coordinator; entries "2026-12-24 (bitwise-repeat, 2)", "(run-folder-guard)", "(moisture-budget-continue)".) No, in none of the 169 saved ones; `scripts/regress` repaired. **Closed 2026-12-24:** a restart into a folder that already goes past it is refused, and the moisture budget is continued.

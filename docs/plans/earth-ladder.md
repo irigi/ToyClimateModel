@@ -140,6 +140,19 @@ A row of the sheet predicted here with a number is a finding beyond one range; a
 With each key on: three days, exit code 0, no warnings, all new fields written.
 **Order:** 3a, then 3b, each once, on the coordinator's word. The limits are written into section 5b from years 8 and 9 before either starts.
 
+### 5b. The limits, from years 8 and 9 of step 1 (2026-12-25, before either run starts; `docs/plans/earth-ladder-rain-limits.json`)
+Year 9: exit code 0, all rows of A met. Driest class below 60°, 6-hourly means:
+
+| | year 8 | year 9 | mean |
+|---|---|---|---|
+| rain, mm/yr | 306 | 301 | **303** (GPCP 116) |
+| humidity on rainless days (24 h) | 0.320 | 0.325 | **0.3225** |
+
+- **E = 187 mm/yr, chance error of the difference 31** (17 % of E): six times the error, so **judgeable**.
+- **"Main cause":** rain ≤ **210** mm/yr and humidity rise ≤ 0.024 (at most 0.3465). **"Moved, not removed":** rain ≤ 210, humidity higher. **"Contributes":** 210 < rain ≤ 266. **"Not the main cause":** rain > **266**.
+- |ln(rain / GPCP)| of step 1: driest class 0.96, all land 0.32. Rain of the globe 3.29 mm/day; 20° S–20° N outgoing longwave 260.8 W m⁻² (years 260.8, 260.9).
+- *Known when this was written:* while testing the scorer on finished runs, the first form's old run on the gate Earth (PR #151) was read once against year 8 of step 1: 181 mm/yr, humidity 0.345. No limit or prediction was changed by it; it shows how near the humidity limit is (0.3465).
+
 ## 6. Step 4 on step 1, smooth snow: entered before the start (2026-12-24)
 **Program:** release build of commit 6c938a54a26a (main; source tree proved with `scripts/built_from` of PR #177), sha256 4792acd1485287de8f28e7afda0c8a1a20649a81a6de5afaf649b05be8449760. Snow key off, sea key on: three days from the same restart
 bitwise equal to step 1's program in all 615 files but `meta.json`, which differs in the commit alone. **Case** `cases/bench/ladder/gate_sea_snow_t42.toml`: step 1's case plus `snow_roughness = "smooth"` and the map of trees (sha256 7f39cc49…); output only: `u` in the snapshots,
