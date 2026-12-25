@@ -13061,6 +13061,14 @@ The smooth-snow year runs now, on top of step 1, still "not passed" by its own r
 - *Order confirmed:* rain forms, then the longwave information year, then ONE decision of the owner on the tuning, the pair "showers and convective cloud", the plant resistance and a possible new longwave attempt.
 - *For that decision the coordinator prepares a note with the cost of each item:* days of work, machine hours, effect on speed.
 
+**Rain forms 3a and 3b on step 1: ready, checked by the coordinator (`docs/plans/earth-ladder.md` 5a and 5b, branch `ladder-rain` 56e5e48; 2026-12-25, 11:25).**
+- *Year 9 of step 1:* exit code 0, 1 h 57 min, every "must hold" row met; the continuation was proved bit for bit over three days.
+- **Judgeable:** driest class of land below 60°, rain 303 mm/yr against 116 observed, E = 187, chance error 31.
+- *Limits, committed before either run:* "main cause" at rain ≤ 210 mm/yr with a humidity rise ≤ 0.024; the same rain with more humidity is "moved, not removed"; 210 to 266 "contributes"; above 266 "not the main cause".
+- *Predicted before year 9 was read:* 3a "main cause", the humidity limit near; 3b not "main cause".
+- *Noted openly:* after the prediction the worker read the first form's old run of the gate Earth once with the new tool (181 mm/yr, humidity 0.345 of 0.3465). Nothing was changed by it.
+- **Ruling:** the tropical rule "within what the step alone does" also holds for clear-sky longwave (1.5) and sunlight (2.7), by the same reasoning. Both runs go side by side, 4 threads each, once each, after the longwave timing.
+
 ## 2026-12-24 (vegetation-tuning-reading) — Vegetation, land evaporation and the tuning: plants have no resistance in plan or code; vegetation makes the land evaporate more (question 290; branch `vegetation-tuning-reading`)
 
 A reading: code, records, saved output, papers. Nothing built or run; steps 8–10 stay paused. All of it: `docs/plans/vegetation-tuning-reading.md`; tool `tools/vegetation_evaporation.py`.
