@@ -127,22 +127,25 @@ W m-2, mm/day, K, %. "-" = not known, or no prediction.
 | T 850 hPa, tropical open sea | maps | 288.02 | 0.07 | - | - | no prediction |
 | T 850 hPa, land | maps | 282.19 | 0.29 | - | - | no prediction |
 | polar night jet north | maps | 31.44 | 3.55 | - | - | no prediction |
-| polar night jet north, latitude | maps | 51.63 | 0.00 | - | - | no prediction |
-| polar night jet north, pressure hPa | maps | 49.42 | 0.00 | - | - | no prediction |
+| polar night jet north, latitude | maps | 51.63 | 2.80 | - | - | no prediction |
+| polar night jet north, pressure hPa | maps | 49.42 | 5.00 | - | - | no prediction |
 | polar night jet north, at 60 degrees and 10 hPa | maps | 10.90 | 2.25 | - | - | no prediction |
 | polar night jet south | maps | 37.49 | 3.95 | - | - | no prediction |
-| polar night jet south, latitude | maps | -51.63 | 0.00 | - | - | no prediction |
-| polar night jet south, pressure hPa | maps | 49.42 | 0.00 | - | - | no prediction |
+| polar night jet south, latitude | maps | -51.63 | 2.80 | - | - | no prediction |
+| polar night jet south, pressure hPa | maps | 49.42 | 5.00 | - | - | no prediction |
 | polar night jet south, at 60 degrees and 10 hPa | maps | 14.19 | 1.79 | - | - | no prediction |
 | low cloud, % | hourly | 35.57 | 0.33 | 0.03 | - | no prediction |
 | middle cloud, % | hourly | 19.03 | 0.19 | 0.00 | - | no prediction |
 | high cloud, % | hourly | 36.61 | 0.54 | 0.09 | - | no prediction |
 
+- polar night jet north, step 1: on the edge of its box: no polar night jet of its own there, the speed is that of its neighbour
+- polar night jet south, step 1: on the edge of its box: no polar night jet of its own there, the speed is that of its neighbour
+
 | dynamics to watch | step 1, days 2191.5-2922 |
 |---|---|
 | steps above the Courant limit | 0 of 70128 |
 | vertical steps above the limit | 0 |
-| longest row of steps above it (abort at 24) | 0 |
+| longest row of steps above it | 0 (abort at 24) |
 | largest Courant number | 0.732 (sigma 0.163, 46 N, day 2602) |
 | largest vertical Courant number | 0.709 (sigma 0.192, 7 N, day 2705) |
 | strongest wind at the place of the largest Courant number, m/s | 121.9 |

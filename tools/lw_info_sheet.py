@@ -96,6 +96,8 @@ def jet_check(path):
         u[ls.month(x)] += np.array([np.interp(np.log(JET_P), np.log(sig * ps[j]), v[:, j]) for j in range(64)]).T
         c[ls.month(x)] += 1
     a, b = jets(r), jets(r, u / c[:, None, None])
+    if (c[list(ls.sc.DJF) + list(ls.sc.JJA)] == 0).any():
+        raise SystemExit(f"{path}: no saved `u` in a winter month")
     print(len(s), "snapshots; jet from temperatures | from the saved wind")
     for k in a:
         print(f"  {k:36s} {a[k]:7.1f} | {b[k]:7.1f}")
@@ -107,7 +109,7 @@ def watch(r):
     c, v = h["courant_max"], h["vertical_courant_max"]
     place = lambda x: f"{x['value']:.3f} (sigma {x['sigma']:.3f}, {x['lat']:.0f} N, day {x['day']:.0f})"  # noqa: E731
     return {"steps above the Courant limit": f"{h['steps_above_limit']} of {h['steps']}", "vertical steps above the limit": str(h["vertical_steps_above_limit"]),
-            "longest row of steps above it (abort at %d)" % h["abort_steps"]: str(h["longest_above_limit"]), "largest Courant number": place(c), "largest vertical Courant number": place(v),
+            "longest row of steps above it": f"{h['longest_above_limit']} (abort at {h['abort_steps']})", "largest Courant number": place(c), "largest vertical Courant number": place(v),
             "strongest wind at the place of the largest Courant number, m/s": f"{c['wind']:.1f}", "strongest wind of the top level, m/s": f"{h['top_wind_max']['value']:.1f} ({h['top_wind_max']['lat']:.0f} N, day {h['top_wind_max']['day']:.0f})",
             "strongest wind anywhere in the year read, once a day, m/s": f"{r.diag['max_u'][(t > r.t0) & (t <= r.t1)].max():.1f}"}
 
@@ -200,7 +202,19 @@ def ranges():
 
 def noise(k, z):
     r, p = z["rows"].get(k), z["two equal years"].get(k)
-    return (None if r is None else r["range"]), (None if p is None else abs(p))
+    r = None if r is None else r["range"]
+    step = 2.8 if k.endswith(", latitude") else 5.0 if k.endswith(", pressure hPa") else 0.0  # a place moves by whole cells: never finer than one
+    return (None if r is None else max(r, step)), (None if p is None else abs(p))
+
+
+def edge(d, run):
+    """Says for each hemisphere when the strongest wind lies on the edge of its box: then it is no jet of its own."""
+    for n in ("north", "south"):
+        k = f"polar night jet {n}"
+        if k in d:
+            i, inside = d[k + ", latitude"], np.abs(ls.LAT)[(np.abs(ls.LAT) > 50) & (np.abs(ls.LAT) < 85)]
+            on = abs(abs(i) - inside.min()) < 0.1 or abs(abs(i) - inside.max()) < 0.1 or d[k + ", pressure hPa"] > 49 or d[k + ", pressure hPa"] < 10.1
+            print(f"- {k}, {run}: {'on the edge of its box: no polar night jet of its own there, the speed is that of its neighbour' if on else 'inside its box'}")
 
 
 def beyond(change, r, e):
@@ -224,6 +238,8 @@ def base(path):
         a, b = noise(k, z)
         q = p.get(k, ["-", "no prediction"])
         print(f"| {k} | {source(k)} | {v:.2f} | {show(a)} | {show(b)} | {q[0]} | {q[1]} |")
+    print()
+    edge(d, "step 1")
     print("\n| dynamics to watch | step 1, days %.1f-%.0f |\n|---|---|" % (ls.Run(path).meta["run_health"]["first_day"], ls.Run(path).t1))
     for k, v in watch(ls.Run(path)).items():
         print(f"| {k} | {v} |")
@@ -258,6 +274,8 @@ def sheet(test, control):
         q = p.get(k)
         sign = "-" if not q or q[0][0] not in "+-" else "yes" if (c > 0) == (q[0][0] == "+") else "NO"
         print(f"| {k} | {source(k)} | {a[k]:.2f} | {b[k]:.2f} | {c:+.2f} | {show(r)} | {show(e)} | {beyond(c, r, e)} | {q[0] if q else '-'} | {sign} |")
+    print()
+    edge(a, "this year"), edge(b, "step 1")
     x, y = watch(ls.Run(test)), watch(ls.Run(control))
     print("\n| dynamics to watch | this run | step 1 |\n|---|---|---|")
     for k in x:
@@ -279,6 +297,7 @@ def selftest():
     assert abs(at_pressure(t, ps, sig, 70)[3, 4] - (200 + 10 * np.log(3.5))) < 1e-9
     assert abs(d["coldest layer 40-300 hPa, tropics"] - (200 + 10 * np.log(2.5))) < 1e-9
     assert [band(*x) for x in BANDS] == ["90S-60S", "60S-30S", "30S-0", "0-30N", "30N-60N", "60N-90N"]
+    assert noise("x, latitude", {"rows": {"x, latitude": {"range": 0.0}}, "two equal years": {}}) == (2.8, None)
     assert [beyond(*x) for x in ((-3, 1, 2), (1.5, 1, 2), (3, None, 1), (0.5, 1, None), (3, None, None))] == ["yes", "no", "yes, one measure only (one pair)", "no, one measure only (range)", "not known"]
     # wind from temperatures: T falling by 1 K per degree of latitude toward the north pole, the same at all levels
     a = 1 / np.radians(1)
