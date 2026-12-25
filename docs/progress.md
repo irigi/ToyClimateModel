@@ -13289,6 +13289,19 @@ The cause is that we give vapour only one "shade" per colour range, and thin air
 
 *In plain words.* We replaced every fitted number for water vapour by a computed one. This removed most of the error at the ground that failed the last time. But we had set strict practice limits beforehand, and some are still missed: a little too little heat reaches the ground in warm, moist air, and the highest, thinnest air cools too slowly, mostly in a few hot, wet columns. Both allowed tries are used. So the formula is not judged, and the owner decides what happens to it.
 
+## 2026-12-25 (lw-info-year) — The 54-term longwave in Rust, off by default, for one Earth year as information; form NOT PASSED (branch `lw-info-year`)
+
+Ordered by the coordinator (decision 1 of 2026-12-25, 09:08). The form missed its practice limits (`docs/plans/lw-dry-repair.md`, 10.27) and stays put aside; 54 terms were chosen after the result, for a use without a verdict. Branch = `lw-few-band` + main + `lw-dry-repair`. Plan, frozen reading and prediction: `docs/plans/lw-info-year.md`; numbers of the checks: `docs/plans/lw-info-rust-check.txt`.
+
+- **Code:** a term may carry a class of vapour lines with its own continuum and its own share of the emission by temperature. The 54 terms are data (`few_band_table.json`); the older table of round 3 stays as a test. No default, criterion, SPEC.md or `docs/tuning.md` change.
+- **Rust against Python,** 640 seen columns, 8 gas mixtures: largest difference 0.00025 W m⁻². Single column, five cases, 10 days: energy closes within 7·10⁻⁹ W m⁻².
+- **Key off:** `scripts/regress` against main passes (six cases, 1 and 8 threads); step 1's Earth case over 2 days is the same in all 614 files.
+- **Prediction from columns, before any 3-D number:** outgoing longwave +3.8 W m⁻², net at the top −3.8, rain at most +0.06 mm/day, longwave to the ground −1.9 (sea) and −2.8 (land); 50 hPa −9 K, 20 hPa −31 K, 100 hPa +5 K.
+- **Hypothesis, not a result:** today's weak longwave cooling hides weak ozone heating in the high air. 20 hPa at or above 219.9 K (globe) would contradict it.
+- The new unseen columns were not opened. **No 3-D step was run with the new form; the timing and the year are open** and wait for the coordinator's word.
+
+**In plain words.** The new heat radiation formula is now in the model, but switched off, because it did not pass its test. One year of the Earth is planned with it, only to look. We have written down beforehand what we expect: the ordinary weather layer hardly changes, but the thin air above 20 km becomes much colder, probably colder than on the real Earth.
+
 ## Open questions for the owner
 
 293. **Did a shared build folder give a wrong program anywhere?** (coordinator; entries "2026-12-24 (bitwise-repeat, 2)", "(run-folder-guard)", "(moisture-budget-continue)".) No, in none of the 169 saved ones; `scripts/regress` repaired. **Closed 2026-12-24:** a restart into a folder that already goes past it is refused, and the moisture budget is continued.
