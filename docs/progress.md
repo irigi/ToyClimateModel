@@ -13118,11 +13118,17 @@ The smooth-snow year runs now, on top of step 1, still "not passed" by its own r
 - *Outside the tested range:* top layer below 150 K at both summer poles, 26 of 74 snapshots of the year read, coldest 145.0 K, at most 0.96 % of the globe's area. Direct effect on the globe's outgoing longwave below 0.0001 W m⁻²; an effect on the winds below was not tested.
 - *"Weak longwave cooling hides weak ozone heating":* not contradicted (202.2 K; limit 219.9), not proven.
 - **In one sentence:** a better longwave does not cure the Earth's known faults; its worth is for other planets and the high air, and it would need the ozone heating looked at with it.
-- #184 stays a draft; what of it goes into main is asked of the advisor.
+- #184 stays a draft; what of it goes into main: see below.
 
 **Observed share of convective rain, read from the source:** stratiform rain is 40 % of the rain between 20° S and 20° N, so convective about 60 % (TRMM radar, 1998–2000; Schumacher & Houze 2003, J. Climate 16, 1739, abstract). Regional 25 to 60 % stratiform. The model has about 15 % convective over the globe. A comparison, not a target.
 
 **Draft of the note for the owner's one decision:** `docs/plans/owner-decision-tuning.md`, with the cost of each item; it goes to the advisor first.
+
+**Decided by the advisor in the owner's place (2026-12-26, 00:29):**
+- **#184 stays a draft, its code on its branch;** its documents (plan, reading, numbers) go into main by a docs PR.
+- **Question 295, ozone heating of the high air: a known fault, nothing ordered,** tied to a new longwave attempt. Offline 0.44 against 2.71 K/day in RRTMG at 7 hPa. On a planet without ozone there is nothing to hide, so there the new form's high air would be the truer one; the fault is in the Earth's sunlight side, not in the form.
+- *The note for the owner* is changed after ten corrections (00:30). Largest: the goal was missing. **Read from the cases: P7 items 1 and 9 prescribe their (gray) longwave, so no new longwave form can move them;** Ben 1 is dry and cloudless, so only the longwave can. The tuning alone is not expected to pass P7 (four failures, two allowed).
+- *Proposed to the owner, not ordered:* Ben 1 once with the 54-term form, about 2 machine hours, information only.
 
 ## 2026-12-24 (vegetation-tuning-reading) — Vegetation, land evaporation and the tuning: plants have no resistance in plan or code; vegetation makes the land evaporate more (question 290; branch `vegetation-tuning-reading`)
 
@@ -13296,6 +13302,7 @@ Exit code 0, all "must hold" rows met; opened after 3a was pushed. `docs/plans/e
 
 ## Open questions for the owner
 
+295. **The ozone heating of the high air is too weak** (known fault, nothing ordered; tied to a new longwave attempt.) At 7 hPa 0.44 against 2.71 K/day in RRTMG, at 14 hPa 0.76 against 1.71 (offline, `docs/progress/P6.md`, question 25, 3a). Today's weak longwave cooling probably hides it; the longwave information year does not contradict that.
 294. **What is "the strength of the trigger as in the source" inside our convection, and is it still wanted?** (`docs/plans/convection-trigger.md`; entries "2026-12-25 (convection-trigger)".) **Decided 2026-12-25 by the advisor in the owner's place: the repair is NOT built, no form R1 to R3, no rule.** Reason: in the cloudy column the upper layer closes the trigger, and for that layer the source has an on/off too. **Read since (section 7, no switch proposed):** with the trigger off the cloudy column loses 105 W/m² of sunlight, and the convective cloud carries all of it; without that cloud nothing is lost (+9). Two published candidates are listed with their risks: a cover linear in the strength of convection (GA8), a slower boundary layer in convection (Betts & Miller 1993). **Decided 2026-12-25 (advisor in the owner's place): no repair now, neither of the two; "showers and convective cloud" goes to the owner with the tuning decision.** **Size on the globe (section 8, 60 days without the trigger):** convective cloud takes −14 W/m² of sunlight, the other clouds give +14 to +16 back; net −0.9 ± 1.4 and −0.5 ± 0.8 at 15 and 7.5 min, within chance. Convective rain 0.5 → 2.1 mm/day. Showers become hours long but still shorten with the time step.
 293. **Did a shared build folder give a wrong program anywhere?** (coordinator; entries "2026-12-24 (bitwise-repeat, 2)", "(run-folder-guard)", "(moisture-budget-continue)".) No, in none of the 169 saved ones; `scripts/regress` repaired. **Closed 2026-12-24:** a restart into a folder that already goes past it is refused, and the moisture budget is continued.
 

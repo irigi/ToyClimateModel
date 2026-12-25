@@ -1,41 +1,90 @@
-# The one decision after the repairs: what goes into the tuning (draft, 2026-12-26)
+# The one decision after the repairs: what goes into the tuning (2026-12-26)
 
-For the owner, prepared by the coordinator. Nothing here is ordered. Every time is an **estimate** from what similar work took on this laptop; "calendar" includes reviews and waiting for runs.
-Basis: one T42 year takes about 2 h at 4 threads; the last tuning ran from 16 to 21 December.
+For the owner, prepared by the coordinator, corrected by the advisor. Nothing here is ordered. All times are **estimates**. "Calendar" includes building, reviews and waiting for runs.
 
 ## 1. Where the Earth stands
+All model numbers here are with the **sea temperature held** at its observed value.
+
 | | model (ladder step 1) | observed |
 |---|---|---|
 | heat balance at the top, W/m² | +3.4 | about +1 |
 | rain, globe, mm/day | 3.28 | 2.69 |
 | rain in the driest land, mm/yr | 303 | 116 |
 | heat used by evaporation over land, W/m² | about 60 | 39 |
-| share of rain from showers | about 15 % (globe) | about 60 % (20° S–20° N; TRMM radar 1998–2000, Schumacher & Houze 2003) |
+| heat the ground gives to the air directly, globe, W/m² | 8 | about 24 (± 7) |
+| share of rain from showers | about 15 % (globe) | about 60 % (tropics, by radar; Schumacher & Houze 2003) |
 
-The two shower shares cover different areas, and radar sorts rain by its echo, not by a model's scheme. The gap is too large for that to explain it all.
+The fifth row belongs to the rain: the air loses heat to space, and what the ground does not give it directly must come from rain. The sea repair and plant resistance both act there.
 
-## 2. What each item costs
-| item | what it gives | calendar | machine hours | speed of the model | risk |
+## 2. Where the goal stands: the planet tests (milestone P7)
+Four of nine tests are failed; **at most two may be**. After the tuning they are run again. What could move them:
+
+| failed test | what is wrong | what could help |
+|---|---|---|
+| THAI Ben 1 (dry planet) | 228.3 K, the allowed range ends at 223.5 | **only E.** A test run with corrected dry-air radiation gave 212.9 K. No clouds, rain or plants there, so A to D do nothing |
+| 7 (tilted planets) | changes sign at 45.7° instead of 54 ± 6°; three of five runs not settled | longer runs; A, C and E may move it, direction unknown |
+| 1 (planet with one side always lit) | night side 227.8 K instead of 237 | C perhaps. Mostly too cold air over the pole, cause unknown. **Not E:** its heat radiation is prescribed by the test |
+| 9 (air pressure) | about 3 K missing | **none of A to E.** Cause unknown |
+
+**So the tuning alone is not expected to pass P7.** The nearest way to "two failures at most" is Ben 1 (through E) and item 7. Neither is sure.
+
+## 3. What each item gives and costs
+**A. Tuning.** Fits the clouds and the heat balance to the observed Earth again. Needed in any case. *5 to 7 days; 20 to 40 machine hours.*
+*One small question must be answered before it starts:* how cloud water is scored. With the corrected comparison to satellites (E4n) today's Earth misses that line by 4.2 where 1 is allowed; with the old one it passes with 0.7. The corrected one is the honest one, and it makes the tuning harder. **Proposed: the corrected one.**
+After it come, in all three ways alike: a pair of long runs for the climate's sensitivity (about 13 h) and the coupled ocean (last time about 56 h for 50 years, in pieces of 8 to 13 h). **Over 24 h together, so they need your word.**
+
+**B. First rain form.** Driest land 303 → 166 mm/yr. *Built; runs inside the tuning.* Against it:
+- the limit for humidity was met by a hair (+0.019 of +0.024; the second year alone +0.0235);
+- clouds reflect 4 to 5 W/m² more sunlight, which the tuning must take up;
+- southern Africa moves away from the observations;
+- it was judged with today's showers and must be judged again if they change.
+
+The second form only "contributes", makes Arabia and Australia worse, and is not proposed.
+
+**C. Showers and convective cloud.** Showers last one or two time steps, and the cloud formula hangs on that. *1 to 2 weeks, uncertain; 15 to 30 machine hours.* The highest risk of all:
+- there is no design yet and no published ready-made answer;
+- it needs new cloud constants, so it cannot come after the tuning without repeating it;
+- the tropical circulation (Hadley cell) collapsed once when this part was changed (22 November), so a short look on the globe comes before any Earth year;
+- the result may still depend on the time step: with the trigger off, showers were still 42 % shorter at half the step.
+
+*Early stop:* 3 to 4 days for a design from the sources and column tests, with the rule fixed beforehand. If the column fails, C ends there.
+
+**D. Plant resistance.** Takes 5 to 14 of the 24 W/m² too much off the evaporation of land (offline; "undecided" by its rule). *2 to 3 days; 5 to 10 machine hours.*
+- *General model:* it would be tied to the plant cover, so it is zero on a world without plants. The strength per plant (67 s/m) was fitted to the Earth's rivers; that stays its weak point.
+- The paused vegetation steps 8 to 10 would then build on it.
+
+**E. New longwave attempt.** *1 to 2 weeks, uncertain, with the ozone heating beside it.* See sections 4 and 5.
+
+## 4. What the longwave year says about E
+- **The Earth's weather hardly changes:** rain +0.002 mm/day, 2 m temperature −0.13 K.
+- **The heat balance falls from +3.4 to +0.8 W/m².** The tuning can reach that too, without the cost in speed.
+- **The high air gets worse:** at about 26 km from 12 K too warm to 19 K too cold. Probably today's weak cooling hides ozone heating that is too weak. Not proven, but one fact points the same way: today's model is coldest at the very top over the *summer* pole (173.5 K), where ozone should warm the air.
+- For the Earth E is no cure. **For other planets it has never been measured.**
+
+**A cheap test, proposed for any of the three ways:** Ben 1 once with the new form, *about 2 machine hours*. Then, if you wish, item 7 (all five planets about 80 machine hours at 4 threads, so your word again). Items 1 and 9 need no test. Information only: no verdict, nothing tuned on a planet.
+
+## 5. Speed
+Target: 30 min per model year (8 threads, idle machine).
+- *Today:* 57 min was the last measurement on an idle machine (mid-December); parts were made faster since, but not measured again. On the busy machine of 25 December about 77 min.
+- *With E:* **2.2 ± 0.2 times slower**, measured on 25 December in alternating short runs, on the busy machine.
+- A, B and D: nothing expected. C: unknown.
+
+## 6. Three ways
+| | order | tuned Earth | planet tests read again | good | bad |
 |---|---|---|---|---|---|
-| **A. Tuning** (needed in any case) | clouds and heat balance fitted to the observed Earth once more | 5 to 7 days | 35 to 60, without the long coupled runs | none | could hide faults that are still inside |
-| **B. First rain form (3a)** | driest land 303 → 166 mm/yr; passed its rule | none, it is built | none of its own, runs inside the tuning | not measured, looks small | judged with today's showers; to be judged again if they change |
-| **C. Showers and convective cloud** | cures the blinking showers; share of shower rain nearer to nature | 1 to 2 weeks, uncertain | 15 to 30 | not known, probably small | highest: no published ready-made answer; needs new cloud constants, so it cannot come after the tuning without repeating it |
-| **D. Plant resistance** | land evaporation down by 5 to 14 of 24 W/m² too much (offline) | 2 to 3 days | 5 to 10 | none | "undecided" by its rule; one constant from Earth's rivers |
-| **E. New longwave attempt** | better for other planets; high air | 1 to 2 weeks, uncertain | few for the columns; every Earth run after it takes 2.2 times as long | **2.2 times slower** | would need the ozone heating repaired with it |
+| **1. Tune now** | A with B | 1 week | about 2 weeks | soonest | the shower fault stays; tuning repeated if it is mended later |
+| **2. Showers first, with a fixed end** | C (stop after 3 to 4 days if the column fails, 2 weeks at most) and D beside it; B judged again; then A | 2 to 4 weeks | 3 to 5 weeks | most likely only one tuning | C may fail; then way 1 follows |
+| **3. Everything first** | C, D, E with ozone; then A | 5 to 8 weeks | 6 to 9 weeks | the only way that also works on Ben 1 | two uncertain items, slower model |
 
-## 3. What the longwave year says about E
-- **The weather hardly changes:** rain +0.002 mm/day, 2 m temperature −0.13 K, with the sea temperature held.
-- **The balance at the top falls from +3.4 to +0.8 W/m².** That is nearer to the observed value, but the tuning is there for that too, at no cost in speed.
-- **The high air gets worse:** at about 26 km (20 hPa) from 12 K too warm to 19 K too cold. Probably today's weak cooling hides ozone heating that is too weak. Not proven.
-- So a better longwave is no cure for the Earth's known faults. Its worth lies in other planets.
+"Read again" does not mean "passed". The coupled ocean runs are not in these times.
 
-## 4. Three ways
-| | order | calendar | good | bad |
-|---|---|---|---|---|
-| **1. Tune now** | A with B | about 1 week | soonest | the shower fault stays; the tuning is repeated if it is mended later |
-| **2. Bounded attempt first** | C with a fixed end (2 weeks), D beside it; then B judged again; then A | 3 to 4 weeks | most likely only one tuning | C may fail; then way 1 follows, two weeks later |
-| **3. Everything first** | C, D, E with ozone, then A | 5 to 8 weeks | most complete | two uncertain items, slower model |
+**Proposal of the coordinator and the advisor: way 2, with the cheap test of Ben 1 at once.** The cloud constants of today were chosen with the shower fault inside, and the rain form was judged with it. If the new form brings Ben 1 into its range, E is put before you again before the tuning starts, because a tuning made before E would have to be repeated after it.
 
-**The coordinator's proposal: way 2.** E stays open for the time when other planets need it. Two reasons: the cloud constants of today were chosen with the shower fault inside, and the rain form was judged with it. Tuning first would fix both on ground that is known to move.
-
-*Known and not in this list:* cloud water (#65), Southern Ocean air, smooth snow (not passed, off), the questions 248, 249, 253, 264, 265 and 287.
+## 7. Known, and not in this list
+- Cloud water as a quantity of its own (#65): waits for your word.
+- Air over the Southern Ocean too warm near the water and too cold above; cause partly unknown.
+- Smooth snow: built, did not pass, off.
+- The sea gives too little heat in light wind; a limit of the present formula.
+- The smallest roughness of the sea is an Earth length; matters only in thin air.
+- Bare ground is probably too rough for heat; up to 6 W/m² over land.
+- The field data used to check land evaporation: their authors ask to be contacted if a paper is written.
