@@ -13127,6 +13127,18 @@ Questions 310–312 decided as proposed; section 7 of `docs/plans/plant-resistan
 
 **In plain words.** The brake is built and does what the paper says, and without plants nothing changes at all. One of our own checks failed narrowly: with strong sun and very long steps of an hour, the answer depends on the step a little more than before. With the steps the model really uses the difference is 0.2 %. The rule was fixed beforehand, so it is called a miss.
 
+## 2026-12-26 (plant-resistance, 4) — Column stage NOT PASSED; the 20 min condition is met; pass rule for the Earth year PROPOSED (question 314; branch `plant-resistance`)
+
+**Status word, for good: the column stage is NOT PASSED** (F2 missed at suns 800 and 900 at the 1 h step). Off by default. No constant and no limit changed.
+
+- **Condition of question 314, fixed and pushed before its number:** with plants, 20 min against 7.5 min within 2 % in all nine suns. **Met: at most 0.38 %.** 30 min: at most 0.77 % (information).
+- **A correction:** the 3-D model solves the surface over *two* of its time steps, so a 15 min run solves over 30 min. Entry 3's "with the steps the model really uses the difference is 0.2 %" was too kind: stepped as in the 3-D model it is at most 0.9 % at 15 min and 1.2 % at 20 min (today's ground 0.8 and 1.0 %). Information, no limit. Above a model step of 20 min untested; the log warns.
+- **Row A met:** `scripts/regress --against aa0e175`, seven cases bit for bit. **Row H met:** one day at T21, 1 against 3 threads, restart after 12 h, cover 0 against no key: bit for bit. H's first start found no program (my script looked in a folder that regress empties) and was repeated.
+- **Pass rule for the Earth year, PROPOSED** (section 11 of `docs/plans/plant-resistance.md`, `tools/plant_resistance_rule.py`): evaporation of land 59.6 against 38.7 W m⁻²; "Contributes" from a fall of 4.2, "Main cause" from 10.4; ten harm rows and four further conditions. On two pairs of unchanged years: "Not the main cause" each time, no harm but one false alarm (global rain at the P4 limit, in step 0 only). **No Earth run was made.**
+- **Checks:** `scripts/check` OK (572 tests passed, 54 long ones ignored); code review (medium): three findings, all in the rule's tool, which could have called a run PASSED with an unknown exit code, a missing number or an old sheet; mended, limits unchanged.
+
+**In plain words.** One of our checks stays failed and we say so. The check that matters for the steps we use is met. We also wrote down, before any run, what a year of Earth must show: the land must dry less, and nothing else may get clearly worse. We tried that rule on years without plants, and it says "nothing happened", as it should. We expect the Amazon and Congo to get worse, because they are right today.
+
 ## 2026-12-24 (vegetation-tuning-reading) — Vegetation, land evaporation and the tuning: plants have no resistance in plan or code; vegetation makes the land evaporate more (question 290; branch `vegetation-tuning-reading`)
 
 A reading: code, records, saved output, papers. Nothing built or run; steps 8–10 stay paused. All of it: `docs/plans/vegetation-tuning-reading.md`; tool `tools/vegetation_evaporation.py`.

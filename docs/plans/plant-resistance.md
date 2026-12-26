@@ -142,16 +142,16 @@ The swing raises the sum, since evaporation is steeper on the warm side.
 | 900 | 55.302 | 55.291 | 55.298 | 55.415 | 55.938 | 1.17 % |
 
 - 7.5 against 15 min: at most 0.2 % in all nine suns. **20 min (most T21 cases, measured on the coordinator's order): at most 0.5 % from 7.5 min** (sun 650). 30 min: up to 2.1 % (sun 650). 1 h: up to 7.2 %.
-- The air is held here; whether an answering air calms the swing or not was not tried. The Earth runs use 15 min.
+- The air is held here; whether an answering air calms the swing or not was not tried. The Earth runs use a model step of 15 min, which solves the surface over 30 min (section 7b, correction).
 - **Decided by the coordinator (question 313):** F stays at 2 % and is **recorded as missed by today's model at 1 h**. Its part 7.5 against 15 min keeps 2 % and must be met with the key on. Row F2 is added. The test asserts these two and prints the 1 h miss.
 - The swing itself is question 315 in the coordinator's register: a known fault, no repair now.
 
 ### 7b. Result of the column tests (2026-12-26, key on; code of 28b0185)
-**NOT PASSED: F2 is missed in two of nine suns; the other rows are met.** No constant and no limit was changed. Rows A and H are still running.
+**NOT PASSED: F2 is missed in two of nine suns; the other rows are met.** No constant and no limit was changed. Rows A and H came last and are met.
 
 | | result | |
 |---|---|---|
-| A | `scripts/regress --against aa0e175`, 1 thread | running |
+| A | `scripts/regress --against aa0e175`, 1 thread, code of 28b0185: all seven cases bit for bit (since then only a log warning with the key on, and tests) | met |
 | B | through all states ≤ 1.1·10⁻⁹ W m⁻², ≤ 6·10⁻¹⁷ kg m⁻² s⁻¹ (cover 1 and 0.5, r_s 67 and 10⁹); coupled column with showers, cover 0.7: 5·10⁻¹⁰, 1·10⁻¹⁷ | met |
 | C1 | every step of 120 days equal bit for bit: cover 0, and r_s = 0 | met |
 | C2 | ≤ 5·10⁻¹¹ | met |
@@ -164,7 +164,7 @@ The swing raises the sum, since evaporation is steeper on the warm side.
 | F, 7.5 against 15 min | at most 0.22 % (sun 900) | met |
 | **F2** | below | **missed at 800 and 900** |
 | G | all fluxes of the sea and ice tiles and the stress on them, bit for bit (test air so heavy that the tiles share nothing) | met |
-| H | 3-D T21, one day: 1 against 3 threads, restart after 12 h; cover 0 against the key absent | queued |
+| H | 3-D T21, one day: 1 against 3 threads, restart after 12 h; cover 0 against the key absent: restart files bit for bit in all three; all fields too (cover 0: only the key's own entries in three json files differ). Made-up test world, step 20 min | met |
 
 F and F2, evaporation in mm over ten days; spread over 7.5 min, 15 min, 1 h:
 
@@ -219,6 +219,7 @@ No default, no criterion, no SPEC.md line changes. A line in SPEC.md §9.4.5 wou
 - **310:** r_s in proportion to the surface pressure, 67 s/m at 1013.25 hPa. Wherever the number is quoted, the reference pressure is called ours and the 62 s/m are named.
 - **311:** cover as in section 5. No finer cover without a fit of its own. Source, licence and attribution stand in the README.
 - **312:** dew is not braked; a departure from the literal eq. (25).
+- **314:** the column stage is NOT PASSED; going on was tied to the 20 min condition, met (section 7c).
 - Rows E and F first run once on today's model, before anything is built.
 
 ## 10. In plain words
