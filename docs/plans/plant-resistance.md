@@ -96,6 +96,7 @@ Each must pass. "Today" = the key absent.
 | **D4** | dew with r_s = 10⁹ s/m, skin below the dew point at the start of the step | bit for bit today's |
 | **E** | no jump: one step over fine rows of soil water (0 to 150), of snow (20 to 0) and of air humidity across the change from dew to evaporation; the row made twice as fine | the largest difference between neighbours falls to 0.4–0.6 of itself |
 | **F** | step: ten days of drying with daily sun, 7.5 min, 15 min and 1 h | evaporation within 2 % |
+| **F2** | *added on 2026-12-26 by the coordinator (question 313), **after F's numbers on today's model were seen**, before anything was built:* the same with the key on, cover 1: spread over 7.5 min, 15 min and 1 h, for each of nine suns (300, 400, 500, 550, 600, 650, 700, 800, 900 W m⁻²) | no larger than today's in the same sun |
 | **G** | sea and sea-ice tiles beside a land tile, key on: exchange coefficients | bit for bit today's |
 | **H** | restart in the 3-D model; 1 and 3 threads | bit for bit |
 
@@ -127,21 +128,22 @@ The model's own 15 min and 7.5 min agree within 0.2 %; the miss comes from the 1
 At 7.5 min both run smoothly, 297.4 to 299.0 K and 0.28 to 0.46 mm. Reading from the code, not tested by a change: the exchange coefficient is taken from the skin at the *start* of the step. A cool skin under warm air looks stable, so little heat leaves and the skin overshoots; then it looks unstable, and so on.
 The swing raises the sum, since evaporation is steeper on the warm side.
 
-| noon sun | 7.5 min | 15 min | 30 min | 1 h |
-|---|---|---|---|---|
-| 300 | 10.47 | 10.47 | 10.48 | 10.60 |
-| 400 | 17.73 | 17.71 | 17.72 | 17.88 |
-| 500 | 25.46 | 25.42 | 25.41 | 26.76 |
-| 550 | 29.38 | 29.34 | 29.63 | 31.35 |
-| 600 | 33.33 | 33.28 | 33.90 | 35.68 |
-| 650 | 37.28 | 37.22 | 37.99 | 39.45 |
-| 700 | 41.17 | 41.17 | 41.64 | 42.92 |
-| 800 | 48.54 | 48.52 | 48.75 | 49.57 |
-| 900 | 55.30 | 55.29 | 55.42 | 55.94 |
+| noon sun | 7.5 min | 15 min | 20 min | 30 min | 1 h | 1 h: spread with 7.5 and 15 min |
+|---|---|---|---|---|---|---|
+| 300 | 10.471 | 10.467 | 10.470 | 10.484 | 10.602 | 1.29 % |
+| 400 | 17.733 | 17.715 | 17.710 | 17.719 | 17.884 | 0.95 % |
+| 500 | 25.456 | 25.420 | 25.408 | 25.408 | 26.756 | 5.26 % |
+| 550 | 29.384 | 29.339 | 29.322 | 29.630 | 31.346 | 6.84 % |
+| 600 | 33.331 | 33.276 | 33.262 | 33.904 | 35.680 | 7.22 % |
+| 650 | 37.279 | 37.216 | 37.452 | 37.992 | 39.449 | 6.00 % |
+| 700 | 41.167 | 41.172 | 41.316 | 41.644 | 42.923 | 4.27 % |
+| 800 | 48.545 | 48.522 | 48.573 | 48.749 | 49.568 | 2.16 % |
+| 900 | 55.302 | 55.291 | 55.298 | 55.415 | 55.938 | 1.17 % |
 
-- 7.5 against 15 min: at most 0.2 % in all nine suns. 30 min: up to 2.1 % (sun 650). 1 h: up to 7.2 %.
+- 7.5 against 15 min: at most 0.2 % in all nine suns. **20 min (most T21 cases, measured on the coordinator's order): at most 0.5 % from 7.5 min** (sun 650). 30 min: up to 2.1 % (sun 650). 1 h: up to 7.2 %.
 - The air is held here; whether an answering air calms the swing or not was not tried. The Earth runs use 15 min.
-- **Stopped here, as ordered. The limit is not moved; what F should ask is the coordinator's (question 313).** The test `f_time_step` stays in the tree and fails.
+- **Decided by the coordinator (question 313):** F stays at 2 % and is **recorded as missed by today's model at 1 h**. Its part 7.5 against 15 min keeps 2 % and must be met with the key on. Row F2 is added. The test asserts these two and prints the 1 h miss.
+- The swing itself is question 315 in the coordinator's register: a known fault, no repair now.
 
 ## 8. What would be touched
 `surface/plant_resistance.rs` (new, form and input), `physics/boundary_layer.rs` (factor, second solve for dew), `physics/driver.rs` and `scm.rs` (one more exchange number, the snow's share), `surface/land.rs`, `surface/mod.rs`, `config/`, `primitive/setup.rs`, `toyclim-godot/src/inputs.rs` (looking up the map), README. *Estimate:* 200 lines and the tests.

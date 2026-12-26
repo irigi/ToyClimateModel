@@ -13110,7 +13110,8 @@ Questions 310–312 decided as proposed; section 7 of `docs/plans/plant-resistan
 - **E, no jump: met** in all four rows (soil water, melting snow, frost, dew): halving the row halves the largest difference (0.500–0.506, limit 0.4–0.6).
 - **F, step length: MISSED** in one of three suns: ten days of drying with noon sun 600 W m⁻² give 33.33, 33.28 and 35.68 mm at 7.5 min, 15 min and 1 h, spread 7.2 % (limit 2 %); 300 and 900 W m⁻²: 1.3 and 1.2 %.
 - **Diagnosis:** at 1 h the skin swings by 3 to 6 K from step to step at midday, because (read from the code) the exchange coefficient uses the skin at the start of the step. 7.5 and 15 min agree within 0.2 % in nine suns; 30 min is off by up to 2.1 %. Air held; answering air not tried.
-- **Question 313, open:** what row F is to ask, since today's model fails it at 1 h without any plants. `f_time_step` fails in the tree until then.
+- **20 min** (most T21 cases; added on the coordinator's order): within 0.5 % of 7.5 min in nine suns.
+- **Question 313, decided by the coordinator:** F is recorded as missed by today's model at 1 h; 7.5 against 15 min must be met with the key on; new row F2, added after these numbers and before the build: with the key on the spread is no larger than today's in each of nine suns. The swing is question 315 (known fault, no repair now).
 
 **In plain words.** Before adding the brake we asked whether today's model gives the same drying with short and long time steps. With the steps we use, yes. With steps of one hour, no: the ground flips between too warm and too cool. That fault is not new and has nothing to do with plants, but the test as written would blame it on them, so we stopped and asked.
 

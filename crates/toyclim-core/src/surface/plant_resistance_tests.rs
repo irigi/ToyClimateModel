@@ -234,9 +234,9 @@ fn f_diagnosis() {
     for sun in [
         300.0, 400.0, 500.0, 550.0, 600.0, 650.0, 700.0, 800.0, 900.0,
     ] {
-        let x =
-            [450.0, 900.0, 1800.0, 3600.0].map(|dt| run(sun, dt).iter().map(|v| v[0]).sum::<f64>());
-        eprintln!("sun {sun}: {x:.2?} mm at 7.5, 15, 30, 60 min");
+        let x = [450.0, 900.0, 1200.0, 1800.0, 3600.0]
+            .map(|dt| run(sun, dt).iter().map(|v| v[0]).sum::<f64>());
+        eprintln!("sun {sun}: {x:.3?} mm at 7.5, 15, 20, 30, 60 min");
     }
     let (a, b) = (run(600.0, 450.0), run(600.0, 3600.0));
     for h in 7..18 {
