@@ -255,6 +255,10 @@
    "water closure within 1e-3 mm/day": true,
    "cost \u2264 30 min per model year (T42 L26, 8 threads)": false
   },
+  "years": [
+   8.5
+  ],
+  "plants": null,
   "info evaporation globe": 3.2885891189759073,
   "info convective share": 0.1403128058248915,
   "info stations maximum": 17.482036916738636,

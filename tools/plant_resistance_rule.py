@@ -107,11 +107,18 @@ def measure(path):
     path = pathlib.Path(path).resolve()
     g = lambda n: np.load(path / f"climatology/monthly_{n}.npy").astype(float)  # noqa: E731
     sheet = json.loads((SHEETS / f"{path.parent.name}_{path.name}.json").read_text())
+    meta = json.loads((path / "meta.json").read_text())
+    if sheet["commit"] != meta["git_hash"] or abs(sheet["rows"]["LE globe"] - ls.gm(g("lhf"))) > 1e-9:
+        raise SystemExit(f"{path}: the ladder sheet belongs to another version of this run; measure it again")
     oro = np.load(sorted((path / "fields").glob("orog_*.npy"))[0]).astype(float)
     o = rows(g("precip") * shs.LV, g("tas"), g("lhf"), g("shf"), g("mrro") * shs.LV, sheet["rows"]["net top"], oro)
     o["humidity"] = sheet["rows"]["rainless humidity"]
     o["A"] = {k: v[0] for k, v in sheet["A"].items()}
     o["gate rows"] = sheet["gate rows"]
+    o["years"], o["plants"] = sheet["years"], meta["run_health"].get("plant_resistance")
+    bad = [k for k in ("LE land", "humidity", *(h[0] for h in HARM)) if not np.isfinite(o[k])]
+    if bad:
+        raise SystemExit(f"{path}: not finite: {', '.join(bad)}; nothing is judged")
     for k in ("evaporation globe", "convective share", "stations maximum", "stations minimum", "T land winter", "snow February", "low"):
         o[f"info {k}"] = sheet["rows"].get(k)
     return o
@@ -193,9 +200,21 @@ def show(name, lim, x, base):
     print(f"{name}: evaporation falls by {fall:+.2f}: {word}; harm: {', '.join(harm) or 'none'}\n   " + "; ".join(f"{k} {x[k] - b[k]:+.3f}/{lim['allowance'][k]:.3f}" for k, *_ in HARM) + f"; humidity {x['humidity'] - b['humidity']:+.3f}/{HUMIDITY}")
 
 
+def planned(x):
+    """What keeps a run from being judged: another case than the plan's, or a row of section A not measured."""
+    why = [f"section A, {k}: not known" for k, ok in x["A"].items() if ok is None]
+    if x["years"] != [8]:
+        why.append(f"judged years {x['years']}, not year 8 alone")
+    if not x["plants"] or x["plants"]["stomatal_resistance"] != 67.0:
+        why.append(f"plant resistance {x['plants']}, not 67 s/m")
+    return why
+
+
 def score(run):
     lim = json.loads(LIMITS.read_text())
     x, b = measure(run), lim["control"]
+    if why := planned(x):
+        raise SystemExit("NOT JUDGED: " + "; ".join(why))
     word, fall, harm = judge(lim, x, None)
     print(f"RULE: evaporation of land {x['LE land']:.1f} ({b['LE land']:.1f}), falls by {fall:.1f} +- {lim['chance error']:.1f} of {lim['E']:.1f}: {word}")
     print(f"HARM: {', '.join(harm) or 'none'}\nRESULT: {'PASSED' if word != 'Not the main cause' and not harm else 'NOT PASSED'}\n\n| row | test | control | change | allowance |\n|---|---|---|---|---|")
