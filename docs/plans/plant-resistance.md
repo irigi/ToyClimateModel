@@ -123,6 +123,26 @@ A miss is reported; no constant is changed to meet a test.
 
 The model's own 15 min and 7.5 min agree within 0.2 %; the miss comes from the 1 h step.
 
+**Why (looked at after the miss, judges nothing; test `f_diagnosis`):** at 1 h the skin swings from step to step in the afternoon of the first day (sun 600): 299.6, 296.3, 302.7, 296.8, 301.5, 295.8 K from hour 10 to 15, evaporation 0.24, 0.71, 0.17, 0.82, 0.15, 0.65 mm.
+At 7.5 min both run smoothly, 297.4 to 299.0 K and 0.28 to 0.46 mm. Reading from the code, not tested by a change: the exchange coefficient is taken from the skin at the *start* of the step. A cool skin under warm air looks stable, so little heat leaves and the skin overshoots; then it looks unstable, and so on.
+The swing raises the sum, since evaporation is steeper on the warm side.
+
+| noon sun | 7.5 min | 15 min | 30 min | 1 h |
+|---|---|---|---|---|
+| 300 | 10.47 | 10.47 | 10.48 | 10.60 |
+| 400 | 17.73 | 17.71 | 17.72 | 17.88 |
+| 500 | 25.46 | 25.42 | 25.41 | 26.76 |
+| 550 | 29.38 | 29.34 | 29.63 | 31.35 |
+| 600 | 33.33 | 33.28 | 33.90 | 35.68 |
+| 650 | 37.28 | 37.22 | 37.99 | 39.45 |
+| 700 | 41.17 | 41.17 | 41.64 | 42.92 |
+| 800 | 48.54 | 48.52 | 48.75 | 49.57 |
+| 900 | 55.30 | 55.29 | 55.42 | 55.94 |
+
+- 7.5 against 15 min: at most 0.2 % in all nine suns. 30 min: up to 2.1 % (sun 650). 1 h: up to 7.2 %.
+- The air is held here; whether an answering air calms the swing or not was not tried. The Earth runs use 15 min.
+- **Stopped here, as ordered. The limit is not moved; what F should ask is the coordinator's (question 313).** The test `f_time_step` stays in the tree and fails.
+
 ## 8. What would be touched
 `surface/plant_resistance.rs` (new, form and input), `physics/boundary_layer.rs` (factor, second solve for dew), `physics/driver.rs` and `scm.rs` (one more exchange number, the snow's share), `surface/land.rs`, `surface/mod.rs`, `config/`, `primitive/setup.rs`, `toyclim-godot/src/inputs.rs` (looking up the map), README. *Estimate:* 200 lines and the tests.
 No default, no criterion, no SPEC.md line changes. A line in SPEC.md §9.4.5 would be the owner's, if the option is ever kept.

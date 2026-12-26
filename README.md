@@ -151,6 +151,9 @@ values. All viewer options are listed under [Viewer](#viewer) below.
 - [docs/papers/](docs/papers/) has notes on the papers the model uses, with the transcribed equations and constants.
   The papers themselves are not in the repository. Reference data is fetched by `tools/fetch_reference.py`, which
   records each source's citation and licence.
+- Plant cover of the land (T21, T42; for the plant-resistance option in work, `docs/plans/plant-resistance.md`): not in the repository,
+  made by `tools/plant_cover.py` from the Copernicus Global Land Cover 100 m map of 2019, version 3.0.1. Attribution: Buchhorn et al. (2020),
+  doi:10.5281/zenodo.3939050, licence CC BY 4.0; changed by us (classes summed to a cover share and averaged to the model grid).
 - PlaSim, ExoPlaSim and Isca are GPL models: toyclim is compared against them but contains none of their code.
 
 ---

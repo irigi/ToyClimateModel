@@ -215,3 +215,37 @@ fn f_time_step() {
     }
     assert!(bad.is_empty(), "missed: {bad:?}");
 }
+
+/// Why F was missed by today's model (docs/plans/plant-resistance.md, section 7a): prints the sums for
+/// more suns and steps, and the first day's hours at 1 h against 7.5 min. Judges nothing.
+#[test]
+#[ignore = "prints a diagnosis"]
+fn f_diagnosis() {
+    let run = |sun: f64, dt: f64| -> Vec<[f64; 2]> {
+        let mut c = Column::new(295.0, 100.0, 0.0, 1e5, true);
+        (0..(10.0 * DAY / dt) as usize)
+            .map(|i| {
+                let w = Weather::clear((i as f64 + 0.5) * dt, 295.0, 6.0, 0.5, sun);
+                let e = c.step(&w, 0.0, 0.0, dt) * dt;
+                [e, c.sfc.soil_t[0][0]]
+            })
+            .collect()
+    };
+    for sun in [
+        300.0, 400.0, 500.0, 550.0, 600.0, 650.0, 700.0, 800.0, 900.0,
+    ] {
+        let x =
+            [450.0, 900.0, 1800.0, 3600.0].map(|dt| run(sun, dt).iter().map(|v| v[0]).sum::<f64>());
+        eprintln!("sun {sun}: {x:.2?} mm at 7.5, 15, 30, 60 min");
+    }
+    let (a, b) = (run(600.0, 450.0), run(600.0, 3600.0));
+    for h in 7..18 {
+        let e: f64 = a[8 * h..8 * h + 8].iter().map(|v| v[0]).sum();
+        eprintln!(
+            "hour {h}: {e:.3} mm, {:.1} K at 7.5 min; {:.3} mm, {:.1} K at 1 h",
+            a[8 * h + 7][1],
+            b[h][0],
+            b[h][1]
+        );
+    }
+}

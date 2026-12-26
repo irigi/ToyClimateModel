@@ -13103,6 +13103,17 @@ Checkpoint A of the plant line of the investigation week. No model code, no mode
 
 **In plain words.** Our land dries too fast because the model's plants never close their pores. This plan adds the simplest published brake, tied to how green the ground is. It is only a plan so far. No plants, no brake.
 
+## 2026-12-26 (plant-resistance, 2) — Before building: today's model has no jump, but misses the step-length row at 1 h steps; stopped (question 313; branch `plant-resistance`)
+
+Questions 310–312 decided as proposed; section 7 of `docs/plans/plant-resistance.md` frozen. Rows E and F run once on today's model, the key not existing. No model code changed, only a test file; plant resistance itself not built.
+
+- **E, no jump: met** in all four rows (soil water, melting snow, frost, dew): halving the row halves the largest difference (0.500–0.506, limit 0.4–0.6).
+- **F, step length: MISSED** in one of three suns: ten days of drying with noon sun 600 W m⁻² give 33.33, 33.28 and 35.68 mm at 7.5 min, 15 min and 1 h, spread 7.2 % (limit 2 %); 300 and 900 W m⁻²: 1.3 and 1.2 %.
+- **Diagnosis:** at 1 h the skin swings by 3 to 6 K from step to step at midday, because (read from the code) the exchange coefficient uses the skin at the start of the step. 7.5 and 15 min agree within 0.2 % in nine suns; 30 min is off by up to 2.1 %. Air held; answering air not tried.
+- **Question 313, open:** what row F is to ask, since today's model fails it at 1 h without any plants. `f_time_step` fails in the tree until then.
+
+**In plain words.** Before adding the brake we asked whether today's model gives the same drying with short and long time steps. With the steps we use, yes. With steps of one hour, no: the ground flips between too warm and too cool. That fault is not new and has nothing to do with plants, but the test as written would blame it on them, so we stopped and asked.
+
 ## 2026-12-24 (vegetation-tuning-reading) — Vegetation, land evaporation and the tuning: plants have no resistance in plan or code; vegetation makes the land evaporate more (question 290; branch `vegetation-tuning-reading`)
 
 A reading: code, records, saved output, papers. Nothing built or run; steps 8–10 stay paused. All of it: `docs/plans/vegetation-tuning-reading.md`; tool `tools/vegetation_evaporation.py`.
