@@ -13090,6 +13090,25 @@ The smooth-snow year runs now, on top of step 1, still "not passed" by its own r
 
 **Longwave information year: started 18:27:07** on the coordinator's word after both rain runs had ended (exit code 0): 6 threads, limit 20 h, 38 s per model day, end expected about 02:30 to 03:30 on 26 Dec [estimate]. Program sha256 d42bd3fe…, built from a673e03, whose code is that of 531c819 (as the worker reports).
 
+## 2026-12-26 (investigation-polar-air) — Items 1 and 9: why is the polar air wrong? Plan fixed, runs started, nothing read yet (branch `investigation-polar-air`, worktree `tcm-wt-physfix3`; investigation week, part b) — CHECKPOINT 1
+
+Plan with regions, layers, limits and the rule for the changed runs, pushed before any budget was read (701cb15): [investigation-polar-air.md](plans/investigation-polar-air.md). Information only.
+
+**Measured**
+- **Today's program is the old model for these cases.** 5 days from each of the four old restarts (item 1 fast and slow at T42, day 4000; item 9 at 1 and 3 bar, day 3000), old program against main aa0e175 (`out/polar_air/toyclim_polar`,
+  sha256 8f1fd430…): 222 of 222 restart arrays bitwise equal in all four. Whether the new periods repeat the old means is read with the budgets.
+- **Timing of item 9 at T42**, 15 min step, 4 threads, 20 days without the budget: 116 s (1 bar), 126 s (3 bar), so 4.9 and 5.3 h for 3000 days; with the budget about 6 h each (estimate), under 24 h. Largest spectral Courant number in these 20 days 0.35 and 0.18.
+  At 20 min the wind of the saved T42 run (105 m/s) would give 0.84, above 0.8; at 15 min 0.63. **So the grid and the time step change together** (20 → 15 min).
+- **Tool** `tools/polar_air_budget.py`: heating by the winds split into mean flow, standing waves and passing eddies, by level, from existing output; no Rust code changed. Test on made-up runs with known answers at both grids. Code review (medium) before the runs: five findings, all fixed
+  (too large a flux at the pole row; missing scatter of the temperatures; checks of the subtracted run; largest residual per column; unequal blocks refused). Tried on the spin-up of another run: residual 7e-13 K/day, the split closes within 0.12 K/day poleward of 80°.
+
+**Vertical levels beside the papers' (a fact, no run).** Ours: 26, of them three at σ > 0.9 (0.930, 0.971, 0.993), three at 0.65–0.9, four at 0.2–0.4 (0.226, 0.266, 0.313, 0.368). Both papers: 30 unequal levels, values not printed. Kaspi & Showman, §2.1: "unequally spaced to ensure adequate resolution in the lower
+troposphere and near the tropopause", top full level at 0.46 % of the surface pressure (ours 0.2 %). So where their four extra levels lie is not known.
+
+**Running** (`out/polar_air/launch.sh`, one after another on 4 threads, results in `out/polar_air/done.txt`): item 9 at T21, 1500 more days each; item 1 at T42, 500 more days each; then item 9 at T42.
+
+**Not done:** no budget read, no changed smoothing run (only if the rule asks for it, after checkpoint 2).
+
 ## 2026-12-24 (vegetation-tuning-reading) — Vegetation, land evaporation and the tuning: plants have no resistance in plan or code; vegetation makes the land evaporate more (question 290; branch `vegetation-tuning-reading`)
 
 A reading: code, records, saved output, papers. Nothing built or run; steps 8–10 stay paused. All of it: `docs/plans/vegetation-tuning-reading.md`; tool `tools/vegetation_evaporation.py`.

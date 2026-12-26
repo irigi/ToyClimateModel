@@ -43,11 +43,14 @@ class Mean:
     def __init__(self, dirs):
         sec = heat = 0.0
         n, prod, maps = 0, 0.0, 0.0
+        self.resid_max, self.period = 0.0, []
         for d in dirs:
             c = Path(d) / "climatology"
             m = json.loads((c / "heat_budget.json").read_text())
             load = lambda x: np.load(c / f"heat_{x}.npy").astype(float)
             t = np.concatenate([load("terms"), load("storage")[None]])
+            self.resid_max = max(self.resid_max, np.abs(t[-1] - t[:-1].sum(0)).max() * DAY)
+            self.period.append((m["start_day"], m["end_day"]))
             x = np.concatenate([(t * DAY).reshape(-1, *t.shape[2:]), load("t"), load("ps")[None], load("ts")[None]])
             heat, sec = heat + x * m["seconds"], sec + m["seconds"]
             e = json.loads((c / "eflux.json").read_text())
@@ -63,6 +66,9 @@ class Mean:
         L, J = self.sig.size, self.lat.size
         self.w = np.array(meta["grid"]["weights"])
         self.w = 2 * self.w / self.w.sum()
+        assert (np.diff(self.lat) < 0).all(), "rows north to south"
+        self.mu_e = 1 - np.concatenate([[0], np.cumsum(self.w)])  # sin(lat) of the row edges
+        self.mu_e[-1] = -1
         heat = heat / sec
         nt = len(m["terms"])
         self.maps3 = heat[: (nt + 1) * L].reshape(nt + 1, L, J, -1)
@@ -84,30 +90,29 @@ class Mean:
         self.t = self.t3.mean(-1)
         self.split(prod / n, maps / n)
 
-    def div(self, f):
-        """Divergence of the poleward flux f [lev][lat] (times cos lat inside), exact as a sum over rows."""
-        c = np.cos(np.radians(self.lat))
-        e = self.edge(f * c)
-        s = np.sign(self.lat[0] - self.lat[-1])  # rows north to south
-        return s * (e[:, :-1] - e[:, 1:]) / (self.a * self.w)
+    def div(self, e):
+        """Divergence per row of a poleward flux given as f cos(lat) at the row edges."""
+        return (e[:, :-1] - e[:, 1:]) / (self.a * self.w)
 
-    @staticmethod
-    def edge(x):
-        """Values at the row edges, zero at the poles."""
-        z = np.zeros((x.shape[0], 1))
-        return np.concatenate([z, 0.5 * (x[:, 1:] + x[:, :-1]), z], axis=1)
+    def edge(self, x):
+        """x [lev][lat] at the edges between the rows, linear in sin(lat); the end rows' values at the poles."""
+        mu, e = np.sin(np.radians(self.lat)), self.mu_e[1:-1]
+        a = (mu[:-1] - e) / (mu[:-1] - mu[1:])
+        return np.concatenate([x[:, :1], x[:, :-1] * (1 - a) + x[:, 1:] * a, x[:, -1:]], axis=1)
+
+    def flux_edge(self, f):
+        """f cos(lat) at the edges. A poleward flux goes to zero with cos(lat) at the pole, so f/cos(lat) is
+        interpolated and multiplied by cos^2 of the edge (zero at the poles)."""
+        return self.edge(f / np.cos(np.radians(self.lat))) * (1 - self.mu_e ** 2)
 
     def split(self, prod, maps):
         w, v, t, phi, q = maps
         W, V, T = w.mean(-1), v.mean(-1), t.mean(-1)
         ps, sig, ds, half = self.ps, self.sig[:, None], self.dsig[:, None], self.half
         # zonal-mean flow, advective form: -div(V T) + T div V
-        cos = np.cos(np.radians(self.lat))
-        ve, te = self.edge(V * cos), self.edge(T)
-        s = np.sign(self.lat[0] - self.lat[-1])
-        d = lambda e: s * (e[:, :-1] - e[:, 1:]) / (self.a * self.w)
-        dv = d(ve)
-        hor = -(d(ve * te) - T * dv) / ps
+        ve, te = self.flux_edge(V), self.edge(T)
+        dv = self.div(ve)
+        hor = -(self.div(ve * te) - T * dv) / ps
         # p_s sigma-dot at the half levels from continuity
         cum = np.concatenate([np.zeros((1, ps.size)), np.cumsum(dv * ds, axis=0)])
         sd = -cum + half[:, None] * cum[-1]
@@ -123,7 +128,7 @@ class Mean:
             h = np.zeros((half.size, ps.size))
             x = (half[1:-1, None] - sig[:-1]) / (sig[1:] - sig[:-1])
             h[1:-1] = fw[:-1] * (1 - x) + fw[1:] * x
-            self.r[name + "_h"] = -self.div(a["v"] - b["v"]) / ps * DAY
+            self.r[name + "_h"] = -self.div(self.flux_edge(a["v"] - b["v"])) / ps * DAY
             self.r[name + "_v"] = (-np.diff(h, axis=0) / ds + self.kappa * fw / sig) / ps * DAY
         self.r["gap"] = self.r["eddy"] - sum(self.r[k] for k in ("sta_h", "sta_v", "tra_h", "tra_v"))
         # upward fluxes on the full levels [W/m2]: sensible heat of the eddies, latent heat of the eddies,
@@ -147,7 +152,15 @@ class Mean:
 
 def blocks(path):
     b = sorted(d for d in Path(path).glob("b*") if (d / "climatology/heat_budget.json").exists())
-    return b or [Path(path)]
+    if not b:
+        return [Path(path)]
+    t = [json.loads((d / "climatology/heat_budget.json").read_text()) for d in b]
+    long = [round(m["end_day"] - m["start_day"], 3) for m in t]
+    gap = [abs(x["end_day"] - y["start_day"]) > 0.01 for x, y in zip(t, t[1:])]
+    if len(set(long)) > 1 or any(gap):
+        raise SystemExit(f"{path}: blocks are not equal and consecutive (unfinished?): "
+                         + ", ".join(f"{m['start_day']:g}-{m['end_day']:g}" for m in t))
+    return b
 
 
 class Run:
@@ -163,9 +176,8 @@ class Run:
 
 def closure(r):
     m = r.all
-    print(f"## {r.name}: {len(r.parts) or 1} blocks; largest |residual| {np.abs(m.r['resid']).max():.1e} K/day; "
-          f"split of the column: sum over the globe of mmc + eddy - winds "
-          f"{max(abs(m.ring(m.r['mmc'] + m.r['eddy'] - m.r['winds'], 0, 90))):.1e}")
+    print(f"## {r.name}: {len(r.parts) or 1} blocks, days {m.period[0][0]:g}-{m.period[-1][1]:g}; largest |residual| "
+          f"at any level, column and block {m.resid_max:.1e} K/day")
     for ring in RINGS:
         gap, big = np.abs(m.ring(m.r["gap"], *ring[1:])), np.abs(m.ring(m.r["eddy"], *ring[1:]))
         print(f"  {ring[0]}: |gap| largest {gap.max():.2f} K/day at sigma {m.sig[gap.argmax()]:.3f}; median {np.median(gap):.3f}; "
@@ -184,18 +196,19 @@ def table(r, r0, rows, out):
 
     for ring in RINGS:
         print(f"\n### {what}, {ring[0]} deg [W/m2; se in brackets]")
-        t, _ = stat(lambda m: m.ring(m.ts3.mean(-1), *ring[1:]))
-        print(f"T_s {t:.2f} K")
+        ts = [stat(lambda m: m.ring(m.ts3.mean(-1), *ring[1:], h)) for h in (0, 1, -1)]
+        print("T_s {:.2f} ({:.2f}) K, north {:.2f} ({:.2f}), south {:.2f} ({:.2f})".format(*sum(ts, ())))
         print("| layer | T | " + " | ".join(COLS[:-1]) + " | warming | \n" + "|---" * (len(COLS) + 2) + "|")
         for lay in LAYERS:
             sel = (r.all.sig >= lay[1]) & (r.all.sig < lay[2])
-            tm = lambda m: (m.ring(m.t, *ring[1:])[sel] * m.dsig[sel]).sum() / m.dsig[sel].sum()
+            tm = lambda h: stat(lambda m: (m.ring(m.t, *ring[1:], h)[sel] * m.dsig[sel]).sum() / m.dsig[sel].sum())
             v = {k: stat(lambda m: m.layer(k, ring, lay)) for k in COLS}
             warm = sum(max(v[k][0], 0) for k in ["mmc", "eddy"] + HEAT)
-            print(f"| {lay[0]} | {stat(tm)[0]:.1f} | " + " | ".join(f"{v[k][0]:+.1f} ({v[k][1]:.1f})" for k in COLS[:-1])
+            print(f"| {lay[0]} | {tm(0)[0]:.1f} ({tm(0)[1]:.1f}) | " + " | ".join(f"{v[k][0]:+.1f} ({v[k][1]:.1f})" for k in COLS[:-1])
                   + f" | {warm:.1f} |")
             for h, name in ((0, "both"), (1, "north"), (-1, "south")):
-                rows.append([what, ring[0], lay[0], name] + [f"{stat(lambda m: m.layer(k, ring, lay, h))[0]:.3f}" for k in COLS])
+                y = [ts[(0, 1, -1).index(h)], tm(h)] + [stat(lambda m: m.layer(k, ring, lay, h)) for k in COLS]
+                rows.append([what, ring[0], lay[0], name] + [f"{x:.3f}" for x, _ in y] + [f"{e:.3f}" for _, e in y])
         if out:
             print("| sigma | T | " + " | ".join(COLS[:-1]) + " |  [K/day]\n" + "|---" * (len(COLS) + 1) + "|")
             v = {k: stat(lambda m: m.ring(m.r[k], *ring[1:]))[0] for k in COLS}
@@ -217,15 +230,18 @@ def main():
     p.add_argument("--closure-only", action="store_true", help="only the tests of the budget, no term")
     a = p.parse_args()
     r = Run(a.run)
-    closure(r)
+    r0 = Run(a.minus) if a.minus else None
+    for x in (r, r0) if r0 else (r,):
+        closure(x)
     if a.closure_only:
         return
     rows = []
-    table(r, Run(a.minus) if a.minus else None, rows, a.rows)
+    table(r, r0, rows, a.rows)
     if a.csv:
         with open(a.csv, "w", newline="") as f:
             w = csv.writer(f)
-            w.writerow(["run", "ring", "layer", "hemisphere"] + [f"{c}_W_m2" for c in COLS])
+            w.writerow(["run", "ring", "layer", "hemisphere", "ts_K", "T_K"] + [f"{c}_W_m2" for c in COLS]
+                       + [f"se_{c}" for c in ["ts", "T"] + COLS])
             w.writerows(rows)
 
 

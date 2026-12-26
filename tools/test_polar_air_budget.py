@@ -15,7 +15,7 @@ NAMES = ["gray_radiation", "large_scale_condensation", "shortwave", "advection_h
          "truncation", "semi_implicit", "hyperdiffusion", "energy_fixer", "time_filter"]
 
 
-def make(d, transient, stationary, nlat=64, nlon=16, L=60):
+def make(d, transient, stationary, nlat=64, day=0, nlon=16, L=60):
     """Two samples: a mean meridional cell of zero divergence in total, a standing and a passing wave in v, omega, T."""
     mu, w = np.polynomial.legendre.leggauss(nlat)
     mu, w = mu[::-1], w[::-1]
@@ -59,7 +59,7 @@ def make(d, transient, stationary, nlat=64, nlon=16, L=60):
         np.save(out / f"heat_{n}.npy", y)
     np.save(out / "sums_eflux_sigma_zonal.npy", sums)
     np.save(out / "sums_eflux_sigma_map.npy", maps)
-    (out / "heat_budget.json").write_text(json.dumps({"terms": NAMES, "seconds": 2.0, "sigma": list(sig),
+    (out / "heat_budget.json").write_text(json.dumps({"terms": NAMES, "seconds": 2.0, "start_day": day, "end_day": day + 5, "sigma": list(sig),
                                                       "sigma_half": list(half), "lat_deg": list(np.degrees(phi))}))
     (out / "eflux.json").write_text(json.dumps({"count": 2}))
     (Path(d) / "meta.json").write_text(json.dumps({"planet": {"radius": A, "gravity": G, "cp": CP, "gas_constant": R},
@@ -67,11 +67,11 @@ def make(d, transient, stationary, nlat=64, nlon=16, L=60):
     return mmc * pab.DAY, eddy * pab.DAY
 
 
-def check(transient, stationary):
+def check(transient, stationary, nlat):
     with tempfile.TemporaryDirectory() as d:
-        mmc, eddy = make(Path(d) / "b0", transient, stationary)
+        mmc, eddy = make(Path(d) / "b0", transient, stationary, nlat)
         m = pab.Mean([Path(d) / "b0"])
-        for lo, hi in ((60, 90), (30, 60), (0, 20)):
+        for lo, hi in ((80, 90), (60, 90), (30, 60), (0, 20)):
             r = lambda k: m.ring(m.r[k], lo, hi)
             big = np.abs(m.ring(eddy, lo, hi)).max() + 1e-9
             assert np.abs(r("mmc") - m.ring(mmc, lo, hi)).max() < 0.02 * max(np.abs(mmc).max(), 1e-3), (lo, "mmc")
@@ -87,16 +87,24 @@ def check(transient, stationary):
         parts = sum(m.layer("winds", ring, x) for x in pab.LAYERS[:-1])
         assert abs(parts - m.layer("winds", ring, pab.LAYERS[-1])) < 1e-9
         # two equal blocks: the same mean, no scatter
-        make(Path(d) / "b1", transient, stationary)
+        make(Path(d) / "b1", transient, stationary, nlat, day=5)
         run = pab.Run(d)
         v, e = run.stat(lambda x: x.layer("eddy", ring, pab.LAYERS[2]))
         assert len(run.parts) == 2 and abs(v - m.layer("eddy", ring, pab.LAYERS[2])) < 1e-9 and e < 1e-9
+        # a gap between blocks, or a cut one, is refused
+        make(Path(d) / "b2", transient, stationary, nlat, day=11)
+        try:
+            pab.Run(d)
+        except SystemExit:
+            return
+        raise AssertionError("gap between blocks accepted")
 
 
 def test_split():
-    check(1.0, 0.0)
-    check(0.0, 1.0)
-    check(0.7, 0.7)
+    for nlat in (32, 64):  # T21, T42
+        check(1.0, 0.0, nlat)
+        check(0.0, 1.0, nlat)
+        check(0.7, 0.7, nlat)
 
 
 if __name__ == "__main__":
