@@ -13160,6 +13160,10 @@ Rows E and F on today's model, key absent (branch `plant-resistance`, bac0033; b
 Branch `investigation-polar-air` (9e03a83), plan 701cb15 committed before any budget was read. Checked by the coordinator: the restarts of the old and of today's program after 5 days are byte-identical in all four cases. The rules of its sections 3 to 5 are accepted as written.
 Item 9 at T42: about 6 h per run (estimate from 20 days), so inside 24 h; against T21 both the grid and the step (20 to 15 min) change. No answer yet.
 
+### Dry planet and tilted planets: checkpoint accepted (coordinator, 2026-12-26, 19:30)
+Branch `investigation-dry-planet` (579b8c6). Offline the 54-term form is right in Ben 1's dry air, in both states: within 1.0 W m⁻² outgoing and 1.2 downward of the line-by-line reference for globe, day and night (errors of the reference 2 and 5). Read by the coordinator in the output of the control's columns; not recomputed.
+Prediction for the run committed before it started: 211.9 K, error guessed at 4 K. "Settled" there is the worker's own rule, disclosed. Both runs are going. Section c (stable column) starts now in a folder of its own, `tcm-wt-column`, branch `stable-column`, questions 316 to 319.
+
 ## 2026-12-24 (vegetation-tuning-reading) — Vegetation, land evaporation and the tuning: plants have no resistance in plan or code; vegetation makes the land evaporate more (question 290; branch `vegetation-tuning-reading`)
 
 A reading: code, records, saved output, papers. Nothing built or run; steps 8–10 stay paused. All of it: `docs/plans/vegetation-tuning-reading.md`; tool `tools/vegetation_evaporation.py`.
