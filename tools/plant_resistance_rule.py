@@ -5,7 +5,8 @@
     $P tools/plant_resistance_rule.py limits          # reference, control, scatter, limits; the rule on runs of the unchanged model
     $P tools/plant_resistance_rule.py score RUN       # years 8 and 9 of the test run against the frozen limits
 
-Needs `tools/ladder_sheet.py measure` of the same run first (its section A, the rows of P4 and P5, humidity). Every row is a
+Needs the ladder's sheet of the same run first (its section A, the rows of P4 and P5, humidity): `tools/ladder_sheet.py measure RUN`
+called IN tcm-wt-maps (LADDER_ROOT), where the sheets and the station data lie. Every row is a
 score that is better when smaller; "worse" is a rise above the control by more than the row's allowance.
 
 - Land: cells of land >= 0.99 north of 60S with X-BASE values (the mask of tools/surface_heat_split.py). Boxes: its 13.
@@ -36,6 +37,12 @@ CONTROL = [MAPS / "out/ladder/sea/years", MAPS / "out/ladder/sea/year9"]
 SAME = [CONTROL, [MAPS / "out/q141/year", ls.DATA / "out/q56/gate_view"]]  # pairs of years of one model
 OTHER = [MAPS / "out/ladder/rain/cam3/years", MAPS / "out/ladder/rain/ifs/years"]  # known changed runs: do the rows react?
 D2 = 86400 / shs.LV
+STEP1 = CONTROL[0] / "meta.json"
+CASE = {"plant_resistance": "constant", "plant_cover": "out/plant-resistance/maps/t42/plant_cover_lc100.npy"}  # all that the test's case adds
+COVER = 0.755909  # its mean over the model's land, as a one-day run with the frozen program recorded it
+# rows of P4 and P5 whose value stands in the sheet
+VALUES = {"planetary albedo": "albedo", "OLR": "olr", "net TOA": "net top", "SW cloud": "sw cloud", "LW cloud": "lw cloud", "total cloud cover": "cloud cover",
+          "global-mean precipitation": "rain globe", "zonal-mean precipitation": "rain zonal corr", "annual precipitation map": "rain map corr"}
 A = shs.weights()
 CHANCE = (1 / 2 + 1 / 2) ** 0.5  # mean of two years minus mean of two years, in scatters of one year
 WET = ("Amazon", "Congo")  # right today; a row of their own since 2026-12-26, added with the offline fall (5 to 15 W m-2) known
@@ -124,6 +131,9 @@ def measure(*paths):
     o = rows(g("precip") * shs.LV, g("tas"), g("lhf"), g("shf"), g("mrro") * shs.LV, sheet("net top"), oro)
     o["humidity"] = sheet("rainless humidity")
     o["A"] = every([{k: v[0] for k, v in sh["A"].items()} for sh in sheets])
+    o["A text"] = {k: " and ".join(str(sh["A"][k][1]) for sh in sheets) for k in sheets[0]["A"]}
+    o["values"] = {v: sheet(v) for v in VALUES.values()}
+    o["config"] = metas[0]["config"]
     o["gate rows"] = every([sh["gate rows"] for sh in sheets])
     o["years"], o["plants"] = [y for sh in sheets for y in sh["years"]], metas[0]["run_health"].get("plant_resistance")
     bad = [k for k in ("LE land", "humidity", *(h[0] for h in HARM)) if not np.isfinite(o[k])]
@@ -163,8 +173,9 @@ def judge(lim, x, base):
         harm.append(f"humidity {x['humidity'] - b['humidity']:+.3f} (allowance +-{HUMIDITY})")
     if x["LE land"] < lim["reference LE land"] - 2 * lim["chance error"]:
         harm.append(f"evaporation of land {lim['reference LE land'] - x['LE land']:.1f} below the reference")
-    harm += [f"A: {k}" for k, ok in x["A"].items() if ok is False]
-    harm += [f"P4/P5: {k}" for k in sorted(passed(b["gate rows"]) - passed(x["gate rows"]))]
+    size = lambda k: next((f"{x['values'][v]:.3f}, control {b['values'][v]:.3f}" for n, v in VALUES.items() if k.startswith(n)), "value in the ladder's sheet")  # noqa: E731
+    harm += [f"A: {k}: {x['A text'][k]}" for k, ok in x["A"].items() if ok is False]
+    harm += [f"P4/P5: {k}: {size(k)}" for k in sorted(passed(b["gate rows"]) - passed(x["gate rows"]))]
     return word, fall, harm
 
 
@@ -186,6 +197,7 @@ def limits():
     lim = {"control": control, "reference LE land": float(ref), "reference net top": REF["top"], "E": e, "chance error": chance, "judgeable": e / 5 >= 2 * chance,
            "contributes from": round(e / 5, 1), "main cause from": round(e / 2, 1), "scatter": scatter,
            "allowance": {k: 2 * scatter[k]["used"] * CHANCE for k, *_ in HARM}}
+    lim["control"].pop("config")
     LIMITS.write_text(json.dumps(lim, indent=1, default=float) + "\n")
     print(f"land evaporation: control {control['LE land']:.1f}, reference {ref:.1f}, E {e:.1f}, chance error {chance:.2f}; contributes from {lim['contributes from']}, main cause from {lim['main cause from']}; judgeable {lim['judgeable']}")
     print("\n| row | control | scatter: pairs | gate years | allowance |\n|---|---|---|---|---|")
@@ -219,6 +231,25 @@ def planned(x):
         why.append(f"judged years {x['years']}, not years 8 and 9")
     if not x["plants"] or x["plants"]["stomatal_resistance"] != 67.0:
         why.append(f"plant resistance {x['plants']}, not 67 s/m")
+    elif abs(x["plants"]["mean_cover_of_land"] - COVER) > 1e-6:
+        why.append(f"mean plant cover {x['plants']['mean_cover_of_land']:.4f}, not {COVER}")
+    return why + differences(json.loads(STEP1.read_text())["config"], x["config"])
+
+
+def differences(old, new):
+    """Entries of the case that differ from step 1's beside the plan's: the keys of CASE, the length, the texts."""
+    flat = lambda d, at="": {k: v for n, x in d.items() for k, v in (flat(x, f"{at}{n}.") if isinstance(x, dict) else {at + n: x}).items()}  # noqa: E731
+    old, new = flat(old), flat(new)
+    why = []
+    for k in sorted(old.keys() | new.keys()):
+        if old.get(k) == new.get(k) or k in ("description", "length"):
+            continue
+        name = k.rsplit(".", 1)[-1]
+        if k.startswith("surface.") and name in CASE and new.get(k) == CASE[name]:
+            continue
+        why.append(f"{k} is {new.get(k)}, step 1 has {old.get(k)}")
+    if not all(f"surface.{k}" in new for k in CASE):
+        why.append("the keys of the plants are missing")
     return why
 
 
@@ -230,7 +261,7 @@ def score(run):
     word, fall, harm = judge(lim, x, None)
     print("The column stage of this option is NOT PASSED, whatever this year gives.")
     print(f"RULE: evaporation of land {x['LE land']:.1f} ({b['LE land']:.1f}), falls by {fall:.1f} +- {lim['chance error']:.1f} of {lim['E']:.1f}: {word}")
-    print(f"HARM: {'; '.join(harm) or 'none'}\nRESULT: {'PASSED' if word != 'Not the main cause' and not harm else 'NOT PASSED'}\n\n| row | test | control | change | allowance |\n|---|---|---|---|---|")
+    print(f"HARM: {'; '.join(harm) or 'none'}\nRESULT OF THE YEARS: {'PASSED' if word != 'Not the main cause' and not harm else 'NOT PASSED'}\n\n| row | test | control | change | allowance |\n|---|---|---|---|---|")
     for k, w, u, n in HARM:
         print(f"| {w}{', ' + u if u else ''} | {x[k]:.{n}f} | {b[k]:.{n}f} | {x[k] - b[k]:+.{n}f} | {lim['allowance'][k]:.{n}f} |")
     print(f"| humidity on rainless days, driest class | {x['humidity']:.3f} | {b['humidity']:.3f} | {x['humidity'] - b['humidity']:+.3f} | +-{HUMIDITY} |\n\nBESIDE IT")

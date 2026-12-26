@@ -232,6 +232,28 @@
    "spectral Courant number < 1": true,
    "vertical Courant number < 1": true
   },
+  "A text": {
+   "exit code 0": "0 and 0",
+   "no abort (steps in a row above the limit)": "0 of 24 and 0 of 24",
+   "no non-finite value": "none and none",
+   "energy closure of the air <= 0.5 W m-2": "0.019 and 0.020",
+   "water closure <= 1e-3 mm/day": "4.5e-07 and 2.7e-06",
+   "humidity fixer <= 1 % per day": "0.130 and 0.131",
+   "storm index G <= 2.0": "1.44 and 1.61",
+   "spectral Courant number < 1": "0.732 and 0.708",
+   "vertical Courant number < 1": "0.709 and 0.669"
+  },
+  "values": {
+   "albedo": 0.282945756109519,
+   "olr": 240.60680057901453,
+   "net top": 3.0773908624053945,
+   "sw cloud": -45.04422888990487,
+   "lw cloud": 23.102918309565766,
+   "cloud cover": 0.5602257167497997,
+   "rain globe": 3.2887697707658137,
+   "rain zonal corr": 0.9155968924305744,
+   "rain map corr": 0.7894631864585067
+  },
   "gate rows": {
    "planetary albedo 0.27-0.33": true,
    "OLR 228-250 W/m\u00b2": true,

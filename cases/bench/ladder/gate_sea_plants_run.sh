@@ -3,7 +3,7 @@
 # limit 14 h (the rain forms took 6.5 h for the same three years). NOT to be started before the coordinator's word.
 #   gate_sea_plants_run.sh proof    only the proof: key off, 3 days, bit for bit step 1's program (THREADS=1 for one thread)
 #   gate_sea_plants_run.sh year     the proof unless it is on record for this program, then the years
-# Return codes: 7 usage or folder, 8 the years exist already, 9 a checksum, 10 less than 10 GB free, 11 the proof failed; else the
+# Return codes: 7 usage or folder, 8 the years exist already or another start is at work, 9 a checksum, 10 less than 10 GB free, 11 the proof failed; else the
 # model's own. The code of the years goes to year/years.done, that of the proof to year/proof.done.
 ROOT=$(cd "$(dirname "$0")/../../.." && pwd) || exit 7
 D=$ROOT/out/plant-resistance/year
@@ -17,11 +17,14 @@ case "$1" in proof|year) ;; *) echo "gate_sea_plants_run.sh proof|year"; exit 7 
 cd "$ROOT" && [ -d "$D" ] && [ -d "$GATE/restart" ] || { echo "a folder is missing"; exit 7; }
 end() { echo "$2" >"$D/$1.done"; echo "$1: end rc=$2 $(date -Is)${3:+; $3}"; exit "$2"; }
 
+exec 9>"$D/lock"
+flock -n 9 || { echo "another start of this script is at work"; exit 8; }
 [ "$1" = year ] && [ -e "$D/years" ] && { echo "$D/years exists: one run only"; exit 8; }  # leaves its .done alone
 what=proof; [ "$1" = year ] && what=years
 sha256sum -c "$D/sha256" || end $what 9 "a checksum differs"
 for f in "$STEP1" "$NEW" "$CASE" cases/bench/ladder/gate_sea_t42.toml "$MAP"; do
-  grep -qF "$(sha256sum "$f" | cut -d' ' -f1)" "$D/sha256" || end $what 9 "$f is not on the list"
+  sum=$(sha256sum "$f" 2>/dev/null | cut -d' ' -f1)
+  [ -n "$sum" ] && grep -qF "$sum" "$D/sha256" || end $what 9 "$f is missing or not on the list"
 done
 free=$(df --output=avail -k "$D" | tail -1)
 [ "$free" -ge $((10 * 1024 * 1024 + 12 * 1024 * 1024)) ] || end $what 10 "less than 22 GB free: 10 GB and the 12 GB of the run"

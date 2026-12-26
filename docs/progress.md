@@ -13139,6 +13139,18 @@ Questions 310–312 decided as proposed; section 7 of `docs/plans/plant-resistan
 
 **In plain words.** One of our checks stays failed and we say so. The check that matters for the steps we use is met. We also wrote down, before any run, what a year of Earth must show: the land must dry less, and nothing else may get clearly worse. We tried that rule on years without plants, and it says "nothing happened", as it should. We expect the Amazon and Congo to get worse, because they are right today.
 
+## 2026-12-26 (plant-resistance, 5) — Pass rule for the Earth years FROZEN, case and start script ready, three-day check met (question 321; branch `plant-resistance`)
+
+**The column stage stays NOT PASSED.** No Earth year was started; it waits for the coordinator's word.
+
+- **Rule frozen** (2026-12-26 20:56; section 11 of `docs/plans/plant-resistance.md`) with two changes made before any run: evaporation of Amazon and Congo is a harm row of its own (allowance 5.1 W m⁻², **added with the offline fall of 5 to 15 known**), and two years are judged against two (8 and 9). "Contributes" from 4.2, "Main cause" from 10.4 of an excess of 20.9 ± 0.9 W m⁻².
+- **Tried on unchanged years:** single years, all rows: one false alarm (global rain at the P4 limit, step 0). Two years against two, rain, temperature and top only: one false alarm in three (temperature by region and month 0.59 against 0.54 K, from 73 moments a year). No limit was changed for them.
+- **Case** `cases/bench/ladder/gate_sea_plants_t42.toml`, **start script** `gate_sea_plants_run.sh` beside it: 4 threads, nice 10, limit 14 h, checksums, room on the disk, one start only. It was tried with stand-in programs: a difference in the check, another program, a missing map and a second start each stop it.
+- **Three-day check, key off: met.** 614 of 615 files bit for bit step 1's program, `meta.json` differs in the commit alone. A first try was cut after some seconds when the machine was paused; it was repeated from the start.
+- **Code review (medium):** five findings, all mended: a missing file passed the checksum list; the place of the ladder's sheet; a run with another cover or case would have been judged; section A and P4/P5 harms without their size; two starts at once.
+
+**In plain words.** Everything for the test years is ready and written down. We expect the land to dry less, and we also expect the Amazon and Congo to get worse, because they are right today. So the likely word is "not passed", and the report will say how large the gain and the harm are.
+
 ## 2026-12-24 (vegetation-tuning-reading) — Vegetation, land evaporation and the tuning: plants have no resistance in plan or code; vegetation makes the land evaporate more (question 290; branch `vegetation-tuning-reading`)
 
 A reading: code, records, saved output, papers. Nothing built or run; steps 8–10 stay paused. All of it: `docs/plans/vegetation-tuning-reading.md`; tool `tools/vegetation_evaporation.py`.

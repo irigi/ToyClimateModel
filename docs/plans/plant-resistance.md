@@ -232,6 +232,9 @@ Plants do not let water out as freely as a puddle. They hold it back with their 
 
 **Run:** step 1 of the ladder plus the key: `cases/bench/ladder/gate_sea_plants_t42.toml`, cover = the T42 map of section 5, 67 s/m (at 1013.25 hPa; that reference pressure is ours, Earth's covered land has 62). Same start (the gate's restart), year 7 dropped, **years 8 and 9 judged**, once, no constant changed.
 Start script: `cases/bench/ladder/gate_sea_plants_run.sh`; first inside it, with the key off, three days bit for bit step 1's program, or the years do not start. The model step is 15 min, so the surface is solved over 30 min (sections 7b, 7c).
+**Program:** release build of ef3f462 from a clean clone (`scripts/built_from`: one tree), sha256 54d6e07d225cbc42062e2ff3a79eff22f33682db382078f2b24acc84f896de93; the map 6c7665ba…, the case 6f1959fb….
+**The three-day check is met (2026-12-26 22:20, 1 thread):** key off, step 1's case, windows moved to the start: 614 of 615 files bit for bit step 1's program (sha256 7762c585…); `meta.json` differs in the commit alone. The script repeats it only if the program is another one. With the key on one day runs through; the run records a mean cover of 0.7559 and the tool refuses any other.
+*Expected time:* 6.5 h on 4 threads (measured for the rain forms, the same three years), about 11 GB.
 **Control:** years 8 and 9 of step 1. Every score is taken from the mean maps of the two years, in the test and in the control alike. All values: pure land cells north of 60° S with X-BASE data, W m⁻².
 
 **1. The word.** Evaporation of land: control 59.6, reference 38.7 (X-BASE, at most the rain), excess **E = 20.9**. Chance error of the difference **0.9**, so judgeable. The same fifth and half as the rain forms of 2026-12-25:
