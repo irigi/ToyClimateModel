@@ -28,14 +28,19 @@ Machine times are scaled from earlier runs. Working times are guesses.
 ## b. One side always lit (item 1) and air pressure (item 9)
 The question is no longer the ground. **Item 1: why is the air over the pole too cold? Item 9: why does the extra heat stay high up (σ 0.2–0.4)?**
 - **Step 1, budgets by layer and process,** continuing saved runs: item 1 at T42, fast and slow, 500 days (about 2 h each); item 9 at 1 and 3 bar, 1500 days (about 0.6 h each). First check: today's program must read the old restarts and repeat the old means.
-- **Step 2, at most three short runs with one thing changed,** existing keys only, about 3 h each. Which ones follows from step 1 by this table; the exact limits are committed before step 1 is read.
+  The heating by the winds is split into mean flow and eddies by level where the output allows it. The papers' vertical levels are set beside ours as a fact, no run.
+- **Step 2, few runs with one thing changed,** existing keys only. The exact limits are committed before step 1 is read.
+  - *Item 9, whatever step 1 shows:* 1 and 3 bar at **T42**. The paper used T42; ours were judged at T21, and item 1 moved by 14 K between the two. Rough cost 7 to 20 h per run at 4 threads, so a timing comes first; a run estimated over 24 h goes to the owner. The result is information; which run is judged is the owner's.
+  - *Others:* by this table, about 3 h each, at most two.
 
 | step 1 shows, in the polar air | then step 2 changes | points to |
 |---|---|---|
 | numerical terms are a large part of the balance | the strength of the numerical smoothing | resolution or numerics |
-| the extra heat of item 9 is released high up by showers | the reference humidity of the showers | convection |
+| the extra heat of item 9 is released high up as rain forms | nothing more: item 9 has **no shower scheme**, as in the paper, so rain forms on the grid itself; the T42 pair tests this | resolution |
 | it arrives high up by the winds | nothing: no cheap run settles it | dynamics; virtual temperature or finer grid (P11) |
 | longwave cooling differs from the paper's formula | nothing: the formula was checked on 23 December | an error to be looked for |
+
+**The humidity trigger of the showers is no lever here** (the advisor proposed it): item 1 was judged with it off, and item 9 has no shower scheme. The tilted planets (item 7) do run with it, by default; that is noted for the later search, no run this week.
 
 Limit of the method: neither paper prints such a budget. Step 1 shows where the heat goes in our model; only step 2 can support a cause. **"Cause still unknown" is a likely result for at least one of the two.**
 
@@ -70,7 +75,7 @@ It says nothing about item 9. The link to the South Pole and the Southern Ocean 
 | maps | showers: sources, design | column tests | report |
 | veg | plant resistance: build | column tests | Earth year |
 
-Threads: at most 16 in all; d 4, the rest 12. Machine time without d: about 25 h.
+Threads: at most 16 in all; d 4, the rest 12. Machine time without d: about 30 to 60 h, most of it the T42 pair of b.
 
 ## Fixed end
 Seven days after the owner's start, finished or not. The report gives for each test: cause found, cause supported but not proven, or **cause still unknown**; what a repair would cost; its effect on speed. Then the owner decides once.
