@@ -155,7 +155,7 @@ Not judged, only reported: angle, Obukhov length, profiles in units of σ, heigh
 
 "Candidate" is the strongest word this test allows: the case does not contain soil, radiation, clouds or calm nights. **Expected: nothing is predicted here;** operational schemes of this family mixed too much in C06, which is not evidence about ours.
 
-**Added while building, before any run of the table (limits untouched):** in F-h0 the scheme drops the wind energy it destroys, so its energy residual is that loss by construction; the driver adds the loss back before the test. u* and w′θ′ are taken with the density at the ground, θ against the surface pressure, and a profile value of a step is the mean of its two ends.
+**Added while building, before any run of the table (limits untouched):** in F-h0 the scheme drops the wind energy it destroys, so its energy residual is that loss by construction; the driver adds the loss back before the test. "A value moved by F − F3" is read as one quantity at a time. The "still finer check" is F1, 1.5625 m and 2.5 s, made only if F and F3 fail. u* and w′θ′ are taken with the density at the ground, θ against the surface pressure, and a profile value of a step is the mean of its two ends.
 
 ## 7. Cost
 Building and testing: one working day at most (guess). The runs: seconds to a minute each on one thread (guess, no timing exists). The driver scores runs, so it gets a code review first.

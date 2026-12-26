@@ -14,6 +14,7 @@ use std::io::Write;
 use toyclim_core::physics::surface_flux as sf;
 
 #[path = "common/gabls1.rs"]
+#[allow(dead_code)]
 mod gabls1;
 use gabls1::{Case, COOLING, THETA_REF, T_START, U_GEO};
 

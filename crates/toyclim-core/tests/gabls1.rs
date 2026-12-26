@@ -26,7 +26,7 @@ fn initial_state() {
         assert!(c.z_half.windows(2).all(|w| w[1] > w[0]));
         let th = c.theta();
         let l = th.len();
-        for k in 1..l {
+        for (k, &theta) in th.iter().enumerate().skip(1) {
             let (lo, hi) = (c.z_half[l - 1 - k], c.z_half[l - k]);
             if hi > 2000.0 {
                 continue;
@@ -38,7 +38,7 @@ fn initial_state() {
                 .sum::<f64>()
                 / n as f64;
             let slack = 1e-9 + (hi - lo).powi(2) * 0.01 / 8.0e3 / 6.0;
-            assert!((th[k] - mean).abs() < slack, "{k}: {} {mean}", th[k]);
+            assert!((theta - mean).abs() < slack, "{k}: {theta} {mean}");
         }
         assert!(c.m.state.u.iter().all(|&u| u == U_GEO) && c.m.state.v.iter().all(|&v| v == 0.0));
         let f = 2.0 * c.m.planet.rotation_rate * c.m.settings.lat.sin();

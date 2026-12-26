@@ -15,7 +15,7 @@ BAND = {"h": (145.0, 209.0), "wth": (0.0085, 0.0149), "ustar": (0.245, 0.329)}
 SIGMA = {"h": 16.0, "wth": 0.0016, "ustar": 0.021}
 MATTERS = {"wth": 0.0032, "ustar": 0.042, "angle": 6.0}
 OPERATIONAL = {"h": (285.0, 483.0), "wth": (0.013, 0.027), "ustar": (0.29, 0.36)}
-ORDER = ["F", "F3", "F-g0", "F-h0", "G25", "G50", "G100", "O", "O15", "O30"]
+ORDER = ["F", "F3", "F1", "F-g0", "F-h0", "G25", "G50", "G100", "O", "O15", "O30"]
 TOO_MUCH, TOO_LITTLE, INSIDE, UNDECIDED = "too much", "too little", "inside", "undecided"
 
 
@@ -37,12 +37,14 @@ def rule(sides, need):
 
 
 def class_fine(r, shift):
-    """Fine run by h, heat flux and u*, undecided if moving any of them by its |F - F3| changes the class."""
+    """Fine run by h, heat flux and u*, undecided if moving one of them by its |F - F3| changes the class."""
     q = list(BAND)
     base = rule([side(k, r[k]) for k in q], 2)
-    options = [sorted({side(k, r[k] + s * shift[k]) for s in (-1, 0, 1)}) for k in q]
-    every = {rule([a, b, c], 2) for a in options[0] for b in options[1] for c in options[2]}
-    return (base if every == {base} else UNDECIDED), base
+    for moved in q:
+        for s in (-1, 1):
+            if rule([side(k, r[k] + s * shift[k] * (k == moved)) for k in q], 2) != base:
+                return UNDECIDED, base
+    return base, base
 
 
 def class_own(r):
@@ -52,6 +54,8 @@ def class_own(r):
 def load(root):
     runs = {}
     for n in ORDER:
+        if n == "F1" and not os.path.exists(os.path.join(root, n)):
+            continue  # made only if F and F3 are too far apart
         with open(os.path.join(root, n, "summary.json")) as f:
             r = json.load(f)
         r["wth"] = -r["wth"]  # downward
@@ -69,23 +73,34 @@ def main(root, figure):
     print("energy and ground temperature:", "pass" if ok else "FAIL, nothing below may be read")
     if not ok:
         return 1
-    f, f3 = r["F"], r["F3"]
-    shift = {q: abs(f[q] - f3[q]) for q in BAND}
-    met = all(shift[q] < SIGMA[q] for q in BAND)
-    print("|F - F3|:", {q: round(v, 5) for q, v in shift.items()}, "converged" if met else "NOT CONVERGED: no verdict from F")
-    if met:
+    fine = None
+    for name, check in (("F", "F3"), ("F3", "F1")):
+        if check not in r:
+            print("make the finer run: tools/gabls1_runs.sh --finer", root)
+            break
+        shift = {q: abs(r[name][q] - r[check][q]) for q in BAND}
+        met = all(shift[q] < SIGMA[q] for q in BAND)
+        print(f"|{name} - {check}|:", {q: round(v, 5) for q, v in shift.items()}, "converged" if met else "NOT CONVERGED")
+        if met:
+            fine = name
+            break
+    if fine:
+        f = r[fine]
         cls, base = class_fine(f, shift)
-        print("F, sides (h, heat flux, u*):", [side(q, f[q]) for q in BAND], "->", cls, "" if cls == base else f"(without the margin: {base})")
+        print(f"{fine} as F, sides (h, heat flux, u*):", [side(q, f[q]) for q in BAND], "->", cls, "" if cls == base else f"(without the margin: {base})")
         print("F within the operational models of 2003:", {q: OPERATIONAL[q][0] <= f[q] <= OPERATIONAL[q][1] for q in BAND})
     for n in ("O", "O30"):
         print(f"{n}, sides (heat flux, u*):", [side(q, r[n][q]) for q in ("wth", "ustar")], "->", class_own(r[n]))
-    for name, a, b in (("grid, O - F", "O", "F"), ("step, O30 - O", "O30", "O")):
+    for name, a, b in (("grid, O - F", "O", fine), ("step, O30 - O", "O30", "O")):
+        if b is None:
+            print(f"{name}: no accepted fine run, not said")
+            continue
         d = {q: r[a][q] - r[b][q] for q in MATTERS}
         big = [q for q in d if abs(d[q]) > MATTERS[q]]
         print(f"{name}:", {q: round(v, 5) for q, v in d.items()}, "matters: " + ", ".join(big) if big else "does not matter")
     if figure:
         draw(root, figure)
-    return 0
+    return 0 if fine else 2
 
 
 def draw(root, path):
