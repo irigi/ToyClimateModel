@@ -13053,6 +13053,46 @@ Years 11 to 20 at 0°: net at the top -0.80, ice-cap flow +0.49 W m-2 (beside it
 
 **In plain words.** The dry test planet was too warm because our old formula wraps dry air in a blanket that is not there. The new formula, compared column by column with an exact calculation, has no such blanket. Now we run the whole planet with it to see where the temperature ends. Beside it the tilted planets go on until they no longer drift.
 
+## 2026-12-27 (investigation-dry-planet, 2) — Ben 1 with the 54-term longwave: 215.2 K, but not settled and outside the form's stated range, both narrowly; no row of the plan's table applies (question 296; branch `investigation-dry-planet`)
+
+Read once by the frozen plan (`docs/plans/investigation-dry-planet.md`, B); no rule changed. Run 2026-12-26 19:17 to 23:34, return code 0, 1098 days, `out/ben1fb/run`; reading `out/ben1fb/read.txt`. **The form stays NOT PASSED and off; this is no pass of the benchmark.**
+
+**Answer by the rules: undecided. The plan's word for a cause is not given.**
+- **Outside the stated range:** 1.08 % of the air was below 150 K (limit 1 %, passed in the last four snapshots, days 915 to 1098). It is the top two to three layers, above about 14 hPa, over the whole planet; coldest cell 136.1 K.
+- **Not settled:** the trend over the last 366 days is **-1.03 K (limit 1.0)**. Outgoing longwave less absorbed starlight is +0.29 W m-2 (limit 1.0, met).
+- The number itself: **215.18 K** (days 366 to 1098), last 366 days 214.68 K. Both lie between 209.5 and 223.5 K and inside the prediction 211.9 +/- 4 K (3.3 K above it). By the plan this may not be used as "the longwave is the cause, and this form would cure it".
+
+*Information, after the reading; it changes nothing above.* The trend's own error from 7 points is 0.43 K (control -0.41 +/- 0.38, R2 -0.46 +/- 0.36), so this rule cannot tell the three runs apart; my limit was too close to the noise. Holding the cold air at 150 K offline changes the outgoing longwave by +0.05 W m-2 and nothing at the ground.
+That shows how little this air weighs in the fluxes, not that the strengths are right there: the reference stops at 150 K too. It does change that layer's own cooling (2.5 hPa: 0.07 to 0.17 K/day).
+
+| days 366-1098 | today's form | **54 terms** | R2 | ExoCAM / LMD-G / ROCKE-3D / UM (9; 15 bands) |
+|---|---|---|---|---|
+| T_s globe [K] | 228.27 | **215.18** | 212.92 | 220.7 / 217.3 / 215.9 / 206.3; 209.6 |
+| T_s day half | 262.4 | **261.1** | 259.3 | 257.3 / 259.9 / 265.4 / 261.3; 260.5 |
+| T_s night half | 194.2 | **169.2** | 166.6 | 184.0 / 174.7 / 166.4 / 151.3; 158.7 |
+| coldest / warmest cell | 176.3 / 311.9 | **156.3 / 316.8** | 158.0 / 317.2 | 146-169 / 306-321 |
+| longwave down at the ground, globe [W m-2] | 86.1 | **55.4** | 55.4 | 63.1 / 56.9 / 63.8 / 41.3; 45.6 |
+| outgoing longwave / absorbed starlight | 166.2 / 165.5 | **166.8 / 165.5** | 167.0 / 165.5 | 160-164 / 160-164 |
+| sensible heat, ground to air, day / night | 97.4 / -9.1 | **62.3 / -6.5** | 68.7 / -4.0 | - |
+| wind along the equator (10 S-10 N), 850 / 200 hPa [m/s] | 3.8 / 38.9 | **8.5 / 26.5** | 15.3 / 16.0 | - |
+| strongest wind anywhere, mean of the snapshots | 100 | **96** | 88 | - |
+
+- Exact split of the -13.1 K against today's form: day-night contrast -8.4, greenhouse -4.9, imbalance +0.2, starlight 0. So, as in R2, nearly all of the change is on the night half (-25 K; day -1.2 K).
+- The form ends 2.3 K above R2. Offline it cools the air less than R2's constants; that this is the reason is likely, not shown.
+- **Warning "above 320 K":** logged once, 43 s after the start, in the first days (the program does not say when it ends). No snapshot has a layer above 320 K; the hottest is 317.0 K on day 61 and 309.2 K from day 366 on. No sign of an effect on the judged window; between snapshots it is not known. The rule for it was not in the plan.
+- **Health:** no step above a limit, largest spectral Courant number 0.485, the air's energy closes to -0.02 W m-2.
+- **Cost:** 15 390 s, less 3754 s for the pause of all runs (21:08:45 to 22:11:19) = **11 636 s (3.2 h)** at 2 threads. The judged run took 3895 s, so about 3 times as long; the machine's load was not the same.
+
+**Figure** `docs/figures/P7/ben1_few_band.png` (opened): left, the global temperature falls steeply for 300 days; today's form levels at 228 K, above the shaded accepted range, the 54 terms near 215 K and R2 near 212 K, both inside it. Middle, by angle from the point under the star: all three lie close together on the day side (today's form 7 K cooler under the star);
+beyond 90 degrees today's form stays at 193 to 198 K, above the grey span of the published models, the other two at 165 to 171 K inside it. Right, the coldest cell of the top four layers: the layer at 2 hPa crosses 150 K near day 300, that at 7 hPa near day 430, that at 14 hPa near day 600; that at 24 hPa stays just above.
+
+**What this run does not show.** One planet, one pressure, one CO2 amount, no water, no clouds: nothing about moist air, where the form failed its judging, nor about Earth. It does not show that the longwave form is ready, nor that the remaining differences to the published models have a cause in the longwave. No second start, so the chance spread of the run is not known.
+
+**Not done:** no continuation (the plan forbids it). **Possible, named only:** 366 more days (about 1.1 h at 2 threads) would answer "settled", but not "stated range"; for that the reference and the tables would have to reach below about 135 K. Both need the coordinator's word and a new plan. `scripts/check` not run (no Rust changed).
+The figure tool `tools/ben1_few_band_fig.py` had no review.
+
+**In plain words.** With the new heat formula the dry planet became 13 degrees colder, almost all of it on the dark side, and it now looks much like the published models. But two of our own conditions, written down before, were missed by a hair: the planet was still cooling a little, and the thin air at the very top became colder than the formula was made for. So we do not claim an answer. It fits what the earlier test said, that the false blanket of dry air was the main trouble, but it is no proof that this formula is the cure.
+
 ## 2026-12-24 (vegetation-tuning-reading) — Vegetation, land evaporation and the tuning: plants have no resistance in plan or code; vegetation makes the land evaporate more (question 290; branch `vegetation-tuning-reading`)
 
 A reading: code, records, saved output, papers. Nothing built or run; steps 8–10 stay paused. All of it: `docs/plans/vegetation-tuning-reading.md`; tool `tools/vegetation_evaporation.py`.
@@ -13362,7 +13402,7 @@ Run 2026-12-25 18:27 to 2026-12-26 00:23, 6 threads, exit code 0, program a673e0
 
 ## Open questions for the owner
 
-296. **Does the 54-term longwave bring THAI Ben 1 into its range?** (coordinator; entry "2026-12-26 (investigation-dry-planet)".) Offline it is right in this air; the run is going. Information, no benchmark.
+296. **Does the 54-term longwave bring THAI Ben 1 into its range?** (coordinator; entry "2026-12-26 (investigation-dry-planet)".) Offline it is right in this air. The run gives 215.2 K, but by the frozen rules it is undecided: trend -1.03 K (limit 1.0) and 1.08 % of the air below 150 K (limit 1 %); entry "2026-12-27 (investigation-dry-planet, 2)". Information, no benchmark. Open: a continuation, or a table that reaches lower.
 297. **Do the tilted planets settle, and where does the sign change then lie?** (coordinator; the same entry.) The lane is running.
 
 293. **Did a shared build folder give a wrong program anywhere?** (coordinator; entries "2026-12-24 (bitwise-repeat, 2)", "(run-folder-guard)", "(moisture-budget-continue)".) No, in none of the 169 saved ones; `scripts/regress` repaired. **Closed 2026-12-24:** a restart into a folder that already goes past it is refused, and the moisture budget is continued.
