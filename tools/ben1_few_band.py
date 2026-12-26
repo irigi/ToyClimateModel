@@ -4,6 +4,7 @@
     .venv/bin/python tools/ben1_few_band.py offline OURS.npz PLANET.npy ...   today's form, R2's constants and the 54 terms against line by line
     .venv/bin/python tools/ben1_few_band.py read RUN THAI_DIR CONTROL R2      the frozen reading of one run, beside control, R2 and the published models
     .venv/bin/python tools/ben1_few_band.py cold RUN                          layers below 150 K in the run's snapshots of t
+    .venv/bin/python tools/ben1_few_band.py last RUN DAY                      only: mean and trend of T_s, share of cold air, over the 366 days to DAY
 
 OURS.npz from ben1_columns.py, PLANET.npy from `ben1_lbl.py planet` (sampled cells with the reference's fluxes). $TOYCLIM_BIN must know `lw_form`.
 All means are area-weighted; day and night half as in ben1_budget.py."""
@@ -137,6 +138,23 @@ def cold(run):
     return worst
 
 
+def last(run, end):
+    """The continuation's three numbers (plan, section D): the 7 rows and snapshots from DAY - 366 to DAY, both ends included."""
+    run, end = pathlib.Path(run), float(end)
+    want = end - 366 + 61 * np.arange(7)
+    d = np.genfromtxt(run / "diagnostics.csv", delimiter=",", names=True)
+    day = d["time_s"] / 86400
+    m = (day > end - 366.5) & (day < end + 0.5)
+    assert m.sum() == 7 and np.abs(day[m] - want).max() < 0.01 and abs(day[-1] - end) < 0.01, "rows of diagnostics.csv"
+    ts = d["ts"][m]
+    c, v = np.polyfit(day[m], ts, 1, cov=True)
+    half = np.array(json.loads((run / "meta.json").read_text())["config"]["sigma_half"])
+    meta = json.loads((run / "meta.json").read_text())["grid"]
+    w, _ = weights(np.degrees(np.array(meta["lat"])), np.arange(len(meta["lon"])) * 360.0 / len(meta["lon"]), 180.0)
+    share = [100 * ((np.load(run / "fields" / f"t_{round(x * 72):06d}.npy") < LIMIT) * np.diff(half)[:, None, None] * w).sum() for x in want]
+    print(f"days {end - 366:.0f} to {end:.0f}: mean T_s {ts.mean():.2f} K; trend {366 * c[0]:+.2f} K per 366 days, its own error {366 * v[0, 0] ** 0.5:.2f} K (1 s.e.); largest share of the air below 150 K {max(share):.2f} %")
+
+
 def selftest():
     assert verdict(215.0, (0.2, 0.1, 214.0)) == ("inside the range", True)
     assert verdict(215.0, (1.2, 0.1, 214.0))[1] is False and verdict(215.0, (0.2, -1.1, 214.0))[1] is False
@@ -151,4 +169,4 @@ def selftest():
 
 if __name__ == "__main__":
     cmd, a = sys.argv[1], sys.argv[2:]
-    {"offline": lambda: offline(a[0], a[1:]), "read": lambda: read(*a), "cold": lambda: cold(*a), "selftest": selftest}[cmd]()
+    {"offline": lambda: offline(a[0], a[1:]), "read": lambda: read(*a), "cold": lambda: cold(*a), "last": lambda: last(*a), "selftest": selftest}[cmd]()

@@ -41,6 +41,17 @@ Layers below 150 K: counted in the 18 snapshots of `t` (every 61 days; between t
 - The reading tool had a code review (medium) before the run: three findings, all repaired (the 1 % rule for air below 150 K is now applied by the tool; missing snapshots and mixed states are refused).
 - The program repeats the judged run's first 61 days bitwise with the form off (8 fields, all rows and columns of `diagnostics.csv`), with `t` added to the output.
 
+## D. Continuation of the run by 732 days (coordinator's order, 2026-12-26, after the run was read; written before the continuation starts)
+- **Information only.** The answer of B stays "undecided" whatever comes out; this section has no table and gives no word of its own.
+- Purpose: is 215 K where the planet stays, or a point on the way down?
+- From the restart of day 1098 (`out/ben1fb/run/restart`) to day 1830, same program (sha256 d42bd3fe...), same case file, 2 threads, new folder `out/ben1fb/cont`, script `out/ben1fb/cont.sh`.
+- **Printed are only** (`tools/ben1_few_band.py last out/ben1fb/cont 1830`), from the 7 instantaneous global rows and the 7 snapshots every 61 days from day 1464 to day 1830, both ends included and all with equal weight:
+  1. the mean of T_s;
+  2. the trend of T_s: least-squares line through the 7 rows, times 366 days, with its own error, one standard error from the scatter about the line with 5 degrees of freedom. The rows are taken as independent; if they are not, the true error is larger;
+  3. the largest share of the air's mass below 150 K in one of the 7 snapshots.
+- Beside them only the same three numbers for days 732 to 1098: 214.68 K, -1.03 +/- 0.43 K, 1.08 %.
+- Known limits: the air at the top stays outside the form's stated range, and one more year of 7 rows cannot show a drift smaller than about 0.8 K per 366 days (two standard errors).
+
 ## C. Tilted planets (item 7)
 - Program, cases and rule unchanged: `toyclim_main_abfcd17`, `lin15_def_o*_t21_cont.toml`, pieces of 3600 days each from the previous restart (`_c2`, `_c3`, …). Order: 23.5°, 54° (up to 4 pieces each), then 0° one piece.
 - **Settled** = `tools/equilibrium.py` on the last 10 years: trend below 0.02 K/yr and net top less closure residual within 0.3 W m-2. A case stops at the first piece that passes; one that never passes is "not settled after 60 years".
