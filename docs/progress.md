@@ -13219,6 +13219,14 @@ Branch `plant-resistance` (3e509c7). Checked by the coordinator: 614 of 615 file
 - Start by the coordinator's word after the polar-air chain; about 6.5 h, 4 threads, 11 GB.
 - All runs stood still from 21:08:45 to 22:11:19 at the owner's wish (frozen in memory, resumed); their wall times include this.
 
+### Dry planet with the 54 terms: 215.2 K, by the frozen rules UNDECIDED (question 322; read once, checked by the coordinator, 2026-12-26, 23:40)
+Branch `investigation-dry-planet` (7d43810). Return code 0, 1098 days.
+- **The plan's answer: no row applies.** Not settled (trend -1.03 K over 366 days, limit 1.0) and outside the form's stated range (1.08 % of the air below 150 K, limit 1 %). "The longwave is the cause" may not be claimed from this run.
+- **The numbers:** 215.18 K (accepted 209.5 to 223.5; last 366 days 214.68; predicted 211.9 +/- 4). Today's form 228.27. The change of -13.1 K lies on the night half (-25.0 K; day -1.2 K). Longwave down 55.4 against 86.1 W m⁻².
+- **After the fact, changes nothing above:** the trend's own error is 0.43 K, so the limit lay near the noise; holding the cold air at 150 K changes the outgoing longwave by 0.05 W m⁻² offline (the reference stops at 150 K too).
+- The scheme stays NOT PASSED and off. Dry air only: moist air, where it failed, is not touched. About 3 times the time of the judged run (loads differ).
+- Tilted planets: 23.5°, years 21 to 30, NOT EQUILIBRATED (+0.087 K/yr, before +0.111; top less residual +0.469 W m⁻²). Next piece runs.
+
 ## 2026-12-24 (vegetation-tuning-reading) — Vegetation, land evaporation and the tuning: plants have no resistance in plan or code; vegetation makes the land evaporate more (question 290; branch `vegetation-tuning-reading`)
 
 A reading: code, records, saved output, papers. Nothing built or run; steps 8–10 stay paused. All of it: `docs/plans/vegetation-tuning-reading.md`; tool `tools/vegetation_evaporation.py`.
