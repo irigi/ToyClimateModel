@@ -26,16 +26,20 @@ bs = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(bs)
 
 
+# class code -> column of the counts; the last column (water, sea, no data) is dropped
+FOREST = np.full(256, 3)
+FOREST[111:117], FOREST[121:127], FOREST[70] = 0, 1, 2
+FOREST[[80, 200, 0, 255]] = 4
+
+
 def part(a):
-    path, k, n, nlat = a
+    path, k, n, nlat, code = a
     nlon = 2 * nlat
     nx, ny, off, cnt, sx, sy, x0, y0 = bs.header(path)
     tx, ty = -(-nx // bs.TILE), -(-ny // bs.TILE)
     edge, _ = bs.gauss_edges(nlat)
-    out = np.zeros((nlat, nlon, 5))
-    code = np.full(256, 3)
-    code[111:117], code[121:127], code[70] = 0, 1, 2
-    code[[80, 200, 0, 255]] = 4  # water, sea, no data
+    nc = int(code.max()) + 1
+    out = np.zeros((nlat, nlon, nc))
     px = np.arange(bs.STEP // 2, bs.TILE, bs.STEP)
     with open(path, "rb") as f:
         for j in range(k, ty, n):
@@ -51,14 +55,16 @@ def part(a):
                 lon = x0 + (i * bs.TILE + px + 0.5) * sx
                 col = np.floor((lon % 360) * nlon / 360 + 0.5).astype(int) % nlon
                 ok = (j * bs.TILE + px < ny)[:, None] & (i * bs.TILE + px < nx)[None]
-                key = (row[:, None] * nlon + col[None]) * 5 + code[d]
+                key = (row[:, None] * nlon + col[None]) * nc + code[d]
                 out += np.bincount(key[ok], weights=np.broadcast_to(w[:, None], d.shape)[ok], minlength=out.size).reshape(out.shape)
     return out
 
 
-def counts(path, nlat):
-    with ProcessPoolExecutor(3) as ex:
-        return sum(ex.map(part, [(path, k, 3, nlat) for k in range(3)]))[..., :4]
+def counts(path, nlat, code=FOREST, jobs=3):
+    if jobs == 1:  # also for a caller that loads this file as a module: a pool could not find `part`
+        return part((path, 0, 1, nlat, code))[..., :-1]
+    with ProcessPoolExecutor(jobs) as ex:
+        return sum(ex.map(part, [(path, k, jobs, nlat, code) for k in range(jobs)]))[..., :-1]
 
 
 def trees(c):

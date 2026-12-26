@@ -1,0 +1,111 @@
+# Resistance of plants to evaporation: design of an option, switched off (item D; questions 310–312)
+
+Branch `plant-resistance`, 2026-12-26. **Design only: nothing is built, no model run.** Sections 1–6 are written before any code; the limits of the column tests (section 7) before any test.
+Case for it: `plant-resistance-year.md` (offline: 5 to 14 of the 24 W m⁻² too much evaporation of land, "undecided"). The vegetation scheme stays off.
+
+## 1. The form
+**Source, opened again on 2026-12-26:** Milly & Shmakin (2002a), J. Hydrometeorol. 3, 283–299, **p. 287, eq. (25)**, for ground without snow:
+
+E = ρ_a / (r_a + r_s) · [q_s(T_o) − q_a] · min(W / (0.75 W*), 1)
+
+r_a: resistance of the air; r_s: "bulk stomatal resistance under conditions of negligible water stress"; W, W*: water in the root zone and its maximum. With r_s = 0 this is Manabe's bucket, our land of today (their p. 290, reduction 1).
+Over snow and glacier ice, eq. (24), same page: no r_s.
+
+**The number:** r_s = **67 s/m**, one value for all plants: Milly & Shmakin (2002b), J. Hydrometeorol. 3, 301–310, **p. 305**. Taken as printed, not fitted here.
+
+**In our code** the land tile's evaporation is β ρ C_E|V| (q_sat(T_s) − q_a). r_a = 1/(C_E|V|), so eq. (25) is one more factor on β:
+
+- β_plants = β_Manabe · [1 − c · y], y = r_s C_E|V| / (1 + r_s C_E|V|), c = plant cover of the land, 0 to 1.
+- 1 − y = r_a/(r_a + r_s). Written with y, c = 0 or r_s = 0 gives the factor 1 exactly, not to rounding.
+- **The weighting by cover is ours.** The papers count a cell as fully covered (2002a, p. 290: eq. (25) "effectively assumes full vegetation cover") and set desert to r_s = 0. Bare and covered ground share one skin temperature and one bucket.
+
+## 2. Where it enters the surface solve (`physics/boundary_layer.rs`)
+| | |
+|---|---|
+| **Coupling** | β already multiplies the exchange inside the implicit solve (skin temperature and lowest air at the new time). The factor goes in with it, so evaporation, skin and air stay solved together. r_s has no dependence on the skin, so nothing new is linearised. |
+| **C_E** | needs the stability, which needs β through the moist surface air. First with the neutral C_E, then with the final one, as on branch `land-soil-resistance`. No iteration. |
+| **Snow** | the snow-covered part f_s keeps β = 1 and gets no r_s (eq. 24): β = f_s + (1 − f_s) β_plants. f_s runs smoothly to 0, so nothing jumps when snow melts. The snow's share of the evaporation, f_s/β, changes with β; the solve hands it to the land step, which today works it out again itself. Otherwise the heat of sublimation and the water would no longer match. |
+| **Dew and frost** | untouched: water settling on leaves does not pass their pores. If the solved flux is downward, the tile is solved once more with today's β. The sign does not depend on β (it is that of the balance without vapour flux), so there is no flip-flop, and both sides meet at zero flux. For C_E the factor is left out where the skin starts the step at or below the dew point. |
+| **Dry ground** | the factor multiplies Manabe's β, which runs to 0 with the water: no jump. |
+| **Sea, sea ice** | not touched; the factor exists on the land tile only. |
+| **2 m humidity** | follows by itself: the saved surface humidity is β q_sat + (1 − β) q_a, which with r_s is the air just outside the leaves. |
+| **Bucket size, runoff, albedo, roughness** | unchanged. No new state, nothing new in a restart. |
+
+## 3. Input
+In `[surface.land]`, all absent by default:
+
+| key | meaning |
+|---|---|
+| `plant_resistance = "constant"` | switches it on; default `"none"` |
+| `plant_cover` | **required** when on: a number 0 to 1, or a `.npy` map on the model grid (3-D only). No default, because no value is right for every planet. A world without plants: the key off, or cover 0 |
+| `stomatal_resistance` | 67 s/m at 1013.25 hPa |
+
+Cover or resistance given with the key off: refused. With `[vegetation]` on: refused for now, the cover would have two sources; later `vegetated` of the scheme takes the place of the map. Dry model: refused. The log and the run health name the mean cover.
+`plant_cover` 1 − `bare_fraction` of question 252 would be the same information; that key lives on another branch, so nothing is shared yet.
+
+## 4. Thin and thick air (question 310)
+r_a in s/m does not depend on the density of the air. Vapour leaves a leaf by **diffusion through pores**, and diffusion is faster in thin air. So a resistance in s/m cannot be the same at every pressure.
+- **Source, opened:** CLM5 technical note, section 9.3 (printed p. 104). Leaves have their conductance per mole; it is turned into s/m by r[s/m] = r[s m² µmol⁻¹] · P / (10⁻⁹ R θ). For the same leaf, **r_s grows in proportion to the pressure.**
+- **Proposed: r_s = 67 s/m · p_s / 1013.25 hPa.** No new constant that was fitted. The reference pressure is **my choice**; the paper names none.
+- *Earth hardly notices:* the covered land has p_s/p₀ = 0.93 in the mean (saved gate Earth), so r_s is 62 s/m there, 7 % less than printed. 4 % of the covered land lies below 0.8; the lowest value is 0.50 (Tibet's height), r_s 34 s/m.
+- *Left out:* the temperature (1/θ in that formula: ± 7 % between 273 and 310 K), because the paper's number is a mean over all seasons.
+
+By hand, neutral air, 5 m/s at 63 m, z₀ 0.1 m (r_a = 70 s/m), wet ground fully covered. Factor on the exchange:
+
+| pressure | r_s | r_a/(r_a + r_s) | with 67 s/m at every pressure |
+|---|---|---|---|
+| 0.1 bar | 6.6 s/m | 0.91 | 0.51 |
+| 1 bar | 66 | 0.51 | 0.51 |
+| 10 bar | 660 | 0.10 | 0.51 |
+
+In thin air plants hardly brake, in thick air they nearly stop the evaporation. **Nobody has measured this;** it is the physics of the pores with Earth's leaves held. Leaves elsewhere could have more or larger pores.
+Another condensable than water, other CO₂ (leaves close when it is high), other starlight: not in the form.
+
+## 5. The cover map for Earth (question 311)
+**Recipe: `tools/plant_cover.py`,** written and run (T21 and T42); the map itself is not committed. Copernicus Global Land Cover 100 m, 2019 (Buchhorn et al. 2020, doi:10.5281/zenodo.3939050, CC BY 4.0), discrete map, md5 in the tool.
+**Cover = share of the cell's land that is neither class 60 (bare or sparse: "never has more than 10 % vegetated cover") nor class 70 (snow and ice).** Water is left out; cells without land in the map get 0.
+- *All other classes count as fully covered, all year* — also grass with gaps, fields after harvest, moss, towns. This is on the high side of the real cover, but it is how the number 67 was fitted (section 1). A finer cover (the map's fractions per pixel) would need its own fit.
+- *Numbers:* 83.0 % of the map's land is covered, 15.5 % bare or sparse, 1.5 % ice. On the model's land at T42: 0.83 north of 60° S, 0.76 with Antarctica. The definition is that of question 292; it differs only where ice and bare ground share a cell (that reading took the bare share of the ice-free land; at most 0.20 in one cell, 0.002 in the mean).
+- 16 land cells (at least half land) north of 60° S have no land in the map and get 0; with the slivers 0.2 % of the land's area.
+- An observed map is Earth data, like the sea temperature. The model does not need it: any planet can be given a map or a number.
+
+## 6. Weak points
+1. **The strength was fitted to Earth's rivers, with another model.** 22 river basins, the year 1988, runoff only. Albedo (0.12), rooting depth (0.74 m) and r_s were fitted together; with other partners r_s would have come out differently. LaD's store there is 0.74 m times 63 to 132 kg m⁻³ for mineral soils (2002a, Table 2), 47 to 98 kg m⁻²; ours is 150. A larger store evaporates more.
+2. **It is not a leaf's resistance.** The leaf values (100 to 500 s/m, 2002a, Table 1) had to be cut to about 0.4 of themselves. The authors' explanation is evaporation from wet leaves and bare soil, which LaD lacks. Our model evaporates from bare ground beside the plants, so 67 s/m is, if anything, too weak here. **Not corrected.**
+3. **One value for all plants fits the rivers worse:** error of the runoff share 0.095, against 0.065 with values by plant type. Broadleaf forest evaporates too much with it. We keep one value, because plant types are Earth's.
+4. **No season, no night, no dry air, no CO₂.** Real plants rest in winter and close at night. The brake is therefore too weak in winter and spring, where our excess is largest (Europe in April).
+5. **The authors warn** (2002b, p. 309): the sensitivity with prescribed weather "may be much greater" than with a live atmosphere, because the air becomes warmer and drier and pulls harder. Our offline test found the same (−8 with held air, −5 with answering air).
+6. **Expected: a part of the fault, not a cure.** Dry land hardly changes, and Europe's mild, wet winters remain (question 196).
+
+## 7. Column tests, limits fixed now
+Each must pass. "Today" = the key absent.
+
+| | test | limit |
+|---|---|---|
+| **A** | key absent, or `"none"`: `scripts/regress` against main | bit for bit |
+| **B** | water and energy through wet, drying, empty, snow, melt, frost and dew, 15 min steps | ≤ 10⁻⁶ W m⁻², ≤ 10⁻⁹ kg m⁻² s⁻¹; bucket and snow never below 0 |
+| **C1** | cover 0; and r_s = 0 with cover 1: the scenarios of B | bit for bit today's |
+| **C2** | written form: snow-free, cover 1 and 0.5, W full and at 0.375 W_max: evaporation of the step against eq. (25) worked out in the test from the solved skin and air | 10⁻⁹, relative |
+| **C3** | r_s at 0.1, 1 and 10 bar in proportion to p_s; the factor between 0 and 1 for 230–330 K, 0.1–10 bar, calm and storm | round-off |
+| **D1** | r_s = 10⁹ s/m, cover 1, no snow, sunlit: evaporation | ≤ 10⁻⁵ of today's |
+| **D2** | the same with cover 0.5 | the skin is warmer than today's; evaporation above 0 and below today's |
+| **D3** | the same with snow, cover 1 | all evaporation comes out of the snow; the bucket loses nothing |
+| **D4** | dew with r_s = 10⁹ s/m, skin below the dew point at the start of the step | bit for bit today's |
+| **E** | no jump: one step over fine rows of soil water (0 to 150), of snow (20 to 0) and of air humidity across the change from dew to evaporation; the row made twice as fine | the largest difference between neighbours falls to 0.4–0.6 of itself |
+| **F** | step: ten days of drying with daily sun, 7.5 min, 15 min and 1 h | evaporation within 2 % |
+| **G** | sea and sea-ice tiles beside a land tile, key on: exchange coefficients | bit for bit today's |
+| **H** | restart in the 3-D model; 1 and 3 threads | bit for bit |
+
+A miss is reported; no constant is changed to meet a test.
+
+## 8. What would be touched
+`surface/plant_resistance.rs` (new, form and input), `physics/boundary_layer.rs` (factor, second solve for dew), `physics/driver.rs` and `scm.rs` (one more exchange number, the snow's share), `surface/land.rs`, `surface/mod.rs`, `config/`, `primitive/setup.rs`, `toyclim-godot/src/inputs.rs` (looking up the map), README. *Estimate:* 200 lines and the tests.
+No default, no criterion, no SPEC.md line changes. A line in SPEC.md §9.4.5 would be the owner's, if the option is ever kept.
+
+## 9. Asked of the coordinator before building
+- **310:** r_s in proportion to the pressure (proposed), or 67 s/m everywhere?
+- **311:** cover as in section 5 (proposed: the definition of question 292), with every covered class full?
+- **312:** dew untouched (proposed)? Eq. (25) as printed does not say; read literally it would brake dew too.
+
+## 10. In plain words
+Plants do not let water out as freely as a puddle. They hold it back with their leaf pores. Our model does not know this, so its land dries too fast. We add the simplest published brake: one number, tied to how much of the ground is green. No plants, no brake. The number comes from rivers on Earth, so on another planet it is a guess. We expect it to mend a part of the fault.

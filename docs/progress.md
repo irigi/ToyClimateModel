@@ -13090,6 +13090,19 @@ The smooth-snow year runs now, on top of step 1, still "not passed" by its own r
 
 **Longwave information year: started 18:27:07** on the coordinator's word after both rain runs had ended (exit code 0): 6 threads, limit 20 h, 38 s per model day, end expected about 02:30 to 03:30 on 26 Dec [estimate]. Program sha256 d42bd3fe…, built from a673e03, whose code is that of 531c819 (as the worker reports).
 
+## 2026-12-26 (plant-resistance) — Resistance of plants to evaporation: design written, nothing built (item D; questions 310–312; branch `plant-resistance`)
+
+Checkpoint A of the plant line of the investigation week. No model code, no model run. Design with the limits of the column tests: `docs/plans/plant-resistance.md`.
+
+- **Form:** Milly & Shmakin (2002a), p. 287, eq. (25), r_s = 67 s/m (2002b, p. 305), both papers opened. One factor on Manabe's β, 1 − c·r_s/(r_a + r_s), inside the implicit surface solve; c = plant cover, required when the key is on. Snow, dew, sea and ice untouched; cover 0 gives today's ground exactly.
+- **Thin and thick air (question 310, proposed):** r_s in proportion to the surface pressure, because vapour leaves the pores by diffusion (CLM5 note, section 9.3). On the Earth's covered land that is 62 in place of 67 s/m in the mean; at 0.1 bar plants hardly brake (factor 0.91), at 10 bar they nearly stop evaporation (0.10). By hand, not measured by anybody.
+- **Cover map (question 311):** `tools/plant_cover.py`, Copernicus 2019, everything but bare or sparse ground and ice; 83 % of the land. Run at T21 and T42; the maps are not committed. For it `tools/forest_share.py` now takes its table of classes as an argument; its own forest map is the same, value for value.
+- **Dew (question 312, proposed):** not braked.
+- **Weak points stated there:** fitted to 22 river basins of one year together with albedo and rooting depth, with a smaller water store than ours; one value for all plants; no winter rest, no night.
+- **Not done:** the scheme, its column tests, the pass rule for the Earth year.
+
+**In plain words.** Our land dries too fast because the model's plants never close their pores. This plan adds the simplest published brake, tied to how green the ground is. It is only a plan so far. No plants, no brake.
+
 ## 2026-12-24 (vegetation-tuning-reading) — Vegetation, land evaporation and the tuning: plants have no resistance in plan or code; vegetation makes the land evaporate more (question 290; branch `vegetation-tuning-reading`)
 
 A reading: code, records, saved output, papers. Nothing built or run; steps 8–10 stay paused. All of it: `docs/plans/vegetation-tuning-reading.md`; tool `tools/vegetation_evaporation.py`.
