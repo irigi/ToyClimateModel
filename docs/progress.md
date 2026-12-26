@@ -13212,6 +13212,13 @@ Branch `plant-resistance` (7d79217). **Column stage NOT PASSED** (F2); the condi
 - **The Earth-year rule (section 11 of the note) is frozen, with two changes made before any run:** (1) evaporation of Amazon and Congo is a harm row of its own, same form as the others, disclosed as added with the offline number known (5 to 15 W m⁻² less where the model is right today); (2) **two judged years, 8 and 9,** with the allowances worked out for mean of two against mean of two.
 - The run keeps its place this week and starts after the polar-air chain (about midday, 27 December), though NOT PASSED is likely: the owner needs the size of gain and harm. Before it: key off, three days, bit for bit step 1.
 
+### Plant resistance: Earth years ready to start (accepted by the coordinator, 2026-12-26, 22:25)
+Branch `plant-resistance` (3e509c7). Checked by the coordinator: 614 of 615 files of the three-day run with the key off equal step 1's, `meta.json` differs in the commit alone; the case differs from step 1 in the two keys, the length and the description; start script read.
+- Allowance for Amazon and Congo 5.1 W m⁻² against an expected fall of 5 to 15. Limits otherwise as decided.
+- **Known weakness, disclosed before the run:** two unchanged years against two gave a false harm in one of three trials (temperature by region and month 0.59 against 0.54 K; from coarser saved data). No limit was changed for it. A single harm just above its allowance is weak evidence; the report has to say so.
+- Start by the coordinator's word after the polar-air chain; about 6.5 h, 4 threads, 11 GB.
+- All runs stood still from 21:08:45 to 22:11:19 at the owner's wish (frozen in memory, resumed); their wall times include this.
+
 ## 2026-12-24 (vegetation-tuning-reading) — Vegetation, land evaporation and the tuning: plants have no resistance in plan or code; vegetation makes the land evaporate more (question 290; branch `vegetation-tuning-reading`)
 
 A reading: code, records, saved output, papers. Nothing built or run; steps 8–10 stay paused. All of it: `docs/plans/vegetation-tuning-reading.md`; tool `tools/vegetation_evaporation.py`.
