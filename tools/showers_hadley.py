@@ -51,13 +51,16 @@ def strength(psi, g):
     k = int(np.argmin(np.abs(g["sh"] - 0.7)))
     rows = (g["sh"] >= LEVELS[0]) & (g["sh"] <= LEVELS[1])
     out = {"places": {}, "signs": {}, "right_way": True}
-    any_level = []
+    any_level, out["any_places"] = [], {}
     for name, side in (("NH", latd > 0), ("SH", latd < 0)):
         j = int(np.argmin(np.abs(latd - h[name]["lat_of_max"])))
         out["places"][name] = j
         out["signs"][name] = float(np.sign(psi[k, j]))
         out["right_way"] &= bool(psi[k, j] * SIGN[name] > 0)
-        any_level.append((SIGN[name] * psi[rows][:, side & (np.abs(latd) < 35)]).max() / 1e10)
+        x = np.where(rows[:, None] & side & (np.abs(latd) < 35), SIGN[name] * psi, -np.inf)
+        kk, jj = np.unravel_index(int(x.argmax()), x.shape)
+        any_level.append(x[kk, jj] / 1e10)
+        out["any_places"][name] = (int(kk), int(jj))
         out[name] = {"H": h[name]["max_psi_1e10_kg_s"], "lat": h[name]["lat_of_max"], "edge": h[name]["edge_lat"]}
     out["H"] = 0.5 * (out["NH"]["H"] + out["SH"]["H"])
     out["H_any_level"] = float(np.mean(any_level))
@@ -78,20 +81,32 @@ def daily(run, g):
 
 
 def t95(df):
-    """Student's t, two-sided 95 % (Cornish-Fisher series; within 0.3 % from 4 degrees of freedom on)."""
-    z, n = 1.959964, max(df, 4.0)
+    """Student's t, two-sided 95 %: Cornish-Fisher series, within 0.3 % from 4 degrees of freedom on; below
+    that between the tabulated values (1, 2, 3, 4), linear in ln t and 1/df."""
+    if df < 4:
+        return float(np.exp(np.interp(1 / max(df, 1.0), [1 / 4, 1 / 3, 1 / 2, 1], np.log([2.776, 3.182, 4.303, 12.706]))))
+    z, n = 1.959964, df
     return (z + (z**3 + z) / (4 * n) + (5 * z**5 + 16 * z**3 + 3 * z) / (96 * n**2)
             + (3 * z**7 + 19 * z**5 + 17 * z**3 - 15 * z) / (384 * n**3))
 
 
 def half_width(blocks):
-    """95 % half width of the mean of a block series; the lag-1 correlation can only widen it."""
+    """95 % half width of the mean of a block series; the lag-1 correlation can only widen it. The
+    correlation of a short series comes out low by about (1 + 3 r) / n (Kendall 1954), put back here.
+    Above 0.7 the series is too short to say anything: infinite, so the answer is "undecided"."""
     x = np.asarray(blocks, float)
-    d = x - x.mean()
+    d, m = x - x.mean(), len(x)
     r = float((d[1:] * d[:-1]).sum() / (d * d).sum()) if d.any() else 0.0
-    r = max(r, 0.0)
-    n = max(len(x) * (1 - r) / (1 + r), 2.0)
+    r = max((m * r + 1) / (m - 3), 0.0)
+    if r > 0.7:
+        return float("inf"), r
+    n = m * (1 - r) / (1 + r)
     return t95(n - 1) * x.std(ddof=1) / np.sqrt(n), r
+
+
+def in_blocks(series):
+    n = len(series) // BLOCK
+    return series[: n * BLOCK].reshape(n, BLOCK).mean(axis=1)
 
 
 def read(run):
@@ -105,9 +120,10 @@ def read(run):
     v, ps, days = v[use], ps[use], days[use]
     psi = np.array([psi_of(g, a, b) for a, b in zip(v, ps)])
     series = 0.5 * sum(s["signs"][n] * psi[:, s["k"], j] for n, j in s["places"].items()) / 1e10
-    n = len(series) // BLOCK
-    blocks = series[: n * BLOCK].reshape(n, BLOCK).mean(axis=1)
+    blocks = in_blocks(series)
     s["u"], s["r1"] = half_width(blocks)
+    s["u_any_level"], _ = half_width(in_blocks(
+        0.5 * sum(SIGN[n] * psi[:, k, j] for n, (k, j) in s["any_places"].items()) / 1e10))
     s["blocks"] = blocks.tolist()
     s["H_daily"] = strength(psi_of(g, v.mean(axis=0), ps.mean(axis=0)), g)["H"]
     s["years"] = [strength(psi_of(g, v[y * 365:(y + 1) * 365].mean(axis=0),
@@ -154,8 +170,9 @@ def heating(run, g):
 
 def loss(run, base, key="H"):
     """Share lost against the base run and its 95 % half width."""
+    u = "u" + key[1:]
     q = run[key] / base[key]
-    return 1.0 - q, q * np.hypot(run["u"] / run[key], base["u"] / base[key])
+    return 1.0 - q, q * np.hypot(run[u] / run[key], base[u] / base[key])
 
 
 def side(l, u):
@@ -248,23 +265,25 @@ def self_test():
     assert np.isclose(s["H"], want) and np.isclose(s["H_any_level"], want) and s["right_way"], (s, want)
     assert not strength(psi_of(g, -prof[:, None] * f[None, :], np.full(36, 1e5)), g)["right_way"]
     assert abs(t95(35) - 2.0301) < 2e-3 and abs(t95(4) - 2.7764) < 8e-3, (t95(35), t95(4))
+    assert abs(t95(1) - 12.706) < 1e-3 and abs(t95(2) - 4.303) < 1e-3
     rng = np.random.default_rng(1)
-    hit = 0
-    for _ in range(2000):
-        e = rng.normal(size=60)
-        for i in range(1, 60):
-            e[i] += 0.5 * e[i - 1]
-        x = 10 + e[-36:]
-        hit += abs(x.mean() - 10) < half_width(x)[0]
-    print(f"half width covers the truth in {hit / 20:.1f} % (lag-1 correlation 0.5)")
-    assert 0.90 < hit / 2000 < 0.99
-    b = {"H": 10.0, "u": 0.3, "H_any_level": 11.0}
+    for rho in (0.0, 0.5, 0.8, 0.9):
+        hit = 0
+        for _ in range(2000):
+            e = rng.normal(size=136)
+            for i in range(1, 136):
+                e[i] += rho * e[i - 1]
+            x = 10 + e[-36:]
+            hit += abs(x.mean() - 10) < half_width(x)[0]
+        print(f"block correlation {rho}: the half width covers the truth in {hit / 20:.1f} %")
+        assert hit / 2000 > 0.90, rho
+    b = {"H": 10.0, "u": 0.3, "H_any_level": 11.0, "u_any_level": 0.3}
     assert side(*loss({"H": 5.0, "u": 0.3}, b)) == "more"
     assert side(*loss({"H": 9.0, "u": 0.3}, b)) == "less"
     assert side(*loss({"H": 7.4, "u": 0.3}, b)) == "undecided"
 
     def runs(mix, nomix, control=15.6, any_mix=None):
-        z = lambda h, a=None: {"H": h, "u": 0.3, "H_any_level": a or h, "years": [h] * 3, "right_way": True}  # noqa: E731
+        z = lambda h, a=None: {"H": h, "u": 0.3, "H_any_level": a or h, "u_any_level": 0.3, "years": [h] * 3, "right_way": True}  # noqa: E731
         return {"control": z(control), "today": z(15.0), "mix": z(mix, any_mix), "nomix": z(nomix)}
 
     assert "without A5" in verdict(runs(5, 15))["verdict"]

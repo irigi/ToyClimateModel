@@ -22,7 +22,7 @@ World of 22 November: aquaplanet T21 L26, prescribed sea ("Control" of Neale & H
 ## The number judged
 **H = largest |ψ| within 35° of the equator at the half level nearest σ 0.7, mean of the two hemispheres,** from the time mean of v and p_s. It is the definition of 22 November (`scorecard.hadley`). The tool gives the old values back from the old files: 15.61, 4.66, 5.46 · 10¹⁰ kg/s (then 15.6 / 4.7 / 5.5).
 
-**Uncertainty u (95 %):** ψ at the two places read, daily, in blocks of 30 days (36 blocks); standard error of the mean, widened by the correlation of neighbouring blocks, times Student's t. In the self-test it covers the truth in 91 % of cases at a correlation of 0.5, so it is a little narrow. It does not contain the spread between starts; the three years are printed one by one for that.
+**Uncertainty u (95 %):** ψ at the two places read, daily, in blocks of 30 days (36 blocks); standard error of the mean, widened by the correlation of neighbouring blocks, times Student's t. Above a correlation of 0.7 the width is infinite, so the answer is "undecided". In the self-test it covers the truth in 96, 94 and 92 % of cases at correlations of 0, 0.5 and 0.8. The second reading below has its own width, from its own places. It does not contain the spread between starts; the three years are printed one by one for that.
 
 **Loss = 1 − H(run) / H(today)**, half width from both runs. It is "more" if loss − u > 26 %, "less" if loss + u < 26 %, else **"undecided"**. 26 % is the loss in the paper with its own mixing (Frierson 2007, Table 1).
 
@@ -51,3 +51,6 @@ Timed on 4 days: 4.6 to 4.9 s per day on one thread, so 1.9 h per run and **abou
 
 ## Known before the runs
 The result of 22 November itself, so a large loss with the mixing is expected. Not known: the lengthened closure on any globe, with or without the mixing. The 1-day and 4-day timing runs were read for time, file shapes and closure only.
+
+## Changed after the runs were started, before anything was read (2026-12-26)
+The code review found two faults in the reading tool, both mended: the uncertainty was too narrow for strongly correlated blocks, and the reading "any level" used the uncertainty of σ 0.7. Limits and rule are unchanged; "undecided" became easier to reach.
