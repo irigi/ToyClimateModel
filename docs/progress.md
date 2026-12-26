@@ -13170,6 +13170,13 @@ Plan `docs/plans/stable-column.md`, branch `stable-column` (e7ad36b); no number 
 - **317:** section 6 frozen as written (LES mean ± 2σ; two of three for the class; own grid by heat flux and u* only). "Candidate" is the strongest word.
 - To stand first in the report: the published boundary layer (177 m) is one and a quarter of our layers. And what the case cannot say: calm, strongly stable nights; the published case for those is named, nothing ordered. (By our own record the station nights are most in error when windy: +1.3 K against +0.5 calm.)
 
+### Plant resistance: built, off; the column stage is NOT PASSED; question 314 decided (2026-12-26, 19:53; the advisor in the owner's place)
+Branch `plant-resistance` (f1ed30a). **F2 missed in two of nine suns** at the 1 h step, repeated by the coordinator: 800 W m⁻² 2.21 against today's 2.16 %, 900 W m⁻² 2.43 against 1.17 %. All other finished rows met; A (regress) and H (3-D restart) still running. 7.5 against 15 min with plants: at most 0.22 %. The owner was told at once.
+- **The status word is NOT PASSED** and stays on the option, through any Earth year and into the owner's report. F2 is not reworded, no constant changed.
+- **Work goes on to checkpoint B under one condition, its limit fixed before the number:** with plants, 20 min against 7.5 min within 2 % in all nine suns; 30 min is information. If 20 min misses, the option stops.
+- The option is stated as untested above 20 min. The Earth year stays a separate go.
+- The advisor's view of F2, its own row: poorly made, because today's spread is erratic from sun to sun; the plants' spread is smooth and a real, modest dependence on a 1 h step.
+
 ## 2026-12-24 (vegetation-tuning-reading) — Vegetation, land evaporation and the tuning: plants have no resistance in plan or code; vegetation makes the land evaporate more (question 290; branch `vegetation-tuning-reading`)
 
 A reading: code, records, saved output, papers. Nothing built or run; steps 8–10 stay paused. All of it: `docs/plans/vegetation-tuning-reading.md`; tool `tools/vegetation_evaporation.py`.
