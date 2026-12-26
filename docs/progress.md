@@ -13164,6 +13164,12 @@ Item 9 at T42: about 6 h per run (estimate from 20 days), so inside 24 h; agains
 Branch `investigation-dry-planet` (579b8c6). Offline the 54-term form is right in Ben 1's dry air, in both states: within 1.0 W m⁻² outgoing and 1.2 downward of the line-by-line reference for globe, day and night (errors of the reference 2 and 5). Read by the coordinator in the output of the control's columns; not recomputed.
 Prediction for the run committed before it started: 211.9 K, error guessed at 4 K. "Settled" there is the worker's own rule, disclosed. Both runs are going. Section c (stable column) starts now in a folder of its own, `tcm-wt-column`, branch `stable-column`, questions 316 to 319.
 
+### Stable column: questions 316 and 317 decided (2026-12-26, 19:39; the advisor in the owner's place, as proposed by the coordinator)
+Plan `docs/plans/stable-column.md`, branch `stable-column` (e7ad36b); no number of our own model known when this was decided. Checked by the coordinator in the opened papers: Cuxart et al. (2006) Table IV, start profile, wind, roughness.
+- **316:** the driver alone, through `surface.t_ml` as in `examples/bomex.rs`; no key, no change of the model.
+- **317:** section 6 frozen as written (LES mean ± 2σ; two of three for the class; own grid by heat flux and u* only). "Candidate" is the strongest word.
+- To stand first in the report: the published boundary layer (177 m) is one and a quarter of our layers. And what the case cannot say: calm, strongly stable nights; the published case for those is named, nothing ordered. (By our own record the station nights are most in error when windy: +1.3 K against +0.5 calm.)
+
 ## 2026-12-24 (vegetation-tuning-reading) — Vegetation, land evaporation and the tuning: plants have no resistance in plan or code; vegetation makes the land evaporate more (question 290; branch `vegetation-tuning-reading`)
 
 A reading: code, records, saved output, papers. Nothing built or run; steps 8–10 stay paused. All of it: `docs/plans/vegetation-tuning-reading.md`; tool `tools/vegetation_evaporation.py`.
