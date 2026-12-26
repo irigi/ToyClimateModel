@@ -186,6 +186,12 @@ With the plants the 1 h spread is smaller in seven suns and never above 2.5 %; t
 **Decided by the coordinator (question 314):** the column stage is not passed; F2 is not reworded, no constant changed.
 **Condition for going on, limit fixed before the number (2026-12-26):** with plants, 20 min against 7.5 min within **2 %** in **all nine suns**. 30 min against 7.5 min is information. If 20 min misses: stop.
 
+**A correction found while preparing this, before any number of it (2026-12-26):** the steps of rows F and F2 are *physics* steps, and I read them as the model's time step. **In the 3-D model they differ by a factor 2:** the leapfrog runs the physics, the surface solve among it, over 2Δt
+and then advances the ground by Δt with the resulting fluxes (`primitive/physics_step.rs`; SPEC.md line 919; `time-step-convergence.md`, section 12: "the globe's physics works with 30 min"). So a run at 15 min solves the surface over 30 min, one at 20 min over 40 min.
+My sentence "the Earth runs use 15 min" was wrong in that sense.
+- The condition above is run as it was fixed (plain column, 20 min).
+- **Beside it, information without a limit:** the same nine suns with the model's own stepping, solve over 2Δt and ground advanced by Δt, for Δt = 7.5, 15 and 20 min, with plants and without, against the plain column at 7.5 min. Only the surface is stepped this way; the air is held.
+
 ## 8. What would be touched
 `surface/plant_resistance.rs` (new, form and input), `physics/boundary_layer.rs` (factor, second solve for dew), `physics/driver.rs` and `scm.rs` (one more exchange number, the snow's share), `surface/land.rs`, `surface/mod.rs`, `config/`, `primitive/setup.rs`, `toyclim-godot/src/inputs.rs` (looking up the map), README. *Estimate:* 200 lines and the tests.
 No default, no criterion, no SPEC.md line changes. A line in SPEC.md §9.4.5 would be the owner's, if the option is ever kept.
