@@ -1,6 +1,6 @@
 # Our mixing near the ground under stable air, tested by itself in one column (GABLS1)
 
-Plan of 2026-12-26, part c of the investigation week. **Status: checkpoint. Nothing built, no number of our own model computed. The limits in section 6 are proposals; the coordinator freezes them.**
+Plan of 2026-12-26, part c of the investigation week. **Status: section 6 FROZEN as written by the coordinator, decided 2026-12-26 19:39, no number of our own model known.** Question 316 decided: the driver alone, no key, no change of the model code.
 A measurement: no verdict on a benchmark, no tuning, no changed default. It says nothing about P7 item 9. Whether it bears on the South Pole or the Southern Ocean is an open question.
 
 ## 1. Sources, all read in full unless said otherwise
@@ -100,7 +100,7 @@ The two are not one consistent pair: the air's formula was made for Frierson's o
 
 2 and 3 go into a driver of the kind of `examples/bomex.rs`, outside the model: initial state from the printed profile as layer means, fluxes from what the mixing step changes in each layer, summed from the top. θ is taken against the surface pressure, so that it equals T at the ground.
 
-### The key (for 1)
+### The key (for 1) — NOT built (question 316: the driver alone)
 `[scm.surface] t_trend = -0.25`, in K per hour, any sign.
 - **Single column only:** it stands in the `[scm]` block, which the globe does not read. General: any planet, any prescribed surface.
 - Needs `fixed = true`, else refused at load; so refused for land, which has no prescribed temperature today.
@@ -110,7 +110,7 @@ The two are not one consistent pair: the air's formula was made for Frierson's o
 
 **A way without the key (question 316).** The driver is needed anyway, and it can set the same temperature before each step through the column's public field `surface.t_ml`, as `bomex.rs` does with its forcing. Same numbers, no change to the model, no neutrality to show. My advice: this way, unless the key is wanted for other cases. The owner's decision allows the key; it does not become wrong by not being needed.
 
-## 6. Runs, limits, readings (PROPOSED)
+## 6. Runs, limits, readings (FROZEN 2026-12-26 19:39, before the first run)
 All with the model's defaults (gustiness 1 m/s, friction heats the air, Ri_c 1), the case's roughness, dry, 9 h.
 
 | run | layers | step | question |
@@ -158,6 +158,6 @@ Not judged, only reported: angle, Obukhov length, profiles in units of σ, heigh
 ## 7. Cost
 Building and testing: one working day at most (guess). The runs: seconds to a minute each on one thread (guess, no timing exists). The driver scores runs, so it gets a code review first.
 
-## 8. Questions
+## 8. Questions (both decided 2026-12-26 19:39: 316 the driver alone, 317 frozen as written)
 - **316** (coordinator): the key, or the driver alone (section 5)?
 - **317** (coordinator): are the limits of section 6 frozen as proposed? Two choices are mine: the band of ± 2σ of the LES, and "two of three" for the class.
