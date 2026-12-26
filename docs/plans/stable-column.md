@@ -1,7 +1,7 @@
 # Our mixing near the ground under stable air, tested by itself in one column (GABLS1)
 
 Plan of 2026-12-26, part c of the investigation week. **Status: section 6 FROZEN as written by the coordinator, decided 2026-12-26 19:39, no number of our own model known.** Question 316 decided: the driver alone, no key, no change of the model code. **Run once on 2026-12-26 at 19:51; result: `docs/progress.md`, "2026-12-26 (stable-column, 2)": F, O and O30 "mix too much".**
-A measurement: no verdict on a benchmark, no tuning, no changed default. It says nothing about P7 item 9. Whether it bears on the South Pole or the Southern Ocean is an open question.
+**Second step (question 318): section 9, written before its runs.** A measurement: no verdict on a benchmark, no tuning, no changed default. It says nothing about P7 item 9. Whether it bears on the South Pole or the Southern Ocean is an open question.
 
 ## 1. Sources, all read in full unless said otherwise
 | short | what | where found |
@@ -163,3 +163,55 @@ Building and testing: one working day at most (guess). The runs: seconds to a mi
 ## 8. Questions (both decided 2026-12-26 19:39: 316 the driver alone, 317 frozen as written)
 - **316** (coordinator): the key, or the driver alone (section 5)?
 - **317** (coordinator): are the limits of section 6 frozen as proposed? Two choices are mine: the band of ± 2σ of the LES, and "two of three" for the class.
+
+## 9. Second step (question 318): which part of the rule carries the excess
+Decided 2026-12-26, 20:25. **Information only:** no repair, no default, no key, no 3-D run, no model code. Written and pushed before the first run of this section. The limits and classes of section 6 stay as they are.
+
+### 9.1 The paper of our rule, now opened
+**FHZ06** = Frierson, Held & Zurita-Gotor (2006), J. Atmos. Sci. 63, 2548–2566, doi 10.1175/JAS3753.1, the journal's typeset pages from the first author's page (atmos.uw.edu/~dargan/papers/fhz06.pdf). **Thesis** = Frierson's thesis (Princeton), section 2.5, p. 31, same site (`thesis.pdf`). Read: section 2 of the paper, its text on the boundary layer depth, sections 2.4–2.5 of the thesis.
+
+| | printed | ours |
+|---|---|---|
+| depth h | where Ri(z) between z and the **lowest level** exceeds Ri_c = 1 (eq. 16, p. 2553; Table 1, p. 2552) | the same, with 1 m/s gustiness in the wind |
+| K below 0.1 h, and from there to h | eqs. 17, 18 (p. 2553); same K for heat, momentum, moisture | the same |
+| **brake** | eq. 20: K_b = κ u_a √C z [1 + (**Ri**/Ri_c) ln(z/z₀)/(1 − Ri/Ri_c)]⁻¹ for **Ri_a** > 0. The subscript a (lowest level) stands in the condition and **not in the bracket** | Ri_a, at all heights |
+| surface law | eqs. 13–14: C = κ² ln(z_a/z₀)⁻² (1 − Ri_a/Ri_c)² | Louis (1979): a known departure |
+
+- **The formula is the paper's as printed; that the brake keeps the Ri of the lowest level at every height is our reading of an ambiguous symbol, and it does not fit the theory the paper names.** The paper says K_b is "consistent with the simplified Monin–Obukhov theory", φ = 1 + ζ/Ri_c with ζ = z/L (p. 2552). In a surface layer of that theory the bulk Ri between ground and z is ζ/(ln(z/z₀) + ζ/Ri_c); put into eq. 20 this gives back exactly φ = 1 + ζ/Ri_c, **if Ri belongs to the height z**. With Ri_a held fixed the brake grows only like ln z, not like z.
+- The thesis has the brake in the other form, eq. 2.32: K = κ√C u_s z / [1 − max(Ri_s, 0) κz/(z_s √C)], s = lowest level: **proportional to z**. (Its sign must be a slip: with "−" stability would strengthen the mixing. With "+" and its own C it is φ = 1 + ζ.) With Ri_a of our lowest level both forms agree at that level and part above it.
+- **Coordinator's reading of the code: confirmed.** `boundary_layer.rs`: `ri_mean` (area mean over the tiles, ground to lowest level) enters `kb(z)` for every z; stability above enters only through h. So the brake depends on the grid by construction: Ri_a at a level of 3 m is near zero.
+- **Lowest level they used:** not printed as a height. 25 levels, σ = exp[−5(0.05 z̃ + 0.95 z̃³)], z̃ equally spaced (p. 2554). Computed here: about 40 m at 270 to 290 K, if these are the layers' limits with z̃ = k/25, and the same if they are mid-layer values. Ours: 59 to 63 m. So the rule was used about where we use it, not at 3 m.
+- **What they claim for stable air: nothing.** Stable air appears as the drag reduced towards zero at Ri_c. The purpose of the scheme is the dry limit, where it "simply" is the convection (p. 2559). Ri_c = 1 is discussed only for how deep convection reaches (p. 2553). No comparison with a stable layer, no observation. Ri_c = 1 means φ = 1 + 1·z/L; observations give a slope of 4 to 8 (V08 p. 104).
+
+### 9.2 The rules tried, each alone, everything else as today
+**V08** = Van de Wiel, Moene, De Ronde & Jonker (2008), Local similarity in the stable boundary layer and mixing-length approaches: consistency of concepts, Boundary-Layer Meteorol. 128, 103–116, doi 10.1007/s10546-008-9277-y (open copy: TU Delft repository). C06, B06 as in section 1.
+
+| | rule | source |
+|---|---|---|
+| **C** | Ri_c = 0.25 for 1, in the depth and in the brake (the model's own key `ri_crit`) | C06 p. 296–297: one operational model went from 0.5 to 0.25 |
+| **H** | Ri_c = 0.25 in the depth only; the brake keeps 1 | takes C apart |
+| **B** | the brake by height: eq. 20 with the bulk Ri between the ground and z; below the lowest level, where no level tells Ri(z), in proportion to z as in the thesis. Ri_c stays 1, h stays | FHZ06 eq. 20; thesis eq. 2.32 |
+| **L** | local law: K = (κz)² S (1 − α Ri)², zero from Ri = 1/α; S, Ri from the two levels beside the interface; no depth h, no profile. α = 4.7 | V08 eqs. 11, 23c and Table 1 (p. 111), first column |
+
+- **Why this local law.** It has no length and no layer depth of its own, only κ and the slope α. The laws of the weather models need a mixing length far from the ground of 40 to 200 m (C06 p. 280, eq. 8; B06 p. 11, eq. 5: 40 m, "also a tunable parameter"), a number of Earth. α = 4.7 is already in our surface law (Louis b′), prints also in B06 eq. 9, and lies in the observed 4 to 8; so ground and air would share one function. V08 derive 6.25 = 1/κ² and find 4.5 in their simulations.
+- **What it is not:** a finished scheme. For unstable air it says nothing (neutral value used; does not occur here), and in neutral air above a deep layer κz is too long a length. It is taken for the stable side only.
+- No gustiness in the local Ri, which has the shear, not the wind.
+- The surface law, the solver, the heat of friction are the model's. The rules live in `examples/common/stable_law.rs`; with today's rule the instrument repeats the model's scheme (test: 1e-9 after nine hours).
+
+Not run, on purpose: combinations, other values of Ri_c or α. That would be tuning on the case.
+
+### 9.3 Runs and reading (fixed before the first run)
+C, H, B, L, each as **F** (6.25 m, 10 s) and **O30** (L26, 30 min), and **F3** (3.125 m, 5 s), because the frozen rule needs F − F3 for its margin. Also **O** (L26, 10 s), information: a law that depends steeply on the local stability can switch on and off between long steps, and that must not be taken for the grid. O30 − O by the limits of section 6, and the largest change of the heat flux from one step to the next in the ninth hour. Fallback F1 as in section 6. Compared with F and O30 of section 6, which are not run again.
+Before anything is read: energy < 1e-6 W/m², ground 262.75 K, F and F3 closer than 1σ; else no class, neither for F nor for O30. If F3 takes the place of F, it is compared with today's F3. Classes: those of section 6, F by three quantities, O30 by two. Beside them, as a number without a class, the share of the excess that is gone: (F − X)/(F − large-eddy mean) in h, heat flux and u*.
+
+| outcome | meaning |
+|---|---|
+| H-F inside | the critical value in the depth alone carries the excess |
+| C-F inside, H-F not | it takes depth and brake together |
+| B-F inside | our reading of eq. 20 alone carries the excess |
+| L-F inside, C, H, B not | no single correction of the prescribed curve is enough; a law that sees the stability at each height is |
+| none inside | the excess sits in more than one part, or in what all share (surface law, same K for heat and momentum); the shares say how much each part takes |
+| X-F "too little" or "undecided" | written down as it is; the rule is no answer in this form |
+| X-F inside, X-O30 too much | on our layers the rule cannot act: the grid, not only the law; if O30 − O matters, the step |
+| X-F and X-O30 inside | the rule would do in this case on both; still no repair and no word about calm nights |
+| X-O30 inside, X-F not | two errors cancel |

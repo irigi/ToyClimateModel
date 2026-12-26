@@ -4,6 +4,7 @@
 #[path = "../examples/common/gabls1.rs"]
 #[allow(dead_code)]
 mod gabls1;
+use gabls1::stable_law::{brake_by_height, local_k, Rule};
 use gabls1::{theta0, Case, CORIOLIS, U_GEO};
 
 /// Heat content of the layers against the integral of the printed profile, layer by layer; layers where
@@ -78,4 +79,87 @@ fn ground_energy_and_fluxes() {
         near(a.uw[k], -mean(&|s| s.tau[0]));
         near(a.vw[k], -mean(&|s| s.tau[1]));
     }
+}
+
+/// The instrument with the model's rule is the model's scheme: same state after nine hours.
+#[test]
+fn instrument_repeats_the_scheme() {
+    for (dz, dt, keys) in [
+        (None, 1800.0, ""),
+        (Some(25.0), 60.0, ""),
+        (Some(25.0), 60.0, "ri_crit = 0.25\ngustiness = 0.0"),
+    ] {
+        let mut a = Case::new(dz, dt, keys);
+        let mut b = Case::new(dz, dt, keys);
+        b.use_rule(Rule::AsIs, keys);
+        let (sa, _) = a.run();
+        let (sb, _) = b.run();
+        let near = |x: f64, y: f64| assert!((x - y).abs() < 1e-9 * y.abs().max(1.0), "{x} {y}");
+        for (x, y) in sa.iter().zip(&sb) {
+            near(x.ustar, y.ustar);
+            near(x.wth, y.wth);
+            near(x.pblh, y.pblh);
+        }
+        for k in 0..a.m.state.nlev {
+            near(a.m.state.t[k], b.m.state.t[k]);
+            near(a.m.state.u[k], b.m.state.u[k]);
+            near(a.m.state.v[k], b.m.state.v[k]);
+        }
+    }
+}
+
+/// Energy, heat and momentum of every other rule are kept as well as with the model's.
+#[test]
+fn other_rules_conserve() {
+    for rule in [Rule::Depth(0.25), Rule::Height, Rule::Local(4.7)] {
+        for (dz, dt) in [(None, 1800.0), (Some(25.0), 60.0)] {
+            let mut c = Case::new(dz, dt, "");
+            c.use_rule(rule, "");
+            let (steps, a) = c.run();
+            assert!(steps.iter().all(|s| s.residual.abs() < 1e-6));
+            let last = &steps[steps.len() - (3600.0 / dt) as usize..];
+            let mean = |f: &dyn Fn(&gabls1::Surface) -> f64| {
+                last.iter().map(f).sum::<f64>() / last.len() as f64
+            };
+            let k = a.wth.len() - 1;
+            let near = |x: f64, y: f64| assert!((x - y).abs() < 1e-8 * y.abs().max(1e-3));
+            near(a.wth[k], mean(&|s| s.wth));
+            near(a.uw[k], -mean(&|s| s.tau[0]));
+            near(a.vw[k], -mean(&|s| s.tau[1]));
+        }
+    }
+}
+
+/// The formulas against values worked out by hand from the printed equations.
+#[test]
+fn formulas() {
+    // eq. 20 at the lowest level: 0.1 ln(100) / 0.9; in proportion to z below; Ri of the height above
+    let (z, ri) = ([10.0, 50.0], [0.1, 0.3]);
+    let at = |x: f64| brake_by_height(x, &z, &ri, 1.0, 0.1);
+    let near = |x: f64, y: f64| assert!((x - y).abs() < 1e-12, "{x} {y}");
+    near(at(10.0), 0.1 * 100f64.ln() / 0.9);
+    near(at(5.0), 0.5 * at(10.0));
+    near(at(30.0), 0.2 * 300f64.ln() / 0.8);
+    assert!(brake_by_height(30.0, &z, &ri, 0.2, 0.1).is_infinite());
+    // a surface layer with φ = 1 + z/L: eq. 20 gives z/L back at every height (z₀ = z₀h, ends at ln z/z₀)
+    for zeta in [0.05, 0.5, 2.0] {
+        let ln = (20.0f64 / 0.1).ln();
+        near(
+            brake_by_height(20.0, &[20.0, 40.0], &[zeta / (ln + zeta), 1.0], 1.0, 0.1),
+            zeta,
+        );
+    }
+    // local law: l = κz, f = (1 − αRi)², Ri = N²/S²
+    near(local_k(50.0, 0.04, 0.0, 4.7), 400.0 * 0.04);
+    near(local_k(50.0, 0.04, 0.0016 * 0.1, 4.7), 16.0 * 0.53 * 0.53);
+    near(local_k(50.0, 0.04, 0.0016 * 0.22, 4.7), 0.0);
+    near(local_k(50.0, 0.0, 1e-4, 4.7), 0.0);
+    // the same law in the other form: K = κ u* z/φ, φ = 1 + αζ, Ri = ζ/φ
+    let (us, zeta, z) = (0.3, 0.7, 40.0);
+    let phi = 1.0 + 4.7 * zeta;
+    let shear = us * phi / (0.4 * z);
+    near(
+        local_k(z, shear, zeta / phi * shear * shear, 4.7),
+        0.4 * us * z / phi,
+    );
 }

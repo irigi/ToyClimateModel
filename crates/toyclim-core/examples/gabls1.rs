@@ -2,9 +2,10 @@
 //! (docs/plans/stable-column.md, section 6). A measurement; the case is in `common/gabls1.rs`.
 //!
 //! ```text
-//! cargo run --release -p toyclim-core --example gabls1 -- OUT [--dz METRES] [--dt SECONDS (10)] [--keys "A = 1"]
+//! cargo run --release -p toyclim-core --example gabls1 -- OUT [--dz METRES] [--dt SECONDS (10)] [--keys "A = 1"] [--rule NAME]
 //! cargo run --release -p toyclim-core --example gabls1 -- OUT --surface-law A_LES.dat
 //! ```
+//! `--rule` replaces how the air is mixed (section 9 of the plan): `as_is`, `depth`, `height`, `local`.
 //! Without `--dz` the model's own L26. Writes OUT/steps.csv (every step), OUT/profile.csv (means of the
 //! ninth hour; fluxes through the lower limit of the layer) and OUT/summary.json. With `--surface-law` no
 //! column runs: Louis (1979) as the model uses it and the law recommended by the case (Cuxart et al. 2006,
@@ -16,10 +17,15 @@ use toyclim_core::physics::surface_flux as sf;
 #[path = "common/gabls1.rs"]
 #[allow(dead_code)]
 mod gabls1;
+use gabls1::stable_law::Rule;
 use gabls1::{Case, COOLING, THETA_REF, T_START, U_GEO};
 
 const G: f64 = 9.81;
 const Z0: f64 = 0.1;
+/// Critical Richardson number of the depth alone (Cuxart et al. 2006, Table VI, NCEP).
+const DEPTH_RI: f64 = 0.25;
+/// α of the local law: the slope 4.7 the model's surface law already has (Louis 1979, b′ = 4.7).
+const ALPHA: f64 = 4.7;
 
 fn mean(s: &[gabls1::Surface], f: impl Fn(&gabls1::Surface) -> f64) -> f64 {
     s.iter().map(f).sum::<f64>() / s.len() as f64
@@ -92,12 +98,29 @@ fn main() {
     };
     let num = |k: &str| word(k).map(|x| x.parse::<f64>().expect("a number"));
     let out = args.first().expect("an output").clone();
+    for option in args[1..].iter().step_by(2) {
+        let known = ["--dz", "--dt", "--keys", "--rule", "--surface-law"];
+        assert!(known.contains(&option.as_str()), "unknown option {option}");
+    }
     if let Some(data) = word("--surface-law") {
         return surface_law(&out, &data);
     }
     let (dz, dt) = (num("--dz"), num("--dt").unwrap_or(10.0));
     let keys = word("--keys").unwrap_or_default();
     let mut c = Case::new(dz, dt, &keys);
+    let rule = word("--rule");
+    if let Some(r) = &rule {
+        c.use_rule(
+            match r.as_str() {
+                "as_is" => Rule::AsIs,
+                "depth" => Rule::Depth(DEPTH_RI),
+                "height" => Rule::Height,
+                "local" => Rule::Local(ALPHA),
+                _ => panic!("unknown rule {r}"),
+            },
+            &keys,
+        );
+    }
     let (steps, a) = c.run();
     std::fs::create_dir_all(&out).expect("output folder");
     let file = |n: &str| {
@@ -136,9 +159,10 @@ fn main() {
     let angle = mean(last, |s| s.tau[1]).atan2(mean(last, |s| s.tau[0]));
     let worst = steps.iter().map(|s| s.residual.abs()).fold(0.0, f64::max);
     let text = format!(
-        "{{\"dz\": {}, \"dt\": {dt}, \"keys\": {keys:?}, \"u_geo\": {U_GEO}, \"layers\": {l}, \"h\": {}, \"wth\": {wth}, \"ustar\": {us}, \
+        "{{\"dz\": {}, \"dt\": {dt}, \"keys\": {keys:?}, \"rule\": {:?}, \"u_geo\": {U_GEO}, \"layers\": {l}, \"h\": {}, \"wth\": {wth}, \"ustar\": {us}, \
          \"angle\": {}, \"obukhov\": {}, \"pblh\": {}, \"ts_end\": {}, \"worst_residual\": {worst}}}",
         dz.map_or("null".into(), |x| x.to_string()),
+        rule.unwrap_or_default(),
         mean(last, |s| s.h),
         angle.to_degrees(),
         -us.powi(3) * THETA_REF / (sf::KARMAN * G * wth),

@@ -2,11 +2,15 @@
 //! Cuxart et al. 2006, Boundary-Layer Meteorol. 118, 273–303, section 2; Beare et al. 2006, same volume,
 //! 247–272, section 2). What the `[scm]` keys cannot say is set from outside through the column's public
 //! fields: the initial profile, the falling ground temperature, the exact Coriolis parameter. Shared by
-//! `examples/gabls1.rs` and `tests/gabls1.rs`.
+//! `examples/gabls1.rs` and `tests/gabls1.rs`. Another mixing rule: [`Case::use_rule`].
 
 use toyclim_core::config::Config;
 use toyclim_core::primitive::vertical::L26_HALF;
 use toyclim_core::scm::Scm;
+
+#[path = "stable_law.rs"]
+pub mod stable_law;
+use stable_law::{Rule, StableLaw};
 
 /// Case constants (Cuxart et al. 2006, pp. 276–277).
 pub const U_GEO: f64 = 8.0;
@@ -205,6 +209,20 @@ impl Case {
             friction: !keys.contains("frictional_heating = false"),
             index,
         }
+    }
+
+    /// Put [`StableLaw`] in the place of the model's boundary layer, with the same `keys`.
+    pub fn use_rule(&mut self, rule: Rule, keys: &str) {
+        let block = CASE.split("[boundary_layer]\n").nth(1).expect("block");
+        let mut t: toml::Table = format!("{block}{keys}\n").parse().expect("keys");
+        t.remove("scheme");
+        let base = toyclim_core::physics::kprofile(&t).expect("boundary layer");
+        let i = self
+            .m
+            .schemes
+            .iter()
+            .position(|s| s.name() == "kprofile_boundary_layer");
+        self.m.schemes[i.expect("the boundary layer")] = Box::new(StableLaw { base, rule });
     }
 
     pub fn theta(&self) -> Vec<f64> {
