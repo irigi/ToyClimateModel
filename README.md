@@ -278,6 +278,12 @@ ocean area, m), `snw` (land snow, kg m⁻²), `mrso` / `bucket` (soil water), `m
 `ice_cap_flux`, `land`. `tools/scorecard.py out/<run>` prints global means and the energy and
 water closures of atmosphere and surface.
 
+`[surface.land] plant_resistance = "constant"` (default `"none"`; **its column stage is not passed**, untested with time steps above
+20 min, see `docs/plans/plant-resistance.md`) lets plants hold back evaporation: a resistance in series with that of the air on the
+covered share of the land (Milly & Shmakin 2002). It needs `plant_cover` (0–1, or a `.npy` map; 0 or the key off for a world without
+plants). Knob `stomatal_resistance`, 67 s/m at 1013.25 hPa, in proportion to the surface pressure; the reference pressure is ours, and
+Earth's covered land then has 62 s/m. Not with prognostic vegetation or a dry model.
+
 Settings outside the supported envelope (SPEC.md §9.2 P-5) are logged as warnings. Then:
 
 ```bash

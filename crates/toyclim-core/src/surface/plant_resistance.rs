@@ -1,5 +1,6 @@
 //! Resistance of plants to evaporation (`[surface.land] plant_resistance = "constant"`, off by
-//! default; docs/plans/plant-resistance.md).
+//! default; docs/plans/plant-resistance.md). **Its column stage is not passed** (row F2, the step
+//! length at 1 h); untested with time steps above 20 min.
 //!
 //! Milly & Shmakin (2002a, J. Hydrometeorol. 3, 283–299), p. 287, eq. (25), for ground without snow:
 //! E = ρ/(r_a + r_s) (q_sat(T_s) − q_a) min(W/(0.75 W_max), 1), the bucket of Manabe with a bulk
@@ -24,6 +25,20 @@ use super::Tile;
 pub const STOMATAL_RESISTANCE: f64 = 67.0;
 /// \[Pa\] at which [`STOMATAL_RESISTANCE`] is taken to hold (ours).
 pub const REFERENCE_PRESSURE: f64 = 101_325.0;
+
+/// Longest time step \[s\] of the column tests.
+pub const LONGEST_TESTED_STEP: f64 = 1200.0;
+
+/// Say what the column stage left open, for the time step `dt` \[s\].
+pub fn warn_status(dt: f64) {
+    log::warn!("[surface.land] plant_resistance: an option whose column stage is not passed");
+    if dt > LONGEST_TESTED_STEP {
+        log::warn!(
+            "[surface.land] plant_resistance: untested with time steps above 20 min (here {:.0} min)",
+            dt / 60.0
+        );
+    }
+}
 
 /// The option's data.
 #[derive(Debug, Clone, PartialEq)]

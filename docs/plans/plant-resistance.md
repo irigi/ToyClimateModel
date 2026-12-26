@@ -192,6 +192,25 @@ My sentence "the Earth runs use 15 min" was wrong in that sense.
 - The condition above is run as it was fixed (plain column, 20 min).
 - **Beside it, information without a limit:** the same nine suns with the model's own stepping, solve over 2Δt and ground advanced by Δt, for Δt = 7.5, 15 and 20 min, with plants and without, against the plain column at 7.5 min. Only the surface is stepped this way; the air is held.
 
+### 7c. The condition of question 314: met (2026-12-26)
+Evaporation over ten days against the plain column at 7.5 min, in %; with plants unless "today". Only the second column is judged.
+
+| noon sun | plain, 20 min (limit 2 %) | plain, 30 min | own stepping, 15 min | own, 20 min | today, own, 15 min | today, own, 20 min |
+|---|---|---|---|---|---|---|
+| 300 | -0.11 | -0.05 | -0.58 | -0.70 | -0.45 | -0.52 |
+| 400 | -0.20 | -0.19 | -0.80 | -1.00 | -0.65 | -0.80 |
+| 500 | -0.27 | -0.30 | -0.92 | -1.15 | -0.72 | -0.91 |
+| 550 | -0.16 | -0.13 | -0.72 | -0.92 | -0.75 | -0.94 |
+| 600 | +0.04 | +0.20 | -0.31 | -0.36 | -0.77 | -0.97 |
+| 650 | +0.17 | +0.41 | -0.02 | +0.05 | -0.77 | -0.99 |
+| 700 | +0.25 | +0.56 | +0.18 | +0.33 | -0.71 | -0.91 |
+| 800 | +0.34 | +0.70 | +0.42 | +0.67 | -0.49 | -0.62 |
+| 900 | +0.38 | +0.77 | +0.55 | +0.85 | -0.29 | -0.34 |
+
+- **20 min: at most 0.38 % (limit 2 %), met in all nine suns.** 30 min: at most 0.77 %, information.
+- **With the 3-D model's own stepping** (solve over 2Δt; information): at most 1.15 % at a model step of 20 min and 0.92 % at 15 min; today's ground 0.99 and 0.77 %. No swing in either.
+- **The word stays: column stage NOT PASSED.** Above a model step of 20 min the option is untested in this stepping; the log warns.
+
 ## 8. What would be touched
 `surface/plant_resistance.rs` (new, form and input), `physics/boundary_layer.rs` (factor, second solve for dew), `physics/driver.rs` and `scm.rs` (one more exchange number, the snow's share), `surface/land.rs`, `surface/mod.rs`, `config/`, `primitive/setup.rs`, `toyclim-godot/src/inputs.rs` (looking up the map), README. *Estimate:* 200 lines and the tests.
 No default, no criterion, no SPEC.md line changes. A line in SPEC.md §9.4.5 would be the owner's, if the option is ever kept.

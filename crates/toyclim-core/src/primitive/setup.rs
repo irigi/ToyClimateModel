@@ -729,6 +729,9 @@ pub fn from_config(cfg: &Config) -> Result<Primitive, String> {
             }
             sfc.snow_roughness = snow_roughness(cfg, sc, Some(&tr.grid))?;
             sfc.plant_resistance = plant_resistance(cfg, sc, Some(&tr.grid))?;
+            if sfc.plant_resistance.is_some() {
+                crate::surface::plant_resistance::warn_status(settings.dt);
+            }
             Some(sfc)
         }
     };
