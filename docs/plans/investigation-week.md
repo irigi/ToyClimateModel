@@ -12,7 +12,7 @@ Machine times are scaled from earlier runs. Working times are guesses.
 | Ben 1: two candidates still to be separated | Separated on 23–24 December. Today's formula holds back too much heat in dry air; with that corrected the planet went from 228.3 to 212.9 K. Open: does the **54-term form** do the same? |
 | Items 1 and 9: heating of each layer by process not yet measured | Done for item 1 on 22 December, but at T21 with the older set-up. Not done for the T42 run that is judged, and not for item 9 |
 | Items 1 and 9 may share a cause near the ground | **Not supported** (23 December). Item 9's pole has no stable layer at all. At item 1's pole the larger part is that the air itself is too cold |
-| GABLS | Declined by the coordinator on 23 December because it needs a new test key. The owner's decision now overrides that |
+| GABLS | Declined by the coordinator on 23 December because it needs a new test key. The owner's decision now overrides that; in the end no key was needed (question 316) |
 | Tilted planets: run them to the end | At 0° the test of balance **may never pass**: thick sea ice carries out 0.48 W/m², the limit is 0.3 (question 168 b) |
 
 ## a. Dry planet (THAI Ben 1)
@@ -46,7 +46,7 @@ Limit of the method: neither paper prints such a budget. Step 1 shows where the 
 
 ## c. Mixing near the ground under stable air, by itself
 - The worker fetches Beare et al. (2006), and the companion comparison of single-column models if there is one, checks that this is the right case and transcribes its constants. If the full paper cannot be had, the worker stops and reports.
-- Needs one new key, for the single column only: a prescribed falling ground temperature. Off by default, bitwise neutral when off, reviewed before use. Machine time: minutes.
+- No key: a driver outside the model sets the falling ground temperature (changed 2026-12-26, question 316). Machine time: minutes.
 - The limits come from the published spread and are committed before the first number.
 
 | result | points to |
@@ -70,7 +70,7 @@ It says nothing about item 9. The link to the South Pole and the Southern Ocean 
 ## Who and when
 | worker (folder) | day 1–2 | day 3–4 | day 5–7 |
 |---|---|---|---|
-| physfix | a; starts d's lane | c: sources and key | c: test and report |
+| physfix | a; starts d's lane | c: sources and driver | c: test and report |
 | physfix3 | b: plan, step 1 | b: step 2 | b: report |
 | maps | showers: sources, design | column tests | report |
 | veg | plant resistance: build | column tests | Earth year |
