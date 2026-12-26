@@ -1,6 +1,6 @@
 # Showers and convective cloud that do not hang on the time step: design (questions 305–309)
 
-Investigation week, first stage, 2026-12-26. Sources and existing programs only; no model code is changed. **State: CHECKPOINT. Nothing is built; the rule in section 6 is a proposal, not frozen.**
+Investigation week, first stage, 2026-12-26. Sources and existing programs only; no model code is changed. **State: candidate A accepted by the coordinator (2026-12-26); the rule in section 6 is FROZEN. Nothing is built. The Hadley test comes first: `showers-hadley.md`.**
 
 ## In plain words
 Showers in our model switch on and off with the computer's time step. Most of that comes from a humidity switch we added ourselves. Without it, part of the fault stays. This note finds three further places where the scheme jumps instead of changing smoothly.
@@ -82,8 +82,10 @@ P_q = ∫ (q − q_ref) dp/g and P_T = ∫ (c_p/L)(T_ref − T) dp/g, from the g
 
 - **Energy and water:** all parts scale or shift within the column, so rain = water lost and heating = L · rain hold as today.
 - **Free constants: none for the showers.** 3 h is published. In the leapfrog the memory advances once per step Δt with 1 − exp(−Δt / 3 h), so both chains share it.
+- **Keys:** A3 with A4 get one key of their own, A6 another, beside those of A1, A2 and A5, so the parts can be told apart. "A" is the named set of all of them. Today's search for the top stays as it is outside A; it is a known fault, question 320.
 - **Why "qref" and not "shallower":** at P_q = 0 it is the same as deep convection, and it never fails to find a depth.
 - **Known gap:** A3 can still jump where two layers have equal cumulated buoyancy. The 295 K, 8 m/s column tests just that. If it jumps there, A fails.
+- **Second gap:** A3 can choose the lower of two tops, below an inhibited layer, although a parcel with enough energy would go on through it. The scheme then rains from a shallower depth than nature might.
 - **Without A5 (A⁻)** the Hadley risk is smaller, but thin air stays without convection. It is the same code with one key off; its columns would run beside A, for information.
 
 ### B. Memory of the tendencies
@@ -108,17 +110,18 @@ On above 0.85, off below a lower value; one remembered bit per column.
 
 ## 5. At other pressures, and what needs new cloud constants
 - Shares of saturation, P_q, P_T and p_LZB hold at any pressure and gravity. Rain is limited by energy, not by the mass of air (`low-cloud-pressure.md`), so the cover needs no factor.
+- **The three Earth numbers elsewhere:** *2 h:* a stand-in for the time gravity waves need to spread the heat [my reading, no source], so perhaps longer in weak gravity; O'Gorman & Schneider kept it over a wide range of climates. *70 %:* chosen near the humidity of Earth's rainy tropics [my reading]; nothing known for another planet. *3 h:* the length of Earth's storms; nothing known.
 - **Constants to be chosen again with the tuning:** `conv_coef`, `conv_max` (today 0.186 and 0.524), and probably the critical humidities, `water_ratio` and `water_max`, because the air below σ 0.5 becomes drier. On the globe without the trigger, sunlight changed by −14 W/m² through convective cloud and +16 through the other clouds, net −0.9 ± 1.4. Tuned on the Earth only.
 - Planet tests that run with the default convection change with it (item 7). Items 1 and 9 do not use the trigger; item 1 uses this scheme and would feel A3, A4.
 
-## 6. Proposed pass rule for the columns (NOT frozen)
-Steps 15, 7.5 and 3.75 min, 300 days, last 200 read, 4 starts 0.01 K apart; a row holds if all four starts give it. No constant may be changed.
+## 6. Pass rule for the columns (FROZEN 2026-12-26, before the build; not blind)
+Steps 15, 7.5 and 3.75 min, 300 days, last 200 read, 4 starts 0.01 K apart; a row holds if all four starts give it. **All columns must meet all rows: one miss ends the stage, no second form.** No constant may be changed.
 
 **Columns:** sea 50 m day and night, with and without clouds; wet land with clouds; sea 285 K 8 m/s (cold) and 295 K 8 m/s (warm) with clouds; S2 and S5 (steady). Thin, 0.3 bar: sea 290 K and sea 50 m, no clouds. Thick, 3 bar: sea 50 m, with and without clouds.
 
 | | row | limit | from | today's model, trigger on / off |
 |---|---|---|---|---|
-| 1 | shower length weighted by rain, 3.75 against 15 min | 0.8 to 1.25, or above 12 h at both | [mine] | missed / missed |
+| 1 | shower length weighted by rain, 3.75 against 15 min | 0.8 to 1.25, or above 12 h at both; **a column that passes by "above 12 h" must still meet row 3** | [mine]; coordinator | missed / missed |
 | 2 | convective rain in showers shorter than 30 min | ≤ 25 % at every step | 25 %: `rain-bursts.md`; 30 min [mine] | missed / missed at 3.75 min in 5 of the 6 columns of section 3 |
 | 3 | blinking B = mean abs(r_i − r_i−1) / (2 mean r), also for the convective cover | B(3.75) ≤ ½ B(15), or B(15) ≤ 0.02 | 1 = never less, ¼ = smooth in time; ½ is their middle in ratio | missed / missed |
 | 4 | means, 3.75 against 15 min | rain 5 %, convective share 0.05, cover 0.01, longwave and sunlight 1 W/m² | `time-step-convergence.md` | not read at 3.75 / missed on land (rain +125 %) and at 295 K, 5 m/s (sunlight +75) |
@@ -127,15 +130,18 @@ Steps 15, 7.5 and 3.75 min, 300 days, last 200 read, 4 starts 0.01 K apart; a ro
 | 7 | **no jump:** rain on a line of states through P_T = 0, P_q = 0, a new top level, a neutral layer near the ground | change goes to zero with the distance | the definition | missed |
 | 8 | leapfrog, the globe's way, rows 1–3 at 15 and 7.5 min, three columns | as above, B ratio ≤ 0.71 | half the span of row 3 | – |
 | 9 | keys off | bit for bit | – | – |
+| 10 | **restart in the middle**, A on, forward and leapfrog, the memory of A6 in the restart | bit for bit the unbroken run | coordinator | – |
 
-*Not judged, printed:* BOMEX (today no moisture gets out of the lowest layer; trigger off with mixing carried it but rained 0.6 to 1.5 mm/day where there is none); the sunlight of S2, which will fall by about 100 W/m² with today's cloud constants.
+**Row 5, today's model in each of the eleven columns:** to be written here before the build.
+
+*Not judged, printed:* the columns with A2 alone, and with A without A5. BOMEX; rain there, where the case has none, stands in the first lines of the report (today no moisture gets out of the lowest layer; trigger off with mixing carried it but rained 0.6 to 1.5 mm/day where there is none); the sunlight of S2, which will fall by about 100 W/m² with today's cloud constants.
 
 **Not blind:** all numbers of section 3 were known when these limits were written. A2 alone would miss rows 1 to 3 (the 285 K and the 295 K, 8 m/s column; B ratio 0.71 in the cloudy 50 m column), and row 4 at 295 K, 8 m/s (sunlight −4). The wet-land column meets rows 1 to 4 with it, so the rule can be met.
 
 **Order, and what would make me stop:**
 1. Row 7 as a unit test. If A3 with A4 cannot be made free of jumps: **stop**.
 2. Columns. One row missed: **stop, report, no second form.**
-3. *Not part of this stage, needs its own word:* the collapse of 22 November again, aquaplanet T21 with prescribed sea, A and A⁻ against today's scheme. Proposed limit: the Hadley cell loses at most 26 % (the paper's own loss with the mixing on). Its first half, all but A3 and A4, needs no code and could run before anything is built. Not timed.
+3. **Before both:** the collapse of 22 November again, with the parts of A that exist (`showers-hadley.md`). The Earth step of A is not part of this week.
 4. A constant would have to be added or fitted, or the form holds only at 1 bar: **stop**.
 
 ## 7. Weak points
