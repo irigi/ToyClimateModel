@@ -1,6 +1,6 @@
 # Our mixing near the ground under stable air, tested by itself in one column (GABLS1)
 
-Plan of 2026-12-26, part c of the investigation week. **Status: section 6 FROZEN as written by the coordinator, decided 2026-12-26 19:39, no number of our own model known.** Question 316 decided: the driver alone, no key, no change of the model code.
+Plan of 2026-12-26, part c of the investigation week. **Status: section 6 FROZEN as written by the coordinator, decided 2026-12-26 19:39, no number of our own model known.** Question 316 decided: the driver alone, no key, no change of the model code. **Run once on 2026-12-26 at 19:51; result: `docs/progress.md`, "2026-12-26 (stable-column, 2)": F, O and O30 "mix too much".**
 A measurement: no verdict on a benchmark, no tuning, no changed default. It says nothing about P7 item 9. Whether it bears on the South Pole or the Southern Ocean is an open question.
 
 ## 1. Sources, all read in full unless said otherwise

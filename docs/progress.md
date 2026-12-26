@@ -13102,6 +13102,50 @@ Plan: [stable-column.md](plans/stable-column.md) (part c of the investigation we
 - *Not done:* the key, the driver, any run. Papers on harder nights (GABLS3, GABLS4) not read. No Rust code changed, so tests and lint were not run.
 - *In plain words:* Our model's nights are a little too warm, and one suspect is that it stirs the cold air near the ground too much. There is a well-known practice night on which many weather models were tried. We have now collected its exact description and results, and written down beforehand what will count as "too much", "too little" and "right". The model itself runs next, once these rules are accepted.
 
+## 2026-12-26 (stable-column, 2) — GABLS1 run: our mixing under weakly stable, windy air is far too strong, on fine layers and on our own (branch `stable-column`) — CHECKPOINT
+
+Plan with limits frozen before the first run (947f1bf, 19:40; runs 19:51 with 16b727c): [stable-column.md](plans/stable-column.md), section 6. A measurement: nothing tuned, no default and no model code changed. Questions 316 (driver alone, no key) and 317 (limits frozen as written) decided by the coordinator.
+**Read this first**
+- The published boundary layer (177 m) is one and a quarter of our layers. **The runs on our own layers, O and O30, are therefore no verdict on the law;** only F, on fine layers, is.
+- **The case cannot speak for calm, strongly stable nights.** Our station nights are most in error when windy (minimum +1.3 K) and less when calm (+0.5 K). The published case for calm ones is GABLS4 (Dome C, Antarctica): Couvreux et al. (2020), Boundary-Layer Meteorol. 176, 369–400, doi 10.1007/s10546-020-00539-4; dry, prescribed ground temperature falling by up to 2 K/h, 10 K over the lowest 20 m. Abstract and set-up looked at, not read in full; nothing ordered.
+
+**Classes by the rule** (mean of the ninth hour; heat flux towards the ground)
+
+| run | layers, step | h [m] | heat flux [K m/s] | u* [m/s] | angle | class |
+|---|---|---|---|---|---|---|
+| large-eddy, ± 2σ | | 145–209 | 0.0085–0.0149 | 0.245–0.329 | 29–41° | |
+| operational models of 2003 | | 285–483 | 0.013–0.027 | 0.29–0.36 | 21–36° | |
+| **F** | 6.25 m, 10 s | **510** | **0.0385** | **0.410** | 22.6° | **mixes too much**, beyond the operational models in all three |
+| F3 | 3.125 m, 5 s | 504 | 0.0385 | 0.417 | 23.5° | F is converged (limits 16 m, 0.0016, 0.021) |
+| F-g0, no gustiness | as F | 509 | 0.0381 | 0.402 | 22.2° | information |
+| F-h0, no heating by friction | as F | 510 | 0.0378 | 0.410 | 22.6° | information |
+| G25 / G50 / G100 | 25 / 50 / 100 m, 10 s | 541 / 531 / 522 | 0.0388 / 0.0352 / 0.0296 | 0.382 / 0.357 / 0.314 | 19.8 / 17.9 / 14.9° | information |
+| **O** | L26, 10 s | not judged | **0.0296** | 0.272 | 13.7° | **too much** (heat flux high, u* inside) |
+| O15 | L26, 15 min | | 0.0310 | 0.278 | 13.4° | information |
+| **O30** | L26, 30 min | not judged | **0.0324** | 0.285 | 13.2° | **too much** (heat flux high, u* inside) |
+
+- **Heat to the ground: 3.3 times the large-eddy mean with fine layers, 2.8 times with what the globe runs** (about 51 and 43 W/m² against 15.5).
+- **The grid matters** (O − F: heat flux −0.0089, u* −0.137, angle −9°; limits 0.0032, 0.042, 6°): it makes the exchange weaker, so the coarse layers hide part of the excess. The angle becomes worse. **The step does not matter** (O30 − O: +0.0028, +0.012, −0.5°), though the heat flux comes near its limit.
+- **By the plan's table (F too much, O30 too much):** the scheme is a **candidate** for the warm nights of the windy kind. The sign is wrong for item 1, whose dark pole is too cold.
+
+**Where in the scheme (S and by-hand checks; information, no rule)**
+- The surface law is not the cause. Fed with the large-eddy wind and temperature, Louis gives u* within 2.5 % of the law the case recommends, and 2, 5, 9 and 18 % more heat at 3, 10, 25 and 58 m; with our gustiness 15, 10, 13 and 20 %.
+- The excess comes from the mixing in the air: K for heat is 7.9 and 12.9 m²/s at 50 and 100 m, in the large-eddy models 1.2 and 0.6. The scheme's own depth is 516 m, where its Richardson number reaches 1.
+- **Not tested, so not a cause:** which part of the K rule does it (critical value 1, the shape, the same K for heat and momentum). C06 (Tables VI, VII) reports that one operational model's depth fell from 416 to 225 m after three changes together, one of them a critical value of 0.25 instead of 0.5.
+
+**Checks:** energy residual at most 3.8e-8 W/m² (limit 1e-6), ground 262.75 K at the end in all runs. Surface fluxes of F recomputed by hand from its mean lowest level: 0.410 and 0.0385, the same; K from flux over gradient agrees with the printed formula within 3 %. The code review found four points (lint, no fallback run, a stricter reading of "undecided" than written, stop after one failed run), all repaired before the first run. The fallback run F1 was not needed.
+Two notes added to the plan while building, before any run: F-h0's known loss of wind energy is added back in the energy test; "a value moved by F − F3" means one quantity at a time.
+
+**Figure (opened):** `docs/figures/P7/stable_column_gabls1.png`. Wind, temperature and downward heat flux against height up to 650 m; grey is the large-eddy band. Left: the band has its strongest wind near 160 m; F reaches the geostrophic 8 m/s only near 260 m and has its strongest wind, 9.8 m/s, at 506 m; O and O30 show almost no maximum.
+Middle: F (blue) is warmer than the band below about 120 m and colder above about 180 m, nearly uniform up to a sharp jump at 510 m: the pattern C06 describes for models that mix too much. O and O30 are warmer still in the lowest layer, 265.6 and 265.5 K, above its start of 265.0 K although the ground cooled: heat came down from the layers above. Right: all three fluxes lie far outside the band and reach up to 500 m and more, where the band ends near 220 m.
+The band of the wind is made from the spread of its two components, taken as independent; its waist near 170 m is not in the paper.
+
+**Not known, not done:** whether less mixing would cool Earth's nights by the missing amount (soil, clouds and the tuning made with today's scheme all act on them); what it would do to other planets; the South Pole and the Southern Ocean stay a question. No repair proposed, no 3-D run.
+**Reproduce:** `tools/gabls1_runs.sh PROGRAM OUT A_LES.dat`, `tools/gabls1_score.py OUT --figure PNG`. Raw output: `tcm-wt-column/out/stable_column/` (program sha256 c6c4de89…).
+
+*In plain words:* On a cold windy night the air near the ground should form a thin cold layer, here about 180 m deep. Our model stirs much harder: it makes the layer about 500 m deep and brings about three times too much heat down to the ground. More careful models of the same night, and even the weather models of 2003, which were known to stir too much, do less.
+This fits our nights being too warm when it is windy, but it does not prove it is the reason. The rule for how the wind rubs on the ground is fine; the rule for how the air above is stirred is the one that goes too far. What happens on still, very cold nights this test cannot tell.
+
 ## 2026-12-24 (vegetation-tuning-reading) — Vegetation, land evaporation and the tuning: plants have no resistance in plan or code; vegetation makes the land evaporate more (question 290; branch `vegetation-tuning-reading`)
 
 A reading: code, records, saved output, papers. Nothing built or run; steps 8–10 stay paused. All of it: `docs/plans/vegetation-tuning-reading.md`; tool `tools/vegetation_evaporation.py`.

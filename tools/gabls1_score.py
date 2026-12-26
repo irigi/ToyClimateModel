@@ -114,10 +114,11 @@ def draw(root, path):
     from gabls1_reference import DATA, read
 
     a, s, c, d = (read(DATA, k) for k in ("A_LES", "A_desviacioLES", "C_LES", "C_desviacioLES"))
-    fig, ax = plt.subplots(1, 3, figsize=(11, 4.8), sharey=True)
+    fig, ax = plt.subplots(1, 3, figsize=(11, 5.2), sharey=True)
     wind = np.hypot(a[:, 1], a[:, 2])
-    # spread of the speed from the spread of its parts along the wind (its angle hardly varies)
-    sw = np.interp(a[:, 0], s[:, 0], np.hypot(s[:, 1], s[:, 2]))
+    # spread of the speed from that of its two parts, taken as independent (only they are published)
+    su, sv = (np.interp(a[:, 0], s[:, 0], s[:, i]) for i in (1, 2))
+    sw = np.hypot(a[:, 1] * su, a[:, 2] * sv) / wind
     st = np.interp(a[:, 0], s[:, 0], s[:, 3])
     grey = dict(color="0.75", lw=0)
     ax[0].fill_betweenx(a[:, 0], wind - 2 * sw, wind + 2 * sw, **grey)
@@ -138,12 +139,12 @@ def draw(root, path):
         x.set_xlabel(t)
         x.grid(alpha=0.25)
         x.spines[["top", "right"]].set_visible(False)
-    ax[0].set(ylim=(0, 400), xlim=(0, 11), ylabel="Height [m]")
+    ax[0].set(ylim=(0, 650), xlim=(0, 11), ylabel="Height [m]")
     ax[1].set_xlim(262.5, 268.5)
     ax[2].set_xlim(left=-0.5)
-    ax[2].legend(frameon=False, fontsize=8, loc="upper right")
     fig.suptitle("GABLS1, mean of the ninth hour", x=0.06, ha="left")
-    fig.tight_layout()
+    fig.tight_layout(rect=(0, 0.06, 1, 1))
+    fig.legend(*ax[2].get_legend_handles_labels(), frameon=False, ncol=4, loc="lower center")
     fig.savefig(path, dpi=130)
 
 
