@@ -1,6 +1,6 @@
 # Investigation week: why four planet tests fail (plan, 2026-12-26)
 
-**Status: NOT STARTED. It starts when the owner says so in the coordinator's window.** Information only: no verdict, no repair, no changed default, nothing tuned on a planet.
+**Status: STARTED by the owner 2026-12-26 19:00; fixed end 2027-01-02 19:00; at most 12 threads in all.** Information only: no verdict, no repair, no changed default, nothing tuned on a planet.
 Owner's decision, passed on by the advisor on 2026-12-26: about one week, all four failed tests; beside it the first stage of the showers work and the plant resistance; the tuning is held; then one decision and one tuning.
 The run of the unsettled tilted planets, about 80 machine hours, is approved.
 
@@ -75,7 +75,7 @@ It says nothing about item 9. The link to the South Pole and the Southern Ocean 
 | maps | showers: sources, design | column tests | report |
 | veg | plant resistance: build | column tests | Earth year |
 
-Threads: at most 16 in all; d 4, the rest 12. Machine time without d: about 30 to 60 h, most of it the T42 pair of b.
+Threads: at most **12** in all (owner): d 4, b up to 4, a and c 2, showers 1, plants 1. Machine time without d: about 30 to 60 h, most of it the T42 pair of b.
 
 ## Fixed end
 Seven days after the owner's start, finished or not. The report gives for each test: cause found, cause supported but not proven, or **cause still unknown**; what a repair would cost; its effect on speed. Then the owner decides once.

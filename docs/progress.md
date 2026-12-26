@@ -13138,6 +13138,11 @@ Passed on by the advisor at 09:26, given by the owner to the advisor in person. 
 - **Plan (09:28):** [docs/plans/investigation-week.md](plans/investigation-week.md). Nothing of it is ordered or running; it waits for the owner's start in the coordinator's window.
 - **Corrections to the advisor's letter, from the record:** Ben 1's two candidates were separated on 23 and 24 December; item 1 has a budget by layer (T21, older set-up), item 9 has none; a shared cause of items 1 and 9 at the ground is not supported; at 0° tilt the balance test may never pass.
 
+### Started by the owner, 2026-12-26 19:00
+In the coordinator's window: "Yes, start the investigation week now, at most 12 threads". **Fixed end: 2027-01-02 19:00.** The owner's other project shares the machine, so 12 threads is the limit for everything together:
+tilted planets 4, items 1 and 9 up to 4, dry planet and later the stable column 2, showers column 1, plant resistance 1 (builds included).
+Branches: `investigation-dry-planet` (from `lw-info-year`), `stable-column`, `investigation-polar-air`, `showers-design`, `plant-resistance` (from main). Question numbers: 296–299 dry planet, stable column, tilted planets; 300–304 polar air; 305–309 showers; 310–314 plant resistance.
+
 ## 2026-12-24 (vegetation-tuning-reading) — Vegetation, land evaporation and the tuning: plants have no resistance in plan or code; vegetation makes the land evaporate more (question 290; branch `vegetation-tuning-reading`)
 
 A reading: code, records, saved output, papers. Nothing built or run; steps 8–10 stay paused. All of it: `docs/plans/vegetation-tuning-reading.md`; tool `tools/vegetation_evaporation.py`.
