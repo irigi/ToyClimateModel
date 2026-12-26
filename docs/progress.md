@@ -13130,6 +13130,14 @@ The smooth-snow year runs now, on top of step 1, still "not passed" by its own r
 - *The note for the owner* is changed after ten corrections (00:30). Largest: the goal was missing. **Read from the cases: P7 items 1 and 9 prescribe their (gray) longwave, so no new longwave form can move them;** Ben 1 is dry and cloudless, so only the longwave can. The tuning alone is not expected to pass P7 (four failures, two allowed).
 - *Proposed to the owner, not ordered:* Ben 1 once with the 54-term form, about 2 machine hours, information only.
 
+## 2026-12-26 (investigation-week) — Owner's decision: a week of investigation into all four failed planet tests, the tuning held; plan written, NOT started (coordinator)
+
+Passed on by the advisor at 09:26, given by the owner to the advisor in person. The owner's words: "it would be preferable... to at least try to solve all four, to get even better model."; "I am trying to avoid doing the long tuning and locking in another error, where there was possibility to find out more cheaply and do only one tuning properly afterwards."; "Yes, pass it on as my decision, at the same time tell the orchestrator until I start the plan in his window."
+- **Decided:** about one week, information only, all four failed tests; beside it the first stage of the showers work and the plant resistance; the tuning held until one decision with everything on the table; about 80 machine hours for the unsettled tilted planets approved.
+- **Not decided:** question 264, showers alone or also the longwave before the tuning, question 168 b.
+- **Plan (09:28):** [docs/plans/investigation-week.md](plans/investigation-week.md). Nothing of it is ordered or running; it waits for the owner's start in the coordinator's window.
+- **Corrections to the advisor's letter, from the record:** Ben 1's two candidates were separated on 23 and 24 December; item 1 has a budget by layer (T21, older set-up), item 9 has none; a shared cause of items 1 and 9 at the ground is not supported; at 0° tilt the balance test may never pass.
+
 ## 2026-12-24 (vegetation-tuning-reading) — Vegetation, land evaporation and the tuning: plants have no resistance in plan or code; vegetation makes the land evaporate more (question 290; branch `vegetation-tuning-reading`)
 
 A reading: code, records, saved output, papers. Nothing built or run; steps 8–10 stay paused. All of it: `docs/plans/vegetation-tuning-reading.md`; tool `tools/vegetation_evaporation.py`.
