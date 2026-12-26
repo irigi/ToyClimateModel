@@ -1,6 +1,7 @@
 # Resistance of plants to evaporation: design of an option, switched off (item D; questions 310–312)
 
-Branch `plant-resistance`, 2026-12-26. **Design only: nothing is built, no model run.** Sections 1–6 are written before any code; the limits of the column tests (section 7) before any test.
+Branch `plant-resistance`, 2026-12-26. Sections 1–6 are written before any code; the limits of the column tests (section 7) before any test.
+**Questions 310–312 decided by the coordinator on 2026-12-26 as proposed; section 7 frozen as written.**
 Case for it: `plant-resistance-year.md` (offline: 5 to 14 of the 24 W m⁻² too much evaporation of land, "undecided"). The vegetation scheme stays off.
 
 ## 1. The form
@@ -12,6 +13,7 @@ r_a: resistance of the air; r_s: "bulk stomatal resistance under conditions of n
 Over snow and glacier ice, eq. (24), same page: no r_s.
 
 **The number:** r_s = **67 s/m**, one value for all plants: Milly & Shmakin (2002b), J. Hydrometeorol. 3, 301–310, **p. 305**. Taken as printed, not fitted here.
+**We take it at 1013.25 hPa. That reference pressure is ours, not the paper's; with it Earth's covered land has 62 s/m in the mean** (section 4).
 
 **In our code** the land tile's evaporation is β ρ C_E|V| (q_sat(T_s) − q_a). r_a = 1/(C_E|V|), so eq. (25) is one more factor on β:
 
@@ -25,7 +27,7 @@ Over snow and glacier ice, eq. (24), same page: no r_s.
 | **Coupling** | β already multiplies the exchange inside the implicit solve (skin temperature and lowest air at the new time). The factor goes in with it, so evaporation, skin and air stay solved together. r_s has no dependence on the skin, so nothing new is linearised. |
 | **C_E** | needs the stability, which needs β through the moist surface air. First with the neutral C_E, then with the final one, as on branch `land-soil-resistance`. No iteration. |
 | **Snow** | the snow-covered part f_s keeps β = 1 and gets no r_s (eq. 24): β = f_s + (1 − f_s) β_plants. f_s runs smoothly to 0, so nothing jumps when snow melts. The snow's share of the evaporation, f_s/β, changes with β; the solve hands it to the land step, which today works it out again itself. Otherwise the heat of sublimation and the water would no longer match. |
-| **Dew and frost** | untouched: water settling on leaves does not pass their pores. If the solved flux is downward, the tile is solved once more with today's β. The sign does not depend on β (it is that of the balance without vapour flux), so there is no flip-flop, and both sides meet at zero flux. For C_E the factor is left out where the skin starts the step at or below the dew point. |
+| **Dew and frost** | untouched. **A departure from eq. (25) read literally,** which names no exception and would brake dew too (question 312). Reason: water settling on leaves does not pass their pores. If the solved flux is downward, the tile is solved once more with today's β. The sign does not depend on β (it is that of the balance without vapour flux), so there is no flip-flop, and both sides meet at zero flux. For C_E the factor is left out where the skin starts the step at or below the dew point. |
 | **Dry ground** | the factor multiplies Manabe's β, which runs to 0 with the water: no jump. |
 | **Sea, sea ice** | not touched; the factor exists on the land tile only. |
 | **2 m humidity** | follows by itself: the saved surface humidity is β q_sat + (1 − β) q_a, which with r_s is the air just outside the leaves. |
@@ -38,7 +40,7 @@ In `[surface.land]`, all absent by default:
 |---|---|
 | `plant_resistance = "constant"` | switches it on; default `"none"` |
 | `plant_cover` | **required** when on: a number 0 to 1, or a `.npy` map on the model grid (3-D only). No default, because no value is right for every planet. A world without plants: the key off, or cover 0 |
-| `stomatal_resistance` | 67 s/m at 1013.25 hPa |
+| `stomatal_resistance` | 67 s/m at 1013.25 hPa (reference pressure ours; 62 s/m in the mean on Earth's covered land) |
 
 Cover or resistance given with the key off: refused. With `[vegetation]` on: refused for now, the cover would have two sources; later `vegetated` of the scheme takes the place of the map. Dry model: refused. The log and the run health name the mean cover.
 `plant_cover` 1 − `bare_fraction` of question 252 would be the same information; that key lives on another branch, so nothing is shared yet.
@@ -59,6 +61,7 @@ By hand, neutral air, 5 m/s at 63 m, z₀ 0.1 m (r_a = 70 s/m), wet ground fully
 | 10 bar | 660 | 0.10 | 0.51 |
 
 In thin air plants hardly brake, in thick air they nearly stop the evaporation. **Nobody has measured this;** it is the physics of the pores with Earth's leaves held. Leaves elsewhere could have more or larger pores.
+**Stated limits, no code (coordinator, question 310):** the diffusivity also depends on the gas (vapour spreads at another speed through CO₂ than through N₂) and on the temperature (about T^1.8). Neither is in the form.
 Another condensable than water, other CO₂ (leaves close when it is high), other starlight: not in the form.
 
 ## 5. The cover map for Earth (question 311)
@@ -98,14 +101,37 @@ Each must pass. "Today" = the key absent.
 
 A miss is reported; no constant is changed to meet a test.
 
+### 7a. Rows E and F on today's model (2026-12-26, key does not exist yet, nothing built)
+`surface/plant_resistance_tests.rs`: the model's own surface solve and land step under prescribed weather at the lowest level. The set-up was fixed before the first number and run once; the limits are those above.
+
+**E, no jump: met in all four rows.** One 15 min step, the air answering; 100 against 200 intervals.
+
+| row | evaporation, mm/day | largest difference between neighbours | when halved, evaporation / skin (0.4–0.6) |
+|---|---|---|---|
+| soil water 0 to 150, sun | 0.00 to 14.30 | 0.243 mm/day, 0.072 K | 0.502 / 0.501 |
+| snow 20 to 0, sun, melting | 0.08 to 0.18 | 0.029 mm/day, 0.913 K | 0.501 / 0.500 |
+| snow 20 to 0, night, frost | 0.03 to 0.03 | 0.0001 mm/day, 0.0001 K | 0.506 / 0.506 |
+| humidity 0.5 to 1.3, night | 4.47 to −1.67 | 0.099 mm/day, 0.025 K | 0.505 / 0.504 |
+
+**F, step length: MISSED by today's model** in one of three suns. Ten days of drying from 100 kg m⁻², air held, 295 ± 6 K, humidity 0.5, 5 m/s; evaporation in mm:
+
+| noon sun, W m⁻² | 7.5 min | 15 min | 1 h | spread (limit 0.02) |
+|---|---|---|---|---|
+| 300 | 10.471 | 10.467 | 10.602 | 0.013 |
+| 600 | 33.331 | 33.276 | 35.680 | **0.072** |
+| 900 | 55.302 | 55.291 | 55.938 | 0.012 |
+
+The model's own 15 min and 7.5 min agree within 0.2 %; the miss comes from the 1 h step.
+
 ## 8. What would be touched
 `surface/plant_resistance.rs` (new, form and input), `physics/boundary_layer.rs` (factor, second solve for dew), `physics/driver.rs` and `scm.rs` (one more exchange number, the snow's share), `surface/land.rs`, `surface/mod.rs`, `config/`, `primitive/setup.rs`, `toyclim-godot/src/inputs.rs` (looking up the map), README. *Estimate:* 200 lines and the tests.
 No default, no criterion, no SPEC.md line changes. A line in SPEC.md §9.4.5 would be the owner's, if the option is ever kept.
 
-## 9. Asked of the coordinator before building
-- **310:** r_s in proportion to the pressure (proposed), or 67 s/m everywhere?
-- **311:** cover as in section 5 (proposed: the definition of question 292), with every covered class full?
-- **312:** dew untouched (proposed)? Eq. (25) as printed does not say; read literally it would brake dew too.
+## 9. Decided by the coordinator, 2026-12-26
+- **310:** r_s in proportion to the surface pressure, 67 s/m at 1013.25 hPa. Wherever the number is quoted, the reference pressure is called ours and the 62 s/m are named.
+- **311:** cover as in section 5. No finer cover without a fit of its own. Source, licence and attribution stand in the README.
+- **312:** dew is not braked; a departure from the literal eq. (25).
+- Rows E and F first run once on today's model, before anything is built.
 
 ## 10. In plain words
 Plants do not let water out as freely as a puddle. They hold it back with their leaf pores. Our model does not know this, so its land dries too fast. We add the simplest published brake: one number, tied to how much of the ground is green. No plants, no brake. The number comes from rivers on Earth, so on another planet it is a guess. We expect it to mend a part of the fault.

@@ -720,3 +720,6 @@ fn unpack(packed: &[Complex], out: &mut [f64]) {
         }
     }
 }
+
+#[cfg(test)]
+mod plant_resistance_tests;
