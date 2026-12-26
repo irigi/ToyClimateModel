@@ -13189,6 +13189,13 @@ Design `docs/plans/showers-design.md`, branch `showers-design` (02e8de9). Nothin
 Found by the worker while reading: with design A the rain fades to zero at P_T = 0, the heating and drying of the levels stop at once, as in the published scheme. Row 7 stays as frozen (rain). The jump is printed in K/day per level beside it; no form of ours smooths it. Wording everywhere: "the rain has no jump, the heating still has one, as in the source". A row missed because of it ends the stage like any other miss.
 Hadley test: four runs started at 20:00 (plan ea32126 committed before them), about 8 h.
 
+### Stable column (GABLS1) read: our mixing under stable air is too strong in this case (accepted by the coordinator, 2026-12-26, 20:25)
+Branch `stable-column` (44e30e0), limits frozen in 947f1bf before the first run. **Read first:** the published boundary layer (177 m) is one and a quarter of our layers, so the runs on our own layers are no verdict on the law; the case is a windy, weakly stable night and says nothing about calm ones.
+- **Fine layers: "mixes too much"**, all three quantities high: depth 510 m against 177 ± 16, heat to the ground 3.3 times the reference, u* 0.41 against 0.287 ± 0.021; beyond the operational models of 2003 in all three. Our own layers: 2.5 (10 s) to 2.8 (30 min) times the heat, u* inside. The grid matters, the step does not.
+- **Where:** the surface law alone is near the recommended one (u* within 2.5 %, heat 2 to 18 % more). The excess is in the air: K 8 to 13 m² s⁻¹ at 50 and 100 m against about 1.
+- *Read by the coordinator in the code, not tested:* the brake for stable air uses only the Richardson number between the ground and the lowest level, for all heights; with the lowest level at 3 m it is near zero, so K = κ u* z without a brake. With ours at 58 m the brake is weak too. The stability higher up enters only through the depth (Ri_c = 1).
+- **"Candidate" for Earth's warm windy nights, no more; the sign is wrong for item 1; nothing about item 9.** Checked by the coordinator: `score.txt`, the profile of F, the figure, the formula. No repair ordered.
+
 ## 2026-12-24 (vegetation-tuning-reading) — Vegetation, land evaporation and the tuning: plants have no resistance in plan or code; vegetation makes the land evaporate more (question 290; branch `vegetation-tuning-reading`)
 
 A reading: code, records, saved output, papers. Nothing built or run; steps 8–10 stay paused. All of it: `docs/plans/vegetation-tuning-reading.md`; tool `tools/vegetation_evaporation.py`.
