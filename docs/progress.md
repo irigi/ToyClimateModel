@@ -13021,6 +13021,38 @@ The smooth-snow year runs now, on top of step 1, still "not passed" by its own r
 - *Advisor's reading, taken over with one limit:* roughness alone does not bring the polar heat flux down. What holds it up is not shown by this year.
 - **To the owner in person this morning, two questions:** what follows for the longwave ((i), (ii) or (iii) above; cost of (ii) 14 to 22 h at 4 threads, not timed), and whether the repair of the humidity trigger is written and tested in the column before step 3.
 
+## 2026-12-26 (investigation-dry-planet) — Dry planet and tilted planets: the 54-term longwave is right in dry air, offline; both lines of runs started (questions 296, 297; branch `investigation-dry-planet`) — CHECKPOINT
+
+Sections a and d of the investigation week. Plan with all readings, committed before the numbers: `docs/plans/investigation-dry-planet.md`. No verdict, no changed default; the 54-term form stays NOT PASSED and off.
+
+**Offline, the form against line by line** (256 cells of the last state of each run; reference `lbl_dry.py` with N2-N2, error 2 W m-2 outgoing and 5 downward; 8 cells computed again equal the saved ones exactly):
+
+| form less reference, W m-2: globe / day / night | control's columns (228 K) | R2's columns (212 K) |
+|---|---|---|
+| outgoing, today's form | -7.1 / -21.6 / +7.4 | +4.6 / -12.3 / +21.5 |
+| outgoing, R2's constants | +2.5 / +0.8 / +4.1 | +1.8 / +1.1 / +2.4 |
+| outgoing, **54 terms** | **+0.6 / +0.9 / +0.3** | **+0.6 / +1.0 / +0.1** |
+| down at the ground, today's form | +33.8 / +34.0 / +33.6 | +36.4 / +37.1 / +35.7 |
+| down at the ground, R2's constants | +1.6 / +0.3 / +2.8 | +1.0 / +0.4 / +1.5 |
+| down at the ground, **54 terms** | **-0.5 / -1.0 / 0.0** | **-0.6 / -1.2 / -0.1** |
+| heating below 300 hPa, rms, K/day, day / night: today; R2; 54 terms | 0.32 / 0.49; 0.25 / 0.19; **0.02 / 0.02** | 0.44 / 0.65; 0.29 / 0.24; **0.03 / 0.02** |
+
+- **By the plan's reading the form is right in this air, in both states.** It was fitted to another line-by-line program (`lbl_ref.py`), so this is a second check; both use HITRAN's N2-N2 data, so it is not fully independent.
+- R2's constants give the right fluxes at the ground and the top, but cool the lower air too strongly by about 0.2 to 0.6 K/day by day. R2 and the 54 terms may therefore end apart.
+- Layers below 150 K: none in either state (2048 cells each); coldest 165.3 K (control) and 150.6 K (R2, 0.6 K above the edge).
+
+**The run with the form** (`cases/bench/thai/ben1_fewband_t21.toml`): started 2026-12-26 19:17. With the form off the same program repeats the judged run's first 61 days bitwise (8 fields, all columns of `diagnostics.csv`).
+- Predicted before the run: 211.9 K by the fixed rule (error guessed at 4 K); my own expectation 211 to 217 K.
+- A warning in the first day: a layer above 320 K, the form's upper edge. The plan has a rule for air below 150 K only; layers above 320 K will be counted beside it.
+
+**Tilted planets:** the lane runs since 19:04 (`out/bench/item7_c2/lane.sh`): 23.5° and 54° up to 40 more years each, then 0° ten. Checked first: 3 + 2 days with a restart between equal 5 days in one go, in every file of the restart folder; the old test repeats its numbers for `_c1` (0°, 23.5°, 54°).
+Years 11 to 20 at 0°: net at the top -0.80, ice-cap flow +0.49 W m-2 (beside it, not counted as known, question 168 b).
+
+**Review:** the reading tool `tools/ben1_few_band.py`, medium, before the run: three findings, all repaired.
+**Not done:** the results of both runs. `scripts/check` was not run; no Rust code changed.
+
+**In plain words.** The dry test planet was too warm because our old formula wraps dry air in a blanket that is not there. The new formula, compared column by column with an exact calculation, has no such blanket. Now we run the whole planet with it to see where the temperature ends. Beside it the tilted planets go on until they no longer drift.
+
 ## 2026-12-24 (vegetation-tuning-reading) — Vegetation, land evaporation and the tuning: plants have no resistance in plan or code; vegetation makes the land evaporate more (question 290; branch `vegetation-tuning-reading`)
 
 A reading: code, records, saved output, papers. Nothing built or run; steps 8–10 stay paused. All of it: `docs/plans/vegetation-tuning-reading.md`; tool `tools/vegetation_evaporation.py`.
@@ -13329,6 +13361,9 @@ Run 2026-12-25 18:27 to 2026-12-26 00:23, 6 threads, exit code 0, program a673e0
 **In plain words.** We ran the Earth for two years with the new heat radiation, only to look. The weather stayed the same, and the Earth's energy account is closer to balance. The air at 12 to 16 km height is now closer to the real one, but the air above 20 km is much too cold. A likely reason is that the model gives that high air too little warmth from ozone; until now the old formula's own error may have hidden this.
 
 ## Open questions for the owner
+
+296. **Does the 54-term longwave bring THAI Ben 1 into its range?** (coordinator; entry "2026-12-26 (investigation-dry-planet)".) Offline it is right in this air; the run is going. Information, no benchmark.
+297. **Do the tilted planets settle, and where does the sign change then lie?** (coordinator; the same entry.) The lane is running.
 
 293. **Did a shared build folder give a wrong program anywhere?** (coordinator; entries "2026-12-24 (bitwise-repeat, 2)", "(run-folder-guard)", "(moisture-budget-continue)".) No, in none of the 169 saved ones; `scripts/regress` repaired. **Closed 2026-12-24:** a restart into a folder that already goes past it is refused, and the moisture budget is continued.
 
