@@ -13227,6 +13227,11 @@ Branch `investigation-dry-planet` (7d43810). Return code 0, 1098 days.
 - The scheme stays NOT PASSED and off. Dry air only: moist air, where it failed, is not touched. About 3 times the time of the judged run (loads differ).
 - Tilted planets: 23.5°, years 21 to 30, NOT EQUILIBRATED (+0.087 K/yr, before +0.111; top less residual +0.469 W m⁻²). Next piece runs.
 
+### Question 322 decided (2026-12-26, 23:38; the advisor in the owner's place)
+- The week's report says "strongly supported, not established by the frozen rule", with both misses beside it; the plan's word stays "undecided".
+- **Ben 1 with 54 terms goes on for 732 days, information only.** Fixed before the run: it cannot change "undecided" and gives no word of its own. Printed: mean and trend of the last 366 days, share of the air below 150 K. Reason: is 215 K where the planet stays, or a point on the way down?
+- The longwave question stays with the owner's one decision at the end of the week.
+
 ## 2026-12-24 (vegetation-tuning-reading) — Vegetation, land evaporation and the tuning: plants have no resistance in plan or code; vegetation makes the land evaporate more (question 290; branch `vegetation-tuning-reading`)
 
 A reading: code, records, saved output, papers. Nothing built or run; steps 8–10 stay paused. All of it: `docs/plans/vegetation-tuning-reading.md`; tool `tools/vegetation_evaporation.py`.
