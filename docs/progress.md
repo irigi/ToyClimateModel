@@ -13146,6 +13146,71 @@ The band of the wind is made from the spread of its two components, taken as ind
 *In plain words:* On a cold windy night the air near the ground should form a thin cold layer, here about 180 m deep. Our model stirs much harder: it makes the layer about 500 m deep and brings about three times too much heat down to the ground. More careful models of the same night, and even the weather models of 2003, which were known to stir too much, do less.
 This fits our nights being too warm when it is windy, but it does not prove it is the reason. The rule for how the wind rubs on the ground is fine; the rule for how the air above is stirred is the one that goes too far. What happens on still, very cold nights this test cannot tell.
 
+## 2026-12-26 (stable-column, 3) — Which part of our mixing rule stirs too much: mostly the depth of the layer (branch `stable-column`, question 318) — CHECKPOINT
+
+Information only: no repair, no default, no key, no 3-D run, no model code changed. Sources, rules and the meaning of each outcome were pushed before the runs (45e2fdb; runs 20:37): [stable-column.md](plans/stable-column.md), section 9. Limits and classes of section 6 unchanged.
+
+**Read this first**
+- **The depth of the layer carries most of the excess, not all.** Critical Richardson number 0.25 instead of 1, in the depth alone (H): depth 510 → 273 m, about 70 % of the excess in depth and in heat flux gone. Still "too much". By the plan's table: none of C, H, B is inside, so the excess sits in more than one part.
+- **The local law (L) has no class.** Its fine runs did not converge, nor did the fallback. A diagnosis made afterwards, with a shorter step, gives values inside all three bands. That was not fixed beforehand, so it is a hint and no result.
+- One windy, weakly stable night. Nothing here says what a changed rule would do on the globe, in calm nights or on other planets.
+
+**(a) The paper, opened: Frierson, Held & Zurita-Gotor (2006), pp. 2552–2554**
+- Depth, curve and brake have the paper's printed form (eqs. 16–20), Ri_c = 1 is the paper's (Table 1). Known departure: Louis at the surface.
+- **One symbol is read our way.** Eq. 20 prints "Ri" in the brake without the subscript a of the lowest level; we take Ri_a at every height. The Monin–Obukhov theory the paper names is met only if Ri belongs to the height z. The first author's thesis (p. 31, eq. 2.32) has the brake growing in proportion to z. Ours grows like ln z.
+- The coordinator's reading of `boundary_layer.rs` is **confirmed**: the brake uses the tile-mean Ri between ground and lowest level at all heights; stability above enters only through h; so the brake depends on the grid.
+- Lowest level in the paper: not printed as a height; computed from its level formula **about 40 m** (ours 59 to 63 m). The rule was used about where we use it, never at 3 m.
+- **For stable air the paper claims nothing** beyond a drag that falls to zero at Ri_c. The scheme was made for the dry limit, where it is the convection. Ri_c is discussed only for that.
+
+**(b), (c) Runs** (mean of the ninth hour; heat flux towards the ground)
+
+| rule, everything else as today | fine: h [m] | heat flux [K m/s] | u* [m/s] | class | excess gone: h, heat, u* | our layers, 30 min: heat flux | u* | class | excess heat gone |
+|---|---|---|---|---|---|---|---|---|---|
+| large-eddy, ± 2σ | 145–209 | 0.0085–0.0149 | 0.245–0.329 | | | same | same | | |
+| today | 510 | 0.0385 | 0.410 | too much | | 0.0324 | 0.285 | too much | |
+| **C**: Ri_c 0.25 in depth and brake | 273 | 0.0195 | 0.382 | **too much** | 0.71, 0.71, 0.23 | 0.0179 | 0.297 | **too much** | 0.70 |
+| **H**: Ri_c 0.25 in the depth only | 273 | 0.0198 | 0.389 | **too much** | 0.71, 0.70, 0.17 | 0.0211 | 0.325 | **too much** | 0.55 |
+| **B**: brake by the stability of each height, Ri_c 1 | 482 | 0.0338 | 0.378 | **too much** | 0.09, 0.18, 0.26 | 0.0323 | 0.285 | **too much** | 0.01 |
+| **L**: local law, K = (κz)² S (1 − 4.7 Ri)² | 29 | 0.0130 | 0.290 | **none, not converged** | | 0.0085 | 0.304 | **none** | |
+
+- **Depth: the large part.** C and H differ little on fine layers (the brake sees Ri near zero there); on our layers the brake adds about 0.15 of the heat excess.
+- **Our reading of eq. 20: a small part** (0.1 to 0.3 on fine layers, nothing on ours, where the brake's height lies below the lowest level). With Ri_c = 1 the brake is weak however it is read: a slope of 1 where observations give 4 to 8 (Van de Wiel et al. 2008, p. 104). Both corrections together were not run.
+- **u* stays high in C, H and B** on fine layers: about three quarters or more of its excess is left.
+- **Step** (O30 − O): does not matter for C, H, B. For L the two agree to 0.0001 and 0.001.
+
+**L: why no class, and the diagnosis (after the fact)**
+- F, F3, F1: heat flux 0.0130, 0.0113, 0.0089; u* 0.290, 0.270, 0.240. Differences above 1σ both times. The depth of 29, 18, 12 m is not a layer depth: single steps have zero stress near the ground.
+- Cause, tested: K is taken from the state before the step, and the law is steep, so on fine layers K switches between strong and zero from step to step. Sign of it: 20 interfaces mix in the mean although their mean Ri is above the cutoff of 0.21.
+- With a **1 s step** the switching is gone: h 199 m, heat flux 0.0122, u* 0.292, angle 35.8° (large-eddy 35°). At 0.1 s the same on 6.25, 3.125 and 1.5625 m within 0.0002 and 0.002 (h 199, 200, 200 m from the mean stress; on the finest grid the depth from single steps still jumps, 115 m). **All inside the bands, but not classed: these runs were made after seeing the others.**
+- So the law looks right for this case, but in this simple implicit form it cannot be used with long steps on fine layers. On our two layers the heat flux is at the lower edge (0.0085, unrounded just below).
+
+**(d) Where else this mixing acts, and which judged cases have stable air** (in print and from saved output)
+- **All surfaces**: open sea, sea ice, land with and without snow. One K for the whole cell, from the area mean of the tiles' Ri, drag and ln z₀; a cell half warm sea, half cold ice gets one mean. The same K for heat, vapour, all tracers and wind. It is the only boundary layer of the world runs; the idealized Held–Suarez type cases do not have it.
+- Share of the globe where the mean sensible heat flux goes **down** (a proxy for stable air; saved climatologies):
+
+| judged case | share | of it below −5 W/m² | poleward of 60° |
+|---|---|---|---|
+| item 1 fast, T42 (NOT MET) | **62 %** | 51 % | 66 % |
+| item 1 slow, T42 (met) | 51 % | 0 (mean −0.3 W/m²) | 53 % |
+| item 3 THAI Ben 1 | **57 %** | 48 % | 68 % |
+| item 2, 4 Ω_E, T42 | **54 %** | 41 % | 0 |
+| item 2, 1 Ω_E, T42 | 31 % | 0 | 0 |
+| item 2, S0 600 and 1000 (T21) | **0** (flux upward everywhere) | 0 | 0 |
+| item 9, 1 bar / 3 bar (T21, reruns with saved fluxes) | 67 / 37 % | 27 / 8 % | 0 / 0 |
+
+- "Of it" is counted as a share of the globe. Not known: g 16, which has no saved flux. Earth's land nights: Ri median 0.13 (entry "2026-12-23 (14)").
+- So a changed rule would touch **items 1, 2, 3 and 9 together**, not Earth's nights alone. For item 1 less mixing is the wrong sign (its dark pole is too cold). How large any of it would be is not known.
+
+**Checks:** new rules in `examples/common/stable_law.rs`, driver only. With today's rule it repeats the model's scheme to 1e-9 over nine hours; energy, heat and momentum conserved for every rule; formulas against hand values. Residuals at most 7.3e-8 W/m². Code review before the runs: six points on the scorer and the driver, all repaired first, among them the added short-step run on our layers. `scripts/check`: OK (one thread, release).
+
+**Figure (opened):** `docs/figures/P7/stable_column_parts.png`. Left, temperature on fine layers: today's rule and B are nearly uniform up to about 500 m, C and H up to about 270 m with a sharp jump, the grey large-eddy band curves smoothly and ends near 200 m; below 100 m C and H lie near the band, today and B are warmer. Middle, heat flux on fine layers: straight lines from 0.0385 and 0.034 (today, B) and 0.020 (C and H, one on the other) to zero at the layer's top, all outside the band. Right, our layers: today and B lie on each other, C is nearest to the band. L is not drawn, as it has no class.
+
+**Not done:** combinations, other values of Ri_c or α (that would be tuning on the case); separate K for heat and wind.
+**Reproduce:** `tools/gabls1_parts_runs.sh PROGRAM OUT`, `--finer OUT L`, `tools/gabls1_parts.py RUNS OUT --figure PNG`; diagnosis: `gabls1 OUT --rule local --dz 6.25 --dt 1`. Raw output `tcm-wt-column/out/stable_column_318/` and `stable_column_318_diag/` (program sha256 0de21253…).
+
+*In plain words:* We looked for the part of the rule that stirs the air too hard on a cold windy night. The main one is how high the stirring is allowed to reach: a stricter limit, as one weather service chose, removes about 70 % of the extra depth and heat, but not all. The paper our rule comes from never claimed that it works for such nights; it was made for another purpose.
+Another published rule, in which the air at each height decides for itself, comes close to the careful models, but only when computed in very short steps, and we found that out afterwards, so it does not count yet. The same stirring acts on several of our test planets, so changing it would change them too.
+
 ## 2026-12-24 (vegetation-tuning-reading) — Vegetation, land evaporation and the tuning: plants have no resistance in plan or code; vegetation makes the land evaporate more (question 290; branch `vegetation-tuning-reading`)
 
 A reading: code, records, saved output, papers. Nothing built or run; steps 8–10 stay paused. All of it: `docs/plans/vegetation-tuning-reading.md`; tool `tools/vegetation_evaporation.py`.
