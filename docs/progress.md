@@ -13143,6 +13143,13 @@ In the coordinator's window: "Yes, start the investigation week now, at most 12 
 tilted planets 4, items 1 and 9 up to 4, dry planet and later the stable column 2, showers column 1, plant resistance 1 (builds included).
 Branches: `investigation-dry-planet` (from `lw-info-year`), `stable-column`, `investigation-polar-air`, `showers-design`, `plant-resistance` (from main). Question numbers: 296–299 dry planet, stable column, tilted planets; 300–304 polar air; 305–309 showers; 310–314 plant resistance.
 
+### Plant resistance: questions 310, 311, 312 decided (2026-12-26, 19:14; the advisor in the owner's place)
+Design note `docs/plans/plant-resistance.md`, branch `plant-resistance` (ebe8ec3). Checked by the coordinator in the opened papers: eq. (25), 67 s/m, the CLM5 unit conversion. Cover shares not recomputed.
+- **310:** r_s in proportion to surface pressure, 67 s/m at 1013.25 hPa. The reference pressure is ours; Earth's covered land then has 62 s/m; both to be said wherever the number is quoted. Left out and stated: the gas the vapour moves through, the temperature.
+- **311:** cover as in section 5, every covered class full, all year; no finer cover without its own fit; source and licence in the README.
+- **312:** dew and frost not braked, a stated departure from the literal eq. (25).
+- **Section 7 frozen as written.** Rows E and F are run first on today's model, key absent; a miss there is reported before building, the limit does not move.
+
 ## 2026-12-24 (vegetation-tuning-reading) — Vegetation, land evaporation and the tuning: plants have no resistance in plan or code; vegetation makes the land evaporate more (question 290; branch `vegetation-tuning-reading`)
 
 A reading: code, records, saved output, papers. Nothing built or run; steps 8–10 stay paused. All of it: `docs/plans/vegetation-tuning-reading.md`; tool `tools/vegetation_evaporation.py`.
