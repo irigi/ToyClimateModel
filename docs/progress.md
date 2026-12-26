@@ -13196,6 +13196,9 @@ Branch `stable-column` (44e30e0), limits frozen in 947f1bf before the first run.
 - *Read by the coordinator in the code, not tested:* the brake for stable air uses only the Richardson number between the ground and the lowest level, for all heights; with the lowest level at 3 m it is near zero, so K = κ u* z without a brake. With ours at 58 m the brake is weak too. The stability higher up enters only through the depth (Ri_c = 1).
 - **"Candidate" for Earth's warm windy nights, no more; the sign is wrong for item 1; nothing about item 9.** Checked by the coordinator: `score.txt`, the profile of F, the figure, the formula. No repair ordered.
 
+### Stable column: a second step, question 318 decided (2026-12-26, 20:25; the advisor in the owner's place)
+Yes, as information: one day, minutes of machine, no 3-D run, no repair, no default, changes in the driver or test code only. (a) Frierson et al. (2006) opened first: is our form the paper's as printed, and at which lowest-level height was it used; (b) Ri_c 0.25 and one published law with local stability, fixed from sources with their meaning written before the runs, each on fine layers and on ours at 30 min; (c) which part carries the excess, by the frozen classes; (d) where else this brake acts, and which judged cases have a stable layer over much of their surface. A repair would be a new item for the owner's one decision.
+
 ## 2026-12-24 (vegetation-tuning-reading) — Vegetation, land evaporation and the tuning: plants have no resistance in plan or code; vegetation makes the land evaporate more (question 290; branch `vegetation-tuning-reading`)
 
 A reading: code, records, saved output, papers. Nothing built or run; steps 8–10 stay paused. All of it: `docs/plans/vegetation-tuning-reading.md`; tool `tools/vegetation_evaporation.py`.
