@@ -13185,6 +13185,10 @@ Design `docs/plans/showers-design.md`, branch `showers-design` (02e8de9). Nothin
 - **Column rule (section 6) frozen, disclosed as not blind,** with: a column that passes row 1 by "above 12 h" must still meet row 3; a restart row (bit for bit, memory in the restart); row 5's number for today's model in every column before the build; A2 alone and A without the mixing printed. All four starts, all columns: **one miss ends the stage, no second form.**
 - The Earth step of A belongs to the tuning decision, not to this week.
 
+### Showers: the jump in the heating is printed, not judged (2026-12-26, 20:07; the advisor in the owner's place)
+Found by the worker while reading: with design A the rain fades to zero at P_T = 0, the heating and drying of the levels stop at once, as in the published scheme. Row 7 stays as frozen (rain). The jump is printed in K/day per level beside it; no form of ours smooths it. Wording everywhere: "the rain has no jump, the heating still has one, as in the source". A row missed because of it ends the stage like any other miss.
+Hadley test: four runs started at 20:00 (plan ea32126 committed before them), about 8 h.
+
 ## 2026-12-24 (vegetation-tuning-reading) — Vegetation, land evaporation and the tuning: plants have no resistance in plan or code; vegetation makes the land evaporate more (question 290; branch `vegetation-tuning-reading`)
 
 A reading: code, records, saved output, papers. Nothing built or run; steps 8–10 stay paused. All of it: `docs/plans/vegetation-tuning-reading.md`; tool `tools/vegetation_evaporation.py`.
