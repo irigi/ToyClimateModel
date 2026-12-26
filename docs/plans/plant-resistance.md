@@ -1,6 +1,7 @@
 # Resistance of plants to evaporation: design of an option, switched off (item D; questions 310–312)
 
 Branch `plant-resistance`, 2026-12-26. Sections 1–6 are written before any code; the limits of the column tests (section 7) before any test.
+**STATUS: the column stage is NOT PASSED** (row F2 missed at suns 800 and 900 at the 1 h step; coordinator, question 314). Nothing later turns this into "passed". Off by default. Not tested above a 20 min step.
 **Questions 310–312 decided by the coordinator on 2026-12-26 as proposed; section 7 frozen as written.**
 Case for it: `plant-resistance-year.md` (offline: 5 to 14 of the 24 W m⁻² too much evaporation of land, "undecided"). The vegetation scheme stays off.
 
@@ -146,7 +147,7 @@ The swing raises the sum, since evaporation is steeper on the warm side.
 - The swing itself is question 315 in the coordinator's register: a known fault, no repair now.
 
 ### 7b. Result of the column tests (2026-12-26, key on; code of 28b0185)
-**All rows met but F2, which is missed in two of nine suns.** No constant and no limit was changed. Rows A and H are still running.
+**NOT PASSED: F2 is missed in two of nine suns; the other rows are met.** No constant and no limit was changed. Rows A and H are still running.
 
 | | result | |
 |---|---|---|
@@ -182,7 +183,8 @@ F and F2, evaporation in mm over ten days; spread over 7.5 min, 15 min, 1 h:
 **Why (looked at after the miss, judges nothing; test `f2_diagnosis`, sun 900):** *not the swing.* With plants the skin runs smoothly at 1 h too; without them it swings by up to 8 K on the first day (304.9, 298.2, 304.5 K). What is left with plants is a lag: at 1 h the ground
 evaporates too little in the morning (hour 7: 0.05 against 0.13 mm) and too much in the late afternoon (hours 15 to 18: 1.10 against 0.94 mm), every day alike, together + 2.4 %. Today's ground has the lag too (last day, no swing: + 1.2 %). That it is larger with plants, because the ground becomes warmer (305 against 302 K), is my reading, not tested.
 With the plants the 1 h spread is smaller in seven suns and never above 2.5 %; today's reaches 7.2 %.
-**What follows is the coordinator's.** `f_time_step` asserts F2 and fails until then.
+**Decided by the coordinator (question 314):** the column stage is not passed; F2 is not reworded, no constant changed.
+**Condition for going on, limit fixed before the number (2026-12-26):** with plants, 20 min against 7.5 min within **2 %** in **all nine suns**. 30 min against 7.5 min is information. If 20 min misses: stop.
 
 ## 8. What would be touched
 `surface/plant_resistance.rs` (new, form and input), `physics/boundary_layer.rs` (factor, second solve for dew), `physics/driver.rs` and `scm.rs` (one more exchange number, the snow's share), `surface/land.rs`, `surface/mod.rs`, `config/`, `primitive/setup.rs`, `toyclim-godot/src/inputs.rs` (looking up the map), README. *Estimate:* 200 lines and the tests.
