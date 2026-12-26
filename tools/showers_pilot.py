@@ -1,13 +1,15 @@
 #!/usr/bin/env python3
 """Single columns for docs/plans/showers-design.md (questions 305-309): writes the cases, runs `toyclim scm` one by one, prints one line each.
 
-    tools/showers_pilot.py BINARY OUTDIR COLUMNS SETTINGS STEPS_MIN [PS_PA]
+    tools/showers_pilot.py BINARY OUTDIR COLUMNS SETTINGS STEPS_MIN [PS_PA [STARTS]]
     tools/showers_pilot.py target/release/toyclim out/showers-design/cli day50-n,sea285w8-c T,TL,TQL 15,7.5,3.75
 
 COLUMNS   seaTwW-c|n (sea fixed at T K, wind W m/s), day2, day50 (sea of that depth in m) and dayland (wet land), the last three
           with day and night; -c with clouds, -n without.
 SETTINGS  the keys of SET. Existing keys only; no pass or fail. 300 days, last 200 read; every step kept in OUTDIR/*.npz.
+STARTS    e.g. 0,1,2,3: start i has all the air i * 0.01 K warmer (the temperature of a prescribed sea stays).
 """
+import itertools
 import pathlib
 import subprocess
 import sys
@@ -25,7 +27,7 @@ def once(text, a, b):
     return text.replace(a, b)
 
 
-def case(name, setting, dt, ps):
+def case(name, setting, dt, ps, start=0):
     kind, clouds = name.rsplit("-", 1)
     x = once((ROOT / "cases/bench/p3_rce/rce_400.toml").read_text(), "planetary_albedo = 0.3\n", "")
     x = once(once(x, 'length = "2922day"', 'length = "300day"'), 'dt = "30min"', f'dt = "{dt}min"')
@@ -42,7 +44,7 @@ def case(name, setting, dt, ps):
             x = once(x, sea, 'kind = "land"\nheat_capacity = 2.0e5\nbeta = 1.0\nalbedo = 0.2')
         else:
             x = once(x, "mixed_layer_depth = 2.0", f"mixed_layer_depth = {kind[3:]}.0")
-    x = once(once(x, "t_initial = 290.0", f"t_initial = {t}.0"), "t_air = 290.0", f"t_air = {t}.0")
+    x = once(once(x, "t_initial = 290.0", f"t_initial = {t}.0"), "t_air = 290.0", f"t_air = {float(t) + 0.01 * start:g}" + (".0" if start == 0 else ""))
     x = once(x, "\n[moisture]", f"{SET[setting]}budget_sigma = 0.77\n\n[moisture]")
     x = once(x, "surface_pressure = 100000.0", f"surface_pressure = {ps}")
     return x + ('\n[clouds]\nscheme = "diagnostic"\n' if clouds == "c" else "")
@@ -70,14 +72,15 @@ def line(name, y, dt):
 def main():
     binary, out, columns, settings, steps = sys.argv[1:6]
     ps = float(sys.argv[6]) if len(sys.argv) > 6 else 1e5
+    starts = [int(i) for i in sys.argv[7].split(",")] if len(sys.argv) > 7 else [0]
     out = pathlib.Path(out)
     out.mkdir(parents=True, exist_ok=True)
     for c in columns.split(","):
         for s in settings.split(","):
-            for dt in steps.split(","):
-                name = f"{c}_{s}_{dt}" + ("" if ps == 1e5 else f"_ps{ps}")
+            for dt, i in itertools.product(steps.split(","), starts):
+                name = f"{c}_{s}_{dt}" + ("" if ps == 1e5 else f"_ps{ps}") + (f"_s{i}" if i else "")
                 f = out / f"{name}.toml"
-                f.write_text(case(c, s, dt, ps))
+                f.write_text(case(c, s, dt, ps, i))
                 subprocess.run([binary, "scm", "--config", f, "--out", out / name], check=True, capture_output=True)
                 csv = out / name / "scm.csv"
                 head = csv.open().readline().strip().split(",")

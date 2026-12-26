@@ -13090,6 +13090,17 @@ The smooth-snow year runs now, on top of step 1, still "not passed" by its own r
 
 **Longwave information year: started 18:27:07** on the coordinator's word after both rain runs had ended (exit code 0): 6 threads, limit 20 h, 38 s per model day, end expected about 02:30 to 03:30 on 26 Dec [estimate]. Program sha256 d42bd3fe…, built from a673e03, whose code is that of 531c819 (as the worker reports).
 
+## 2026-12-26 (showers-hadley) — Hadley test of design A: written, running (question 306; branch `showers-design`)
+
+Test and rule: `docs/plans/showers-hadley.md`, committed (ea32126) before the runs. Four runs of 4 years, aquaplanet T21, prescribed sea, no clouds, step 30 min: the control of 22 November again, today's model, design A without its unbuilt parts, and the same without the mixing. **No result yet; nothing has been read.**
+
+- *Time:* 4.6 to 4.9 s per model day on one thread, 1.9 h per run.
+- *Tool:* `tools/showers_hadley.py` gives the old numbers back from the old files (15.61, 4.66, 5.46 · 10¹⁰ kg/s). The code review found two faults in its uncertainty, mended before any reading. Its 95 % width covers the truth in 92 to 96 % of synthetic series.
+- *Column rule frozen* with four additions (`showers-design.md`, section 6); build plan and unit tests in section 9. No model code.
+- *Found while planning:* with design A the rain fades out smoothly, but the heating of the air still stops at once at P_T = 0. That is so in the published scheme too. The frozen "no jump" row reads the rain only.
+
+**In plain words.** Before building anything we test on the globe whether the new shower scheme lets the tropical winds collapse, as one part of it did in November. The runs take the night. What counts as "collapsed" was written down beforehand.
+
 ## 2026-12-26 (showers-design) — Showers and their cloud without the time step: a design from the sources, CHECKPOINT (questions 305–307; branch `showers-design`)
 
 Investigation week, first stage. No model code, no default, no 3-D run. All of it: `docs/plans/showers-design.md`; tools `tools/showers_pilot.py`, `tools/showers_lzb.py`.

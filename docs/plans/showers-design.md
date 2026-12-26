@@ -68,7 +68,7 @@ About a fifth of the convective rain comes from columns whose convection ends in
 **A toy with one number** (moisture filled steadily, emptied by rain) sorts the cures. A switch that jumps blinks at every step length. Smoothing over 45 min keeps the mean, but the swing of the rain still halves with the step (4.3 / 2.2 / 1.1 mm/day). No jump: steady rain at once. Two thresholds: 2.4 to 2.7 showers a day at every step length. **So smoothing alone is no cure at our step; the jump must go.**
 
 ## 4. The candidates
-### A. The published scheme whole, without jumps — recommended
+### A. The published scheme whole, with a rain that does not jump — accepted
 P_q = ∫ (q − q_ref) dp/g and P_T = ∫ (c_p/L)(T_ref − T) dp/g, from the ground to p_LZB (Frierson, eqs. 3–4). q_ref = 0.7 q_sat(T_parcel).
 
 | part | form | source | state |
@@ -85,6 +85,7 @@ P_q = ∫ (q − q_ref) dp/g and P_T = ∫ (c_p/L)(T_ref − T) dp/g, from the g
 - **Keys:** A3 with A4 get one key of their own, A6 another, beside those of A1, A2 and A5, so the parts can be told apart. "A" is the named set of all of them. Today's search for the top stays as it is outside A; it is a known fault, question 320.
 - **Why "qref" and not "shallower":** at P_q = 0 it is the same as deep convection, and it never fails to find a depth.
 - **Known gap:** A3 can still jump where two layers have equal cumulated buoyancy. The 295 K, 8 m/s column tests just that. If it jumps there, A fails.
+- **Jump that stays, found while planning the build (2026-12-26, read in the code and the paper, not run):** at P_T = 0 the **rain** fades to zero with A2, but the **heating profile** does not. A2 slows the drying only; the air aloft is still warmed and the air below cooled at full strength until P_T reaches 0, then nothing. With A5 the same holds for the mixing. This is in the published scheme too. Row 7 asks for the rain only, so it would not see this. The columns may.
 - **Second gap:** A3 can choose the lower of two tops, below an inhibited layer, although a parcel with enough energy would go on through it. The scheme then rains from a shallower depth than nature might.
 - **Without A5 (A⁻)** the Hadley risk is smaller, but thin air stays without convection. It is the same code with one key off; its columns would run beside A, for information.
 
@@ -163,3 +164,30 @@ Steps 15, 7.5 and 3.75 min, 300 days, last 200 read, 4 starts 0.01 K apart; a ro
 - Read: share of steps with raining convection, showers per day, their length in minutes, share of the convective rain in showers of at most 2 steps, exits, rain in its two parts, longwave, sunlight, cover.
 
 **What departed from this plan:** the closure cannot run in the named test program (its checks refuse it), so those columns, and all at 0.3 to 3 bar, ran with `toyclim scm`. Where both ran the same column the numbers agree. The settings with mixing or closure ran on 8 columns, not all. The thin and thick columns were added after the first reading.
+
+## 9. Build plan and unit tests (written 2026-12-26; no code yet; waits for the Hadley result)
+**Keys, all off by default:**
+| key | part | where |
+|---|---|---|
+| `[convection] cloud_top = "scan"` (today, default) or `"most_buoyancy"` | A3 + A4 | `physics/convection.rs` |
+| `[clouds] conv_rain_memory = "3h"` (absent = today) | A6 | `physics/clouds/`, value in the cloud memory of the column, which the restart already carries |
+| `bl_trigger_rh = 0`, `deep_closure = "lengthen_tau_q"`, `shallow = "qref"` | A1, A2, A5 | exist |
+
+"A" = all of these, written out in one case file. `cloud_top = "most_buoyancy"` together with `keep_lowest`, `release_cape` or `shallow = "shallower"` is refused, since none of them is defined for a part layer.
+
+**A3, A4 exactly.** b = T_parcel − T at the levels, linear in ln p between them; b = 0 at the lowest level, where the parcel starts. B(p) = R ∫ b d ln p upward from there, inhibition negative. Every downward crossing of b is a candidate; the one with the largest B > 0 is p_LZB; none: no convection. If b > 0 at the highest level, p_LZB is the model top. Share w_k = the part of layer k below p_LZB; w enters P_q, P_T, the shift, f_q and every tendency. CAPE as printed stays today's number, so that old outputs compare.
+
+**A6 exactly.** After convection, for each level: P̄_k ← P̄_k + (w_k P − P̄_k)(1 − exp(−Δt / 3 h)), Δt the model step in both time schemes, once per step. Cover of level k = today's logarithm of P̄_k. Cold start: P̄ = 0.
+
+**Unit tests** (each written so that today's scheme fails it where today's scheme is at fault):
+1. *No jump (row 7):* states on a line through P_T = 0, P_q = 0, a crossing that passes a level, a crossing that passes a layer edge, and a neutral layer near the ground (± 10⁻¹³ K). The change of the rain must shrink in proportion when the distance is cut 10, 100, 1000 times. **Printed beside it, not judged: the same for the heating and drying of each level** (the jump named above).
+2. *Conservation:* water and energy of the column for random states, deep and mixing, with fusion, forward and leapfrog (row 6).
+3. *Known top:* with one buoyant layer and the crossing on a layer edge, `most_buoyancy` gives the tendencies of `scan` to rounding.
+4. *Inhibited layer:* two buoyant layers with a lid; the larger B wins; the two scans differ as expected.
+5. *Refinement:* L26, L52, L104 of the same profile: rain converges; with `scan` it steps.
+6. *Memory:* steady rain fills P̄ to 1 − e⁻¹ after 3 h at steps 15, 7.5 and 3.75 min alike; dry air empties it the same way.
+7. *Restart (row 10):* cut in the middle, bit for bit, forward and leapfrog; an old restart without the memory starts at 0 with a log line, or is refused if the length is wrong.
+8. *Keys off (row 9):* bit for bit, and `scripts/regress`.
+9. *Pressure:* the no-jump and conservation tests at 0.3, 1 and 3 bar and at half gravity.
+
+**Order:** tests 1 to 5 with A3 + A4; then A6 with 6 and 7; the tool that reads rows 1 to 5 and 8, reviewed; then the columns.
