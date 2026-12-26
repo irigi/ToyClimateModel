@@ -1,0 +1,43 @@
+# Dry planet (THAI Ben 1) with the 54-term longwave, and the tilted planets: readings fixed before the numbers
+
+Investigation week, sections a and d of `docs/plans/investigation-week.md` (branch `coord-rulings-2026-12-26`), questions 296 to 299. Information only:
+no verdict on a benchmark, no repair, no default, criterion or constant changed. The 54-term form is NOT PASSED and stays off.
+Known when this was written: all numbers of the entries "2026-12-23" and "2026-12-24" on Ben 1 (control 228.3 K, R2 212.9 K), and the Earth year of the form. **Not known: any number of the 54-term form in Ben 1's air, offline or in 3-D.**
+
+## A. Offline: the form against line by line
+- Columns: the last saved state of the control (`out/bench/thai_ben1_accept`) and of R2 (`out/q236/r2`), 256 cells each, chosen as on 2026-12-23. Reference: `tools/lbl_dry.py` with N2-N2, the same tables (`tab_a`).
+  This reference is not the one the form was fitted to (`lbl_ref.py`). It holds its strengths at 150 K below 150 K, like the form.
+- First a few cells of the control are computed again; they must equal the saved ones. Else stop.
+- Measures as there: outgoing longwave, downward at the ground, heating by layer, for globe, day and night half; today's form and R2's constants beside it. Error of the reference: **2 W m-2 (outgoing), 5 (downward)**.
+- *Reading, for each state:* the form is "right in this air" if globe, day and night all differ by at most 2 and 5 W m-2; otherwise "off", with the half and the sign named.
+- Cells with a layer below 150 K are counted in all 2048 cells; what holding that air at 150 K does to the fluxes is printed.
+- **Prediction before the run,** by one factor from the two finished runs: from the control to R2 the globe fell 15.4 K for the change of the downward flux on the control's columns between today's constants and R2's. The same kelvin per W m-2 times the 54 terms' change gives the predicted globe. Committed before the run. Its error is guessed at 4 K.
+
+## B. The run
+- `cases/bench/thai/ben1_fewband_t21.toml`: the judged case with `lw_form = "few_band"`; `t` is added to the output. 1098 days from the same isothermal start, mean of days 366 to 1098, 2 threads.
+- Program: `out/ben1fb/bin/toyclim_lwinfo` (a673e03, sha256 d42bd3fe…, the program of the Earth year; the model code of this branch is the same). First it repeats the judged run's first 61 days with the form off; bitwise, or the difference is named and the run waits.
+
+**Settled** (one rule, tried on both finished runs): over the last 366 days, from the 7 global rows of `diagnostics.csv`, the trend of T_s is at most 1.0 K per 366 days and outgoing longwave less absorbed starlight at most 1.0 W m-2, both either way.
+The control has -0.41 K and -0.20 W m-2, R2 -0.46 and -0.13: both settled. The limits are chosen by me with these two values known; they are not SPEC.md's rule (10 years, 0.02 K/yr, 0.3 W m-2), which no Ben 1 run has been held to.
+A run that is not settled gets no row of the table; it is reported, not continued.
+
+**The number that decides** is the globe's mean T_s of days 366 to 1098, as judged. The mean of the last 366 days (control 227.65, R2 211.99 K) is printed beside it; if the two fall on different sides of a limit the answer is "undecided".
+
+| settled, globe | points to |
+|---|---|
+| 209.5 to 223.5 K | the longwave is the cause, and this form would cure it. Longwave goes back to the owner before any tuning |
+| warmer than 223.5 K | the form does not cure it. A says whether its error in dry air is the reason: yes if its globe downward flux is more than 5 W m-2 too large on the control's columns; if it is right there, the reason is unknown |
+| colder than 209.5 K | a second error of the other sign, for example in the heat carried to the night side; or the form itself, if A finds it off by more than 5 W m-2 the other way |
+
+*Inside the range is no pass of the benchmark:* the form has failed its own judging.
+
+**Compared, without limits** (`tools/ben1_few_band.py read`): globe, day and night half: T_s, coldest and warmest cell, longwave down at the ground, outgoing longwave, absorbed starlight; day less night. Beside the control, R2, ExoCAM, LMD-G, ROCKE-3D and the UM (both files; the UM's globe is 213 K in the paper).
+Layers below 150 K: counted in the 18 snapshots of `t` (every 61 days; between them cells are missed), with share of area and of air. More than 1 % of the air below 150 K in any snapshot after day 366 means "outside the form's stated range", said in the first line of the result.
+
+## C. Tilted planets (item 7)
+- Program, cases and rule unchanged: `toyclim_main_abfcd17`, `lin15_def_o*_t21_cont.toml`, pieces of 3600 days each from the previous restart (`_c2`, `_c3`, …). Order: 23.5°, 54° (up to 4 pieces each), then 0° one piece.
+- **Settled** = `tools/equilibrium.py` on the last 10 years: trend below 0.02 K/yr and net top less closure residual within 0.3 W m-2. A case stops at the first piece that passes; one that never passes is "not settled after 60 years".
+- With several pieces tested in turn, a chance pass is possible when a slow drift is near the limit; so the trend of every piece is reported, not the last alone.
+- Then `tools/obliquity_item7.py` with the last piece of every case (60° and 90°: `_c1`, settled on 2026-12-22). Reported: pole less equator by case, the place of the sign change, beside 45.7° of years 11 to 20.
+- 0°: the ice-cap flow (`cum_ice_cap`) is printed beside the balance and **not** counted as known (question 168 b).
+- *Expected:* the sign change stays near 46°. Item 7 stays NOT MET either way; no cause is sought here.
