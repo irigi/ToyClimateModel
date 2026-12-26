@@ -13053,7 +13053,7 @@ Years 11 to 20 at 0°: net at the top -0.80, ice-cap flow +0.49 W m-2 (beside it
 
 **In plain words.** The dry test planet was too warm because our old formula wraps dry air in a blanket that is not there. The new formula, compared column by column with an exact calculation, has no such blanket. Now we run the whole planet with it to see where the temperature ends. Beside it the tilted planets go on until they no longer drift.
 
-## 2026-12-27 (investigation-dry-planet, 2) — Ben 1 with the 54-term longwave: 215.2 K, but not settled and outside the form's stated range, both narrowly; no row of the plan's table applies (question 296; branch `investigation-dry-planet`)
+## 2026-12-26 (investigation-dry-planet, 2) — Ben 1 with the 54-term longwave: 215.2 K, but not settled and outside the form's stated range, both narrowly; no row of the plan's table applies (question 296; branch `investigation-dry-planet`)
 
 Read once by the frozen plan (`docs/plans/investigation-dry-planet.md`, B); no rule changed. Run 2026-12-26 19:17 to 23:34, return code 0, 1098 days, `out/ben1fb/run`; reading `out/ben1fb/read.txt`. **The form stays NOT PASSED and off; this is no pass of the benchmark.**
 
@@ -13402,7 +13402,7 @@ Run 2026-12-25 18:27 to 2026-12-26 00:23, 6 threads, exit code 0, program a673e0
 
 ## Open questions for the owner
 
-296. **Does the 54-term longwave bring THAI Ben 1 into its range?** (coordinator; entry "2026-12-26 (investigation-dry-planet)".) Offline it is right in this air. The run gives 215.2 K, but by the frozen rules it is undecided: trend -1.03 K (limit 1.0) and 1.08 % of the air below 150 K (limit 1 %); entry "2026-12-27 (investigation-dry-planet, 2)". Information, no benchmark. Open: a continuation, or a table that reaches lower.
+296. **Does the 54-term longwave bring THAI Ben 1 into its range?** (coordinator; entry "2026-12-26 (investigation-dry-planet)".) Offline it is right in this air. The run gives 215.2 K, but by the frozen rules it is undecided: trend -1.03 K (limit 1.0) and 1.08 % of the air below 150 K (limit 1 %); entry "2026-12-26 (investigation-dry-planet, 2)". Information, no benchmark. Open: a continuation, or a table that reaches lower.
 297. **Do the tilted planets settle, and where does the sign change then lie?** (coordinator; the same entry.) The lane is running.
 
 293. **Did a shared build folder give a wrong program anywhere?** (coordinator; entries "2026-12-24 (bitwise-repeat, 2)", "(run-folder-guard)", "(moisture-budget-continue)".) No, in none of the 169 saved ones; `scripts/regress` repaired. **Closed 2026-12-24:** a restart into a folder that already goes past it is refused, and the moisture budget is continued.
