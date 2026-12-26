@@ -13150,6 +13150,12 @@ Design note `docs/plans/plant-resistance.md`, branch `plant-resistance` (ebe8ec3
 - **312:** dew and frost not braked, a stated departure from the literal eq. (25).
 - **Section 7 frozen as written.** Rows E and F are run first on today's model, key absent; a miss there is reported before building, the limit does not move.
 
+### Plant resistance: question 313 decided (2026-12-26, 19:21; the advisor in the owner's place, as proposed by the coordinator)
+Rows E and F on today's model, key absent (branch `plant-resistance`, bac0033; both rows repeated by the coordinator, identical). E met. **F (2 %) missed by today's model at 1 h: 7.2 % at a noon sun of 600 W m⁻²;** 15 against 7.5 min at most 0.2 %.
+- F stays frozen and stands as "missed by today's model" at 1 h. Its part 7.5 against 15 min keeps 2 % and must be met with the key on.
+- **F2, added after F's numbers on today's model and before any build:** with the key on, the spread over 7.5 min, 15 min and 1 h is no larger than today's in the same sun, for each of the same nine suns.
+- The swing is question 315, a known fault, no repair now. The build may start.
+
 ## 2026-12-24 (vegetation-tuning-reading) — Vegetation, land evaporation and the tuning: plants have no resistance in plan or code; vegetation makes the land evaporate more (question 290; branch `vegetation-tuning-reading`)
 
 A reading: code, records, saved output, papers. Nothing built or run; steps 8–10 stay paused. All of it: `docs/plans/vegetation-tuning-reading.md`; tool `tools/vegetation_evaporation.py`.
@@ -13322,6 +13328,9 @@ Exit code 0, all "must hold" rows met; opened after 3a was pushed. `docs/plans/e
 
 ## Open questions for the owner
 
+315. **The land's skin swings from step to step when the time step is long** (known fault of today's model, no repair now; found 2026-12-26, question 313). Ten days of drying in a column with held air: evaporation differs from that at 7.5 min by at most 0.2 % at 15 min, 2.1 % at 30 min, 7.2 % at 1 h.
+     Probable cause, read in the code and not tested: the exchange coefficient is taken from the skin at the start of the step. With answering air not tried. **Who is touched:** no judged planet case that was looked at runs above 20 min (Ben 1's sensitivity run, item 7 at 54° and item 9 ran at 20 min by their output; item 1 at 10 to 20); 20 min itself was not measured.
+     3-D cases at 30 min are sea-only or dry-core tests (`ape_control_t21`, `f07_*`, `held_suarez_t21`, `tidally_locked_t21`); with land only the column tests `dry_land_diurnal`, `snow_melt` (30 min) and `stiff_land` (1 h).
 295. **The ozone heating of the high air is too weak** (known fault, nothing ordered; tied to a new longwave attempt.) At 7 hPa 0.44 against 2.71 K/day in RRTMG, at 14 hPa 0.76 against 1.71 (offline, `docs/progress/P6.md`, question 25, 3a). Today's weak longwave cooling probably hides it; the longwave information year does not contradict that.
 294. **What is "the strength of the trigger as in the source" inside our convection, and is it still wanted?** (`docs/plans/convection-trigger.md`; entries "2026-12-25 (convection-trigger)".) **Decided 2026-12-25 by the advisor in the owner's place: the repair is NOT built, no form R1 to R3, no rule.** Reason: in the cloudy column the upper layer closes the trigger, and for that layer the source has an on/off too. **Read since (section 7, no switch proposed):** with the trigger off the cloudy column loses 105 W/m² of sunlight, and the convective cloud carries all of it; without that cloud nothing is lost (+9). Two published candidates are listed with their risks: a cover linear in the strength of convection (GA8), a slower boundary layer in convection (Betts & Miller 1993). **Decided 2026-12-25 (advisor in the owner's place): no repair now, neither of the two; "showers and convective cloud" goes to the owner with the tuning decision.** **Size on the globe (section 8, 60 days without the trigger):** convective cloud takes −14 W/m² of sunlight, the other clouds give +14 to +16 back; net −0.9 ± 1.4 and −0.5 ± 0.8 at 15 and 7.5 min, within chance. Convective rain 0.5 → 2.1 mm/day. Showers become hours long but still shorten with the time step.
 293. **Did a shared build folder give a wrong program anywhere?** (coordinator; entries "2026-12-24 (bitwise-repeat, 2)", "(run-folder-guard)", "(moisture-budget-continue)".) No, in none of the 169 saved ones; `scripts/regress` repaired. **Closed 2026-12-24:** a restart into a folder that already goes past it is refused, and the moisture budget is continued.
