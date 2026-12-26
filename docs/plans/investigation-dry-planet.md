@@ -34,6 +34,13 @@ A run that is not settled gets no row of the table; it is reported, not continue
 **Compared, without limits** (`tools/ben1_few_band.py read`): globe, day and night half: T_s, coldest and warmest cell, longwave down at the ground, outgoing longwave, absorbed starlight; day less night. Beside the control, R2, ExoCAM, LMD-G, ROCKE-3D and the UM (both files; the UM's globe is 213 K in the paper).
 Layers below 150 K: counted in the 18 snapshots of `t` (every 61 days; between them cells are missed), with share of area and of air. More than 1 % of the air below 150 K in any snapshot after day 366 means "outside the form's stated range", said in the first line of the result.
 
+### Added before the run, after part A on the control's columns (no reading changed)
+- Control's columns: the 54 terms are **right in this air**: outgoing +0.61 / +0.92 / +0.30 W m-2 (globe / day / night), downward -0.48 / -0.99 / +0.03. Today's form: -7.11 / -21.60 / +7.37 and +33.78 / +33.98 / +33.58; R2's constants +2.49 / +0.83 / +4.14 and +1.58 / +0.34 / +2.82.
+- **Prediction by the rule of A:** (212.92 - 228.27) K / (1.58 - 33.78) W m-2 = 0.477 K per W m-2; the 54 terms' change of -34.26 W m-2 gives **211.9 K, error guessed at 4 K**.
+  The rule looks at the ground only. The 54 terms cool the air itself 3.9 W m-2 less than R2's constants (loss of the air +0.13 against +4.06 from the reference); by that I would expect a little warmer than R2, not colder. Expected span therefore 211 to 217 K (guess).
+- The reading tool had a code review (medium) before the run: three findings, all repaired (the 1 % rule for air below 150 K is now applied by the tool; missing snapshots and mixed states are refused).
+- The program repeats the judged run's first 61 days bitwise with the form off (8 fields, all rows and columns of `diagnostics.csv`), with `t` added to the output.
+
 ## C. Tilted planets (item 7)
 - Program, cases and rule unchanged: `toyclim_main_abfcd17`, `lin15_def_o*_t21_cont.toml`, pieces of 3600 days each from the previous restart (`_c2`, `_c3`, …). Order: 23.5°, 54° (up to 4 pieces each), then 0° one piece.
 - **Settled** = `tools/equilibrium.py` on the last 10 years: trend below 0.02 K/yr and net top less closure residual within 0.3 W m-2. A case stops at the first piece that passes; one that never passes is "not settled after 60 years".

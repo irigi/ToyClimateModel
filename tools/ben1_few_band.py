@@ -44,6 +44,8 @@ def offline(ours, planet):
     z = np.load(ours)
     x = np.concatenate([np.load(f) for f in planet])
     c, ts = x[:, 0].astype(int), x[:, 1]
+    assert len(np.unique(c)) == len(c) == 256, f"{len(c)} cells, {len(np.unique(c))} different: give every part of the reference once"
+    assert np.abs(z["all_ts"][c] - ts).max() < 1e-6, "OURS.npz and PLANET.npy are of different states"
     w, day, ph, t = z["all_w"][c], z["all_day"][c], z["all_ph"][c], z["all_t"][c]
     W = np.stack([w, w * day, w * (1 - day)])
     W /= W.sum(1, keepdims=True)
@@ -93,6 +95,8 @@ def verdict(ts, s):
 
 
 def read(run, thai, control, r2):
+    if pathlib.Path(run).resolve() not in (pathlib.Path(control).resolve(), pathlib.Path(r2).resolve()):  # those two saved no t and use other forms
+        print("OUTSIDE THE FORM'S STATED RANGE" if cold(run) > 1.0 else "inside the form's stated range by the frozen rule (at most 1 % of the air below 150 K)", end="\n\n")
     R = {"this run": rows(*load_ours(run)), "control": rows(*load_ours(control)), "R2": rows(*load_ours(r2))}
     for n, p in (("control", control), ("R2", r2), ("this run", run)):
         s = settled(p)
@@ -109,18 +113,28 @@ def read(run, thai, control, r2):
 
 
 def cold(run):
+    """Prints the counts; returns the largest share of the air [%] below 150 K in a snapshot after day 366."""
     run = pathlib.Path(run)
+    worst = 0.0
     meta = json.loads((run / "meta.json").read_text())
     lat = np.degrees(np.array(meta["grid"]["lat"]))
     n = len(meta["grid"]["lon"])
     w, day = weights(lat, np.arange(n) * 360.0 / n, 180.0)
     dp = np.diff(np.array(meta["config"]["sigma_half"]))
     print("day  coldest layer [K] (layer from the top)  cells below 150 K  of them on the night half  share of area %  of the air %")
-    for f in sorted((run / "fields").glob("t_[0-9]*.npy")):
+    files = sorted((run / "fields").glob("t_[0-9]*.npy"))
+    days = [int(f.stem.split("_")[1]) / 72 for f in files]
+    assert days == [61.0 * k for k in range(19)], f"snapshots of t at days {days}: the frozen reading needs day 0 and the 18 after it"
+    for f in files:
         t = np.load(f).astype(float)
         m = t < LIMIT
-        s = int(f.stem.split("_")[1])
-        print("%5.0f %8.1f (%d) %8d %8.0f %8.2f %9.4f  layers %s" % (s * 1098 / 79056, t.min(), np.unravel_index(t.argmin(), t.shape)[0], m.sum(), (m * (1 - day)).sum(), 100 * (m.any(0) * w).sum(), 100 * (m * dp[:, None, None] * w).sum(), np.where(m.any((1, 2)))[0].tolist()))
+        d = int(f.stem.split("_")[1]) / 72  # steps of 1200 s
+        air = 100 * (m * dp[:, None, None] * w).sum()
+        if d > 366:
+            worst = max(worst, air)
+        print("%5.0f %8.1f (%d) %8d %8.0f %8.2f %9.4f  layers %s" % (d, t.min(), np.unravel_index(t.argmin(), t.shape)[0], m.sum(), (m * (1 - day)).sum(), 100 * (m.any(0) * w).sum(), air, np.where(m.any((1, 2)))[0].tolist()))
+    print(f"largest share of the air below 150 K in a snapshot after day 366: {worst:.4f} %")
+    return worst
 
 
 def selftest():
