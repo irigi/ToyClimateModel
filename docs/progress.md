@@ -13115,6 +13115,18 @@ Questions 310–312 decided as proposed; section 7 of `docs/plans/plant-resistan
 
 **In plain words.** Before adding the brake we asked whether today's model gives the same drying with short and long time steps. With the steps we use, yes. With steps of one hour, no: the ground flips between too warm and too cool. That fault is not new and has nothing to do with plants, but the test as written would blame it on them, so we stopped and asked.
 
+## 2026-12-26 (plant-resistance, 3) — Built behind a key, off by default; column tests met but one: row F2 missed in two of nine suns; stopped (branch `plant-resistance`)
+
+`[surface.land] plant_resistance = "constant"` with `plant_cover` and `stomatal_resistance` (67 s/m at 1013.25 hPa; the reference pressure is ours, Earth's covered land has 62). Code: `surface/plant_resistance.rs`, one factor and a second solve for dew in `physics/boundary_layer.rs`. All numbers: `docs/plans/plant-resistance.md`, section 7b.
+
+- **Met:** budgets (≤ 1.1·10⁻⁹ W m⁻²), nothing changes without plants (bit for bit over 120 days), written form (5·10⁻¹¹), pressure, very large resistance, snow, dew, no jump, 7.5 against 15 min (≤ 0.22 %), sea and ice untouched.
+- **F2 MISSED at noon suns 800 and 900 W m⁻²:** spread over 7.5 min, 15 min and 1 h 2.21 % against today's 2.16, and 2.43 against 1.17. In the other seven suns it is smaller than today's (sun 600: 1.44 against 7.22 %).
+- **Diagnosis:** not the swing of question 315, which disappears with plants in the case looked at. A 1 h step lags the sun, too little evaporation in the morning and more than that too much in the afternoon; with plants this lag is larger.
+- **A mistake of mine on the way, mended:** the first coupled-column budget run had no plants in it, because the single column ignores `[surface.land]`. The keys now exist in `[scm.surface]`, and the test asserts that they are on. The number above is from the mended run.
+- **Not finished:** `scripts/regress` (row A) and the 3-D restart runs (row H) are running. Not begun: pass rule for the Earth year, code review, `scripts/check`.
+
+**In plain words.** The brake is built and does what the paper says, and without plants nothing changes at all. One of our own checks failed narrowly: with strong sun and very long steps of an hour, the answer depends on the step a little more than before. With the steps the model really uses the difference is 0.2 %. The rule was fixed beforehand, so it is called a miss.
+
 ## 2026-12-24 (vegetation-tuning-reading) — Vegetation, land evaporation and the tuning: plants have no resistance in plan or code; vegetation makes the land evaporate more (question 290; branch `vegetation-tuning-reading`)
 
 A reading: code, records, saved output, papers. Nothing built or run; steps 8–10 stay paused. All of it: `docs/plans/vegetation-tuning-reading.md`; tool `tools/vegetation_evaporation.py`.

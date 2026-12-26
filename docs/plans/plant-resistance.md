@@ -145,6 +145,45 @@ The swing raises the sum, since evaporation is steeper on the warm side.
 - **Decided by the coordinator (question 313):** F stays at 2 % and is **recorded as missed by today's model at 1 h**. Its part 7.5 against 15 min keeps 2 % and must be met with the key on. Row F2 is added. The test asserts these two and prints the 1 h miss.
 - The swing itself is question 315 in the coordinator's register: a known fault, no repair now.
 
+### 7b. Result of the column tests (2026-12-26, key on; code of 28b0185)
+**All rows met but F2, which is missed in two of nine suns.** No constant and no limit was changed. Rows A and H are still running.
+
+| | result | |
+|---|---|---|
+| A | `scripts/regress --against aa0e175`, 1 thread | running |
+| B | through all states ≤ 1.1·10⁻⁹ W m⁻², ≤ 6·10⁻¹⁷ kg m⁻² s⁻¹ (cover 1 and 0.5, r_s 67 and 10⁹); coupled column with showers, cover 0.7: 5·10⁻¹⁰, 1·10⁻¹⁷ | met |
+| C1 | every step of 120 days equal bit for bit: cover 0, and r_s = 0 | met |
+| C2 | ≤ 5·10⁻¹¹ | met |
+| C3 | in proportion to round-off; factor 0.914, 0.516, 0.096 at 0.1, 1, 10 bar with r_a 70.5 s/m; β in 0–1 everywhere tried | met |
+| D1 | 1.3·10⁻⁶ of 14.3 mm/day: 1·10⁻⁷ | met |
+| D2 | 7.53 of 14.30 mm/day; skin 296.7 against 294.8 K | met |
+| D3 | snow gives all but 7·10⁻⁸ of it; that rest is the braked ground's own, inside D1's limit | met |
+| D4 | bit for bit | met |
+| E | ratios 0.500–0.506 with 67 s/m, 0.500–0.556 with 10⁹ | met |
+| F, 7.5 against 15 min | at most 0.22 % (sun 900) | met |
+| **F2** | below | **missed at 800 and 900** |
+| G | all fluxes of the sea and ice tiles and the stress on them, bit for bit (test air so heavy that the tiles share nothing) | met |
+| H | 3-D T21, one day: 1 against 3 threads, restart after 12 h; cover 0 against the key absent | queued |
+
+F and F2, evaporation in mm over ten days; spread over 7.5 min, 15 min, 1 h:
+
+| noon sun | with plants, 7.5 min / 15 min / 1 h | spread | today's | F2 |
+|---|---|---|---|---|
+| 300 | 9.291 / 9.283 / 9.367 | 0.91 % | 1.28 % | met |
+| 400 | 15.975 / 15.952 / 16.086 | 0.84 | 0.96 | met |
+| 500 | 23.130 / 23.085 / 23.278 | 0.84 | 5.26 | met |
+| 550 | 26.621 / 26.589 / 26.851 | 0.98 | 6.84 | met |
+| 600 | 29.742 / 29.743 / 30.171 | 1.44 | 7.22 | met |
+| 650 | 32.537 / 32.564 / 33.142 | 1.86 | 6.00 | met |
+| 700 | 35.081 / 35.128 / 35.793 | 2.03 | 4.26 | met |
+| **800** | 39.621 / 39.696 / 40.497 | **2.21** | 2.16 | **missed** by 0.05 |
+| **900** | 43.640 / 43.736 / 44.699 | **2.43** | 1.17 | **missed** |
+
+**Why (looked at after the miss, judges nothing; test `f2_diagnosis`, sun 900):** *not the swing.* With plants the skin runs smoothly at 1 h too; without them it swings by up to 8 K on the first day (304.9, 298.2, 304.5 K). What is left with plants is a lag: at 1 h the ground
+evaporates too little in the morning (hour 7: 0.05 against 0.13 mm) and too much in the late afternoon (hours 15 to 18: 1.10 against 0.94 mm), every day alike, together + 2.4 %. Today's ground has the lag too (last day, no swing: + 1.2 %). That it is larger with plants, because the ground becomes warmer (305 against 302 K), is my reading, not tested.
+With the plants the 1 h spread is smaller in seven suns and never above 2.5 %; today's reaches 7.2 %.
+**What follows is the coordinator's.** `f_time_step` asserts F2 and fails until then.
+
 ## 8. What would be touched
 `surface/plant_resistance.rs` (new, form and input), `physics/boundary_layer.rs` (factor, second solve for dew), `physics/driver.rs` and `scm.rs` (one more exchange number, the snow's share), `surface/land.rs`, `surface/mod.rs`, `config/`, `primitive/setup.rs`, `toyclim-godot/src/inputs.rs` (looking up the map), README. *Estimate:* 200 lines and the tests.
 No default, no criterion, no SPEC.md line changes. A line in SPEC.md §9.4.5 would be the owner's, if the option is ever kept.
