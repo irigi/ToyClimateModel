@@ -419,6 +419,17 @@ pub struct SurfaceConfig {
     /// without the vegetation scheme. `[surface.land] forest`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub land_forest: Option<String>,
+    /// Resistance of plants to evaporation ([`crate::surface::plant_resistance`]): "none"
+    /// (default) or "constant".
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub plant_resistance: Option<String>,
+    /// Plant cover of the land, required with "constant": a number in \[0, 1\] or a map (`.npy`,
+    /// as `land_forest`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub plant_cover: Option<toml::Value>,
+    /// Resistance of the covered ground at 1013.25 hPa \[s m⁻¹\] (default 67).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub stomatal_resistance: Option<f64>,
     /// Broadband ocean albedo (default 0.06).
     pub ocean_albedo: Option<f64>,
     /// Prescribed two-band albedo of sea ice and snow (case-fidelity key B6; default: the CAM6

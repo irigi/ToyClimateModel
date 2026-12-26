@@ -23,7 +23,9 @@ pub struct LandResult {
 }
 
 /// Advance the land of point p over `dt` with the surface solve's heat flux into the soil
-/// `ground`, evaporation `evap`, melt `melt` and the rain and snow falling on it.
+/// `ground`, evaporation `evap`, melt `melt` and the rain and snow falling on it. `share_snow`: the
+/// snow's part of the evaporation as the solve used it (read with the resistance of plants only,
+/// which changes it; else it follows from the state).
 #[allow(clippy::too_many_arguments)]
 pub fn step(
     s: &mut Surface,
@@ -31,6 +33,7 @@ pub fn step(
     ground: f64,
     evap: f64,
     melt: f64,
+    share_snow: f64,
     rain: f64,
     snow: f64,
     dt: f64,
@@ -40,7 +43,13 @@ pub fn step(
     let pr = &s.params;
     let lf = pr.lf;
     let beff = fs + (1.0 - fs) * beta;
-    let share = if beff > 0.0 { fs / beff } else { 0.0 };
+    let share = if s.plant_resistance.is_some() {
+        share_snow
+    } else if beff > 0.0 {
+        fs / beff
+    } else {
+        0.0
+    };
     let mut sn = s.snow[p] + snow * dt;
     let mut w = s.bucket[p] + rain * dt;
     let mut f_soil = ground;

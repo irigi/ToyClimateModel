@@ -656,6 +656,23 @@ impl Model for Primitive {
                 "smooth; trees from [surface.land] forest".into()
             };
         }
+        if let Some((s, r)) = self
+            .surface
+            .as_ref()
+            .and_then(|s| Some((s, s.plant_resistance.as_ref()?)))
+        {
+            let g = &self.tr.grid;
+            let (mut a, mut c) = (0.0, 0.0);
+            for (p, (&land, &cover)) in s.land_fraction.iter().zip(&r.cover).enumerate() {
+                let w = g.weights[p / g.nlon] * land;
+                a += w;
+                c += w * cover;
+            }
+            v["plant_resistance"] = serde_json::json!({
+                "stomatal_resistance": r.resistance,
+                "mean_cover_of_land": if a > 0.0 { c / a } else { 0.0 },
+            });
+        }
         Some(v)
     }
     fn enable_moisture_budget(&mut self, start: f64) -> Result<(), String> {

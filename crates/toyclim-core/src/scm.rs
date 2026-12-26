@@ -23,6 +23,8 @@
 //! beta = 1.0                 # initial wetness of the bucket (land)
 //! t_initial = 300.0          # surface (soil, mixed layer, ice surface) temperature [K]
 //! snow = 0.0                 # initial snow on land [kg m⁻²]
+//! plant_resistance = "none"  # land: as [surface.land], with plant_cover (a number) and
+//!                            # stomatal_resistance
 //! salinity = 1.0             # ocean: factor on q_sat over open water (IFS 0.98; 1 = off)
 //! ice_thickness = 0.0        # initial mean sea-ice thickness [m]
 //! ice_snow = 0.0             # initial snow on the ice per ocean area [kg m⁻²]
@@ -146,6 +148,9 @@ impl ScmSettings {
             "ice_thickness",
             "ice_snow",
             "salinity",
+            "plant_resistance",
+            "plant_cover",
+            "stomatal_resistance",
         ];
         if let Some(k) = s.keys().find(|k| !SKEYS.contains(&k.as_str())) {
             return Err(format!("unknown key {k:?} in [scm.surface]"));
@@ -179,6 +184,14 @@ impl ScmSettings {
                 "ocean_salinity".into(),
                 toml::Value::Float(get_num(s, "salinity", 1.0)?),
             );
+        }
+        for k in ["plant_resistance", "plant_cover", "stomatal_resistance"] {
+            if let Some(v) = s.get(k) {
+                if !land {
+                    return Err(format!("[scm.surface] {k} needs kind = \"land\""));
+                }
+                sc.insert(k.into(), v.clone());
+            }
         }
         let surface: SurfaceConfig = toml::Value::Table(sc)
             .try_into()
@@ -337,6 +350,8 @@ impl Scm {
         }
         let mut surface = Surface::aquaplanet(params, vec![st.t_surface]);
         surface.snow_roughness = crate::primitive::setup::snow_roughness(cfg, &st.surface, None)?;
+        surface.plant_resistance =
+            crate::primitive::setup::plant_resistance(cfg, &st.surface, None)?;
         if st.land {
             surface.set_land(&[1.0], 0.0);
             surface.bucket[0] = st.beta.clamp(0.0, 1.0) * 0.75 * surface.params.bucket_capacity;
@@ -490,6 +505,9 @@ impl Scm {
             ex[X::GROUND + t.slot] = t.ground;
             ex[X::TEVAP + t.slot] = t.evap;
             ex[X::MELT + t.slot] = t.melt;
+            if let Some(g) = &t.plants {
+                ex[X::SHARE_SNOW] = g.share_snow;
+            }
         }
         ex[X::USTAR] = sfc.ustar;
         ex[X::TAUX] = sfc.taux;

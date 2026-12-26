@@ -124,6 +124,15 @@ pub fn resolve(cfg: &mut Config, config_path: &Path, data_root: Option<&Path>) -
             p,
         ));
     }
+    if let Some(toml::Value::String(p)) = sc.plant_cover.as_mut() {
+        slots.push((
+            Input {
+                key: "plant_cover",
+                folder: false,
+            },
+            p,
+        ));
+    }
     if let Some(p) = sc
         .wind_ocean
         .as_mut()
@@ -209,6 +218,16 @@ mod tests {
         // without the data root the heightmap is missing too
         let mut cfg = Config::from_file(&path).unwrap();
         assert_eq!(resolve(&mut cfg, &path, None).len(), 2);
+        // a map of the plant cover is looked up in the same way, a number is left alone
+        cfg.surface.as_mut().unwrap().plant_cover = Some("reference/h.npy".into());
+        assert_eq!(resolve(&mut cfg, &path, Some(&data)).len(), 1);
+        let cover = cfg.surface.as_ref().unwrap().plant_cover.clone().unwrap();
+        assert_eq!(
+            PathBuf::from(cover.as_str().unwrap()),
+            data.join("reference/h.npy")
+        );
+        cfg.surface.as_mut().unwrap().plant_cover = Some(0.5.into());
+        assert_eq!(resolve(&mut cfg, &path, Some(&data)).len(), 1);
         let _ = std::fs::remove_dir_all(&tmp);
     }
 }

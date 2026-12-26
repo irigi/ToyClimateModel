@@ -148,3 +148,24 @@ fn largest_sea(h: &[f32], nlon_h: usize, rows: &[usize], cols: &[usize]) -> Vec<
     }
     label.iter().map(|&l| l != 0 && l == best.1).collect()
 }
+
+/// Read a map of shares for the key `[surface.land] key`: `.npy`, `[nlat, nlon]` on the model grid,
+/// north to south, 0 to 1.
+pub fn read_share(key: &str, path: &str, nlat: usize, nlon: usize) -> Result<Vec<f64>, String> {
+    let file = std::path::Path::new(path);
+    let (d, shape) = crate::io::npy::read::<f32>(file)
+        .map(|(d, s)| (d.iter().map(|&x| f64::from(x)).collect::<Vec<_>>(), s))
+        .or_else(|_| crate::io::npy::read::<f64>(file))
+        .map_err(|e| format!("[surface.land] {key} {path}: {e}"))?;
+    if shape != [nlat, nlon] {
+        return Err(format!(
+            "[surface.land] {key} {path}: shape {shape:?}, expected [{nlat}, {nlon}]"
+        ));
+    }
+    if d.iter().any(|x| !(0.0..=1.0).contains(x)) {
+        return Err(format!(
+            "[surface.land] {key} {path}: the share must lie in [0, 1] everywhere"
+        ));
+    }
+    Ok(d)
+}

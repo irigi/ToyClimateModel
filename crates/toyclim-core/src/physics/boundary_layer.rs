@@ -202,7 +202,14 @@ impl ColumnScheme for KProfile {
             t: st.t[ka],
             rho: rho_a,
         };
-        for (i, t) in sfc.tiles[..nt].iter().enumerate() {
+        for (i, t) in sfc.tiles[..nt].iter_mut().enumerate() {
+            if let (Some(_), Some(c)) = (t.plants, cond) {
+                // β needs C_E and C_E needs β: first the neutral C_E, below the final one. Leaves
+                // at or below the dew point do not brake
+                let dew = t.qsat_factor * c.qsat(planet, t.ts, ctx.ps) <= qa;
+                let ce = sf::tile_exchange(ex, t.kind, t.z0, sfc.ustar_prev, g, air, 0.0).ce;
+                t.resist((!dew).then_some(ce * wind), ctx.ps);
+            }
             let q_eff = cond.map_or(0.0, |c| {
                 t.beta * t.qsat_factor * c.qsat(planet, t.ts, ctx.ps) + (1.0 - t.beta) * qa
             });
@@ -210,6 +217,9 @@ impl ColumnScheme for KProfile {
             let ri = g * za * (sva - svs) / (svs * wind * wind);
             let x = sf::tile_exchange(ex, t.kind, t.z0, sfc.ustar_prev, g, air, ri);
             (cd[i], ch[i], ce[i]) = (x.cd, x.ch, x.ce);
+            if cond.is_some() {
+                t.resist(Some(x.ce * wind), ctx.ps);
+            }
             cd_mean += t.frac * cd[i];
             ri_mean += t.frac * ri;
             lnz0m += t.frac * x.z0m.ln();
@@ -351,7 +361,13 @@ impl ColumnScheme for KProfile {
         let (mut hm, mut em, mut netm, mut lwc, mut dm) = (0.0, 0.0, 0.0, 0.0, 0.0);
         let (mut ts_new, mut rlus) = (0.0, 0.0);
         for i in 0..nt {
-            let r = solve(i, &sfc.tiles[i]);
+            let mut r = solve(i, &sfc.tiles[i]);
+            if r.e < 0.0 && sfc.tiles[i].plants.is_some() {
+                // dew settles on the leaves and does not pass their pores. The sign of the flux
+                // does not depend on β, so the second solve is dew too
+                sfc.tiles[i].resist(None, ctx.ps);
+                r = solve(i, &sfc.tiles[i]);
+            }
             let t = &mut sfc.tiles[i];
             t.ts_new = t.ts + r.dts;
             t.ground = r.ground;

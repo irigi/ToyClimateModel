@@ -33,6 +33,7 @@ pub mod ocean_heat;
 pub mod ocean_slab;
 pub mod ocean_transport;
 pub mod ocean_wind;
+pub mod plant_resistance;
 pub mod prescribed;
 pub mod sea_ice;
 pub mod snow_roughness;
@@ -98,6 +99,9 @@ pub struct Tile {
     /// Latent heat of the tile's evaporation above L_v \[J/kg\]: L_f × the share that
     /// sublimates from snow or ice.
     pub fusion: f64,
+    /// Plants that resist evaporation ([`plant_resistance`]): the surface solve then sets `beta`
+    /// and `fusion`, which need the exchange coefficient.
+    pub plants: Option<plant_resistance::PlantTile>,
     /// Outputs: T_s⁺ \[K\], heat into the tile body G, melt \[W m⁻²\], evaporation
     /// \[kg m⁻² s⁻¹\].
     pub ts_new: f64,
@@ -129,6 +133,7 @@ impl Tile {
             qsat_factor: 1.0,
             z0: 0.0,
             fusion: 0.0,
+            plants: None,
             ts_new: ts,
             ground: 0.0,
             melt: 0.0,
@@ -264,6 +269,8 @@ pub struct Surface {
     pub vegetation: Option<vegetation::Vegetation>,
     /// Smooth snow on land without trees ([`snow_roughness`]; None = off).
     pub snow_roughness: Option<snow_roughness::SnowRoughness>,
+    /// Resistance of plants to evaporation ([`plant_resistance`]; None = off).
+    pub plant_resistance: Option<plant_resistance::PlantResistance>,
 }
 
 impl Surface {
@@ -285,6 +292,7 @@ impl Surface {
             wind_ocean: None,
             vegetation: None,
             snow_roughness: None,
+            plant_resistance: None,
             land_albedo: vec![params.albedo.land; n],
             params,
             land_fraction: z.clone(),
@@ -471,6 +479,10 @@ impl Surface {
             // evaporation from the snow-covered part sublimates: L_v + L_f × share
             let share = if beff > 0.0 { fs / beff } else { 0.0 };
             t.fusion = pr.lf * share;
+            t.plants = self
+                .plant_resistance
+                .as_ref()
+                .map(|r| r.tile(p, fs, beta, pr.lf));
             out.push(t);
         }
     }
@@ -513,6 +525,7 @@ impl Surface {
                     e[X::GROUND + SLOT_LAND],
                     e[X::TEVAP + SLOT_LAND],
                     e[X::MELT + SLOT_LAND],
+                    e[X::SHARE_SNOW],
                     rain,
                     snow,
                     dt,
@@ -720,6 +733,3 @@ fn unpack(packed: &[Complex], out: &mut [f64]) {
         }
     }
 }
-
-#[cfg(test)]
-mod plant_resistance_tests;

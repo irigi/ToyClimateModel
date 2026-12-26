@@ -55,24 +55,9 @@ impl SnowRoughness {
     }
 }
 
-/// Read a tree-cover map: `.npy`, `[nlat, nlon]` on the model grid, north to south, 0 to 1.
+/// Read a tree-cover map ([`super::geography::read_share`]).
 pub fn read_trees(path: &str, nlat: usize, nlon: usize) -> Result<Vec<f64>, String> {
-    let file = std::path::Path::new(path);
-    let (d, shape) = crate::io::npy::read::<f32>(file)
-        .map(|(d, s)| (d.iter().map(|&x| f64::from(x)).collect::<Vec<_>>(), s))
-        .or_else(|_| crate::io::npy::read::<f64>(file))
-        .map_err(|e| format!("[surface.land] forest {path}: {e}"))?;
-    if shape != [nlat, nlon] {
-        return Err(format!(
-            "[surface.land] forest {path}: shape {shape:?}, expected [{nlat}, {nlon}]"
-        ));
-    }
-    if d.iter().any(|x| !(0.0..=1.0).contains(x)) {
-        return Err(format!(
-            "[surface.land] forest {path}: the share of trees must lie in [0, 1] everywhere"
-        ));
-    }
-    Ok(d)
+    super::geography::read_share("forest", path, nlat, nlon)
 }
 
 /// What a run without a tree cover says of itself (log and run health).

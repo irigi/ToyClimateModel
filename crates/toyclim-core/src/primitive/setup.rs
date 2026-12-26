@@ -148,6 +148,72 @@ pub fn snow_roughness(
     Ok(Some(r))
 }
 
+/// The resistance of plants to evaporation with their cover (docs/plans/plant-resistance.md,
+/// section 3); None: off. Without `grid` (single column) the cover must be a number.
+pub fn plant_resistance(
+    cfg: &Config,
+    sc: &SurfaceConfig,
+    grid: Option<&crate::grid::GaussianGrid>,
+) -> Result<Option<crate::surface::plant_resistance::PlantResistance>, String> {
+    use crate::surface::plant_resistance::{PlantResistance, STOMATAL_RESISTANCE};
+    match sc.plant_resistance.as_deref().unwrap_or("none") {
+        "none" => {
+            return if sc.plant_cover.is_some() || sc.stomatal_resistance.is_some() {
+                Err(
+                    "[surface.land] plant_cover and stomatal_resistance need plant_resistance = \
+                     \"constant\""
+                        .into(),
+                )
+            } else {
+                Ok(None)
+            }
+        }
+        "constant" => {}
+        other => {
+            return Err(format!(
+                "[surface.land] plant_resistance = \"{other}\": expected \"none\" or \"constant\""
+            ))
+        }
+    }
+    if cfg.moisture.is_none() {
+        return Err("[surface.land] plant_resistance needs [moisture]".into());
+    }
+    if cfg.vegetation.as_ref().is_some_and(|v| v.prognostic()) {
+        return Err(
+            "[surface.land] plant_resistance and the vegetation scheme cannot be combined yet: \
+             the plant cover would have two sources"
+                .into(),
+        );
+    }
+    let resistance = sc.stomatal_resistance.unwrap_or(STOMATAL_RESISTANCE);
+    if !(resistance >= 0.0 && resistance.is_finite()) {
+        return Err("[surface.land] stomatal_resistance must be a number >= 0 (s/m)".into());
+    }
+    let v = sc.plant_cover.as_ref().ok_or(
+        "[surface.land] plant_resistance = \"constant\" needs plant_cover: a number (0 for a \
+         planet without plants) or the path of a map",
+    )?;
+    let cover = match (v, grid) {
+        (toml::Value::String(path), Some(g)) => {
+            crate::surface::geography::read_share("plant_cover", path, g.nlat, g.nlon)?
+        }
+        (toml::Value::String(_), None) => {
+            return Err("[surface.land] plant_cover as a map needs the 3-D model".into())
+        }
+        (v, g) => {
+            let x = v
+                .as_float()
+                .or_else(|| v.as_integer().map(|i| i as f64))
+                .ok_or("[surface.land] plant_cover must be a number or a path")?;
+            if !(0.0..=1.0).contains(&x) {
+                return Err("[surface.land] plant_cover must lie in [0, 1]".into());
+            }
+            vec![x; g.map_or(1, |g| g.nlat * g.nlon)]
+        }
+    };
+    Ok(Some(PlantResistance { resistance, cover }))
+}
+
 /// The ocean transport settings of a surface block (None: off). Only a slab ocean can carry
 /// them.
 pub fn transport_params(
@@ -662,6 +728,7 @@ pub fn from_config(cfg: &Config) -> Result<Primitive, String> {
                 sfc.ocean_grid = Some(g);
             }
             sfc.snow_roughness = snow_roughness(cfg, sc, Some(&tr.grid))?;
+            sfc.plant_resistance = plant_resistance(cfg, sc, Some(&tr.grid))?;
             Some(sfc)
         }
     };
