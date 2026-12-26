@@ -13038,7 +13038,7 @@ Sections a and d of the investigation week. Plan with all readings, committed be
 | heating below 300 hPa, rms, K/day, day / night: today; R2; 54 terms | 0.32 / 0.49; 0.25 / 0.19; **0.02 / 0.02** | 0.44 / 0.65; 0.29 / 0.24; **0.03 / 0.02** |
 
 - **By the plan's reading the form is right in this air, in both states.** It was fitted to another line-by-line program (`lbl_ref.py`), so this is a second check; both use HITRAN's N2-N2 data, so it is not fully independent.
-- R2's constants give the right fluxes at the ground and the top, but cool the lower air too strongly by about 0.2 to 0.6 K/day by day. R2 and the 54 terms may therefore end apart.
+- R2's constants give the right fluxes at the ground and the top, but cool the air at 860 to 960 hPa too strongly by 0.3 to 0.6 K/day on the day half. R2 and the 54 terms may therefore end apart.
 - Layers below 150 K: none in either state (2048 cells each); coldest 165.3 K (control) and 150.6 K (R2, 0.6 K above the edge).
 
 **The run with the form** (`cases/bench/thai/ben1_fewband_t21.toml`): started 2026-12-26 19:17. With the form off the same program repeats the judged run's first 61 days bitwise (8 fields, all columns of `diagnostics.csv`).
