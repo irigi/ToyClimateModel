@@ -225,14 +225,16 @@ No default, no criterion, no SPEC.md line changes. A line in SPEC.md §9.4.5 wou
 ## 10. In plain words
 Plants do not let water out as freely as a puddle. They hold it back with their leaf pores. Our model does not know this, so its land dries too fast. We add the simplest published brake: one number, tied to how much of the ground is green. No plants, no brake. The number comes from rivers on Earth, so on another planet it is a guess. We expect it to mend a part of the fault.
 
-## 11. The Earth year: pass rule, PROPOSED (2026-12-26; not frozen, no run)
-**The coordinator freezes it. Nothing here starts a run.** The column stage stays NOT PASSED whatever the year gives. Tool: `tools/plant_resistance_rule.py`; limits: `plant-resistance-limits.json`.
+## 11. The Earth years: pass rule, FROZEN (2026-12-26 20:56, coordinator, question 321)
+**Frozen before any run.** The column stage stays NOT PASSED whatever the years give. Tool: `tools/plant_resistance_rule.py`; limits: `plant-resistance-limits.json`. The first proposal is commit 552ee80; two changes were made at the freezing:
+- **(a)** evaporation of Amazon and Congo is a harm row of its own. **It was added with the offline number known** (a fall of 5 to 15 W m⁻² there), so it is a row that is expected to be missed.
+- **(b)** two judged years, 8 and 9, against two; one was proposed. All allowances are worked out anew.
 
-**Run:** step 1 of the ladder (`cases/bench/ladder/gate_sea_t42.toml`) plus `plant_resistance = "constant"`, `plant_cover` = the T42 map of section 5, 67 s/m. Same start (the gate's restart), year 7 dropped, **year 8 judged**, once, no constant changed. Step 1 took 5.0 h on 4 threads.
-Before it: key off, three days from the same start, bit for bit step 1's program. The model step is 15 min, so the surface is solved over 30 min (sections 7b, 7c).
-**Control:** years 8 and 9 of step 1, their mean. All values: pure land cells north of 60° S with X-BASE data, W m⁻².
+**Run:** step 1 of the ladder plus the key: `cases/bench/ladder/gate_sea_plants_t42.toml`, cover = the T42 map of section 5, 67 s/m (at 1013.25 hPa; that reference pressure is ours, Earth's covered land has 62). Same start (the gate's restart), year 7 dropped, **years 8 and 9 judged**, once, no constant changed.
+Start script: `cases/bench/ladder/gate_sea_plants_run.sh`; first inside it, with the key off, three days bit for bit step 1's program, or the years do not start. The model step is 15 min, so the surface is solved over 30 min (sections 7b, 7c).
+**Control:** years 8 and 9 of step 1. Every score is taken from the mean maps of the two years, in the test and in the control alike. All values: pure land cells north of 60° S with X-BASE data, W m⁻².
 
-**1. The word.** Evaporation of land: control 59.6, reference 38.7 (X-BASE, at most the rain), excess **E = 20.9**. Chance error of the difference **1.1**, so judgeable. The same fifth and half as the rain forms of 2026-12-25:
+**1. The word.** Evaporation of land: control 59.6, reference 38.7 (X-BASE, at most the rain), excess **E = 20.9**. Chance error of the difference **0.9**, so judgeable. The same fifth and half as the rain forms of 2026-12-25:
 
 | evaporation of land falls by | word |
 |---|---|
@@ -240,42 +242,48 @@ Before it: key off, three days from the same start, bit for bit step 1's program
 | ≥ 4.2 (a fifth) | "Contributes" |
 | less | "Not the main cause" |
 
-**2. Harm.** Each row is an error that is better when smaller. Harm = it rises above the control by more than the allowance, which is twice the chance error of (one year) − (mean of two).
+**2. Harm.** Each row is an error that is better when smaller. Harm = it rises above the control by more than the allowance: twice the chance error of (mean of two years) − (mean of two years), which is σ·√(1/2 + 1/2), σ = scatter of one year.
 
-| row | control | scatter of one year | allowance |
+| row | control | σ | allowance |
 |---|---|---|---|
-| evaporation, 13 regions × 12 months, rms error | 31.1 | 0.84 | **2.0** |
-| sensible heat, year, 13 regions, rms error (CERES net radiation − X-BASE) | 32.1 | 0.49 | **1.2** |
-| runoff share of land rain, distance from 0.375 | 0.090 | 0.0062 | **0.015** |
-| 2 m temperature, 13 regions × 12 months, rms error, K (6.5 K/km to the station maps' height) | 2.70 | 0.27 | **0.67** |
-| 2 m temperature, local summer, all land: too warm by, K | 0.31 | 0.19 | **0.47** |
-| rain, \|ln(rain/GPCP)\|, all land | 0.324 | 0.025 | **0.060** |
-| the same, mean of the 13 regions | 0.482 | 0.061 | **0.150** |
-| the same, driest class below 60° | 0.961 | 0.096 | **0.234** |
-| rain, 1 − map correlation | 0.211 | 0.015 | **0.037** |
-| net balance at the top, distance from CERES (1.02) | 2.06 | 0.28 | **0.69** |
+| evaporation, 13 regions × 12 months, rms error | 30.2 | 0.84 | **1.7** |
+| sensible heat, year, 13 regions, rms error (CERES net radiation − X-BASE) | 32.0 | 0.49 | **1.0** |
+| **evaporation of Amazon and Congo, year, rms error of the two** (added, see above) | 0.6 | 2.5 | **5.1** |
+| runoff share of land rain, distance from 0.375 | 0.090 | 0.0062 | **0.012** |
+| 2 m temperature, 13 regions × 12 months, rms error, K (6.5 K/km to the station maps' height) | 2.42 | 0.27 | **0.54** |
+| 2 m temperature, local summer, all land: too warm by, K | 0.31 | 0.19 | **0.38** |
+| rain, \|ln(rain/GPCP)\|, all land | 0.324 | 0.025 | **0.049** |
+| the same, mean of the 13 regions | 0.487 | 0.061 | **0.123** |
+| the same, driest class below 60° | 0.961 | 0.096 | **0.191** |
+| rain, 1 − map correlation | 0.196 | 0.015 | **0.030** |
+| net balance at the top, distance from CERES (1.02) | 2.06 | 0.28 | **0.56** |
 
-Harm too: humidity on rainless days in the driest class moves by more than ±0.024 (the rain forms' width; control 0.3225, both directions because plants dry the air); evaporation of land below the reference by more than 2.2; any row of section A of the ladder's sheet missed; any row of P4 or P5 that passes in the control and fails in the test.
+Harm too: humidity on rainless days in the driest class moves by more than ±0.024 (the rain forms' width; control 0.3225, both directions because plants dry the air); evaporation of land below the reference by more than 1.8 (two chance errors); any row of section A of the ladder's sheet missed; any row of P4 or P5 that passes in both years of the control and fails in the test.
 
-**3. Result.** **PASSED** = "Contributes" or "Main cause", **and** no harm. Else NOT PASSED. Passed does not switch anything on; that is the owner's.
+**Where σ comes from:** two pairs of years of one model with another course of the weather (step 1, years 8 and 9; step 0, control and gate), σ = √(Σd²/2n). For temperature, rain and the top also the spread of the gate's years 2–6 (73 snapshots each); the larger counts. Two rows use the scatter of the uncut value, because the score itself is cut off or folded at 0: "too warm in summer", and Amazon and Congo (each region's own scatter).
+
+**3. Result.** **PASSED** = "Contributes" or "Main cause", **and** no harm. Else NOT PASSED. Passed does not switch anything on; that is the owner's. **The report gives the size of the gain and of every harm beside the word.**
 
 **4. Beside it, no weight:** evaporation by region (each of the 13), Europe by month, sensible heat, temperature error by region and season, stations' daily maximum and minimum, rain and evaporation of the globe, convective share; the whole ladder sheet.
 
 **Expected** (offline, 67 s/m): evaporation −4.6 to −13.7, so "Contributes" is likely and "Main cause" possible; the lower end lies 0.4 above the limit, less than the chance error. Runoff share 0.34 to 0.44. Dry land hardly changes.
-**Expected to go wrong: Amazon and Congo.** They are right today (94 and 93; X-BASE 95 and 94), and the offline test takes 5 to 15 away between 20° S and 20° N. The first harm row weighs that against the gain in Europe, Asia and America and may hide it. **Open for the coordinator:** should "evaporation of Amazon and Congo falls below the reference" be a harm row of its own? I left it without weight, because with one resistance for all plants it is close to decided before the run.
+**Expected to go wrong: Amazon and Congo.** They are right today (94 and 93; X-BASE 95 and 94), and the offline test takes 5 to 15 away between 20° S and 20° N, against an allowance of 5.1. So **"NOT PASSED" by this row alone is the likely result**, and the sizes will matter more than the word.
 
 ### 11a. Every row tried on the unchanged model
-One year of the same model against another, other weather only; all rows with the limits above:
+**Single years** of one model against each other, all rows. The limits are made for two-year means, so this trial is stricter than the rule by a factor √2:
 
 | | evaporation falls by | word | harm |
 |---|---|---|---|
 | step 1: year 8 against 9; 9 against 8 | −0.5; +0.5 | "Not the main cause" | none |
 | step 0: control against gate; gate against control | +1.7; −1.7 | "Not the main cause" | none; **one false alarm:** global rain 3.41 against the P4 limit 3.4 |
 
-- **The false alarm:** that row flips where the model stands on its limit (3.40, 3.41 mm/day in step 0). Step 1 has 3.28 and 3.30, and plants lower the rain, so the row is kept.
-- **Not independent:** the scatter of evaporation, sensible heat and runoff comes from these same two pairs. That their rows hold here is no proof; with two pairs the scatter itself is uncertain by about a factor 2. Temperature, rain and the top have five gate years besides; the larger scatter counts.
-- **False alarms:** ten rows at two chance errors each, one-sided. If they were independent, about one unchanged run in five would show a harm (estimate). So one harm just above its allowance is weak evidence; the rule still says NOT PASSED.
-- **What it cannot see:** a warming that adds less than 0.67 K to the error by region and month, or 0.7 W m⁻² at the top.
-- **Do the rows react?** The two finished rain runs, read with this rule (two years each, for information): first form −8.0, "Contributes", no harm; second form −9.9, "Contributes", harm: humidity +0.060. That agrees with the rain rule's words on humidity.
+**Two years against two others**, gate years 2–6, only rain, temperature and the top (from snapshots; the other rows were not saved by year): (2, 3) against (4, 5) and against (5, 6): nothing beyond an allowance. (3, 4) against (5, 6): **a second false alarm, temperature by region and month 0.59 K against 0.54.** Those values come from 73 moments a year and are noisier than a run's own means; the limit was not changed for it.
+
+- **The first false alarm:** that row flips where the model stands on its limit (3.40, 3.41 mm/day in step 0). Step 1 has 3.28 and 3.30, and plants lower the rain, so the row is kept.
+- **Near the edge:** net at the top, step 1's two years differ by 0.563 against 0.564.
+- **Not independent:** the scatter of evaporation, sensible heat and runoff comes from these same two pairs. That their rows hold here is no proof; with two pairs the scatter itself is uncertain by about a factor 2.
+- **False alarms:** eleven rows at two chance errors each, one-sided. If they were independent, about one unchanged run in five would show a harm (estimate). So one harm just above its allowance is weak evidence; the rule still says NOT PASSED.
+- **What it cannot see:** a warming that adds less than 0.54 K to the error by region and month, or 0.6 W m⁻² at the top.
+- **Do the rows react?** The two finished rain runs, two years each, for information: first form −8.0, "Contributes", no harm; second form −9.9, "Contributes", harm: Amazon and Congo +9.0, humidity +0.060. On humidity that agrees with the rain rule's words.
   *It also warns:* a change of the rain lowers land evaporation as much as plants are expected to. The word says that evaporation falls, not that plants are the reason for today's excess.
-- **Changed after the first trial, before freezing:** (1) the scatter of "too warm in summer" was 0 in the gate years, because the row is cut off at 0; it now takes the scatter of the uncut value (allowance 0.08 → 0.47). (2) Rain is compared with the GPCP map all other sheets use; I had taken another regridding, with 98 in place of 116 mm/yr in the driest class.
+- **Changed after the first trial, before freezing:** (1) the scatter of "too warm in summer" was 0 in the gate years, because the row is cut off at 0; it now takes the scatter of the uncut value. (2) Rain is compared with the GPCP map all other sheets use; I had taken another regridding, with 98 in place of 116 mm/yr in the driest class.
