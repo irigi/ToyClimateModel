@@ -13177,6 +13177,14 @@ Branch `plant-resistance` (f1ed30a). **F2 missed in two of nine suns** at the 1 
 - The option is stated as untested above 20 min. The Earth year stays a separate go.
 - The advisor's view of F2, its own row: poorly made, because today's spread is erratic from sun to sun; the plants' spread is smooth and a real, modest dependence on a 1 h step.
 
+### Showers design: questions 305, 306, 307 and the column rule decided (2026-12-26, 19:54; the advisor in the owner's place)
+Design `docs/plans/showers-design.md`, branch `showers-design` (02e8de9). Nothing built. Checked by the coordinator: shower lengths in the raw table, the top search in `convection.rs`. **Candidate A** (the published scheme whole, no trigger, no free constant).
+- **306, first and before any building: the Hadley cell** on the aquaplanet at T21 with prescribed sea, existing keys: today / A without its unbuilt parts / the same without the mixing. More than 26 % lost with the mixing and not without: A goes on without it, thin air stays an open fault. Both lose more: stop. Measure and days fixed before the run; timing first; heating by process and level and the two parts of rain are saved. Allowed by the advisor as the "short look on the globe" named in the note to the owner.
+- **305:** the top search is mended only inside A, behind keys of its own; today's search is question 320, a known fault.
+- **307:** BOMEX printed, not judged; rain there stands in the report's first lines.
+- **Column rule (section 6) frozen, disclosed as not blind,** with: a column that passes row 1 by "above 12 h" must still meet row 3; a restart row (bit for bit, memory in the restart); row 5's number for today's model in every column before the build; A2 alone and A without the mixing printed. All four starts, all columns: **one miss ends the stage, no second form.**
+- The Earth step of A belongs to the tuning decision, not to this week.
+
 ## 2026-12-24 (vegetation-tuning-reading) — Vegetation, land evaporation and the tuning: plants have no resistance in plan or code; vegetation makes the land evaporate more (question 290; branch `vegetation-tuning-reading`)
 
 A reading: code, records, saved output, papers. Nothing built or run; steps 8–10 stay paused. All of it: `docs/plans/vegetation-tuning-reading.md`; tool `tools/vegetation_evaporation.py`.
@@ -13349,6 +13357,8 @@ Exit code 0, all "must hold" rows met; opened after 3a was pushed. `docs/plans/e
 
 ## Open questions for the owner
 
+320. **The search for the cloud top in the convection scheme stops at the first level without buoyancy, even after a rounding error of buoyancy near the ground** (known fault, `physics/convection.rs`, in every case with this convection; found 2026-12-26). In a column over 285 K sea it ends the showers at a CAPE of 4 · 10⁻¹³ J/kg.
+     In 13 snapshots of the tropical sea another search (most cumulated buoyancy) would let a third fewer points convect (28.5 to 18.6 %, trigger off), which hold about a fifth of the convective rain. Not repaired by itself (it would change every planet); mended only inside the new design.
 315. **The land's skin swings from step to step when the time step is long** (known fault of today's model, no repair now; found 2026-12-26, question 313). Ten days of drying in a column with held air: evaporation differs from that at 7.5 min by at most 0.2 % at 15 min, 2.1 % at 30 min, 7.2 % at 1 h.
      Probable cause, read in the code and not tested: the exchange coefficient is taken from the skin at the start of the step. With answering air not tried. **Who is touched:** no judged planet case that was looked at runs above 20 min (Ben 1's sensitivity run, item 7 at 54° and item 9 ran at 20 min by their output; item 1 at 10 to 20); 20 min itself was not measured.
      3-D cases at 30 min are sea-only or dry-core tests (`ape_control_t21`, `f07_*`, `held_suarez_t21`, `tidally_locked_t21`); with land only the column tests `dry_land_diurnal`, `snow_melt` (30 min) and `stiff_land` (1 h).
