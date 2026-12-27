@@ -116,6 +116,13 @@ at T21 the ring's air at σ 0.787 has 234.1–234.5 K against about 236 ± 3 in 
 **The change:** Ri_c 0.25 instead of 1 **in the depth of the boundary layer only** (rule H of `stable-column.md`); how fast the mixing weakens in stable air keeps 1. One key, off by default, built and tested in the column on branch `stable-column`, taken in from there. It acts everywhere on the planet, by day too, not only at the pole.
 **Whatever comes out, 0.25 is not a repair and not a setting**, neither here nor for Earth. The judged numbers (item 1: night minimum and mean; item 9: equator − pole) are printed with the words "not judged".
 
+**Two facts about the key, written on 2026-12-27 before any run** (from the coordinator, who checked its code):
+1. `[boundary_layer] ri_crit_depth = 0.25` makes the layer shallower **also over ground that is warmer than the air**. So a planet's answer is not purely an answer of the night side or of stable air: the day side, the tropics and item 9's pole (ground warmer than its air) are changed as well.
+   The whole-planet check below carries this, and **the result will say in these words: "a shallower layer everywhere on the planet", never "less mixing under stable air"**.
+2. **A restart does not refuse a changed physics key** (unlike the smoothing time): the program goes on from the old state without a word, and the case file alone decides what runs. So the reading tool compares the settings records of the changed run and its control, and reads nothing unless `ri_crit_depth` (absent → 0.25) is the only difference.
+
+**Program:** copied, not built: `out/polar_air/toyclim_ric` from branch `stable-column`, e098c22, sha256 30ab5918ec0feb8f9b03dddfdd0ef2c267f89ce194a834127eea6cf688f58a30. This branch has no model code of its own. Cases: `ms10_fast_ric_t42.toml`, `ks15_p{1,3}_ric_t21.toml`.
+
 **Runs, one after another:**
 
 | | case, start | days | control | spread of the control |

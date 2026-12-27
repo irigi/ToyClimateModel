@@ -116,7 +116,7 @@ def one_change(new, old, test, **expect):
     if test == "tau12":
         ok = d == {"diffusion.tau": (8640.0, 43200.0)}
     else:  # one key of the boundary layer, 0.25 in the changed run
-        ok = len(d) == 1 and all("ri" in k.split(".")[-1] and v[1] == 0.25 and v[0] in (None, 1.0) for k, v in d.items())
+        ok = d == {"physics.boundary_layer.ri_crit_depth": (None, 0.25)}
     if not ok:
         raise SystemExit(f"{new} against {old}: not the one change of {test} (control, changed): {d}")
     print(f"changed key (control, changed): {d}")
