@@ -13264,6 +13264,10 @@ Branch `showers-design` (fd19727), read once by the frozen rule. Overturning in 
 - Added, reading only, at most an hour: why the convective share is 0.00 at 0.3 bar.
 - Threads (coordinator): the showers go before the plant years, which start when the item 9 T42 pair ends (about 13:00).
 
+### Key for a shallower mixing built and tested; showers form A built (2026-12-27, 03:40; accepted by the coordinator)
+- **`[boundary_layer] ri_crit_depth`** (branch `stable-column`, e098c22, no PR): experimental, off, bit for bit neutral when absent (regress against aa0e175, seven cases); at 0.25 it repeats rule H of GABLS1 to 11 digits; conservation met. **It also makes the layer shallower over ground warmer than the air,** so a planet's answer is not purely one of stable air. A restart does not refuse a changed physics key: the case files decide.
+- **Showers, form A without the mixing** (branch `showers-design`, a4d49d6): built, off, experimental; the set of eleven columns runs. **Row 7 has two readings, both to be printed:** met on the states listed before the build; read strictly missed, since the rain still jumps where two layers hold equal buoyancy (15.2 to 11.9 mm/day). Not a stop: the gap was named before the freeze and given to the 295 K, 8 m/s column.
+
 ## 2026-12-24 (vegetation-tuning-reading) — Vegetation, land evaporation and the tuning: plants have no resistance in plan or code; vegetation makes the land evaporate more (question 290; branch `vegetation-tuning-reading`)
 
 A reading: code, records, saved output, papers. Nothing built or run; steps 8–10 stay paused. All of it: `docs/plans/vegetation-tuning-reading.md`; tool `tools/vegetation_evaporation.py`.
