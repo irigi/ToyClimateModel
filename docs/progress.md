@@ -13164,6 +13164,17 @@ Years 8 and 9 with the plant resistance against years 8 and 9 of the ladder's st
 
 **In plain words.** Letting plants hold back water removes about a third of the surplus evaporation, mainly from forests. But one brake for all plants is too crude: the great rain forests, which the model had right, now give off too little water, and land summers get too warm. By the rule we wrote down beforehand this is a "not passed", with a real gain and a real harm side by side.
 
+## 2026-12-27 (earth-smoothing) — Three Earth years with a smoothing time of 12 h prepared, not started (question 326; branch `earth-smoothing`)
+
+Information only: no pass rule, no proposal for a default. Plan, rows and allowances: `docs/plans/earth-smoothing.md`, written and pushed before the start test (adb50f5).
+
+- **What:** step 1 of the ladder with `[diffusion] tau = "12h"` in place of 2.4 h, nothing else; step 1's own program; a TEST_ONLY copy of the gate's restart (224 files equal by checksum, only the smoothing time changed). Years 7 to 9, 8 and 9 read against step 1's.
+- **Start test, one day, 2 threads:** return code 0, 50 s, largest Courant number 0.571, no warning.
+- **Step 1 today, for comparison:** jets 38.9 and 44.6 m/s, eddy kinetic energy 70.2 m² s⁻², 1.71 W m⁻² lost by the smoothing, largest Courant number 0.732, energy near the cut-off "neither" piling up nor cut hard.
+- **A mistake found by the review:** my trial of the new allowances on equal years could not fail, because each pair was tried on its own scatter. Mended; tried on the other pair, one row of 18 (cloud water) lies beyond. The same holds for the plant rows with σ from pairs alone; their allowances stay, and small changes there are weak evidence.
+
+**In plain words.** The model rubs out its smallest swirls, because they would otherwise pile up as noise. We do this five times faster than a paper we compare with. Tonight's run shows what the Earth looks like if we rub more gently. It will tell us what changes, not which way is right.
+
 ## 2026-12-24 (vegetation-tuning-reading) — Vegetation, land evaporation and the tuning: plants have no resistance in plan or code; vegetation makes the land evaporate more (question 290; branch `vegetation-tuning-reading`)
 
 A reading: code, records, saved output, papers. Nothing built or run; steps 8–10 stay paused. All of it: `docs/plans/vegetation-tuning-reading.md`; tool `tools/vegetation_evaporation.py`.

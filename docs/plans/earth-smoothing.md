@@ -11,7 +11,7 @@ The polar-air line found that this matters on their planets (`investigation-pola
 - **Program:** step 1's own frozen one (`toyclim_ladder_sea`, commit 2f0b206c6131, sha256 7762c585…). No build.
 - **Start:** a labelled TEST_ONLY copy of the gate's restart (day 2191.5). In its settings record only the smoothing time is changed; the other 224 files are equal by checksum.
 - **Years 7 to 9; 7 is dropped, 8 and 9 are read,** against years 8 and 9 of step 1. Once. Script: `cases/bench/ladder/TEST_ONLY_smoothing_run.sh`.
-- **If the run stops or would need a shorter step, that is the result.** No second value and no shorter step is tried.
+- **If the run stops or would need a shorter step, that is the result:** the tool then prints the reason and the watch rows and reads nothing else. No second value and no shorter step is tried.
 - *Limits of what it can say:* year 7 is the only time to adjust; the sea surface is prescribed, so the ocean cannot answer; one resolution, one step (15 min).
 
 ## 3. What is read (written and pushed before the start; tool `tools/earth_smoothing.py`)
@@ -33,7 +33,9 @@ There is no word for the cause and no overall result. With about a dozen rows at
 | cloud water and ice, g m⁻² | 55.1 | 0.35 | 0.20 | 0.71 |
 | outgoing longwave; absorbed sunlight, W m⁻² | 240.6; 244.0 | 0.14; 0.17 | 0.17; 0.30 | 0.34; 0.60 |
 
-*Tried on the unchanged model* (single years, stricter than two against two): no row beyond its allowance in either pair. Exact numbers: `earth-smoothing-limits.json`.
+*Tried on the unchanged model.* **A mistake of mine, found by the code review before the start:** I first tried each pair on an allowance made from that same pair. Such a trial can never fail (2σ of two pairs is at least the larger difference), so it proves nothing. Now each pair is tried, one year against one, on the scatter of the *other* pair and the gate years:
+step 1's pair: no row beyond; step 0's pair: **one of 18, cloud water** (0.71 against 0.57). No allowance was changed for it. Exact numbers: `earth-smoothing-limits.json`.
+**The same weakness sits in the plant rows whose σ comes from the two pairs alone** (their note says "no proof", but not that the trial could not fail). Tried in the new way, step 0's pair exceeds the evaporation row by region and month (1.54 against 1.32) and evaporation of land (1.70 against 1.08), step 1's pair the sensible heat row (0.92 against 0.61). So for these rows a change little beyond the allowance is weak evidence. The allowances stay as ordered.
 
 **(c) Watch rows, stability.** Printed for step 1 and for the run, not judged:
 
@@ -46,8 +48,13 @@ There is no word for the cause and no overall result. With about a dozen rows at
 
 The model stops itself after 24 steps in a row above 1.
 **Energy near the cut-off,** by rule (A) of `investigation-polar-air.md`, section 10.2: the last three waves against the power law fitted to l 14–28, and against the three waves before. "Energy piles up": above the power law or higher than the three before, beyond 2.8 se. "Cut hard": below a tenth of the power law, with 2.8 se. Else "neither".
-- **A departure:** the rule there is read on at least three restarts. Here a run leaves one or two, so I read it on the winds at 200 and 850 hPa, one hour a day, as 24 monthly means. The last instant (mean over the mass, as there) is printed beside it without a word.
-- Step 1: 200 hPa 0.21 of the power law, 850 hPa 0.12, both **"neither"**; last instants 0.11 and 0.13.
+- **A departure:** the rule there is read on at least three restarts. Here a run leaves one or two, so I read it on the winds at 200 and 850 hPa, one hour a day (00 UTC by the clock), as 24 monthly means. The last instant (mean over the mass, as there) is printed beside it without a word.
+- Step 1: 200 hPa 0.21 of the power law, 850 hPa 0.13, both **"neither"**; last instants 0.11 and 0.13.
 - The ratio 12 h to 2.4 h is printed by wavenumber.
 
 **Expected** (written before the start): more energy in the last ten waves, less energy lost by the smoothing or the same loss from more energy, a higher Courant number. *Guess:* stronger rising motion and with it changes in cloud and rain; for those I expect no sign.
+
+## 4. Before the start (2026-12-27)
+- **Start test:** one day from the copy, 2 threads, 50 s: return code 0, program accepts the copy, largest Courant number 0.571 (stop at 0.8), energy closure of the air −0.06 W m⁻² over the one day, no warning.
+- **Start script tried with stand-in programs:** second copy, second run, second start at once, another program, a spoiled copy, the program's own error, the time limit and a stop signal each end with their own code and the years are not started twice.
+- **Code review (medium):** three findings in the reading tool, all mended: the trial above; the winds were taken 24 h apart from the first sample, so at different hours in the two years of step 1; a run that stops early would have ended in an error in place of its result.

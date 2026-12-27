@@ -93,10 +93,12 @@ def monthly_spectra(paths, level):
     for p in paths:
         w = Winds(json.loads((p / "meta.json").read_text())["planet"]["radius"])
         t = np.concatenate([np.load(f) for f in sorted((p / "weather/time").glob("*.npy"))]) / 86400
-        u, v = (np.concatenate([x[k % 24 == 0] for x, k in hours(p, f"{n}{level}")]).astype(float) for n in "uv")
-        t = t[(np.arange(len(t)) % 24) == 0]
-        if not len(t) == len(u) == len(v):
-            raise SystemExit(f"{p}: {len(t)} times, {len(u)} and {len(v)} winds")
+        midnight = np.round(t * 24).astype(int) % 24 == 0  # by the clock: the streams of the two years of step 1 begin at different hours
+        size = [sum(len(x) for x in wb.hourly(p, f"{n}{level}")) for n in "uv"]
+        if size != [len(t)] * 2:
+            raise SystemExit(f"{p}: {len(t)} times, {size} winds")
+        u, v = (np.concatenate([x[midnight[k]] for x, k in hours(p, f"{n}{level}")]).astype(float) for n in "uv")
+        t = t[midnight]
         k = np.floor((t - 1e-6) / ls.YEAR * 12).astype(int)
         e = np.concatenate([w(u[i:i + 32], v[i:i + 32]) for i in range(0, len(u), 32)])
         out += [e[k == m].mean(0) for m in np.unique(k) if (k == m).sum() >= 15]
@@ -182,12 +184,19 @@ def allowances():
     area = 4 * np.pi * g.meta["planet"]["radius"] ** 2
     years = {"smoothing loss": [lost(g.diag, (y - 1) * ls.YEAR, y * ls.YEAR, area) for y in range(2, 7)]}
     out = {}
+    trial = [[], []]
     for k, *_ in BESIDE:
         a = (sum((x[k] - y[k]) ** 2 for x, y in pairs) / (2 * len(pairs))) ** 0.5
         v = years.get(k) or (ranges[k]["years 2-6"] if k in ranges else None)
         b = None if v is None else float(np.std(v, ddof=1))
         out[k] = {"pairs": a, "gate years 2-6": b, "allowance": 2 * max(a, b or 0)}
-    return out, pairs
+        # a pair can never pass an allowance made from itself: each is tried on the scatter of the other pair and the gate years
+        for i, j in ((0, 1), (1, 0)):
+            d, other = (abs(pairs[q][0][k] - pairs[q][1][k]) for q in (i, j))
+            lim = 2 * 2 ** 0.5 * max(other / 2 ** 0.5, b or 0)  # one year against one: scatter * sqrt(2)
+            if d > lim:
+                trial[i].append(f"{k} ({d:.3g}, allowance {lim:.3g}{', other pair only' if b is None else ''})")
+    return out, trial
 
 
 def say(change, allowance, better=None):
@@ -230,33 +239,34 @@ def spectra(paths):
 
 # ---- commands ---------------------------------------------------------------------------------------------------------
 def before():
-    a, pairs = allowances()
+    a, trial = allowances()
     c = beside(pr.CONTROL)
     LIMITS.write_text(json.dumps({"control": c, "allowance": a}, indent=1, default=float) + "\n")
     print("| row beside | step 1 | one-year scatter: pairs | gate years 2-6 | allowance |\n|---|---|---|---|---|")
     for k, w, u, n in BESIDE:
         x = a[k]
         print(f"| {w}{', ' + u if u else ''} | {c[k]:.{n}f} | {x['pairs']:.{n + 1}f} | {'-' if x['gate years 2-6'] is None else format(x['gate years 2-6'], f'.{n + 1}f')} | {x['allowance']:.{n + 1}f} |")
-    print("\nUNCHANGED MODEL, single years (stricter than two against two): rows beyond the allowance")
-    for p, m in zip(pr.SAME, pairs):
-        bad = [k for k, *_ in BESIDE if abs(m[0][k] - m[1][k]) > a[k]["allowance"]]
-        print(f"  {p[0].parent.name}/{p[0].name} against {p[1].parent.name}/{p[1].name}: {', '.join(bad) or 'none'}")
+    print("\nUNCHANGED MODEL, one year against one, allowance made without the pair itself (the other pair, gate years 2-6): rows beyond it")
+    for p, bad in zip(pr.SAME, trial):
+        print(f"  {p[0].parent.name}/{p[0].name} against {p[1].parent.name}/{p[1].name}: {'; '.join(bad) or 'none'}")
     watch(pr.CONTROL)
     spectra(pr.CONTROL)
 
 
-def planned(x, path):
-    """What keeps a run from being read."""
+def planned(path):
+    """What keeps a run from being read; looked at before the ladder's sheet, which a run that stopped early cannot have."""
+    meta = json.loads((path / "meta.json").read_text())
     done = path.parent / f"{path.name}.done"
     why = [] if done.exists() and done.read_text().split() == ["0"] else ["return code not 0 or not known"]
-    if x["years"] != [8, 9]:
-        why.append(f"years {x['years']}, not 8 and 9")
+    h = json.loads((path / "run_health.json").read_text()) if (path / "run_health.json").exists() else {}
+    if h.get("model_day") != 9 * ls.YEAR:
+        why.append(f"ended on day {h.get('model_day')}, not on {9 * ls.YEAR}")
     flat = lambda d, at="": {k: v for n, y in d.items() for k, v in (flat(y, f"{at}{n}.") if isinstance(y, dict) else {at + n: y}).items()}  # noqa: E731
-    old, new = flat(json.loads(pr.STEP1.read_text())["config"]), flat(x["config"])
+    old, new = flat(json.loads(pr.STEP1.read_text())["config"]), flat(meta["config"])
     diff = {k for k in old.keys() | new.keys() if old.get(k) != new.get(k)} - {"description", "length"}
     if diff != {"diffusion.tau"} or new["diffusion.tau"] != TAU:
         why.append(f"differs from step 1 in {sorted(diff)}, smoothing time {new.get('diffusion.tau')} s")
-    if x["commit"] != json.loads(pr.STEP1.read_text())["git_hash"]:
+    if meta["git_hash"] != json.loads(pr.STEP1.read_text())["git_hash"]:
         why.append("not step 1's program")
     return why
 
@@ -264,10 +274,14 @@ def planned(x, path):
 def read(run):
     path = pathlib.Path(run).resolve()
     lim, own = json.loads(pr.LIMITS.read_text()), json.loads(LIMITS.read_text())
+    if why := planned(path):
+        print("ROWS NOT READ: " + "; ".join(why))
+        if (path / "run_health.json").exists():
+            watch([path])
+        raise SystemExit(1)
     x, b = pr.measure(path), lim["control"]
-    x["commit"] = json.loads((path / "meta.json").read_text())["git_hash"]
-    if why := planned(x, path):
-        raise SystemExit("NOT READ: " + "; ".join(why))
+    if x["years"] != [8, 9]:
+        raise SystemExit(f"ROWS NOT READ: the sheet holds years {x['years']}, not 8 and 9")
     print("INFORMATION ONLY: no pass, no verdict, no proposal for a setting.\n\nROWS OF THE PLANT YEARS, allowances unchanged\n| row (an error: smaller is better) | 12 h | 2.4 h | change | allowance | reading |\n|---|---|---|---|---|---|")
     for k, w, u, n in pr.HARM:
         d = x[k] - b[k]
