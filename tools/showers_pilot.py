@@ -63,7 +63,7 @@ def line(name, y, dt):
     clt = y["clt"].mean() if "clt" in y else 0
     return (
         f"{name:28s} on {100 * active.mean():5.1f} %  B {abs(np.diff(r)).mean() / 2 / max(r.mean(), 1e-9):.3f} | {len(n) / 200:6.2f}/day, "
-        f"length by rain {(w * n).sum() / max(w.sum(), 1e-9) * dt:6.0f} min, in 1-2 steps {100 * w[n <= 2].sum() / max(r.sum(), 1e-9):5.1f} % | "
+        f"length by rain {(w * n).sum() / max(w.sum(), 1e-9) * dt:6.0f} min, below 30 min {100 * w[n * dt < 30].sum() / max(r.sum(), 1e-9):5.1f} % | "
         f"rain {r.mean():.2f} + {86400 * y['precip_ls'].mean():.2f} | olr {y['olr'].mean():.1f} asr {y['asr'].mean():.1f} clt {clt:.2f} | "
         f"CAPE {np.median(cape):.3g}, stops with CAPE < 1: {(stop & (cape < 1)).sum() / max(stop.sum(), 1):.2f} | tops {tops}"
     )
@@ -81,7 +81,7 @@ def main():
                 name = f"{c}_{s}_{dt}" + ("" if ps == 1e5 else f"_ps{ps}") + (f"_s{i}" if i else "")
                 f = out / f"{name}.toml"
                 f.write_text(case(c, s, dt, ps, i))
-                subprocess.run([binary, "scm", "--config", f, "--out", out / name], check=True, capture_output=True)
+                subprocess.run([binary, "scm", "--config", f, "--out", out / name], check=True, stdout=subprocess.DEVNULL)
                 csv = out / name / "scm.csv"
                 head = csv.open().readline().strip().split(",")
                 x = np.loadtxt(csv, delimiter=",", skiprows=1)

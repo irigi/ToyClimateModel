@@ -13090,9 +13090,24 @@ The smooth-snow year runs now, on top of step 1, still "not passed" by its own r
 
 **Longwave information year: started 18:27:07** on the coordinator's word after both rain runs had ended (exit code 0): 6 threads, limit 20 h, 38 s per model day, end expected about 02:30 to 03:30 on 26 Dec [estimate]. Program sha256 d42bd3fe…, built from a673e03, whose code is that of 531c819 (as the worker reports).
 
+## 2026-12-27 (showers-hadley) — Hadley test of design A: UNDECIDED; today's model misses the column rule everywhere; CHECKPOINT (questions 305–307, 320; branch `showers-design`)
+
+Details: `docs/plans/showers-hadley.md` (Result), `docs/plans/showers-design.md` (sections 6, 7, 10). No model code.
+
+- **Overturning, aquaplanet T21, years 2 to 4** [10¹⁰ kg/s, 95 %]: control of 22 November 15.1 ± 2.0 (its year 2: 16.4, then 15.6: repeats); today's model 19.9 ± 0.8; A's existing parts with the mixing **5.1 ± 1.4**; without it 14.9 ± 1.7.
+- **By the rule:** with the mixing 74 ± 7 % lost (more than 26 %); without it 25 ± 9 %, **undecided**. Against the control instead of today's model it would be 66 ± 10 % and 1 ± 17 %. The readings disagree, so nothing is chosen.
+- **New:** the humidity trigger makes the cell a third stronger, and with it only 17 % of the tropical rain is convective (78 % without).
+- **Today's model in the eleven columns** (four starts, steps 15 / 7.5 / 3.75 min): misses the frozen rule in every column. Convective share 0.00 on wet land and in both columns at 0.3 bar. Energy and water close (≤ 6 · 10⁻⁸ W/m²). Rows 7 to 10 cannot be judged on it.
+- **The conflict:** the mixing breaks the overturning; without it convection at 0.3 bar does not run (share 0.00), and the frozen rule asks for 0.5 there.
+- **Corrected:** the estimate that the fault in the search for the cloud top (question 320) touches 2 % of the tropical sea is not reliable; the code review found faults in `tools/showers_lzb.py`. Its size on the globe is unknown.
+- **Figure** `docs/figures/showers/hadley.png`: overturning in time, rain by latitude, heating by convection. With the mixing the rain is flat from 25° S to 25° N and the overturning stays below 12, at times negative.
+- *Open:* which form of A is built; the three columns of row 8 were never named.
+
+**In plain words.** The part of the new scheme that mixes moist air without rain does destroy the tropical winds, now shown twice. Without that part the winds are as in November's model, but weaker than in today's, and whether that counts as too weak cannot be told by our rule. Thin atmospheres need just the part that does the harm. So nothing is built until someone decides.
+
 ## 2026-12-26 (showers-hadley) — Hadley test of design A: written, running (question 306; branch `showers-design`)
 
-Test and rule: `docs/plans/showers-hadley.md`, committed (ea32126) before the runs. Four runs of 4 years, aquaplanet T21, prescribed sea, no clouds, step 30 min: the control of 22 November again, today's model, design A without its unbuilt parts, and the same without the mixing. **No result yet; nothing has been read.**
+Test and rule: `docs/plans/showers-hadley.md`, committed (ea32126) before the runs. Four runs of 4 years, aquaplanet T21, prescribed sea, no clouds, step 30 min: the control of 22 November again, today's model, design A without its unbuilt parts, and the same without the mixing. **No result at the time of this entry** (see the entry above).
 
 - *Time:* 4.6 to 4.9 s per model day on one thread, 1.9 h per run.
 - *Tool:* `tools/showers_hadley.py` gives the old numbers back from the old files (15.61, 4.66, 5.46 · 10¹⁰ kg/s). The code review found two faults in its uncertainty, mended before any reading. Its 95 % width covers the truth in 92 to 96 % of synthetic series.

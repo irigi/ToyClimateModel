@@ -244,7 +244,7 @@ def figure(r, path):
         ax[1].plot(s["latd"], s["precip_conv"], color=colour[n], label=n)
         ax[1].plot(s["latd"], s["precip_ls"], color=colour[n], ls=":")
         ax[2].plot(s["heat"]["terms"]["simplified_betts_miller"], s["heat"]["sigma"], color=colour[n], label=n)
-    ax[0].set(xlabel="day", ylabel="overturning, 30-day means [1e10 kg/s]", ylim=(0, None))
+    ax[0].set(xlabel="day", ylabel="overturning, 30-day means [1e10 kg/s]")
     ax[1].set(xlabel="latitude", ylabel="rain [mm/day]: line convective, dots large-scale", xlim=(-60, 60))
     ax[2].set(xlabel="convective heating, 15S-15N [K/day]", ylabel="sigma", ylim=(1, 0))
     ax[0].legend()

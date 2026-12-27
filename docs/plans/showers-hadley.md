@@ -1,6 +1,6 @@
 # Does the tropical overturning collapse with design A? Test of question 306
 
-Written 2026-12-26, before any of these runs. Design: `showers-design.md`. Existing keys only, no model code.
+**Result (2026-12-27): undecided; section "Result" at the end.** Written 2026-12-26, before any of these runs. Design: `showers-design.md`. Existing keys only, no model code.
 
 ## In plain words
 On 22 November one part of design A, the mixing of moist air without rain, cut the tropical overturning (the Hadley cell) to a third. The cause was never found. Before anything is built, the same world is run again with the parts of design A that exist already, with and without the mixing. If the overturning survives without the mixing but not with it, the design goes on without the mixing. Then convection in thin air stays an open fault.
@@ -54,3 +54,30 @@ The result of 22 November itself, so a large loss with the mixing is expected. N
 
 ## Changed after the runs were started, before anything was read (2026-12-26)
 The code review found two faults in the reading tool, both mended: the uncertainty was too narrow for strongly correlated blocks, and the reading "any level" used the uncertainty of σ 0.7. Limits and rule are unchanged; "undecided" became easier to reach.
+
+## Result (read once, 2026-12-27)
+**UNDECIDED by the rule: report, do not choose.** The mixing breaks the overturning in every reading. Without the mixing the loss is 25 ± 9 %, on both sides of the limit of 26 %, and the readings disagree.
+
+| run | H ± u (95 %) [10¹⁰ kg/s] | years 2, 3, 4 | any level | rain at the equator [mm/day] | convective share, 0–15° | CAPE [J/kg] |
+|---|---|---|---|---|---|---|
+| `control` | 15.1 ± 2.0 | 16.4, 13.8, 15.1 | 15.1 | 9.5 | 0.78 | 912 |
+| `today` | **19.9 ± 0.8** | 20.3, 19.9, 19.4 | 20.7 | 11.3 | **0.17** | 1267 |
+| `mix` | **5.1 ± 1.4** | 4.5, 6.2, 5.5 | 5.6 | 6.4 | 1.00 | 162 |
+| `nomix` | 14.9 ± 1.7 | 13.3, 16.0, 15.6 | 14.9 | 9.4 | 0.78 | 937 |
+
+| reading | loss with the mixing | loss without | pattern |
+|---|---|---|---|
+| **judged: against `today`** | 74 ± 7 % (more) | 25 ± 9 % (undecided) | undecided |
+| against `control` | 66 ± 10 % (more) | 1 ± 17 % (less) | A without A5 |
+| any level, against `today` | 73 ± 7 % (more) | 28 ± 8 % (undecided) | undecided |
+
+- **The control repeats:** year 2 gives 16.4 against 15.6 (+5 %, limit 10 %). All cells turn the right way at the places read. The heat budget closes to 10⁻¹¹ K/day.
+- **Why the readings differ:** the trigger itself makes the cell a third stronger (19.9 against 15.1). With it hardly any tropical convection runs (3 % of the time), and five sixths of the tropical rain fall as large-scale rain.
+- **The new closure (A2) leaves the cell as it was without the trigger** (14.9 against 15.1, inside the scatter).
+- **More years would hardly decide the row judged:** 25 lies 1 point from 26, and u shrinks with the square root of the years, so some hundred years would be needed [estimate].
+
+**Figure** `docs/figures/showers/hadley.png`. *Left,* 30-day means of the overturning: `today` steady near 20; `control` and `nomix` swing between about −3 and 26 around 15; `mix` stays below 12 and is negative at times. *Middle,* rain by latitude: `control` and `nomix` have a peak at the equator (7 to 8 mm/day of convective rain) and two at 25°; `mix` is flat at 5 to 6.5 from 25° S to 25° N with no large-scale rain; in `today` the peak at the equator is large-scale rain (9.6). *Right,* heating by convection in the tropics: `control` and `nomix` lie on each other (3.9 K/day at σ 0.6); `mix` heats more and lower (4.8 at σ 0.7) and cools twice as much near the ground (−5.1 against −2.6 K/day); `today` reaches 1.
+
+*For a later search for the cause [reading of the figure, not shown]:* the mixing gives every tropical column its heating, also the dry ones at 10° to 20°, so little contrast is left to drive the cell.
+
+*Machine:* 6372 to 10166 s per run. All programs on the machine were stopped 21:08:45 to 22:11:19 and 00:17:57 to 00:41:26; that is in these times and touches no number.

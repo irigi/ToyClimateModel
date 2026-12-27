@@ -1,6 +1,6 @@
 # Showers and convective cloud that do not hang on the time step: design (questions 305–309)
 
-Investigation week, first stage, 2026-12-26. Sources and existing programs only; no model code is changed. **State: candidate A accepted by the coordinator (2026-12-26); the rule in section 6 is FROZEN. Nothing is built. The Hadley test comes first: `showers-hadley.md`.**
+Investigation week, first stage, 2026-12-26. Sources and existing programs only; no model code is changed. **State: candidate A accepted by the coordinator (2026-12-26); the rule in section 6 is FROZEN. Nothing is built. The Hadley test came first (`showers-hadley.md`): UNDECIDED, so the form of A is open. CHECKPOINT 2026-12-27.**
 
 ## In plain words
 Showers in our model switch on and off with the computer's time step. Most of that comes from a humidity switch we added ourselves. Without it, part of the fault stays. This note finds three further places where the scheme jumps instead of changing smoothly.
@@ -128,12 +128,32 @@ Steps 15, 7.5 and 3.75 min, 300 days, last 200 read, 4 starts 0.01 K apart; a ro
 | 4 | means, 3.75 against 15 min | rain 5 %, convective share 0.05, cover 0.01, longwave and sunlight 1 W/m² | `time-step-convergence.md` | not read at 3.75 / missed on land (rain +125 %) and at 295 K, 5 m/s (sunlight +75) |
 | 5 | convection is there | convective share ≥ 0.5 in every column | [mine]; a column that stops convecting is no cure | missed in some / missed at 0.3 bar |
 | 6 | energy, water, every step, forward and leapfrog | 10⁻⁶ W/m², 10⁻⁹ kg/m²/s | present column tests | met |
-| 7 | **no jump:** rain on a line of states through P_T = 0, P_q = 0, a new top level, a neutral layer near the ground | change goes to zero with the distance | the definition | missed |
+| 7 | **no jump:** rain on a line of states through P_T = 0, P_q = 0, a new top level, a neutral layer near the ground | change goes to zero with the distance. Printed beside it, not judged: "the rain has no jump, the heating still has one, as in the source" (coordinator, 2026-12-27) | the definition | missed |
 | 8 | leapfrog, the globe's way, rows 1–3 at 15 and 7.5 min, three columns | as above, B ratio ≤ 0.71 | half the span of row 3 | – |
 | 9 | keys off | bit for bit | – | – |
 | 10 | **restart in the middle**, A on, forward and leapfrog, the memory of A6 in the restart | bit for bit the unbroken run | coordinator | – |
 
-**Row 5, today's model in each of the eleven columns:** to be written here before the build.
+**Today's model in the eleven columns (2026-12-27, before the build; defaults, trigger on; `tools/showers_rows.py`).** Every row tried; the number is how many of the 4 starts meet it.
+
+| column | 1 length | 2 short | 3 blinking | 4 means | 5 share | **convective share at 15 / 7.5 / 3.75 min (row 5)** |
+|---|---|---|---|---|---|---|
+| day50-n | 0 | 0 | 0 | 4 | 4 | 0.99 / 0.99 / 0.98 |
+| day50-c | 0 | 0 | 0 | 0 | 4 | 0.66 / 0.70 / 0.73 |
+| dayland-c | 0 | 0 | 0 | 0 | **0** | 0.00 / 0.00 / 0.00 |
+| sea285w8-c | 0 | 0 | 4 | 0 | **0** | 0.31 / 0.28 / 0.27 |
+| sea295w8-c | 0 | 0 | 0 | 0 | 4 | 0.75 / 0.73 / 0.72 |
+| S2 (sea290w5-c) | 0 | 0 | 0 | 0 | 4 | 0.98 / 1.00 / 1.00 |
+| S5 (sea290w5-n) | 0 | 0 | 0 | 4 | 4 | 0.91 / 0.90 / 0.90 |
+| 0.3 bar, sea290w5-n | 0 | 0 | 0 | 4 | **0** | 0.00 / 0.00 / 0.00 |
+| 0.3 bar, day50-n | 0 | 0 | 0 | 4 | **0** | 0.00 / 0.00 / 0.00 |
+| 3 bar, day50-n | 0 | 0 | 0 | 0 | 4 | 0.82 / 0.78 / 0.76 |
+| 3 bar, day50-c | 0 | 0 | 0 | 4 | 4 | 0.91 / 0.89 / 0.89 |
+
+- **Today's model misses the rule in every column.** Nearly all convective rain falls in single steps (length 15 / 7 to 8 / 4 min). Exception: sea285w8-c (15 / 19 / 23 min).
+- **Row 6 is met,** forward (at most 6 · 10⁻⁸ W/m², 1 · 10⁻¹⁶ kg/m²/s) and leapfrog at 15 and 7.5 min, one start (3 · 10⁻⁸, 3 · 10⁻¹⁷).
+- **In dayland-c and at 0.3 bar there is no convective rain,** so rows 1 to 3 cannot be read there and count as missed; row 4 at 0.3 bar is met by large-scale rain alone.
+- **Rows today's model cannot judge:** 7 (needs the unit test; by the code it jumps), 8 (the leapfrog column writes 20-day means only, no single steps), 9 (no new key exists), 10 (the column has no restart, and A6 does not exist). **Row 8 says "three columns" and never named them;** that must be settled before the build.
+- Rain of 1 mm/day or less belongs to no shower; it is below 1 % of the convective rain here.
 
 *Not judged, printed:* the columns with A2 alone, and with A without A5. BOMEX; rain there, where the case has none, stands in the first lines of the report (today no moisture gets out of the lowest layer; trigger off with mixing carried it but rained 0.6 to 1.5 mm/day where there is none); the sunlight of S2, which will fall by about 100 W/m² with today's cloud constants.
 
@@ -146,6 +166,7 @@ Steps 15, 7.5 and 3.75 min, 300 days, last 200 read, 4 starts 0.01 K apart; a ro
 4. A constant would have to be added or fitted, or the form holds only at 1 bar: **stop**.
 
 ## 7. Weak points
+- **Corrections from the code review (2026-12-27).** `showers_lzb.py` has a parcel that is slightly too cold, works on temperatures in single precision, and leaves out the columns stopped by P_T ≤ 0. So **the globe estimate of section 3 (2 % and 0.2 %) is not reliable, and the size of question 320 on the globe is unknown.** The fault itself, seen in the column, stands. `showers_pilot.py` counted showers of 1 to 2 steps instead of those below 30 min. Read anew by the rule (one start), trigger off misses row 2 in four of the six 1-bar columns read (both 50 m seas, wet land, sea 285 K), not "5 of the 6 columns of section 3".
 - One start for each pilot column. Forward steps only; the globe's leapfrog acts like twice the step.
 - The closure changes the climate of the columns too (50 m sea with clouds: sunlight −28 W/m², rain 3.77 → 3.19 mm/day). Whether that is nearer to nature a column cannot say.
 - The columns have no rising or sinking air. On the globe the wind sets when showers begin.
@@ -191,3 +212,27 @@ Steps 15, 7.5 and 3.75 min, 300 days, last 200 read, 4 starts 0.01 K apart; a ro
 9. *Pressure:* the no-jump and conservation tests at 0.3, 1 and 3 bar and at half gravity.
 
 **Order:** tests 1 to 5 with A3 + A4; then A6 with 6 and 7; the tool that reads rows 1 to 5 and 8, reviewed; then the columns.
+
+## 10. Checkpoint 2026-12-27: what follows for the form of A
+**The rule chooses no form** (`showers-hadley.md`: undecided). Both forms meet an obstacle:
+
+| form | Hadley cell | thin air, 0.3 bar, row 5 (share ≥ 0.5) |
+|---|---|---|
+| A with the mixing | **collapses in every reading** (−66 to −74 %) | share 1.00 with the existing parts |
+| A without the mixing | −25 ± 9 % against today, −1 ± 17 % against the control | **share 0.00** with the existing parts, both columns (one start, 15 and 7.5 min) |
+
+So **A without A5 will very probably miss the frozen rule in the two thin columns,** and one miss ends the stage. A3 and A4 change where the top is, not whether the column is dry against q_ref; that is why I expect no help from them [expectation]. This conflict is not mine to solve; the rule is unchanged.
+
+**Building plan, once a form is chosen** (one thread; my time and machine time are estimates unless marked):
+| step | work | machine |
+|---|---|---|
+| 1. A3 + A4, unit tests 1 to 5, 9; the heating jump printed | 1.5 h | 0.5 h builds and tests |
+| 2. The two thin columns first: early stop | – | 5 min |
+| 3. A6, tests 6 and 7 (restart) | 1.5 h | 0.5 h |
+| 4. Test code: leapfrog column writes every step (row 8); reader for the remembered cover; reviews | 1 h | 0.5 h |
+| 5. Eleven columns, 3 steps, 4 starts: A, and printed A2 alone and the other form | – | 11 min per set (measured), 35 min |
+| 6. Leapfrog columns, row 8 | – | 10 min |
+| 7. Keys off: `scripts/regress`, `scripts/check` | 0.5 h | 1 to 2 h |
+| 8. Report | 0.5 h | – |
+
+Together about 5 h of work and 4 to 5 h of machine, **one working day.** The stage ends 30 December 19:00; begun by 29 December morning it still fits.
