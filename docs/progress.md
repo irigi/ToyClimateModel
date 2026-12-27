@@ -13104,6 +13104,35 @@ The figure tool `tools/ben1_few_band_fig.py` had no review.
 
 **In plain words.** With the new heat formula the dry planet became 13 degrees colder, almost all of it on the dark side, and it now looks much like the published models. But two of our own conditions, written down before, were missed by a hair: the planet was still cooling a little, and the thin air at the very top became colder than the formula was made for. So we do not claim an answer. It fits what the earlier test said, that the false blanket of dry air was the main trouble, but it is no proof that this formula is the cure.
 
+## 2026-12-27 (tilted-planets-budget) — 23.5° keeps warming: no leak by the rule; the gap stays open because the sea ice retreats; whether it ends cannot be told (question 297; branch `investigation-dry-planet`) — CHECKPOINT
+
+First job after the owner extended the runs (their condition 3). Rule fixed before the terms were computed: `docs/plans/investigation-dry-planet.md`, section F. Saved output only, years 11 to 60 (`_c1` to `_c5`), tool `tools/item7_drift.py`, numbers `out/bench/item7_c2/budget_23p5.txt`. No limit, default or criterion changed. The runs were extended **after** their first results were seen.
+
+**Answer by the rule: "cannot be told from the saved output". It does not look like a leak** (none of the four signs), **but slow adjustment is not shown either:** the net at the top does not fall while the planet warms.
+
+| W m-2 | c1 | c2 | c3 | c4 | c5 | all 50 years |
+|---|---|---|---|---|---|---|
+| N, net at the top | 0.305 | 0.351 | 0.295 | 0.260 | 0.398 | **0.322** |
+| I, ice above the 3 m cap | 0.072 | 0.024 | 0.007 | 0.001 | 0.000 | 0.021 |
+| **C, energy made by the model** (all in the air; surface 0.000) | 0.120 | 0.118 | 0.116 | 0.115 | 0.110 | **0.116** |
+| S = N + I + C, gone into the stores | 0.497 | 0.493 | 0.418 | 0.376 | 0.508 | **0.458** |
+| of it mixed layer / melted ice / air | 0.424 / 0.041 / 0.032 | 0.395 / 0.047 / 0.051 | 0.395 / 0.036 / -0.013 | 0.320 / 0.036 / 0.019 | 0.437 / 0.027 / 0.043 | 0.394 / 0.038 / 0.026 |
+
+- **Sign of the residual:** minus means the stores gain more than comes in: the model **makes** 0.11 to 0.12 W m-2. It is a quarter of the warming (C/S 0.25; the rule's limit is one half). It is steady and slightly falling, and sits in the air, not in sea or ice. 54° has 0.05.
+  Which process makes it is not known. Without it the stores would still gain 0.34 W m-2, if nothing else answered.
+- **Heat capacity and warming agree:** 0.394 W m-2 into 2e8 J m-2 K-1 is the 0.061 K/yr by which the mixed layer warmed. The surface warms faster (0.077 +/- 0.003 K/yr), at least partly because ice surfaces give way to open water. The surface store made again from the restarts agrees to 0.0001 W m-2.
+- **Not a large store filling up:** a slab alone would close the gap as it warms. Net at the top against T_s over 50 years: **-0.003 +/- 0.054 W m-2 per K** (first reading, from one step a day: +0.012 +/- 0.073). 3.2 K of warming changed nothing.
+- **What holds the gap open (shown by the output):** from c1 to c5 the clear sky keeps 6.50 W m-2 more sunlight and sends out 5.92 more longwave; clouds take back 0.64. Of the extra sunlight kept, 78 % is poleward of 60°, where ice cover falls from 0.87 to 0.32 (south) and from 0.58 to 0.03 (north).
+  So the retreating ice is the main part. Vapour also grows (22.9 to 26.1 kg m-2); its share of the 6.50 is not separated. **What began the warming is not shown.**
+- **Steady?** Trends 0.111, 0.087, 0.081, 0.075, 0.094 K/yr: it slowed for 30 years and rose again. 46 % of the global warming sits poleward of 60° (11 K there, 1.4 K in the tropics).
+- *Expected, not measured:* the northern ice is nearly gone, the southern half gone. When there is none left this feedback ends, and the gap could then close. The running pieces can show it.
+
+*Tried first on known answers:* 54° `_c2` (settled): no leak, terms add up to 0.253. `_c1` of all cases gives the table of 2026-12-22 again.
+*Changed after the first look:* the slope was repeated with the accumulated flux, because daily single steps miss it by up to 0.2 W m-2 over ten years; same answer.
+**Not done:** 0°, 54° and the sign change (next); the process behind C; no figure yet; the tool had no code review.
+
+**In plain words.** The planet with the Earth's tilt keeps getting warmer. We followed the heat: nearly all of it goes into the sea. A quarter comes from a small bookkeeping error of our air, always the same size; the rest is sunlight. As the polar ice melts, dark water takes in more sun, just as much as the warmer planet loses. So it does not come to rest, and from these 50 years nobody can say where it will.
+
 ## 2026-12-24 (vegetation-tuning-reading) — Vegetation, land evaporation and the tuning: plants have no resistance in plan or code; vegetation makes the land evaporate more (question 290; branch `vegetation-tuning-reading`)
 
 A reading: code, records, saved output, papers. Nothing built or run; steps 8–10 stay paused. All of it: `docs/plans/vegetation-tuning-reading.md`; tool `tools/vegetation_evaporation.py`.
@@ -13414,7 +13443,7 @@ Run 2026-12-25 18:27 to 2026-12-26 00:23, 6 threads, exit code 0, program a673e0
 ## Open questions for the owner
 
 296. **Does the 54-term longwave bring THAI Ben 1 into its range?** (coordinator; entry "2026-12-26 (investigation-dry-planet)".) Offline it is right in this air. The run gives 215.2 K, but by the frozen rules it is undecided: trend -1.03 K (limit 1.0) and 1.08 % of the air below 150 K (limit 1 %); entry "2026-12-26 (investigation-dry-planet, 2)". Information, no benchmark. Continued to day 1830 as information: 214.5 K, trend +1.14 +/- 0.68 K, 1.12 %; "undecided" stays. Open: a table that reaches lower.
-297. **Do the tilted planets settle, and where does the sign change then lie?** (coordinator; the same entry.) The lane is running.
+297. **Do the tilted planets settle, and where does the sign change then lie?** (coordinator; the same entry.) 54° settled in years 21 to 30; 23.5° and 0° did not, both extended by the owner on 2026-12-27. 23.5°: no leak by the rule, the end cannot be told; entry "2026-12-27 (tilted-planets-budget)".
 
 293. **Did a shared build folder give a wrong program anywhere?** (coordinator; entries "2026-12-24 (bitwise-repeat, 2)", "(run-folder-guard)", "(moisture-budget-continue)".) No, in none of the 169 saved ones; `scripts/regress` repaired. **Closed 2026-12-24:** a restart into a folder that already goes past it is refused, and the moisture budget is continued.
 

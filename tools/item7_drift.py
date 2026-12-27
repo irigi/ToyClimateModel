@@ -88,6 +88,19 @@ def bands(runs):
         print(f"{n:24s}" + "".join("%9.2f" % x for x in rows[:, i]) + "   last-first %+.2f" % (rows[-1, i] - rows[0, i]))
 
 
+def exact(runs):
+    """Yearly net at the top from the accumulated flux (every step), less the closure residual. Added after `ahead` had been read once: the rows are
+    single steps, one a day, and their 10-year means miss the accumulated flux by up to 0.2 W m-2. The first year of the first piece is left out."""
+    t, q, leak, area = [], [], [], None
+    for r in map(pathlib.Path, runs):
+        d = np.genfromtxt(r / "diagnostics.csv", delimiter=",", names=True)
+        area = 4 * np.pi * json.loads((r / "meta.json").read_text())["planet"]["radius"] ** 2
+        m = np.isclose(d["time_s"] / YEAR % 1, 0, atol=1e-9) | np.isclose(d["time_s"] / YEAR % 1, 1, atol=1e-9)
+        t.extend(d["time_s"][m] / YEAR), q.extend(d["cum_toa_net"][m]), leak.extend([years(r)[3]] * m.sum())
+    assert len(t) == NYR * len(runs) and np.allclose(np.diff(t), 1)
+    return np.diff(q) / YEAR / area - np.array(leak[1:])
+
+
 def ahead(runs):
     T, N = [], []
     for r in runs:
@@ -96,6 +109,8 @@ def ahead(runs):
     T, N = np.concatenate(T), np.concatenate(N)
     s, e, c = fit(T, N)
     print(f"net at the top less residual against T_s, {len(T)} years: slope {s:+.3f} +- {e:.3f} W m-2 K-1 (r {c:.2f}); mean {N.mean():+.3f} W m-2")
+    a, b, c2 = fit(T[1:], exact(runs))
+    print(f"the same from the accumulated flux: slope {a:+.3f} +- {b:.3f} W m-2 K-1 (r {c2:.2f}); mean {exact(runs).mean():+.3f} W m-2")
     if s + 2 * e < 0:
         end = T.mean() - N.mean() / s
         print(f"zero at {end:.1f} K, {end - T[-10:].mean():+.1f} K from the last ten years' mean; time scale of a 50 m slab {2e8 / -s / YEAR:.0f} years")

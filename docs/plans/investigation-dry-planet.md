@@ -82,3 +82,6 @@ Layers below 150 K: counted in the 18 snapshots of `t` (every 61 days; between t
 - **"Cannot be told from the saved output"** otherwise. In particular: no leak, but the net at the top does not fall. That would be real heat from the star with a feedback that keeps the gap open; which part (ice, clouds, clear air) is read from E2's table, and no end can be named.
 - **Tried once first** on 54° `_c2` (settled): no leak may come out, and the terms must add up.
 - Limit: C is only known as a sum. Even a small C matters where the net at the top hardly answers to the temperature.
+
+**Result of F (2026-12-27, 21:15): "cannot be told from the saved output"; no sign of a leak.** S 0.458 = N 0.322 + I 0.021 + C 0.116 W m-2 over years 11 to 60; C steady (0.120 to 0.110), a quarter of S, made in the air. Net at the top against T_s -0.003 +/- 0.054 W m-2 per K: it does not close.
+By E2's rule the retreat of the ice keeps it open (sunlight kept under clear sky +6.50 against longwave lost -5.92 W m-2, 78 % of the extra sunlight poleward of 60°). Table and limits: `docs/progress.md`, "2026-12-27 (tilted-planets-budget)".
