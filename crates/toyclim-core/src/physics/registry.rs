@@ -126,6 +126,29 @@ pub(super) fn sbm(
         // the release mixes down to the surface; keep_lowest is a diagnostic switch
         return Err("[convection] release_cape cannot be combined with keep_lowest".into());
     }
+    let cloud_top = match t.get("cloud_top") {
+        None => CloudTop::Scan,
+        Some(v) => match v.as_str() {
+            Some("scan") => CloudTop::Scan,
+            Some("most_buoyancy") => CloudTop::MostBuoyancy,
+            _ => {
+                return Err(format!(
+                    "[convection] cloud_top = {v}: expected \"scan\" or \"most_buoyancy\""
+                ))
+            }
+        },
+    };
+    if cloud_top == CloudTop::MostBuoyancy {
+        if shallow != Shallow::None || keep > 0.0 || release > 0.0 {
+            // none of them is defined for a part of a layer
+            return Err(
+                "[convection] cloud_top = \"most_buoyancy\" needs shallow = \"none\", \
+                        keep_lowest = 0 and release_cape = 0"
+                    .into(),
+            );
+        }
+        log::warn!("[convection] cloud_top = \"most_buoyancy\": experimental, not accepted");
+    }
     Ok(SimplifiedBettsMiller {
         cond: cond.clone(),
         tau: 1.0 / rate(t, tau_key, 1.0 / 7200.0)?,
@@ -136,6 +159,7 @@ pub(super) fn sbm(
         keep_lowest: keep as usize,
         release_cape: release,
         exit_probe: boolean(t, "exit_probe", false)?,
+        cloud_top,
         bl_trigger_rh: {
             let r = num(t, "bl_trigger_rh", 0.85)?;
             if !(0.0..1.0).contains(&r) {

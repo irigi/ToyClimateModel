@@ -705,6 +705,8 @@ impl Model for Primitive {
 }
 
 #[cfg(test)]
+mod shower_tests;
+#[cfg(test)]
 mod tests;
 #[cfg(test)]
 mod vegetation_tests;

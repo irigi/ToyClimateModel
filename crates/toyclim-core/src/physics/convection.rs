@@ -100,6 +100,23 @@ pub enum DeepClosure {
     LengthenTauQ,
 }
 
+/// Where the convecting layer of [`SimplifiedBettsMiller`] ends (key `cloud_top`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum CloudTop {
+    /// Scan from the ground: the last buoyant level before the first one without buoyancy, once any
+    /// buoyancy was found (the default). Whole levels; a rounding error in the stirred air near the
+    /// ground can end it (question 320).
+    #[default]
+    Scan,
+    /// The height where the cumulated buoyancy B(p) = ∫ R (T_parcel − T) d ln p from the lowest
+    /// level up, inhibition counted, is largest and positive. It is a crossing to negative buoyancy,
+    /// found between two levels (T_parcel − T linear in ln p), and the layer that holds it takes
+    /// part with its share below the crossing. Reading of Frierson (2007, §2a: the level of zero
+    /// buoyancy; P_T > 0 "is equivalent to CAPE + CIN > 0"), eqs. 3–4 with that limit.
+    /// **Experimental, not accepted** (docs/plans/showers-design.md, parts A3 and A4).
+    MostBuoyancy,
+}
+
 /// How a step left [`SimplifiedBettsMiller`], in the order of the tests: the first one that
 /// fails counts, so a column that leaves at `Pq` may fail the later ones as well.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -202,6 +219,10 @@ pub struct SimplifiedBettsMiller {
     /// only, question 289): 1 in the step, else 0, in `conv_exit_cape`, `conv_exit_pq`,
     /// `conv_exit_pt` and `conv_exit_rh` ([`Exit`]). With `conv_active` they add up to 1.
     pub exit_probe: bool,
+    /// The top of the convecting layer (key `cloud_top = "scan" | "most_buoyancy"`, default "scan").
+    /// "most_buoyancy" only with `shallow = "none"` and without `keep_lowest` and `release_cape`,
+    /// which are not defined for a part of a layer. The diagnostic `cape` is the scan's in both.
+    pub cloud_top: CloudTop,
     /// RK4 sub-steps per layer for the parcel ascent. With the exact LCL search, one
     /// sub-step is accurate to ~0.001 K for L26-type layers (see the test).
     pub substeps: usize,
@@ -423,6 +444,37 @@ impl ColumnScheme for SimplifiedBettsMiller {
     }
 }
 
+/// [`CloudTop::MostBuoyancy`]: writes the share of every layer that lies below the top into `share`
+/// and returns the highest layer with one; None (and `share` left alone) where the cumulated
+/// buoyancy is positive at no crossing. A parcel buoyant to the highest level ends there.
+fn most_buoyancy(ctx: &ColumnCtx, tp: &[f64], t: &[f64], share: &mut [f64]) -> Option<usize> {
+    let (p, l) = (ctx.p, t.len());
+    // buoyancy at the level below [K], and ∫ (T_parcel − T) d ln p from the lowest level up to it
+    let (mut below, mut area) = (tp[l - 1] - t[l - 1], 0.0);
+    let (mut most, mut end) = (0.0, None);
+    for k in (0..l - 1).rev() {
+        let b = tp[k] - t[k];
+        let depth = (p[k + 1] / p[k]).ln();
+        if below > 0.0 && b <= 0.0 {
+            let x = below / (below - b);
+            let a = area + 0.5 * below * x * depth;
+            if a > most {
+                (most, end) = (a, Some(p[k + 1] * (-x * depth).exp()));
+            }
+        }
+        area += 0.5 * (below + b) * depth;
+        below = b;
+    }
+    if below > 0.0 && area > most {
+        end = Some(p[0]);
+    }
+    let end = end?;
+    for k in 0..l {
+        share[k] = ((ctx.p_half[k + 1] - end) / ctx.dp[k]).clamp(0.0, 1.0);
+    }
+    (0..l).find(|&k| share[k] > 0.0)
+}
+
 impl SimplifiedBettsMiller {
     /// The scheme on one column; returns which way it was left.
     fn convect(
@@ -439,7 +491,7 @@ impl SimplifiedBettsMiller {
         }
         let planet = ctx.planet;
         let (p, dp) = (ctx.p, ctx.dp);
-        let [tp, ..] = &mut work.buf;
+        let [tp, share, ..] = &mut work.buf;
         self.parcel(planet, p, st.t[l - 1], st.q[l - 1], tp);
         // CAPE and level of neutral buoyancy (scan upward from the surface)
         let rd = planet.gas_constant;
@@ -458,6 +510,16 @@ impl SimplifiedBettsMiller {
         if cape <= 0.0 || top >= l {
             return Exit::Cape;
         }
+        match self.cloud_top {
+            CloudTop::Scan => share[top..l].fill(1.0),
+            CloudTop::MostBuoyancy => match most_buoyancy(ctx, tp, &st.t, share) {
+                Some(k) => top = k,
+                None => {
+                    diag[3] += 1.0;
+                    return Exit::Cape;
+                }
+            },
+        }
         let (lv, cp, g) = (self.cond.latent_heat, planet.cp, planet.gravity);
         let qref = |tr: f64, pk: f64| self.rh_ref * self.cond.qsat(planet, tr, pk);
         // bottom (exclusive) of the levels convection modifies
@@ -469,8 +531,8 @@ impl SimplifiedBettsMiller {
         let mut pq = 0.0; // ∫ (q − q_ref) dp (positive = drying)
         let mut pt = 0.0; // ∫ c_p/L (T_ref − T) dp
         for k in top..kb {
-            pq += (st.q[k] - qref(tp[k], p[k])) * dp[k];
-            pt += cp / lv * (tp[k] - st.t[k]) * dp[k];
+            pq += share[k] * (st.q[k] - qref(tp[k], p[k])) * dp[k];
+            pt += share[k] * (cp / lv * (tp[k] - st.t[k])) * dp[k];
         }
         let release = self.release_cape > 0.0 && cape > self.release_cape && pt > 0.0;
         if pq <= 0.0 {
@@ -504,7 +566,7 @@ impl SimplifiedBettsMiller {
         diag[2] += 1.0;
         // energy closure: shift T_ref by a uniform ΔT so that heating balances drying,
         // Σ c_p (T_ref − T) dp = Σ L (q − q_ref) dp (q_ref held at the first-guess value)
-        let mass: f64 = dp[top..kb].iter().sum();
+        let mass: f64 = (top..kb).map(|k| share[k] * dp[k]).sum();
         // (or, with `LengthenTauQ` and P_q > P_T, slow the drying to match the heating)
         let (dtref, slow_q) = match self.deep_closure {
             DeepClosure::LengthenTauQ if pq > pt => (0.0, Some(pt / pq)),
@@ -513,8 +575,8 @@ impl SimplifiedBettsMiller {
         let (mut precip, mut rain, mut snow) = (0.0, 0.0, 0.0);
         let lf = self.cond.latent_heat_fusion;
         for k in top..kb {
-            let dtk = (tp[k] + dtref - st.t[k]) / self.tau;
-            let mut dqk = -(st.q[k] - qref(tp[k], p[k])) / self.tau;
+            let dtk = share[k] * (tp[k] + dtref - st.t[k]) / self.tau;
+            let mut dqk = -share[k] * (st.q[k] - qref(tp[k], p[k])) / self.tau;
             if let Some(r) = slow_q {
                 dqk *= r;
             }
@@ -537,9 +599,12 @@ impl SimplifiedBettsMiller {
         diag[0] += precip;
         st.conv_precip += precip;
         st.conv_top = st.conv_top.min(top);
+        st.conv_top_share = share[top];
         Exit::Ran
     }
 }
 
 #[cfg(test)]
 mod tests;
+#[cfg(test)]
+mod tests_cloud_top;

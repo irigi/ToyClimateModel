@@ -27,6 +27,7 @@ pub const CLOUD_KEYS: &[&str] = &[
     "cre_split",
     "cre_split_low_sigma",
     "conv_probe",
+    "conv_rain_memory",
     "low_cloud",
     "low_sigma",
     "low_omega",
@@ -62,24 +63,23 @@ fn choice<T: Copy>(p: &toml::Table, key: &str, choices: &[(&str, T)]) -> Result<
     }
 }
 
-/// `[clouds] conv_probe`: a duration; returns the weight of the newest step in the running mean
-/// of the convective rain, step / duration (at most 1; 0 = off).
-fn conv_probe(p: &toml::Table, env: &RadiationEnv) -> Result<f64, String> {
-    let Some(v) = p.get("conv_probe") else {
-        return Ok(0.0);
+/// The model step over the memory time of `[clouds] <key>` (a duration); None without the key.
+fn step_over(p: &toml::Table, key: &str, env: &RadiationEnv) -> Result<Option<f64>, String> {
+    let Some(v) = p.get(key) else {
+        return Ok(None);
     };
     let d: crate::config::Duration = v
         .as_str()
-        .ok_or("[clouds] conv_probe must be a duration string, e.g. \"2h\"")?
+        .ok_or_else(|| format!("[clouds] {key} must be a duration string, e.g. \"2h\""))?
         .parse()
-        .map_err(|e| format!("[clouds] conv_probe: {e}"))?;
+        .map_err(|e| format!("[clouds] {key}: {e}"))?;
     if d.seconds() <= 0.0 {
-        return Err("[clouds] conv_probe must be > 0".into());
+        return Err(format!("[clouds] {key} must be > 0"));
     }
     if env.step <= 0.0 {
-        return Err("[clouds] conv_probe needs the model step".into());
+        return Err(format!("[clouds] {key} needs the model step"));
     }
-    Ok((env.step / d.seconds()).min(1.0))
+    Ok(Some(env.step / d.seconds()))
 }
 
 pub(crate) fn diagnostic_clouds(
@@ -104,7 +104,9 @@ pub(crate) fn diagnostic_clouds(
         freeze_dry_pressure: num(p, "freeze_dry_pressure", d.freeze_dry_pressure)?,
         cre_split: boolean(p, "cre_split", false)?,
         cre_split_low_sigma: num(p, "cre_split_low_sigma", 0.0)?,
-        conv_probe: conv_probe(p, env)?,
+        // the weight of the newest step in the running mean of the convective rain; 0 = off
+        conv_probe: step_over(p, "conv_probe", env)?.map_or(0.0, |x| x.min(1.0)),
+        conv_rain_memory: step_over(p, "conv_rain_memory", env)?.map_or(0.0, |x| 1.0 - (-x).exp()),
         low_cloud: choice(
             p,
             "low_cloud",
@@ -172,6 +174,12 @@ pub(crate) fn diagnostic_clouds(
     }
     if c.conv_probe > 0.0 && !c.cre_split {
         return Err("[clouds] conv_probe needs cre_split = true".into());
+    }
+    if c.conv_rain_memory > 0.0 {
+        if c.conv_probe > 0.0 {
+            return Err("[clouds] conv_rain_memory cannot be combined with conv_probe".into());
+        }
+        log::warn!("[clouds] conv_rain_memory: experimental, not accepted");
     }
     if c.conv_max > 1.0 {
         return Err("[clouds] conv_max must be ≤ 1".into());

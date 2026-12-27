@@ -6,7 +6,8 @@
 
 COLUMNS   seaTwW-c|n (sea fixed at T K, wind W m/s), day2, day50 (sea of that depth in m) and dayland (wet land), the last three
           with day and night; -c with clouds, -n without.
-SETTINGS  the keys of SET. Existing keys only; no pass or fail. 300 days, last 200 read; every step kept in OUTDIR/*.npz.
+SETTINGS  the keys of SET. No pass or fail. 300 days, last 200 read; every step kept in OUTDIR/*.npz.
+BINARY    "-" writes the cases only (for the leapfrog columns, row 8).
 STARTS    e.g. 0,1,2,3: start i has all the air i * 0.01 K warmer (the temperature of a prescribed sea stays).
 """
 import itertools
@@ -19,6 +20,9 @@ import numpy as np
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 OFF, LONG = "bl_trigger_rh = 0.0\n", 'deep_closure = "lengthen_tau_q"\n'
 SET = {"asis": "", "T": OFF, "TM": OFF + 'shallow = "shallower"\n', "TQ": OFF + 'shallow = "qref"\n', "TL": OFF + LONG}
+# design A of the plan: A1 to A4 here, A6 in the cloud block (cre_split only writes the convective cover)
+SET["A"] = OFF + LONG + 'cloud_top = "most_buoyancy"\n'
+CLOUDS = {"A": 'conv_rain_memory = "3h"\ncre_split = true\n'}
 SET |= {"TML": SET["TM"] + LONG, "TQL": SET["TQ"] + LONG}
 
 
@@ -47,7 +51,7 @@ def case(name, setting, dt, ps, start=0):
     x = once(once(x, "t_initial = 290.0", f"t_initial = {t}.0"), "t_air = 290.0", f"t_air = {float(t) + 0.01 * start:g}" + (".0" if start == 0 else ""))
     x = once(x, "\n[moisture]", f"{SET[setting]}budget_sigma = 0.77\n\n[moisture]")
     x = once(x, "surface_pressure = 100000.0", f"surface_pressure = {ps}")
-    return x + ('\n[clouds]\nscheme = "diagnostic"\n' if clouds == "c" else "")
+    return x + ('\n[clouds]\nscheme = "diagnostic"\n' + CLOUDS.get(setting, "") if clouds == "c" else "")
 
 
 def line(name, y, dt):
@@ -81,6 +85,8 @@ def main():
                 name = f"{c}_{s}_{dt}" + ("" if ps == 1e5 else f"_ps{ps}") + (f"_s{i}" if i else "")
                 f = out / f"{name}.toml"
                 f.write_text(case(c, s, dt, ps, i))
+                if binary == "-":
+                    continue
                 subprocess.run([binary, "scm", "--config", f, "--out", out / name], check=True, stdout=subprocess.DEVNULL)
                 csv = out / name / "scm.csv"
                 head = csv.open().readline().strip().split(",")

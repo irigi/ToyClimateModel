@@ -77,6 +77,9 @@ pub struct ColumnState {
     /// the top; `nlev` = no convection). The convecting layer reaches the lowest level.
     pub conv_precip: f64,
     pub conv_top: usize,
+    /// Share of the layer `conv_top` that convects (1 unless `[convection] cloud_top` lets the top
+    /// lie inside a layer).
+    pub conv_top_share: f64,
     dtp: f64,
 }
 
@@ -101,6 +104,7 @@ impl ColumnState {
             dq: zq,
             conv_precip: 0.0,
             conv_top: nlev,
+            conv_top_share: 1.0,
             dtp: 1.0,
         }
     }
@@ -122,6 +126,7 @@ impl ColumnState {
         }
         self.conv_precip = 0.0;
         self.conv_top = self.nlev;
+        self.conv_top_share = 1.0;
     }
     /// Record condensate `m` \[kg m⁻² s⁻¹\] formed in layer k with ice fraction `ice`.
     pub fn produce(&mut self, k: usize, m: f64, ice: f64) {

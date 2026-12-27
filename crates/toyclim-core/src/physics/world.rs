@@ -553,6 +553,7 @@ pub fn build_world(
                     "bl_trigger_rh",
                     "release_cape",
                     "exit_probe",
+                    "cloud_top",
                 ],
             )?;
             let cond = moisture.ok_or("convection \"sbm\" needs a [moisture] block")?;

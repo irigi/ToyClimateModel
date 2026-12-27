@@ -90,6 +90,17 @@
 //! from that mean rain. Each is a whole `[frac | liquid | ice]` block, so the thinning of low
 //! decks is that of the clouds in it (the fourth block above keeps the water of the full
 //! cloud). The radiation solves each once more and writes the fluxes; nothing is fed back.
+//!
+//! Memory of the convective rain (`conv_rain_memory = "3h"`, off by default; **experimental, not
+//! accepted**, docs/plans/showers-design.md, part A6): the convective fraction of layer k comes
+//! from a remembered rain P̄_k in place of the rain of the step. After convection
+//! P̄_k ← P̄_k + (w_k P − P̄_k)(1 − exp(−Δt/T)), w_k the share of the layer that convects (1 below the
+//! top, `conv_top_share` in the top layer, 0 above), Δt the model step in either time scheme, and
+//! c_c,k = the law above of P̄_k. T = 3 h is the averaging time of the rain in Slingo (1987, QJRMS
+//! 113, p. 904); the form with a memory at every level is that of the Met Office GA8 (Willett et
+//! al. 2026, doi:10.5194/gmd-19-1473-2026, eq. 5). The P̄_k follow the four blocks of the cloud memory (the
+//! fourth is 0 without `cre_split`) and so are in the restart; a restart without them starts at
+//! P̄ = 0. `cc_conv` (with `cre_split`) is then the largest c_c,k of the column.
 
 mod config;
 mod low;
@@ -135,6 +146,8 @@ pub struct DiagnosticClouds {
     /// Diagnostic probe of the convective cloud (module doc): weight of the newest step in the
     /// running mean of the convective rain (0 = off).
     pub conv_probe: f64,
+    /// Memory of the convective rain (module docs): the weight 1 − exp(−Δt/T) of a step, 0 = off.
+    pub conv_rain_memory: f64,
     /// Low cloud: the RH scheme of P4 or the gated RH cloud plus the stability stratus.
     pub low_cloud: LowCloud,
     /// "slingo_lts": σ at and below which the Slingo (1987) eq. (7) gate applies; ω
@@ -197,6 +210,7 @@ impl DiagnosticClouds {
             cre_split: false,
             cre_split_low_sigma: 0.0,
             conv_probe: 0.0,
+            conv_rain_memory: 0.0,
             low_cloud: LowCloud::SlingoLts,
             low_sigma: 0.8,
             low_omega: 0.1,
@@ -338,7 +352,7 @@ impl DiagnosticClouds {
         path
     }
 
-    /// The clouds of the column for the convective fraction and top level `conv`, into `m`
+    /// The clouds of the column for the convective fraction `conv` of each layer, into `m`
     /// (`[frac | liquid | ice]`, and the split fraction when `m` holds a fourth block). Returns
     /// the grid-mean water path and the in-cloud path of the convective layers.
     fn diagnose(
@@ -347,11 +361,10 @@ impl DiagnosticClouds {
         st: &ColumnState,
         q: &[f64],
         inv: Option<(usize, f64, f64)>,
-        conv: (f64, usize),
+        conv: impl Fn(usize) -> f64,
         m: &mut [f64],
     ) -> (f64, f64) {
         let l = st.nlev;
-        let (cc, conv_top) = conv;
         let split = m.len() >= 4 * l;
         let (planet, g) = (ctx.planet, ctx.planet.gravity);
         let (mut path, mut conv_path) = (0.0, 0.0);
@@ -363,7 +376,7 @@ impl DiagnosticClouds {
                 continue;
             }
             let qs = self.cond.qsat(planet, st.t[k], ctx.p[k]);
-            let cv = if k >= conv_top && k + 1 < l { cc } else { 0.0 };
+            let cv = if k + 1 < l { conv(k) } else { 0.0 };
             let cs = self.layer_cloud(ctx, qs, q[k], k, inv);
             let c = 1.0 - (1.0 - cs) * (1.0 - cv);
             if c <= 0.0 {
@@ -430,6 +443,8 @@ impl ColumnScheme for DiagnosticClouds {
     fn memory(&self, nlev: usize) -> usize {
         if self.conv_probe > 0.0 {
             4 * nlev + probe_len(nlev)
+        } else if self.conv_rain_memory > 0.0 {
+            5 * nlev
         } else if self.cre_split {
             4 * nlev
         } else {
@@ -452,15 +467,44 @@ impl ColumnScheme for DiagnosticClouds {
             true => (m[4 * l], m[4 * l + 1]),
             false => (0.0, l as f64),
         };
+        // the remembered rain, with this step's
+        let remember = self.conv_rain_memory > 0.0;
+        let mut rain = Vec::new();
+        if remember {
+            rain = match m.len() == self.memory(l) {
+                true => m[4 * l..].to_vec(),
+                false => vec![0.0; l],
+            };
+            for (k, x) in rain.iter_mut().enumerate() {
+                let now = match k.cmp(&st.conv_top) {
+                    std::cmp::Ordering::Less => 0.0,
+                    std::cmp::Ordering::Equal => st.conv_top_share * st.conv_precip,
+                    std::cmp::Ordering::Greater => st.conv_precip,
+                };
+                *x += self.conv_rain_memory * (now - *x);
+            }
+        }
         m.clear();
         m.resize(self.memory(l), 0.0);
+        if remember {
+            m[4 * l..].copy_from_slice(&rain);
+        }
         let Some(q) = st.humidity() else {
             return;
         };
-        let cc = self.convective(st.conv_precip);
+        let mut cc = self.convective(st.conv_precip);
         let inv = self.column_inversion(ctx, st, q, &sfc.tiles);
-        let (m, extra) = m.split_at_mut(if probe { 4 * l } else { self.memory(l) });
-        let (path, conv_path) = self.diagnose(ctx, st, q, inv, (cc, st.conv_top), m);
+        let blocks = if self.cre_split { 4 * l } else { 3 * l };
+        let (m, extra) = m.split_at_mut(blocks);
+        // the same fraction from the level `top` down
+        let tower = |cc: f64, top: usize| move |k: usize| if k >= top { cc } else { 0.0 };
+        let (path, conv_path) = if remember {
+            let cover: Vec<f64> = rain.iter().map(|&p| self.convective(p)).collect();
+            cc = cover[..l - 1].iter().fold(0.0, |a, &b| a.max(b));
+            self.diagnose(ctx, st, q, inv, |k| cover[k], m)
+        } else {
+            self.diagnose(ctx, st, q, inv, tower(cc, st.conv_top), m)
+        };
         if probe {
             let mean = old.0 + self.conv_probe * (st.conv_precip - old.0);
             let top = if st.conv_top < l {
@@ -470,8 +514,8 @@ impl ColumnScheme for DiagnosticClouds {
             };
             (extra[0], extra[1]) = (mean, top as f64);
             let (none, smooth) = extra[2..].split_at_mut(3 * l);
-            self.diagnose(ctx, st, q, inv, (0.0, l), none);
-            self.diagnose(ctx, st, q, inv, (self.convective(mean), top), smooth);
+            self.diagnose(ctx, st, q, inv, |_| 0.0, none);
+            self.diagnose(ctx, st, q, inv, tower(self.convective(mean), top), smooth);
         }
         diag[0] += path;
         if self.cre_split && conv_path > 0.0 {
@@ -490,5 +534,7 @@ mod tests_lts;
 mod tests_p5;
 #[cfg(test)]
 mod tests_pressure;
+#[cfg(test)]
+mod tests_rain_memory;
 #[cfg(test)]
 mod tests_thick;
