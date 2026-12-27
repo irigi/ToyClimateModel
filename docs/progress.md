@@ -13407,6 +13407,15 @@ sections G and H.
 - The coordinator read the tool and the argument; the two new tools have no code review yet. Any repair changes the core: the owner's decision.
 - Asked of the advisor (DECISION): short T21 runs of world seed 1 that decide the high-land case.
 
+**Question 327 DECIDED (owner's decision given through the advisor, 27 Dec 21:27): yes to all five short test runs,** information only, no repair,
+on the one free thread, after the code review of `made_energy_restart.py`. **Register entry, cause:** "the temperature smoothing keeps the mean of
+T, not of p_s T; the fixer returns only the wind's part"; shown on four cases, high land not yet; updated once after the runs. **Limits fixed
+before the runs:** "the smoothing makes it over high land" if in run 1 the tool's mean over the 9 states lies within 0.10 W/m2 or two errors of
+the recorded mean, and run 2 (heights x 0.15) stays below 0.15, and run 3 (sigma form) moves the record by more than -0.3 with the tool following
+within 20 %; if one fails "part of it" with the numbers; "not it" if the tool explains less than a third in run 1. The height map is the copy of
+18 December, so the recorded 0.555 cannot be checked with it. For the owner's item on a repair the worker reads what published models do, with
+page numbers, no design. The repair is the owner's, with the week's results.
+
 ## 2026-12-24 (vegetation-tuning-reading) — Vegetation, land evaporation and the tuning: plants have no resistance in plan or code; vegetation makes the land evaporate more (question 290; branch `vegetation-tuning-reading`)
 
 A reading: code, records, saved output, papers. Nothing built or run; steps 8–10 stay paused. All of it: `docs/plans/vegetation-tuning-reading.md`; tool `tools/vegetation_evaporation.py`.
