@@ -13373,6 +13373,13 @@ less. The coordinator recomputed the ground values from `mean_ts.npy`: item 1 -1
 item 9 pole +1.46 (3 bar) and +1.40 K (1 bar). Consequence for the owner's decision on "mixing under stable air": a shallower layer everywhere
 helps the column test GABLS1 but moves item 1 further away. The cause of item 1 stays unknown. No default proposed.
 
+**Advisor on both readings, 27 Dec 21:15.** (1) Energy made in the air, 0.116 W/m2 at 23.5 degrees: the worker answers, reading only, which
+process, whether the Earth years have it and how large, and whether it scales with the smoothing; above the model's own conservation limit
+anywhere it goes into the register of known faults at once. (2) Wording for the owner's item on mixing: "the wrong way" is a finding. With
+the shallower layer the pole's ground is 11 K colder, so today's deeper mixing holds it that much warmer and may hide part of item 1's
+shortfall (judged 9 K). A repair for GABLS1 is right for the column and moves a planet gate further away unless item 1's heat transport is
+cured too. Coordinator's caution: one value of the key (0.25), applied by day as well; the 11 K is not the size of the error of today's mixing.
+
 ## 2026-12-24 (vegetation-tuning-reading) — Vegetation, land evaporation and the tuning: plants have no resistance in plan or code; vegetation makes the land evaporate more (question 290; branch `vegetation-tuning-reading`)
 
 A reading: code, records, saved output, papers. Nothing built or run; steps 8–10 stay paused. All of it: `docs/plans/vegetation-tuning-reading.md`; tool `tools/vegetation_evaporation.py`.
