@@ -175,3 +175,17 @@ Runs `ks15_p{1,3}_polar_t42`, days 1500–3000 in five blocks of 300 days, days 
 - **Table of section 4 on the T42 budget:** N no, N′ no (numerics at most 1.6 % of a layer's extra warming below σ 0.2), R no, **W yes** (eddies 98 % at σ 0.2–0.4, passing ones). One outcome, "dynamics"; the narrow N of T21 does not recur.
 - **"Cause still unknown" for item 9** stays the reading of the T21 budget. It now holds for less: one cause is supported, for about half of the paper's −5 K (± 2). The other half has no cause named. Grid and step (20 → 15 min) changed together and cannot be told apart.
 - No verdict on item 9; which run is judged stays the owner's.
+
+## 9. Result of the smoothing pair (item 9 at T21; read once on 2026-12-27, no rule above changed)
+
+Runs `ks15_p{1,3}_tau12_t21` (12 h) against `ks15_p{1,3}_polar_t21` (2.4 h), days 3300–4500, four blocks each. No stop rule broken; checks and all numbers in `docs/progress.md`, entry "investigation-polar-air, 4". K, one se in brackets:
+
+| 3 minus 1 bar | control | 12 h | change | 2.8 se | limit | reading |
+|---|---|---|---|---|---|---|
+| excess X | +9.03 (0.49) | +4.11 (0.29) | **−4.92** (0.57) | 1.59 | falls by a quarter (2.26) | falls by 54 %: **"part of the cause"** |
+| T_s of the ring | +5.42 (0.49) | +7.92 (0.23) | +2.50 (0.54) | 1.51 | none for this test | significant, no word of the plan |
+
+- ΔT of the ring's air at σ 0.65–1, changed run minus control: +5.45 (0.23) at 3 bar, +2.88 (0.57) at 1 bar, both significant.
+- The limit of 1 K for the ground's rise stands in section 7, for the mixing runs. It is not applied here.
+- **It is an answer about the T21 model.** The T21 grid itself puts the heat too high (section 8). The share must not be added to that of the grid: a finer grid also smooths these waves less, so both runs may show one and the same effect.
+- No verdict on item 9, and no proposal to change the smoothing.

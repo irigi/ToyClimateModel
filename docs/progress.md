@@ -13234,6 +13234,62 @@ Smoothing pair (ii) not started (the coordinator starts it). The Ri_c runs are g
 In the paper, a planet with three times more air has a pole that warms more than its equator. Our coarse grid did not show that at all. On a grid twice as fine it does, by about half as much as in the paper. The heat brought by the weather is about the same in total, but on the finer grid more of it arrives low down and less high up. So the coarse grid is part of the reason for our mismatch,
 though the result only just passes the mark we set beforehand, and we also had to shorten the time step, so the two cannot be told apart. What causes the other half we do not know.
 
+## 2026-12-27 (investigation-polar-air, 4) — Item 9 with five times weaker smoothing (T21, test only): the excess heat high up falls by 54 %; smoothing is "part of the cause" in the T21 model; not to be added to the share of the grid (branch `investigation-polar-air`; investigation week, part b)
+
+Read once by [investigation-polar-air.md](plans/investigation-polar-air.md), section 5 (ii), with the tool written before the runs (`tools/polar_air_change.py item9 tau12`); result also in its section 9. Information only: no verdict, nothing tuned, no setting proposed. In brackets one standard error (se); significant means 2.8 se.
+
+### Checks
+- `ks15_p3_tau12_t21`, `ks15_p1_tau12_t21`: 10 blocks, all rc 0. Largest Courant number 0.27 (3 bar) and 0.40 (1 bar; limit 0.8), residual 3.7e-12 K/day (0.01), energy closure 0.113 and 0.057 W m⁻² (0.3; controls 0.22 and 0.18). No step above the warning level.
+- Program: sha256 8f1fd430…, the frozen one of step 3. The logs name the labelled copies `TEST_ONLY_tau12h_NOT_A_CASE_RESTART_ks15_p{3,1}_day3000` as start; their 222 arrays each equal the originals by checksum.
+- Smoothing time in the settings of every block and its restart: 43 200 s = 12 h; controls 8640 s. It is the only setting that differs.
+- Days 3300–4500 (four blocks of 300 days) of all four runs; the first 300 days after the change left out, as planned. Global T_s by block: 295.98, 295.98, 295.93, 295.96 (1 bar) and 301.94, 301.93, 301.93, 301.83 (3 bar): no drift seen.
+- At 3 bar the program notes that the global T_s (302 K) is at the edge of its tested range (285–302 K); the control (302.8 K) lies outside it too.
+
+### Control (2.4 h) and changed run (12 h), K
+
+| ring poleward of 80° | 1 bar 2.4 h | 1 bar 12 h | 3 bar 2.4 h | 3 bar 12 h | 3 − 1, 2.4 h | 3 − 1, 12 h | change of 3 − 1 | significant from |
+|---|---|---|---|---|---|---|---|---|
+| air σ 0.2–0.4 | 230.02 (0.29) | 231.29 (0.08) | 244.24 (0.05) | 243.15 (0.17) | +14.22 (0.29) | +11.86 (0.18) | −2.36 (0.35) | 0.97 |
+| air σ 0.4–0.65 | 238.43 (0.50) | 243.50 (0.13) | 246.28 (0.11) | 249.80 (0.15) | +7.86 (0.51) | +6.29 (0.20) | −1.56 (0.55) | 1.54 |
+| air σ 0.65–1 | 255.87 (0.55) | 258.75 (0.14) | 261.06 (0.10) | 266.50 (0.20) | +5.19 (0.56) | +7.75 (0.25) | +2.56 (0.61) | 1.71 |
+| T_s | 267.29 (0.49) | 269.18 (0.10) | 272.72 (0.03) | 277.10 (0.20) | +5.42 (0.49) | +7.92 (0.23) | +2.50 (0.54) | 1.51 |
+| **excess X** | −25.85 (0.48) | −27.46 (0.18) | −16.82 (0.11) | −23.35 (0.23) | **+9.03 (0.49)** | **+4.11 (0.29)** | **−4.92 (0.57)** | 1.59 |
+| *not judged:* equator − pole, rows | 40.78 (0.53) | 38.29 (0.10) | 40.83 (0.04) | 35.58 (0.22) | +0.06 (0.53) | −2.71 (0.24) | −2.76 (0.59) | 1.64 |
+
+- **X falls by 4.92 K, 54 %: "part of the cause".** The limit is a quarter (2.26 K), significant. Not narrow: 4.7 se past the limit. Both hemispheres agree (north 8.9 → 4.6, south 9.1 → 3.7).
+- **What could be seen at all:** in X changes from 1.6 K on, in the ground's rise from 1.5 K on. (The plan expected 1.9 for the mixing runs, whose scatter it had to assume.) In the pressure difference nothing in this table is "not shown".
+- **Ring's air at σ 0.65–1, changed run minus control:** +5.45 K (0.23) at 3 bar, +2.88 K (0.57) at 1 bar, both significant.
+- **Ground's rise with pressure:** +2.50 K more, significant, 7.9 K in all (paper 8.5 ± 1.4). The plan has **no limit for it in this test**; the limit of 1 K belongs to the mixing runs (section 7) and is not applied here.
+- **The whole planet cools:** global T_s −0.92 K at 1 bar and −0.91 K at 3 bar, evaporation +0.3 and +0.2 %. The plan sets no limit for this test. The cooling is the same at both pressures, so it drops out of the 3 − 1 values.
+
+### Heat budget, 3 bar minus 1 bar (W m⁻²; 12 h, control in italics; for the record, no outcome of section 4 is read from it)
+
+| layer (σ) | eddies | zonal-mean flow | longwave | condensation | numerics |
+|---|---|---|---|---|---|
+| 0.2–0.4 | +7.1 (0.7) *+10.5* | −1.4 (0.8) *−2.5* | −5.1 (0.2) *−7.9* | −0.4 *−0.4* | −0.3 (0.2) *+0.2* |
+| 0.4–0.65 | +3.7 (0.9) *+17.8* | −0.7 (1.1) *−9.3* | −1.5 (0.3) *−6.5* | −3.4 (0.2) *−3.7* | +2.0 (0.3) *+1.8* |
+| 0.65–0.9 | +17.0 (0.8) *+14.8* | +0.3 (0.7) *−2.1* | −9.6 (0.5) *−2.1* | −11.0 (0.4) *−12.1* | −1.8 (0.4) *−2.3* |
+| below 0.9 | +9.6 (0.5) *+5.3* | +0.6 (0.1) *+0.6* | −6.2 (0.3) *−3.2* | +2.7 (0.3) *+0.8* | +0.3 (0.4) *−0.3* |
+
+- The winds as a whole bring the same extra heat to the column (34.9, control 34.3), but lower: at σ 0.2–0.4 5.7 instead of 8.0, below σ 0.4 30.3 instead of 27.1.
+- The direct heating by the smoothing is small in both; the change comes through the winds. The errors of the coarse grid are still there: the cut-off of small waves (truncation) alone gives +1.4 at σ 0.4–0.65 and −2.1 at σ 0.65–0.9. At T42 they were gone (at most 0.1).
+- All rings and layers, the four differences: [polar_air_smoothing.csv](figures/P7/polar_air_smoothing.csv). The plan asks for no figure; none made.
+
+### What this says about item 9, and its limits
+- **This is an answer about the T21 model.** The T21 grid itself puts the heat too high (T42 reading, entry 3: X falls by 67 %).
+- **The two shares must not be added.** *My reading, not tested:* they may be the same effect. The smoothing time is set at the smallest wave of each grid, so at the size of T21's smallest wave the T42 run smooths about 230 times less (calculated from the formula, ∇⁸), this run 5 times less.
+  Both changes move the heat the same way and by a like amount (X 4.1 and 3.0 K, equator − pole −2.7 and −2.6 K, the latter not judged).
+- The time step was not changed here (20 min), so a change of this size does not need a shorter step. That does not separate grid and step at T42.
+- What weaker smoothing does at T42 is not known; no such run is planned. About half of the paper's −5 K stays without a known cause.
+- 12 h is the value Kaspi & Showman print (as noted in the plan). Whether small-scale noise grows with it was judged only by the plan's Courant and energy limits, not by a spectrum. **No proposal to change the setting follows from this test.**
+
+### Not done
+The Ri_c runs are going on and were not read. `scripts/check` not run (no Rust code changed).
+
+### In plain words
+The model rubs out the smallest swirls in the wind, to stay calm. We made this rubbing five times weaker, on the coarse grid. With more air on the planet, the extra warmth then no longer piles up so much high above the pole; more of it reaches the low air and the ground there. So on the coarse grid the rubbing is part of the reason for our mismatch.
+The finer grid did much the same earlier, and a finer grid also rubs these swirls less, so this is probably one reason seen twice, not two. It is a test, not a new setting.
+
 ## 2026-12-24 (vegetation-tuning-reading) — Vegetation, land evaporation and the tuning: plants have no resistance in plan or code; vegetation makes the land evaporate more (question 290; branch `vegetation-tuning-reading`)
 
 A reading: code, records, saved output, papers. Nothing built or run; steps 8–10 stay paused. All of it: `docs/plans/vegetation-tuning-reading.md`; tool `tools/vegetation_evaporation.py`.
