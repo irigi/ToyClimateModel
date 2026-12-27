@@ -59,3 +59,16 @@ Layers below 150 K: counted in the 18 snapshots of `t` (every 61 days; between t
 - Then `tools/obliquity_item7.py` with the last piece of every case (60° and 90°: `_c1`, settled on 2026-12-22). Reported: pole less equator by case, the place of the sign change, beside 45.7° of years 11 to 20.
 - 0°: the ice-cap flow (`cum_ice_cap`) is printed beside the balance and **not** counted as known (question 168 b).
 - *Expected:* the sign change stays near 46°. Item 7 stays NOT MET either way; no cause is sought here.
+
+## E. Reading of the tilted planets: rows listed before the maps are opened (2026-12-27, 20:50)
+**Already seen when this was written:** everything in `out/bench/item7_c2/equilibrium.txt` (annual means, trends, balances of all six pieces) and the coordinator's questions. **Not opened:** any map or other column of `_c2` to `_c5`.
+
+**E1. Asked by the frozen section C:** the test per piece, and `tools/obliquity_item7.py` with the last piece of every case (23.5° `_c5`, 54° `_c2`, 0° `_c2`, 60° and 90° `_c1`). Two of the five cases are not settled, so the sign change is information, as on 2026-12-22.
+
+**E2. Added after seeing the numbers of `equilibrium.txt`** (coordinator's order; no verdict, no limit of a benchmark). Tool `tools/item7_drift.py`:
+- *Trend with its error:* line through annual means; the error is one standard error, widened for the correlation of neighbouring years r (factor sqrt((1+r)/(1-r)), r from the residuals, not below 0). Per piece, and over all years from day 3600.
+  0°: "slow drift" if the trend over years 11 to 30 is more than two such errors from zero; otherwise "not told apart from year-to-year swing".
+- *23.5°, by piece `_c1` to `_c5`:* T_s, absorbed sunlight, outgoing longwave, net at the top, ice cover, cloud cover, vapour, in six bands of 30°; each band's share of the global warming. The planet is all sea, so there is no land row.
+- *Globe, clear sky and clouds apart* (`asr_cs`, `olr_cs` in `diagnostics.csv`): which part of the net at the top holds against the warming. This can show **what keeps the warming going**, not what began it. A cause is named only if one part alone is larger than the loss by the warming (outgoing longwave of clear air); otherwise "unknown".
+- *How long still:* yearly net at the top (less the closure residual of its piece) against T_s, 23.5°, years 11 to 60. Years are named only if the slope is negative by more than two errors; otherwise "cannot be estimated". 0°: only if E2's trend is a slow drift; otherwise the same words. Hours from `done.txt`.
+- *Tried first on known answers:* `_c1` of all cases must give the table of 2026-12-22 (global 286.10 / 288.77 / 293.30 K, ice 0.172 / 0.093 / 0, sign change 45.7°, trends +0.1114 / -0.0223 / -0.0196 K/yr).

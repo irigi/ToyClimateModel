@@ -1,0 +1,119 @@
+#!/usr/bin/env python3
+"""P7 item 7, tilted planets: where a drift sits and how sure it is (docs/plans/investigation-dry-planet.md, E2). Information only.
+
+    python tools/item7_drift.py trend PIECE ...    pieces of 10 years in order: trend per piece and over all, with its own error
+    python tools/item7_drift.py bands PIECE ...    band means per piece, last less first, share of the warming; clear sky and clouds, globe
+    python tools/item7_drift.py ahead PIECE ...    yearly net at the top against T_s: is there an end in sight?
+    python tools/item7_drift.py selftest"""
+import json
+import pathlib
+import sys
+
+import numpy as np
+
+YEAR, NYR = 360 * 86400.0, 10
+EDGES = [-90, -60, -30, 0, 30, 60, 90]
+MAPS = ("ts", "asr", "olr", "sic", "clt", "pw", "precip", "evap")
+
+
+def fit(x, y):
+    """slope, its error (1 s.e., widened for the correlation of neighbouring residuals), that correlation."""
+    x, y = np.asarray(x, float), np.asarray(y, float)
+    c = np.polyfit(x, y, 1)
+    e = y - np.polyval(c, x)
+    se = np.sqrt((e @ e) / (len(x) - 2) / ((x - x.mean()) ** 2).sum())
+    r = max(0.0, float((e[1:] * e[:-1]).sum() / (e @ e))) if e @ e > 1e-20 else 0.0
+    return c[0], se * np.sqrt((1 + r) / (1 - r)), r
+
+
+def years(run):
+    """Annual means of the global rows of one 10-year piece, and the top flux and closure residual as tools/equilibrium.py has them."""
+    run = pathlib.Path(run)
+    meta = json.loads((run / "meta.json").read_text())
+    assert meta["calendar"]["year"] == YEAR
+    d = np.genfromtxt(run / "diagnostics.csv", delimiter=",", names=True)
+    t = d["time_s"]
+    end = round(t[-1] / YEAR)
+    assert abs(t[-1] - end * YEAR) < 1 and len(t) == NYR * 360, (run, len(t))
+    k = np.ceil(t / YEAR - 1e-9).astype(int) - 1 - (end - NYR)
+    assert (np.bincount(k) == 360).all()
+    ann = {n: np.bincount(k, weights=d[n]) / 360 for n in ("ts", "asr", "olr", "asr_cs", "olr_cs", "clt")}
+    area = 4 * np.pi * meta["planet"]["radius"] ** 2
+    rate = lambda n: (d[n][-1] - d[n][0]) / (t[-1] - t[0]) / area
+    leak = rate("cum_toa_net") + rate("cum_ice_cap") + rate("cum_qflux") - rate("energy") - rate("latent_energy") - rate("surface_energy")
+    return np.arange(end - NYR, end) + 0.5, ann, rate("cum_toa_net"), leak
+
+
+def trend(runs):
+    X, Y = [], []
+    for r in runs:
+        x, a, toa, leak = years(r)
+        s, e, c = fit(x, a["ts"])
+        print(f"{pathlib.Path(r).name:26s} years {x[0] - 0.5:.0f}-{x[-1] + 0.5:.0f}: mean {a['ts'].mean():.2f} K, trend {s:+.4f} +- {e:.4f} K/yr (neighbouring years r {c:.2f}); top less residual {toa - leak:+.3f} W m-2")
+        X.append(x), Y.append(a["ts"])
+    x, y = np.concatenate(X), np.concatenate(Y)
+    assert (np.diff(x) == 1).all(), "pieces must follow each other"
+    s, e, c = fit(x, y)
+    print(f"all, years {x[0] - 0.5:.0f}-{x[-1] + 0.5:.0f}: trend {s:+.4f} +- {e:.4f} K/yr (r {c:.2f}), {abs(s) / e:.1f} errors from zero")
+    s10 = [np.polyfit(np.arange(10.0), y[i:i + 10], 1)[0] for i in range(len(y) - 9)]
+    print(f"trend of every run of 10 years inside: {min(s10):+.3f} to {max(s10):+.3f} K/yr; year to year scatter about the line {np.std(y - np.polyval(np.polyfit(x, y, 1), x), ddof=2):.2f} K")
+
+
+def bands(runs):
+    R = []
+    for r in map(pathlib.Path, runs):
+        g = json.loads((r / "meta.json").read_text())["grid"]
+        lat, w = np.degrees(np.array(g["lat"])), np.array(g["weights"])
+        f = {n: np.load(r / f"climatology/mean_{n}.npy").astype(float).mean(-1) for n in MAPS}
+        f["net"] = f["asr"] - f["olr"]
+        R.append(f)
+    w = w / w.sum()
+    masks = [(f"{a:+d} to {b:+d}", (lat > a) & (lat < b)) for a, b in zip(EDGES, EDGES[1:])] + [("globe", lat > -99)]
+    for n in (*MAPS, "net"):
+        print(f"\n{n:8s}" + "".join("%10s" % pathlib.Path(r).name.split("_")[-1] for r in runs) + "   last-first" + ("  share of the globe's change" if n in ("ts", "net", "asr", "olr") else ""))
+        tot = w @ (R[-1][n] - R[0][n])
+        for name, m in masks:
+            v = [np.average(f[n][m], weights=w[m]) for f in R]
+            share = (w[m] @ (R[-1][n] - R[0][n])[m]) / tot
+            print(f"{name:12s}" + "".join("%10.4g" % x if n in ("sic", "clt", "precip", "evap") else "%10.2f" % x for x in v) + "%12.4g" % (v[-1] - v[0]) + ("%10.0f %%" % (100 * share) if n in ("ts", "net", "asr", "olr") else ""))
+    print("\nglobe from diagnostics.csv, W m-2 (cloud = with clouds less clear sky, + warms)")
+    rows = []
+    for r in runs:
+        _, a, toa, leak = years(r)
+        m = {k: v.mean() for k, v in a.items()}
+        rows.append([m["ts"], m["asr_cs"], -m["olr_cs"], m["asr"] - m["asr_cs"], m["olr_cs"] - m["olr"], m["asr"] - m["olr"], toa, leak])
+    rows = np.array(rows)
+    for i, n in enumerate(("T_s", "sunlight kept, clear", "- longwave out, clear", "cloud, sunlight", "cloud, longwave", "net, mean of rows", "net, accumulated", "closure residual")):
+        print(f"{n:24s}" + "".join("%9.2f" % x for x in rows[:, i]) + "   last-first %+.2f" % (rows[-1, i] - rows[0, i]))
+
+
+def ahead(runs):
+    T, N = [], []
+    for r in runs:
+        _, a, toa, leak = years(r)
+        T.append(a["ts"]), N.append(a["asr"] - a["olr"] - leak)
+    T, N = np.concatenate(T), np.concatenate(N)
+    s, e, c = fit(T, N)
+    print(f"net at the top less residual against T_s, {len(T)} years: slope {s:+.3f} +- {e:.3f} W m-2 K-1 (r {c:.2f}); mean {N.mean():+.3f} W m-2")
+    if s + 2 * e < 0:
+        end = T.mean() - N.mean() / s
+        print(f"zero at {end:.1f} K, {end - T[-10:].mean():+.1f} K from the last ten years' mean; time scale of a 50 m slab {4.1e6 * 50 / -s / YEAR:.0f} years")
+    else:
+        print("no slope below zero by two errors: the end cannot be estimated")
+
+
+def selftest():
+    x = np.arange(20.0)
+    s, e, r = fit(x, 0.03 * x + 5)
+    assert abs(s - 0.03) < 1e-12 and e < 1e-9
+    g = np.random.default_rng(1)
+    z = []
+    for _ in range(2000):
+        s, e, _ = fit(x, g.normal(size=20))
+        z.append(abs(s) > 2 * e)
+    assert 0.02 < np.mean(z) < 0.09, np.mean(z)
+    print("selftest: as expected; white noise is called a drift in %.1f %% of the draws" % (100 * np.mean(z)))
+
+
+if __name__ == "__main__":
+    {"trend": trend, "bands": bands, "ahead": ahead}[sys.argv[1]](sys.argv[2:]) if sys.argv[1] != "selftest" else selftest()
