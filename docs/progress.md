@@ -13244,6 +13244,11 @@ Branch `investigation-polar-air` (8a1e86f), ring poleward of 80°, read once by 
 2. **A run with shallower mixing (Ri_c 0.25 in the depth only), information only,** items 1 and 9. It departs from the plan's "existing keys only", by this decision: the owner has to weigh a mixing repair, and its effect on the planets is a guess without it. Conditions: key on the branch only this week, off by default, bitwise neutral when off, column test first; written before the run what counts as "mixing carries a share" (K at the cold layer and at the ground against the run-to-run spread); no result makes 0.25 a repair or a setting; judged numbers printed as "not judged". Order if hours run short: item 1, item 9 at 3 bar, 1 bar.
 - Division (coordinator): the stable-column worker builds and tests the key; the polar-air worker writes the readings and runs it. After the T42 pair and the plant years.
 
+### Dry planet, continuation to day 1830: stays near 214 to 215 K (information only; checked by the coordinator, 2026-12-27, 02:25)
+Branch `investigation-dry-planet` (15b26b5), rc 0. Days 1464 to 1830: mean 214.47 K (two years before 214.68), trend +1.14 +/- 0.68 K per 366 days (before -1.03 +/- 0.43), largest share of the air below 150 K 1.12 %.
+- **No continued fall is seen.** Limit: seven rows a year show only a drift above about 1.4 K per 366 days; a slower one is not excluded.
+- As fixed before the run, "undecided" stays, and the wording "strongly supported, not established by the frozen rule" too.
+
 ## 2026-12-24 (vegetation-tuning-reading) — Vegetation, land evaporation and the tuning: plants have no resistance in plan or code; vegetation makes the land evaporate more (question 290; branch `vegetation-tuning-reading`)
 
 A reading: code, records, saved output, papers. Nothing built or run; steps 8–10 stay paused. All of it: `docs/plans/vegetation-tuning-reading.md`; tool `tools/vegetation_evaporation.py`.
