@@ -13391,6 +13391,22 @@ the temperature smoothing. Tilted planets 0.01 to 0.13. Weaker smoothing (12 h) 
 The tilted planets have no land, so high land cannot explain their 0.116. Next: reading of the code and a list of short tests, brought to the
 advisor before any is run. Ruling: the leak rule of plan section F holds for 23.5 degrees only; at 0 degrees the terms are printed, no verdict.
 
+**Tilted planets read, and question 327 traced to the temperature smoothing, 27 Dec 21:30.** Branch `investigation-dry-planet` 700a9d6, plan
+sections G and H.
+- *Tilts:* 54 degrees settled; 23.5 and 0 not. 0 degrees: trend over years 11 to 30 -0.002 +- 0.012 K/yr, not told apart from a swing; a drift as
+  large as the limit is not excluded. Its imbalance stays near -0.45 W/m2 however long it runs, because ice above the 3 m cap carries 0.43 to
+  0.49 W/m2 away: it can hardly pass the unchanged test (question 168 b, the owner's). The owner's order for 0 degrees stands (it can still
+  narrow the trend); the owner is told before it starts. What the unsettled tilts need: "cannot be estimated". Sign change 44.2 degrees
+  (paper's band 54 +- 6), information only; item 7 stays NOT MET.
+- *Made energy:* the hyperdiffusion of temperature keeps the mean of T on each sigma level, not the mean of p_s T; the energy fixer returns only
+  the wind's part. Undoing and repeating the last smoothing step from saved restarts gives (made / recorded, W/m2): Earth T42 gate B, sigma form
+  -0.294 / -0.300; gate A, pressure form +0.008 / -0.022; 0 degrees +0.135 / +0.128; 23.5 degrees +0.100 / +0.117; 54 degrees +0.042 / +0.051;
+  KS15 T21 +0.150 / +0.174 and +0.187 / +0.218. Poor fit in two land cases (+0.259 / +0.135; +0.105 / +0.016). **Shown for planets without land;
+  for high land an estimate only** (+0.25 to +1.00 with full heights, about 0 with heights times 0.15; recorded 0.555 to 1.34 and 0.110).
+- *Moist Held-Suarez:* its prescribed heating is outside the sum; -48 and -44 are not a leak.
+- The coordinator read the tool and the argument; the two new tools have no code review yet. Any repair changes the core: the owner's decision.
+- Asked of the advisor (DECISION): short T21 runs of world seed 1 that decide the high-land case.
+
 ## 2026-12-24 (vegetation-tuning-reading) — Vegetation, land evaporation and the tuning: plants have no resistance in plan or code; vegetation makes the land evaporate more (question 290; branch `vegetation-tuning-reading`)
 
 A reading: code, records, saved output, papers. Nothing built or run; steps 8–10 stay paused. All of it: `docs/plans/vegetation-tuning-reading.md`; tool `tools/vegetation_evaporation.py`.
