@@ -1,6 +1,6 @@
 # Showers and convective cloud that do not hang on the time step: design (questions 305–309)
 
-Investigation week, first stage, 2026-12-26. Sources and existing programs only; no model code is changed. **State: candidate A accepted by the coordinator (2026-12-26); the rule in section 6 is FROZEN. Nothing is built. The Hadley test came first (`showers-hadley.md`): UNDECIDED, so the form of A is open. CHECKPOINT 2026-12-27.**
+Investigation week, first stage, 2026-12-26. Sources and existing programs only; no model code is changed. **State: candidate A accepted by the coordinator (2026-12-26); the rule in section 6 is FROZEN. Nothing is built. The Hadley test came first (`showers-hadley.md`): with the mixing "out", without it "undecided". Question 324 (2026-12-27): form A is built WITHOUT the mixing, by decision, not by the rule. Section 11.**
 
 ## In plain words
 Showers in our model switch on and off with the computer's time step. Most of that comes from a humidity switch we added ourselves. Without it, part of the fault stays. This note finds three further places where the scheme jumps instead of changing smoothly.
@@ -129,7 +129,7 @@ Steps 15, 7.5 and 3.75 min, 300 days, last 200 read, 4 starts 0.01 K apart; a ro
 | 5 | convection is there | convective share ≥ 0.5 in every column | [mine]; a column that stops convecting is no cure | missed in some / missed at 0.3 bar |
 | 6 | energy, water, every step, forward and leapfrog | 10⁻⁶ W/m², 10⁻⁹ kg/m²/s | present column tests | met |
 | 7 | **no jump:** rain on a line of states through P_T = 0, P_q = 0, a new top level, a neutral layer near the ground | change goes to zero with the distance. Printed beside it, not judged: "the rain has no jump, the heating still has one, as in the source" (coordinator, 2026-12-27) | the definition | missed |
-| 8 | leapfrog, the globe's way, rows 1–3 at 15 and 7.5 min, three columns | as above, B ratio ≤ 0.71 | half the span of row 3 | – |
+| 8 | leapfrog, the globe's way, rows 1–3 at 15 and 7.5 min, three columns: **day50-c, dayland-c, sea285w8-c** (named 2026-12-27, before the build) | as above, B ratio ≤ 0.71 | half the span of row 3 | – |
 | 9 | keys off | bit for bit | – | – |
 | 10 | **restart in the middle**, A on, forward and leapfrog, the memory of A6 in the restart | bit for bit the unbroken run | coordinator | – |
 
@@ -152,7 +152,7 @@ Steps 15, 7.5 and 3.75 min, 300 days, last 200 read, 4 starts 0.01 K apart; a ro
 - **Today's model misses the rule in every column.** Nearly all convective rain falls in single steps (length 15 / 7 to 8 / 4 min). Exception: sea285w8-c (15 / 19 / 23 min).
 - **Row 6 is met,** forward (at most 6 · 10⁻⁸ W/m², 1 · 10⁻¹⁶ kg/m²/s) and leapfrog at 15 and 7.5 min, one start (3 · 10⁻⁸, 3 · 10⁻¹⁷).
 - **In dayland-c and at 0.3 bar there is no convective rain,** so rows 1 to 3 cannot be read there and count as missed; row 4 at 0.3 bar is met by large-scale rain alone.
-- **Rows today's model cannot judge:** 7 (needs the unit test; by the code it jumps), 8 (the leapfrog column writes 20-day means only, no single steps), 9 (no new key exists), 10 (the column has no restart, and A6 does not exist). **Row 8 says "three columns" and never named them;** that must be settled before the build.
+- **Rows today's model cannot judge:** 7 (needs the unit test; by the code it jumps), 8 (the leapfrog column writes 20-day means only, no single steps), 9 (no new key exists), 10 (the column has no restart, and A6 does not exist). Row 8 did not name its three columns; they were named afterwards, before the build.
 - Rain of 1 mm/day or less belongs to no shower; it is below 1 % of the convective rain here.
 
 *Not judged, printed:* the columns with A2 alone, and with A without A5. BOMEX; rain there, where the case has none, stands in the first lines of the report (today no moisture gets out of the lowest layer; trigger off with mixing carried it but rained 0.6 to 1.5 mm/day where there is none); the sunlight of S2, which will fall by about 100 W/m² with today's cloud constants.
@@ -236,3 +236,12 @@ So **A without A5 will very probably miss the frozen rule in the two thin column
 | 8. Report | 0.5 h | – |
 
 Together about 5 h of work and 4 to 5 h of machine, **one working day.** The stage ends 30 December 19:00; begun by 29 December morning it still fits.
+
+## 11. Decision and expectation, written before the build (2026-12-27, question 324)
+- **Built: A without the mixing** (A1 to A4 and A6; A5 dropped, the existing `qref` stays off). It is a decision of the coordinator with the advisor, not the answer of the Hadley rule. The rule says: with the mixing "out" (74 ± 7 % lost); without it "undecided" (25 ± 9 % against today, 1 ± 17 % against the control). A fact beside it, not an excuse: the baseline is odd, with the trigger 17 % of the tropical rain is convective, without it 78 %.
+- **The column rule is unchanged:** all eleven columns count, the thin ones too; one miss ends the stage; no second form; no constant added.
+- **EXPECTED NOT PASSED: row 5 in both columns at 0.3 bar.** The set runs all the same, once, all columns in one go, and every row is read and printed also after a miss.
+- **Printed beside it, not judged:** the columns with A2 alone. A form with the mixing is not built, so none is printed (addition (d) falls away in that part).
+- **Keys:** as in section 9, but `cloud_top = "most_buoyancy"` is refused with any `shallow` other than "none". Both keys warn at the start of a run: "experimental, not accepted".
+
+**Why the share is 0.00 at 0.3 bar (read and run anew with the existing exit probe, 15 min, one start).** Not for lack of buoyancy and not through the search for the top: the parcel is buoyant at every step (CAPE median 10 800 J/kg over the 290 K sea, 28 900 over the 50 m sea). At 98 % of the steps the scheme leaves because P_q ≤ 0, in today's model and in the existing parts alike: in thin air the rising parcel holds far more vapour and ends up to 30 K warmer than the air around it, so 70 % of *its* saturation is far more water than the column holds. All rain then falls by large-scale condensation. (The other 2 %: today the trigger closes; with the existing parts it runs, with rain below 0.005 mm/day.) A3 and A4 do not touch this.
