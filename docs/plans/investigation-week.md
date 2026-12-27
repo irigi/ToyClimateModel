@@ -29,7 +29,7 @@ Machine times are scaled from earlier runs. Working times are guesses.
 The question is no longer the ground. **Item 1: why is the air over the pole too cold? Item 9: why does the extra heat stay high up (σ 0.2–0.4)?**
 - **Step 1, budgets by layer and process,** continuing saved runs: item 1 at T42, fast and slow, 500 days (about 2 h each); item 9 at 1 and 3 bar, 1500 days (about 0.6 h each). First check: today's program must read the old restarts and repeat the old means.
   The heating by the winds is split into mean flow and eddies by level where the output allows it. The papers' vertical levels are set beside ours as a fact, no run.
-- **Step 2, few runs with one thing changed,** existing keys only. The exact limits are committed before step 1 is read.
+- **Step 2, few runs with one thing changed,** existing keys only (one exception decided 2026-12-27, question 323: shallower mixing). The exact limits are committed before step 1 is read.
   - *Item 9, whatever step 1 shows:* 1 and 3 bar at **T42**. The paper used T42; ours were judged at T21, and item 1 moved by 14 K between the two. Rough cost 7 to 20 h per run at 4 threads, so a timing comes first; a run estimated over 24 h goes to the owner. The result is information; which run is judged is the owner's.
   - *Others:* by this table, about 3 h each, at most two.
 

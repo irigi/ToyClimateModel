@@ -13232,12 +13232,17 @@ Branch `investigation-dry-planet` (7d43810). Return code 0, 1098 days.
 - **Ben 1 with 54 terms goes on for 732 days, information only.** Fixed before the run: it cannot change "undecided" and gives no word of its own. Printed: mean and trend of the last 366 days, share of the air below 150 K. Reason: is 215 K where the planet stays, or a point on the way down?
 - The longwave question stays with the owner's one decision at the end of the week.
 
-### Polar air, items 1 and 9: step 3 read, "cause still unknown" for both (checkpoint 2; checked by the coordinator, 2026-12-27, 02:05)
+### Polar air, items 1 and 9: step 3 read, "cause still unknown" for both (checkpoint 2; checked by the coordinator, 2026-12-27, 01:54)
 Branch `investigation-polar-air` (8a1e86f), ring poleward of 80°, read once by the frozen plan. 20 blocks, rc 0, residual at most 9e-12 K/day.
 - **Item 1, fast:** the winds bring 103.6 +/- 2.2 W m⁻², nearly all by passing eddies; the pole is about 9 K too cold, worth about 24 W m⁻². Numerics excluded (0.5 %). The boundary layer takes 29 W m⁻² from the layer that is too cold (34 % of the cooling, or 60 % if the winds count as one term: depends on the listing, said in the entry).
 - **Item 9, 3 minus 1 bar:** rain excluded (-0.4 of 10.5). Eddies bring 48 W m⁻² more, 38 of them below σ 0.4: **the extra heat does reach the lower air,** against the picture so far. There 14.6 replace lost condensation heat, 10.5 go to the mean flow, 12.2 are left. Numerics count narrowly in one layer (12.5 %, 3.3 se; one hit in eight tests): weak.
 - Equator minus pole 40.9 and 40.8 K: still no change with pressure. The old difference between the two poles was scatter.
 - A budget shows where heat goes, not that a term is wrong. Open: question 323 (how to start the smoothing run; a run with shallower mixing). The T42 pair of item 9 runs, end about 14:00.
+
+### Question 323 decided (2026-12-27, 01:55; the advisor in the owner's place)
+1. **Smoothing run (ii) from labelled copies** of the two restarts with 12 h in the settings record. Originals and the program's check untouched; copies named so that nobody takes them for case restarts, not in the repository; written into plan and entry.
+2. **A run with shallower mixing (Ri_c 0.25 in the depth only), information only,** items 1 and 9. It departs from the plan's "existing keys only", by this decision: the owner has to weigh a mixing repair, and its effect on the planets is a guess without it. Conditions: key on the branch only this week, off by default, bitwise neutral when off, column test first; written before the run what counts as "mixing carries a share" (K at the cold layer and at the ground against the run-to-run spread); no result makes 0.25 a repair or a setting; judged numbers printed as "not judged". Order if hours run short: item 1, item 9 at 3 bar, 1 bar.
+- Division (coordinator): the stable-column worker builds and tests the key; the polar-air worker writes the readings and runs it. After the T42 pair and the plant years.
 
 ## 2026-12-24 (vegetation-tuning-reading) — Vegetation, land evaporation and the tuning: plants have no resistance in plan or code; vegetation makes the land evaporate more (question 290; branch `vegetation-tuning-reading`)
 
