@@ -13,6 +13,13 @@ pub fn build_model(cfg: &Config) -> Result<Box<dyn Model>, String> {
     for w in cfg.tested_range_notes() {
         log::warn!("tested range: {w}");
     }
+    for w in cfg
+        .physics
+        .iter()
+        .flat_map(crate::physics::experimental_notes)
+    {
+        log::warn!("{w}");
+    }
     match cfg.model {
         ModelKind::ShallowWater => Ok(Box::new(crate::shallow_water::from_config(cfg)?)),
         ModelKind::Primitive => Ok(Box::new(crate::primitive::from_config(cfg)?)),

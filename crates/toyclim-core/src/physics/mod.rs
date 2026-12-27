@@ -30,7 +30,10 @@ pub use clouds::CLOUD_KEYS;
 pub use column::{ColumnCtx, ColumnScheme, ColumnState, SurfaceExchange, Workspace};
 pub use condensation::Condensable;
 pub use registry::build;
-pub use world::{build_world, check_exchange, kprofile, needs_surface, semigray, snow_roughness};
+pub use world::{
+    build_world, check_exchange, experimental_notes, kprofile, needs_surface, semigray,
+    snow_roughness,
+};
 
 use crate::config::{Duration, PhysicsConfig, SchemeConfig};
 use crate::planet::Planet;

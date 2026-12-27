@@ -88,6 +88,7 @@ fn instrument_repeats_the_scheme() {
         (None, 1800.0, ""),
         (Some(25.0), 60.0, ""),
         (Some(25.0), 60.0, "ri_crit = 0.25\ngustiness = 0.0"),
+        (Some(25.0), 60.0, "ri_crit_depth = 0.25"),
     ] {
         let mut a = Case::new(dz, dt, keys);
         let mut b = Case::new(dz, dt, keys);
@@ -104,6 +105,29 @@ fn instrument_repeats_the_scheme() {
             near(a.m.state.t[k], b.m.state.t[k]);
             near(a.m.state.u[k], b.m.state.u[k]);
             near(a.m.state.v[k], b.m.state.v[k]);
+        }
+    }
+}
+
+/// The model's own key `ri_crit_depth` is the instrument's rule H: every step of nine hours, on the
+/// grids and steps of the run table (F, O30).
+#[test]
+fn the_key_is_rule_h() {
+    let key = "ri_crit_depth = 0.25";
+    for (dz, dt) in [(Some(6.25), 10.0), (None, 1800.0)] {
+        let mut a = Case::new(dz, dt, key);
+        let mut b = Case::new(dz, dt, "");
+        b.use_rule(Rule::Depth(0.25), "");
+        let ((sa, _), (sb, _)) = (a.run(), b.run());
+        for (x, y) in sa.iter().zip(&sb) {
+            for (p, q) in [
+                (x.h, y.h),
+                (x.pblh, y.pblh),
+                (x.wth, y.wth),
+                (x.ustar, y.ustar),
+            ] {
+                assert!((p - q).abs() < 1e-7 * q.abs().max(1e-3), "{p} {q}");
+            }
         }
     }
 }

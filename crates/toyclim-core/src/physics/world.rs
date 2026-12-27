@@ -20,6 +20,7 @@ const GRAY_KEYS: &[&str] = &[
 ];
 const KPROFILE_KEYS: &[&str] = &[
     "ri_crit",
+    "ri_crit_depth",
     "surface_layer_fraction",
     "background_k",
     "frictional_heating",
@@ -96,6 +97,16 @@ pub fn kprofile(t: &toml::Table) -> Result<KProfile, String> {
             snow_on_land,
         },
         ri_crit: num(t, "ri_crit", d.ri_crit)?,
+        ri_crit_depth: match t.get("ri_crit_depth") {
+            None => None,
+            Some(_) => {
+                let r = num(t, "ri_crit_depth", 0.0)?;
+                if !(r.is_finite() && r > 0.0) {
+                    return Err("[boundary_layer] ri_crit_depth must be a number > 0".into());
+                }
+                Some(r)
+            }
+        },
         surface_layer_fraction: num(t, "surface_layer_fraction", d.surface_layer_fraction)?,
         background_k: num(t, "background_k", d.background_k)?,
         frictional_heating: boolean(t, "frictional_heating", d.frictional_heating)?,
@@ -123,6 +134,18 @@ pub fn snow_roughness(
         z0_land: e.z0_land,
         trees: Vec::new(),
     }))
+}
+
+/// Notes for a run whose boundary layer has experimental settings; empty without them.
+pub fn experimental_notes(pc: &PhysicsConfig) -> Vec<String> {
+    if pc.boundary_layer.scheme != "kprofile" {
+        return Vec::new();
+    }
+    kprofile(&pc.boundary_layer.params)
+        .ok()
+        .and_then(|k| k.experimental_note())
+        .into_iter()
+        .collect()
 }
 
 /// The boundary layer's checks that need the planet and its full levels.

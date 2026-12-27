@@ -128,7 +128,7 @@ impl ColumnScheme for StableLaw {
         // depth, eq. 16
         let ric_h = match self.rule {
             Rule::Depth(r) => r,
-            _ => b.ri_crit,
+            _ => b.ri_crit_depth.unwrap_or(b.ri_crit),
         };
         let (mut h, mut below) = (zf[0], (0.0, za));
         for k in (0..a).rev() {

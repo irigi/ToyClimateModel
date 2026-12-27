@@ -302,6 +302,9 @@ impl Scm {
             .physics
             .as_ref()
             .ok_or("an scm case needs the typed physics blocks")?;
+        for w in crate::physics::experimental_notes(pc) {
+            log::warn!("{w}");
+        }
         let sponge = cfg.dynamics.as_ref().and_then(|d| d.sponge.as_ref());
         let env = crate::physics::RadiationEnv::from_system(cfg.system.as_ref())?
             .with_step(cfg.dt.seconds());
@@ -610,6 +613,8 @@ mod tests_convection_switch;
 mod tests_ocean_roughness;
 #[cfg(test)]
 mod tests_rain_bursts;
+#[cfg(test)]
+mod tests_ri_crit_depth;
 #[cfg(test)]
 mod tests_snow_roughness;
 #[cfg(test)]

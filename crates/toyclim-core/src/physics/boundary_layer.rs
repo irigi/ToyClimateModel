@@ -1,15 +1,21 @@
 //! Boundary layer and the coupled surface solve (SPEC.md §9.4.3).
 //!
 //! **K-profile** after Troen & Mahrt (1986) in the form of Frierson, Held & Zurita-Gotor
-//! (2006, J. Atmos. Sci. 63, 2548–2566, eqs. 16–20; transcribed from the paper):
+//! (2006, J. Atmos. Sci. 63, 2548–2566, eqs. 16–20, pp. 2552–2553):
 //! - boundary-layer height h where the bulk Richardson number relative to the lowest
 //!   level, Ri(z) = g z [θ_v(z) − θ_v(z_a)] / θ_v(z_a) / |v(z)|² (eq. 16, θ_v replaced by the
-//!   virtual dry static energy), first exceeds Ri_c = 1;
+//!   virtual dry static energy), first exceeds Ri_c = 1 (Table 1). The paper has one Ri_c, for
+//!   this depth and for K_b below; a value for the depth alone ([`KProfile::ri_crit_depth`])
+//!   is ours, experimental and off;
 //! - K(z) = K_b(z) for z < f_b h, K(z) = K_b(f_b h) (z / f_b h) [1 − (z − f_b h)/((1 − f_b) h)]²
 //!   for f_b h < z < h (eqs. 17–18), f_b = 0.1;
 //! - K_b(z) = κ u* z for Ri_a < 0 and κ u* z / [1 + (Ri_a/Ri_c) ln(z/z₀) / (1 − Ri_a/Ri_c)]
 //!   for Ri_a > 0 (eqs. 19–20; u_a √C = u* with the drag coefficient of
-//!   [`super::surface_flux`], which uses Louis 1979 rather than the paper's eqs. 12–14);
+//!   [`super::surface_flux`], which uses Louis 1979 rather than the paper's eqs. 12–14).
+//!   Eq. 20 prints Ri_a only in the condition; the Ri inside the brackets has no subscript. That
+//!   it is the lowest level's at every height is **our reading**. The paper's own
+//!   Monin–Obukhov form φ = 1 + ζ/Ri_c is met only with the Ri between the ground and z
+//!   (docs/plans/stable-column.md, section 9.1);
 //! - the same K for dry static energy, tracers and momentum; above h a background
 //!   diffusivity (knob, default 0 as in the paper).
 //!
@@ -39,8 +45,14 @@ use crate::surface::{TileKind, MAX_TILES};
 #[derive(Debug, Clone)]
 pub struct KProfile {
     pub exchange: ExchangeParams,
-    /// Critical Richardson number Ri_c (1).
+    /// Critical Richardson number Ri_c (1): the brake of eq. 20 and, unless `ri_crit_depth` is
+    /// given, the depth of eq. 16.
     pub ri_crit: f64,
+    /// Critical Richardson number of the depth h alone (eq. 16 of Frierson et al. 2006); the brake
+    /// (eq. 20) keeps `ri_crit`. None (the default) = `ri_crit`, the paper's single value.
+    /// **Experimental, not accepted, question 323**: the split is ours, not the paper's; for one
+    /// information run per planet case. It is no setting and no repair.
+    pub ri_crit_depth: Option<f64>,
     /// Surface-layer fraction f_b (0.1).
     pub surface_layer_fraction: f64,
     /// Diffusivity above the boundary layer \[m² s⁻¹\] (0).
@@ -54,10 +66,23 @@ impl Default for KProfile {
         KProfile {
             exchange: ExchangeParams::default(),
             ri_crit: 1.0,
+            ri_crit_depth: None,
             surface_layer_fraction: 0.1,
             background_k: 0.0,
             frictional_heating: true,
         }
+    }
+}
+
+impl KProfile {
+    /// What a run with experimental settings says at its start; None without them.
+    pub fn experimental_note(&self) -> Option<String> {
+        let d = self.ri_crit_depth.filter(|&d| d != self.ri_crit)?;
+        Some(format!(
+            "[boundary_layer] ri_crit_depth = {d} (ri_crit = {}): experimental, not accepted, \
+             question 323; information only",
+            self.ri_crit
+        ))
     }
 }
 
@@ -220,20 +245,22 @@ impl ColumnScheme for KProfile {
         let ustar0 = cd_mean.sqrt() * wind;
 
         // boundary-layer height (FHZ06 eq. 16)
+        let ri_top = self.ri_crit_depth.unwrap_or(self.ri_crit);
         let mut h = zf[0];
         let (mut ri_prev, mut z_prev) = (0.0, za);
         for k in (0..ka).rev() {
             let svk = cp * tv[k] + g * zf[k];
             let w2 = st.u[k] * st.u[k] + st.v[k] * st.v[k] + wg2;
             let ri = g * zf[k] * (svk - sva) / sva / w2;
-            if ri > self.ri_crit {
-                h = z_prev + (self.ri_crit - ri_prev) / (ri - ri_prev) * (zf[k] - z_prev);
+            if ri > ri_top {
+                h = z_prev + (ri_top - ri_prev) / (ri - ri_prev) * (zf[k] - z_prev);
                 break;
             }
             (ri_prev, z_prev) = (ri, zf[k]);
         }
 
-        // diffusivity at the interfaces k+1/2 (between layers k and k+1), FHZ06 eqs. 17–20
+        // diffusivity at the interfaces k+1/2 (between layers k and k+1), FHZ06 eqs. 17–20;
+        // eq. 20 with the lowest level's Ri at every height (our reading, module doc)
         let ratio = (ri_mean / self.ri_crit).min(1.0);
         let kb = |z: f64| {
             let base = KARMAN * ustar0 * z;
