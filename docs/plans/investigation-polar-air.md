@@ -110,6 +110,9 @@ Stop and report: a program ends non-zero; the residual passes 0.01 K/day; the Co
 near the ground too strong and mostly too deep, and because step 3 showed (after the reading, not as a result) that the boundary layer takes 29 W m⁻² from the polar layer that is too cold in item 1. **Information only.**
 **Written after step 3 was seen**, so neither the expectations nor the limits are blind to it.
 
+**Rewritten on 2026-12-27, still before the key exists and before any run** (coordinator's ruling): item 1 runs at **T42 instead of T21**, because the fault and the resolution that is judged are there. The first version (4c0852d) had T21 with a control run of its own;
+at T21 the ring's air at σ 0.787 has 234.1–234.5 K against about 236 ± 3 in the paper (its Fig. 13a) and 228.5 at T42, so the air is not too cold there and the fault sits at the ground (225 K). No T21 run, no T21 control. The size limits did not change.
+
 **The change:** Ri_c 0.25 instead of 1 **in the depth of the boundary layer only** (rule H of `stable-column.md`); how fast the mixing weakens in stable air keeps 1. One key, off by default, built and tested in the column on branch `stable-column`, taken in from there. It acts everywhere on the planet, by day too, not only at the pole.
 **Whatever comes out, 0.25 is not a repair and not a setting**, neither here nor for Earth. The judged numbers (item 1: night minimum and mean; item 9: equator − pole) are printed with the words "not judged".
 
@@ -117,23 +120,14 @@ near the ground too strong and mostly too deep, and because step 3 showed (after
 
 | | case, start | days | control | spread of the control |
 |---|---|---|---|---|
-| 1 | item 1 fast, **T21**, restart of `out/item1_paper/ms10_fast_paper_t21`, day 4000 | 1800, 6 blocks of 300, the first left out | see below | **not known by blocks yet** |
+| 1 | item 1 fast, **T42**, restart of `out/item1_paper/ms10_fast_paper_t42`, day 4000 | 600, 6 blocks of 100, the first left out | step 3, `ms10_fast_polar_t42`, its five blocks | known |
 | 2 | item 9, 3 bar, T21, day 3000 | 1500, 5 blocks of 300, the first left out | step 3, `ks15_p3_polar_t21`, blocks 2–5 | known |
 | 3 | item 9, 1 bar, T21, day 3000 | the same | step 3, `ks15_p1_polar_t21`, blocks 2–5 | known |
 
 Smoothing, time step, grid and everything else as in the controls. Before run 1 the new program, key off, must repeat the old one bitwise over 5 days from each of the three restarts.
 
-**The control of item 1 at T21.** The finished run is `out/night_coupling/r3_control` (the plain continuation of the same restart, days 4000–4700, averages from day 4200). It has no layer temperatures by block and no heating budget. Its spread is known from two windows only:
-
-| ring poleward of 80°, T21 [K] | days 3500–4000 | days 4200–4700 | difference |
-|---|---|---|---|
-| air, σ 0.65–0.9 | 234.4 | 234.0 | 0.5 |
-| T_s | 225.2 | 224.7 | 0.5 |
-
-That is one difference, not a spread. **So a control run of the same length and blocks is needed** (`ms10_fast_polar_t21.toml`, the frozen program); its daily rows must equal those of `r3_control` up to day 4700.
-
-**A weakness seen here, before the run: at T21 the air is not too cold.** At σ 0.787 the ring has 234.1–234.5 K at T21; the paper about 236 ± 3 (its Fig. 13a), T42 228.5. At T21 the fault is at the ground (225 K; at T42 233.5). So a T21 run can show *what the shallower layer does* to that air, but not what share of a missing 9 K it carries.
-That would take T42, where step 3 is the control (5 blocks of 100 days, se 0.9 K in the air and 0.8 K at the ground: a change must exceed about 3.5 K to be significant).
+**The windows of item 1 are shifted:** changed run days 4100–4600, control days 4000–4500. The control needs no days to settle, so its first block counts, and no control run is needed. If the planet drifted, the shift would enter Δ;
+the control's global T_s differs by 0.05 K between its halves, but the old record of the polar row moves by about 1 K from one 500-day window to the next (night minimum 227.8 → 226.7 K), which is inside the se used here.
 
 **Expectation** (mine unless said otherwise; a direction, no measurement):
 - *Item 1:* air at σ 0.65–0.9 **warmer**, ground **colder** (as ordered by the coordinator, and mine too): less heat is taken from that layer and handed down.
@@ -144,15 +138,16 @@ That would take T42, where step 3 is the control (5 blocks of 100 days, se 0.9 K
 
 | item | where | carries a share if | else |
 |---|---|---|---|
-| 1 (at T21) | air σ 0.65–0.9 | ΔT ≥ **+2 K** and significant | |ΔT| not significant: "not shown". Significant but under 2 K: "acts, too small to count". ≤ −2 K and significant: "the wrong way" |
-| 1 (at T21) | ground, T_s | ΔT_s ≥ **+2 K** and significant | the same words |
+| 1 | air σ 0.65–0.9 | ΔT ≥ **+2 K** and significant | |ΔT| not significant: "not shown". Significant but under 2 K: "acts, too small to count". ≤ −2 K and significant: "the wrong way" |
+| 1 | ground, T_s | ΔT_s ≥ **+2 K** and significant | the same words |
 | 9 | excess X = ΔT₃₋₁(σ 0.2–0.4) − ΔT₃₋₁(σ 0.65–1); control 9.0 K | X falls by a **quarter (2.3 K)** or more, significant | the same words |
 | 9 | ground: rise of the ring's T_s from 1 to 3 bar; control 5.4 K, paper 8.5 ± 1.4 | it grows by **1 K** or more (a third of what is missing), significant | the same words |
 
-- Air and ground are said separately; "in the air only" does not help the judged ground. For item 1 no percentage is given, for the reason above.
+- Air and ground are said separately; "in the air only" does not help the judged ground. For item 1 the size may be set beside the missing 9 K, as "ΔT of 9 K at T42".
+- **Known spread of item 1's control** (se of five blocks of 100 days): 0.89 K in the air at σ 0.65–0.9, 0.78 K at the ground. If the changed run scatters alike, **only changes of about 3.5 K in the air and 3.1 K at the ground can be significant**. The 2 K limit is below that: **"not shown" does not mean "no share"**.
 - **Known spread of item 9's controls, blocks 2–5** (se of the mean): 1 bar 0.29 K (σ 0.2–0.4), 0.55 (σ 0.65–1), 0.49 (T_s); 3 bar 0.05, 0.10, 0.03. If the changed runs scatter alike, only changes of about 1.9 K in the ground's rise and 2.5 K in X can be significant; both limits are then below what the runs can show, and "not shown" does not mean "no share".
 - After the 3-bar run alone only its own ΔT by layer is given; no share is read before the 1-bar run.
 - **Not the pole alone:** if the global mean T_s moves by more than 1 K or evaporation by more than 10 %, the change at the pole cannot be put down to the mixing at the pole, and that is written beside any share.
 - The heat budget of the changed runs is printed as in step 3, without a verdict of its own.
 
-**Machine time on 4 threads:** smoothing pair 1.5 h (measured on the controls: 40 min at 3 bar, 49 at 1 bar). Ri_c: item 1 at T21 about 1 h for the control and 1 h for the changed run (estimate; 2.5 s per day on 2 threads without the budget, measured), item 9 1.5 h; together about 3.5 h. Item 1 at T42 instead or besides: about 2 h (measured: 1350 to 1530 s per 100 days), no control run needed.
+**Machine time on 4 threads:** smoothing pair 1.5 h (measured on the controls: 40 min at 3 bar, 49 at 1 bar). Ri_c: item 1 at T42 about 2.5 h for 600 days (measured on the control: 1350 to 1990 s per 100 days), item 9 1.5 h; together about 4 h.

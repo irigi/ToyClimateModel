@@ -60,7 +60,7 @@ P
     pair_done; shift; [ $# -gt 0 ] || fail "ric: no case given"
     for c in "$@"; do
       case $(basename "$c") in
-        ms10_fast_*_t21.toml) blocks "$c" "$W/out/item1_paper/ms10_fast_paper_t21/restart" 5400 4300 4600 4900 5200 5500 5800 ;;
+        ms10_fast_*_t42.toml) blocks "$c" "$W/out/item1_paper/ms10_fast_paper_t42/restart" 6000 4100 4200 4300 4400 4500 4600 ;;
         ks15_p[13]_*_t21.toml) b=$(basename "$c" | cut -c7); blocks "$c" "$W/out/item9/ks15_p${b}_flux_t21/restart" 3600 3300 3600 3900 4200 4500 ;;
         *) fail "ric: $c is not one of the plan's cases" ;;
       esac
