@@ -245,3 +245,18 @@ Together about 5 h of work and 4 to 5 h of machine, **one working day.** The sta
 - **Keys:** as in section 9, but `cloud_top = "most_buoyancy"` is refused with any `shallow` other than "none". Both keys warn at the start of a run: "experimental, not accepted".
 
 **Why the share is 0.00 at 0.3 bar (read and run anew with the existing exit probe, 15 min, one start).** Not for lack of buoyancy and not through the search for the top: the parcel is buoyant at every step (CAPE median 10 800 J/kg over the 290 K sea, 28 900 over the 50 m sea). At 98 % of the steps the scheme leaves because P_q ≤ 0, in today's model and in the existing parts alike: in thin air the rising parcel holds far more vapour and ends up to 30 K warmer than the air around it, so 70 % of *its* saturation is far more water than the column holds. All rain then falls by large-scale condensation. (The other 2 %: today the trigger closes; with the existing parts it runs, with rain below 0.005 mm/day.) A3 and A4 do not touch this.
+
+## 12. Built and tested, before the columns (2026-12-27)
+**Built, off by default, "experimental, not accepted" in the log:** `[convection] cloud_top = "most_buoyancy"` (A3, A4), `[clouds] conv_rain_memory = "3h"` (A6). No constant added.
+
+| row | result of the unit tests |
+|---|---|
+| 7, no jump of the **rain** | met at P_T = 0, at P_q = 0, where the top passes every layer edge and level centre between σ 0.55 and 0.2, and with ±10⁻¹³ K in stirred air; at 1, 0.3 and 3 bar and at half gravity. The change shrinks tenfold with each tenfold smaller distance |
+| 10, restart | met bit for bit: on the globe cut after the first (forward) step and in the leapfrog, in the column forward and leapfrog |
+| 6, water and energy | met in the test columns, forward and leapfrog (≤ 7 · 10⁻⁹ W/m², 2 · 10⁻¹⁷ kg/m²/s) and in 4000 random columns |
+
+- **The rain has no jump, the heating still has one, as in the source.** Example at P_T = 0: the level that changes most loses 15 K/day at once, at any distance. **At P_q = 0 the same holds, and for the drying too** (34 K/day, 54 g/kg/day at 1 bar): without the mixing the scheme stops there. Printed, not judged.
+- **The named gap is real:** where two layers hold equal cumulated buoyancy, the top moves at once and the rain with it (example: 15.2 to 11.9 mm/day). Section 4 left this to the sea 295 K, 8 m/s column. I read row 7 by the list of section 9, written before the build, so I did not stop here; read strictly, "a new top level" could include it.
+- **Today's scheme fails the same tests,** as it should: at P_T = 0 it stops from full rain, and 10⁻¹³ K near the ground changes its rain from 27 to 185 mm/day.
+- **Code review:** four findings, all mended: a leapfrog column that turned to NaN would have passed row 6; a map field `cl_split` of zeros; the summary could say "met" where row 8 was missed; the memory (and the older `conv_probe`) used the case's step and not the column's where they differ (the columns of this rule always gave both).
+- *My own slip:* the first build and its first unit-test run used more than two threads for about 40 s.

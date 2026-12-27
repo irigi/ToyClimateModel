@@ -124,13 +124,15 @@ def main():
             r += [leapfrog(leap / file_name(c, setting, s, ps, i))[1] for s in STEPS[:2] for i in STARTS]
         met[6] = 4 if all(a < 1e-6 and b < 1e-9 for a, b in r) else 0
         verdicts.append((where, met, max(a for a, _ in r), max(b for _, b in r)))
-    print(f"\nstarts that meet the row, of 4 (row 6: {'forward and leapfrog' if leap else 'forward steps only'})\n\n| column | 1 length | 2 short | 3 blink | 4 means | 5 share | 6 residuals | all |")
-    print("|---|---|---|---|---|---|---|---|")
+    r8 = row8(leap, setting) if leap else {}
+    print(f"\nstarts that meet the row, of 4 (row 6: {'forward and leapfrog' if leap else 'forward steps only'})\n\n| column | 1 length | 2 short | 3 blink | 4 means | 5 share | 6 residuals | 8 leapfrog | all |")
+    print("|---|---|---|---|---|---|---|---|---|")
     for where, met, a, b in verdicts:
+        eight = r8.get(where)
+        good = all(x == 4 for x in met.values()) and eight is not False
         print(f"| {where} | " + " | ".join(f"{met[k]}" for k in range(1, 6)) + f" | {met[6]} ({a:.0e} W/m2, {b:.0e}) | "
-              f"{('met' if leap else 'met (leapfrog open)') if all(x == 4 for x in met.values()) else 'MISSED'} |")
-    if leap:
-        row8(leap, setting)
+              f"{ {True: 'met', False: 'MISSED', None: '-'}[eight] } | "
+              f"{('met' if leap else 'met (leapfrog open)') if good else 'MISSED'} |")
     return None
 
 
@@ -142,6 +144,8 @@ def leapfrog(f):
 
 
 def row8(leap, setting):
+    """Prints row 8 and returns whether each of its columns meets it."""
+    out = {}
     print("\nrow 8, leapfrog, 15 against 7.5 min\n\n| column | length by rain [min] | short | B rain | B cover | starts that meet 1, 2, 3 | row 8 |")
     print("|---|---|---|---|---|---|---|")
     two = STEPS[:2]
@@ -149,9 +153,11 @@ def row8(leap, setting):
         n = {(i, s): numbers(leapfrog(leap / file_name(c, setting, s, 1e5, i))[0], s) for i in STARTS for s in two}
         v = [rows123({s: n[i, s] for s in two}, two, 0.71) for i in STARTS]
         met = [sum(x[k] for x in v) for k in (1, 2, 3)]
+        out[f"{c} 1 bar"] = met == [4, 4, 4]
         g = lambda k, f: " / ".join(rng([n[i, s][k] for i in STARTS], f) for s in two)  # noqa: E731
         print(f"| {c} | {g('length', '{:.0f}')} | {g('short', '{:.2f}')} | {g('B', '{:.3f}')} | {g('Bc', '{:.3f}')} | "
               f"{', '.join(map(str, met))} | {'met' if met == [4, 4, 4] else 'MISSED'} |")
+    return out
 
 
 def self_test():

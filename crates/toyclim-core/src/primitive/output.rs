@@ -119,7 +119,7 @@ impl Primitive {
         if mlen == 3 * nl || mlen >= 4 * nl {
             v.extend_from_slice(&["cl", "cldwp"]);
         }
-        if mlen >= 4 * nl {
+        if self.physics.has_cloud_split() {
             // `[clouds] cre_split`: the fourth memory block
             v.push("cl_split");
         }

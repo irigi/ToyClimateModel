@@ -56,6 +56,8 @@ fn design_a_restarts_bit_for_bit() {
         let l = a.levels.nlev;
         let (len, slots) = a.physics.memory_layout();
         assert_eq!(len, 5 * l);
+        let shown = a.output_field_names();
+        assert!(shown.contains(&"cl") && !shown.contains(&"cl_split"));
         let rain = |m: &Primitive| -> f64 {
             (m.physics.memory().chunks(slots))
                 .flat_map(|c| &c[4 * l..5 * l])

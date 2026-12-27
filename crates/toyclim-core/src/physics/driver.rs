@@ -355,6 +355,12 @@ impl PhysicsDriver {
         (self.mem_len, (self.mem_len + self.held_len).max(1))
     }
 
+    /// Whether the fourth block of the cloud memory holds the CRE split (`[clouds] cre_split`; its
+    /// length alone does not say so: the remembered rain follows the same four blocks).
+    pub fn has_cloud_split(&self) -> bool {
+        (self.schemes.iter()).any(|s| s.diagnostics().contains(&"cc_conv"))
+    }
+
     /// Restore the per-column memory (restart); `m` must have the length of [`Self::memory`].
     /// One exception: a restart written without the diagnostic CRE-split block of the cloud
     /// memory (3·L slots per column where this run keeps 4·L) is accepted and the extra

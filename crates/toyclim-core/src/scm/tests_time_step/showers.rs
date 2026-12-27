@@ -46,6 +46,7 @@ fn design_a_conserves() {
             let (mut e, mut q, mut on) = (0.0f64, 0.0f64, 0.0);
             for _ in 0..2000 {
                 let o = r.step();
+                assert!(o.energy.is_finite() && o.water.is_finite(), "{name}, {way}");
                 e = e.max(o.energy.abs());
                 q = q.max(o.water.abs());
                 on += o.diag[i];
@@ -57,6 +58,25 @@ fn design_a_conserves() {
         }
     }
     assert!(rained >= 4, "{rained}");
+}
+
+/// The memory keeps its 3 h at the column's own step, also where the case gives no `dt` of its own.
+#[test]
+fn the_memory_uses_the_step_of_the_column() {
+    let text = design_a(&cloudy_sea());
+    assert_eq!(text.matches("dt = ").count(), 1); // the column's own only
+    let mut s = build(&text);
+    let i = s.diag_index("precip_conv").unwrap();
+    let k = 4 * s.state.nlev + s.state.nlev - 1;
+    let w = 1.0 - (-900.0f64 / 10800.0).exp();
+    let (mut want, mut rained) = (0.0, false);
+    for _ in 0..500 {
+        let r = s.step();
+        want += w * (r.diag[i] - want);
+        rained |= want > 0.0;
+        assert!((s.sfc.cloud[k] - want).abs() <= 1e-12 * want);
+    }
+    assert!(rained && s.settings.dt == 900.0);
 }
 
 /// Row 10 in the column: a new column that gets only what a restart holds (the air, the ground,
@@ -123,6 +143,10 @@ fn leapfrog_columns_of_the_showers() {
         let mut out: Vec<u8> = Vec::with_capacity(8 * keep * names.len());
         for n in 0..steps {
             let o = r.step();
+            assert!(
+                o.energy.is_finite() && o.water.is_finite(),
+                "{p:?}, step {n}"
+            );
             e = e.max(o.energy.abs());
             w = w.max(o.water.abs());
             if n + keep >= steps {

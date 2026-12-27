@@ -90,7 +90,8 @@ impl Primitive {
             "cl_split" => {
                 let m = self.physics.memory();
                 let (mlen, stride) = self.physics.memory_layout();
-                if mlen < 4 * l || m.len() != n * stride {
+                let split = self.physics.has_cloud_split();
+                if !split || mlen < 4 * l || m.len() != n * stride {
                     return None;
                 }
                 for k in 0..l {
