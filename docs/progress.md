@@ -13180,6 +13180,60 @@ Numbers of all rings, layers and hemispheres: [polar_air_budget.csv](figures/P7/
 We added up everything that warms and cools the air over the pole. On the planet with one side always lit, that air lives almost entirely on heat carried in by passing weather; to be as warm as in the paper it would need about a quarter more. Errors of the calculation itself play no part there. On the planet with three times more air, the weather brings much more heat, and most of it does
 reach the lower air, but there it mainly replaces the warmth that rain used to give, so little is left to warm the ground. High up nothing replaces anything, and that air warms most. Whether the paper's model differs in the weather, we cannot see, because the paper prints no such table. The run on a finer grid, now under way, is the next real test.
 
+## 2026-12-27 (investigation-polar-air, 3) — Item 9 on the finer grid (T42): the pole now warms more than the equator with pressure, by 2.6 K (T21: 0.1, paper: 5); "the grid (with its step) is a cause: supported", narrowly; about half of the paper's change stays unexplained (branch `investigation-polar-air`; investigation week, part b)
+
+Read once by [investigation-polar-air.md](plans/investigation-polar-air.md), section 5 (i), no rule changed; result also in its section 8. Information only: no verdict on item 9, no repair, nothing tuned; which run is judged stays the owner's. In brackets one standard error (se) of five blocks.
+
+### Checks
+- `ks15_p1_polar_t42`, `ks15_p3_polar_t42`: 12 blocks, all rc 0, finished 17:13. Largest spectral Courant number 0.64 at 1 bar (in the spin-up; 0.61 later), 0.47 at 3 bar (limit 0.8), no step above the warning level. Largest residual 1.0e-11 K/day (allowed 0.01), energy closure within 0.017 W m⁻² (0.3). Wind split: gap at most 0.09 K/day in the ring.
+- Days 0–1500 left out as planned; blocks 1500–3000. Global T_s by block 294.69, 294.70, 294.69, 294.70, 294.65 (1 bar) and 300.10, 300.15, 300.21, 300.12, 300.17 (3 bar): no drift seen. T_s of the polar ring 267.4, 267.0, 267.4, 267.1, 266.8 and 274.6, 274.1, 274.8, 274.6, 275.3. The plan has no separate test of steadiness for this pair.
+- Wall time 5.2 h (1 bar) and 10.2 h (3 bar). The last block at 3 bar took 4.8 h instead of 0.7; reason not known, its numbers look like the others.
+
+### T21 and T42 side by side (K; T21 days 3000–4500, T42 days 1500–3000)
+
+| | T21 1 bar | T21 3 bar | T21 3 − 1 | T42 1 bar | T42 3 bar | T42 3 − 1 | paper 3 − 1 |
+|---|---|---|---|---|---|---|---|
+| equator − pole, rows as judged | 40.88 (0.43) | 40.83 (0.03) | −0.06 (0.43) | 41.14 (0.12) | 38.56 (0.26) | **−2.58 (0.28)** | −5 (± 2) |
+| the same, 0–10° − 80–90° | 38.84 (0.40) | 38.76 (0.05) | −0.07 (0.40) | 39.37 (0.13) | 36.78 (0.19) | **−2.59 (0.23)** | |
+| T_s 80–90° | 267.18 (0.39) | 272.71 (0.03) | +5.53 (0.39) | 267.12 (0.11) | 274.69 (0.20) | +7.57 (0.23) | +8.5 (± 1.4) |
+| T_s 0–10° | 306.02 (0.03) | 311.48 (0.03) | +5.46 (0.04) | 306.49 (0.02) | 311.47 (0.04) | +4.98 (0.05) | |
+| polar air σ 0.2–0.4 | 229.99 (0.23) | 244.27 (0.05) | +14.28 (0.23) | 229.14 (0.06) | 240.00 (0.25) | +10.86 (0.25) | |
+| polar air σ 0.4–0.65 | 238.30 (0.41) | 246.28 (0.09) | +7.98 (0.42) | 242.55 (0.07) | 248.81 (0.05) | +6.26 (0.08) | |
+| polar air σ 0.65–1 | 255.76 (0.44) | 261.07 (0.08) | +5.31 (0.44) | 256.86 (0.11) | 264.72 (0.14) | +7.86 (0.18) | |
+| excess X (first minus last of these) | | | +8.96 (0.39) | | | **+3.00 (0.32)** | |
+
+- **Not the same as at T21.** δ differs by −2.5 K (se 0.5, 4.9 se), X by −6.0 K (se 0.5, 12 se).
+- **δ: "the grid (with its step) is a cause: supported".** Limit −2.5 K, reached on both readings; error 0.80 and 0.65 K, far smaller than the distance to 0. **Narrow at the limit:** past it by 0.08 K, under one se; north alone (−2.45, −2.48) would just miss it.
+- **X falls by 67 % (limit 50): "the grid places the heat".** The upper air warms less with pressure, the lower air more.
+- **Against the paper:** about half of its change, and just outside its reading error (−3 to −7). The rise of polar T_s lies inside it (+7.6 against 8.5 ± 1.4).
+
+### Heat budget at T42, ring poleward of 80°, 3 bar minus 1 bar (W m⁻²; T21 in italics)
+
+| layer (σ) | eddies | zonal-mean flow | boundary layer | longwave | condensation | numerics |
+|---|---|---|---|---|---|---|
+| 0.2–0.4 | +4.3 (0.8) *+10.4* | −0.3 (0.8) *−2.3* | 0 | −3.7 (0.2) *−7.8* | −0.4 *−0.4* | +0.1 *+0.1* |
+| 0.4–0.65 | +2.0 (1.0) *+17.8* | +2.7 (1.1) *−9.1* | 0 | −1.9 (0.3) *−6.6* | −2.8 (0.1) *−3.6* | −0.0 (0.1) *+1.7* |
+| 0.65–0.9 | +13.4 (1.0) *+15.1* | +3.1 (1.0) *−2.0* | +6.6 (0.6) *+3.4* | −11.5 (0.3) *−2.3* | −11.8 (0.6) *−11.8* | +0.2 (0.1) *−2.3* |
+| below 0.9 | +8.4 (0.5) *+5.3* | +0.4 (0.1) *+0.6* | −8.1 (0.4) *−2.9* | −4.3 (0.4) *−3.3* | +3.6 (0.3) *+0.8* | +0.1 (0.1) *−0.4* |
+| column | +32.7 (3.0) *+48.4* | +2.0 (2.8) *−13.5* | −1.5 (0.4) *+0.5* | −22.3 (0.3) *−19.4* | −11.4 (0.6) *−14.9* | +0.4 (0.1) *−0.9* |
+
+- **Outcomes of section 4:** N no, N′ no (numerics at most 1.6 % of a layer's extra warming; 12.5 % at T21), R no, **W yes** (eddies 98 % at σ 0.2–0.4, passing ones, sideways). One outcome, not two: "dynamics".
+- **What differs from T21:** the winds together bring the same extra heat to the column (34.6 against 35.0), but lower down. At σ 0.2–0.4 they bring half as much as at T21 (4.0 against 8.1), and below σ 0.4 the mean flow no longer takes heat away (+6.2 against −10.5).
+- "Lifted by the eddies": no (upward flux at σ 0.65 −0.2 (0.1), at σ 0.4 −0.3). "Never reaches the lower air": does not fit either, 23.7 of 32.7 W m⁻² arrive below σ 0.4. Longwave of the lower layers takes 44 % of their extra warming, under the plan's half.
+- All rings, layers and hemispheres, both runs and the difference: [polar_air_budget_t42.csv](figures/P7/polar_air_budget_t42.csv). The plan asks for no figure here; none made.
+
+### What this changes in "cause still unknown"
+- The reading of the T21 budget stays as recorded (two outcomes at once).
+- New: **one cause is supported by a changed run, the grid with its step**, for about half of the paper's −5 K. For the other half the cause is still unknown.
+- **Limits.** Grid and step (20 → 15 min) changed together; the levels (26) did not. The day windows differ, and the T42 runs started afresh. T42 is no proof of convergence: a still finer grid was not run. A budget shows where the heat goes, not which term is wrong.
+
+### Not done
+Smoothing pair (ii) not started (the coordinator starts it). The Ri_c runs are going on and were not read. `scripts/check` not run (no Rust code changed).
+
+### In plain words
+In the paper, a planet with three times more air has a pole that warms more than its equator. Our coarse grid did not show that at all. On a grid twice as fine it does, by about half as much as in the paper. The heat brought by the weather is about the same in total, but on the finer grid more of it arrives low down and less high up. So the coarse grid is part of the reason for our mismatch,
+though the result only just passes the mark we set beforehand, and we also had to shorten the time step, so the two cannot be told apart. What causes the other half we do not know.
+
 ## 2026-12-24 (vegetation-tuning-reading) — Vegetation, land evaporation and the tuning: plants have no resistance in plan or code; vegetation makes the land evaporate more (question 290; branch `vegetation-tuning-reading`)
 
 A reading: code, records, saved output, papers. Nothing built or run; steps 8–10 stay paused. All of it: `docs/plans/vegetation-tuning-reading.md`; tool `tools/vegetation_evaporation.py`.

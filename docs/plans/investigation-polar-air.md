@@ -159,3 +159,19 @@ the control's global T_s differs by 0.05 K between its halves, but the old recor
 
 **Machine time on 4 threads:** smoothing pair 1.5 h (measured on the controls: 40 min at 3 bar, 49 at 1 bar). Ri_c: item 1 at T42 about 2.5 h for 600 days (measured on the control: 1350 to 1990 s per 100 days), item 9 1.5 h; together about 4 h.
 **Reading tool, written before any of these runs:** `tools/polar_air_change.py` (windows, limits and words of sections 5 (ii) and 7). `tools/polar_air_runs.sh` stops after a block whose Courant number, budget residual or energy closure passes the limits of sections 5 and 6, and writes the program's checksum to `done.txt`.
+
+## 8. Result of the T42 pair (item 9; read once on 2026-12-27, no rule above changed)
+
+Runs `ks15_p{1,3}_polar_t42`, days 1500–3000 in five blocks of 300 days, days 0–1500 left out as planned. All 12 blocks rc 0, no stop rule broken (section 6; numbers in `docs/progress.md`, entry "investigation-polar-air, 3"). K; in brackets one se; 3 minus 1 bar:
+
+| | T21 | T42 | error of the T42 value (larger of 2.8 se and half of north − south) | limit | reading |
+|---|---|---|---|---|---|
+| δ, outermost rows (as judged) | −0.06 (0.43) | **−2.58** (0.28) | 0.80 | ≤ −2.5, error < distance to 0 | met |
+| δ, equal areas | −0.07 (0.40) | **−2.59** (0.23) | 0.65 | the same | met |
+| excess X | +8.96 (0.39) | **+3.00** (0.32) | 0.90 | falls by half or more | falls by 67 %: met |
+
+- **"The grid (with its step) is a cause: supported."** It passes the limit by only 0.08 K, less than one se: that δ is not zero is firm (9 se), that it is beyond −2.5 K is not. North alone gives −2.45 and −2.48, south −2.71 and −2.70.
+- **"The grid places the heat."** This one is not narrow.
+- **Table of section 4 on the T42 budget:** N no, N′ no (numerics at most 1.6 % of a layer's extra warming below σ 0.2), R no, **W yes** (eddies 98 % at σ 0.2–0.4, passing ones). One outcome, "dynamics"; the narrow N of T21 does not recur.
+- **"Cause still unknown" for item 9** stays the reading of the T21 budget. It now holds for less: one cause is supported, for about half of the paper's −5 K (± 2). The other half has no cause named. Grid and step (20 → 15 min) changed together and cannot be told apart.
+- No verdict on item 9; which run is judged stays the owner's.
