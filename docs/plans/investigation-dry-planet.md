@@ -213,7 +213,7 @@ Runs 4 and 5, no limit; days 90 to 120, record less tool: run 1 -0.027, no mass 
 - **The rest is neither the mass fixer nor the time step,** as far as 3 pieces can show: it does not go to 0 without the fixer and does not halve with half the step. At -0.03 it is about as large as its own scatter.
 - **What this does not show:** this world made +0.30 W m-2, below the model's limit of 0.5. The recorded 0.555 to 1.34, with higher land, were not reached. The process is shown here; that it was also the whole of those is likely, not measured.
 - **The two badly fitting land cases** (tropoplate T21, Earth slab T42): 90 days cannot show whether the single day of the year was the reason, because their restarts lie at the turn of the year and these pieces at days 100 to 180. What is shown: on a land world with states spread over 90 days the tool fits (+0.026), without the +0.09 to +0.12 it was too high there.
-- All 31 pieces ended with return code 0, checksums equal, one thread, 71 minutes. Highest Courant number 0.335 in the recorded pieces.
+- All 30 pieces ended with return code 0, checksums equal, one thread, 71 minutes. Highest Courant number 0.335 in the recorded pieces.
 
 ## I. What published models do about it (reading only, 2026-12-27; no design, nothing proposed)
 Question: smoothing of pressure-weighted temperature, a correction back to pressure surfaces, or a fixer that closes the whole energy budget? Documentation only, no source code opened. Page = printed page (pdf page). "Not mentioned" means: not found in the document, which does not prove the model lacks it.
