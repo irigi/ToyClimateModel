@@ -15,14 +15,16 @@ import numpy as np
 import made_energy_restart as q
 
 
-def heights(T, mu, nlon, path, factor):
+def heights(T, mu, nlon, path, factor, keep):
+    """Box means of the land height, smoothed as the model does (surface/geography.rs): factor `keep` at the truncation."""
     h = np.load(path).astype(float).clip(0) * factor
+    assert h.shape[0] >= 2 * len(mu) and h.shape[1] >= 2 * nlon, "height map too coarse for this grid"
     la = np.linspace(90, -90, 2 * h.shape[0] + 1)[1::2]
     lon = (np.arange(h.shape[1]) + 0.5) * 360 / h.shape[1] - 180
     cell = np.rint(lon % 360 / 360 * nlon).astype(int) % nlon
     lat, half = np.degrees(np.arcsin(mu)), 90 / len(mu)
     rows = [np.bincount(cell, h[np.abs(la - x) <= half].mean(0)) / np.bincount(cell) for x in lat]
-    return T.syn(T.ana(np.array(rows)))
+    return T.syn(T.ana(np.array(rows)) * keep ** ((T.l * (T.l + 1) / (T.M * (T.M + 1))) ** 2))
 
 
 def go(run, path=None, factor=1.0):
@@ -35,7 +37,7 @@ def go(run, path=None, factor=1.0):
     z = lambda n: (lambda x: x if np.iscomplexobj(x) else x[::2] + 1j * x[1::2])(np.load(run / f"restart/curr_{n}.npy").ravel())
     t = T.syn(np.array([z(f"tmp_{k:03d}") for k in range(len(sig))])) + p["t_ref"]
     ps = np.exp(T.syn(z("lnps")))
-    lp = np.log(sig * 1.05e5)
+    lp = np.log(sig * 1.05 * max(p["p0"], ps.max()))
     prof = []
     for a in range(len(mu)):
         v = np.array([np.interp(lp, np.log(sig * ps[a, b]), t[:, a, b], right=np.nan) for b in range(nlon)])
@@ -44,7 +46,7 @@ def go(run, path=None, factor=1.0):
         prof.append(np.concatenate([x, x[-1] * np.exp(q.REF[2] * (lp[k + 1:] - lp[k]))]))
     prof = np.array(prof)
     if path:
-        h = heights(T, mu, nlon, path, factor)
+        h = heights(T, mu, nlon, path, factor, (j["config"].get("surface") or {}).get("orography_filter", 0.1))
         ps = p["p0"] * (1 - 0.0065 * h / prof[:, -1:]).clip(0.2) ** (p["gravity"] / p["gas_constant"] / 0.0065)
     ps = np.exp(T.syn(T.ana(np.log(ps))))
     x = np.array([[np.interp(np.log(sig * ps[a, b]), lp, prof[a]) for b in range(nlon)] for a in range(len(mu))]).transpose(2, 0, 1)

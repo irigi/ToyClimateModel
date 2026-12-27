@@ -99,20 +99,25 @@ def one(run):
     last = dict(zip(*(x.split(",") for x in np.array((run / "diagnostics.csv").read_text().splitlines())[[0, -1]])))
     area = 4 * np.pi * a * a
     chk = (T.mean(ps * np.tensordot(ds, k1, 1)) / g * area / float(last["kinetic_energy"]) - 1, T.mean(ps) / g * area / float(last["mass"]) - 1, ds.sum() - 1)
+    if not ((cfg.get("dynamics") or {}).get("energy_fixer", True)):
+        model = 0.0  # nothing is returned
     return made_t, model * T.mean(ps) / p0 - true, model, max(map(abs, chk))
 
 
 if __name__ == "__main__":
-    print(f"{'run':46s} made T   made KE   sum  | heat returned | recorded: all made, heat returned | check")
+    print(f"{'run':46s} made T   made KE   sum  | heat returned | recorded: all made, wind energy smoothed | check")
     A = []
     for r in sys.argv[1:]:
         t, k, h, c = one(r)
         q = pathlib.Path(r)
         L = (q / "diagnostics.csv").read_text().splitlines()
-        f, z = (dict(zip(L[0].split(","), map(float, x.split(",")))) for x in (L[1], L[-1]))
-        m = json.loads((q / "meta.json").read_text())["planet"]["radius"]
-        D = (z["cum_diffusion_ke"] - f["cum_diffusion_ke"]) / (z["time_s"] - f["time_s"]) / (4 * np.pi * m * m) / 2
-        C = json.loads((q / "run_health.json").read_text())["closure"]["energy_atm_W_m2"]
+        rows = [dict(zip(L[0].split(","), map(float, x.split(",")))) for x in L[1:]]
+        cl = json.loads((q / "run_health.json").read_text()).get("closure") or {}
+        C, z = cl.get("energy_atm_W_m2", np.nan), rows[-1]
+        f = min(rows, key=lambda x: abs(x["time_s"] - z["time_s"] + 86400 * cl.get("window_days", 0)))  # the period the closure covers
+        D, sec = np.nan, z["time_s"] - f["time_s"]
+        if sec > 0 and "cum_diffusion_ke" in z:
+            D = (z["cum_diffusion_ke"] - f["cum_diffusion_ke"]) / sec / (4 * np.pi * json.loads((q / "meta.json").read_text())["planet"]["radius"] ** 2) / 2
         print(f"{'/'.join(q.parts[-2:])[-46:]:46s} {t:+.3f}   {k:+.3f}   {t + k:+.3f} | {h:.3f} | {C:+.3f}  {D:.3f} | {c:.1e}")
         A.append((t, k, t + k, h, C, D))
     A = np.array(A)

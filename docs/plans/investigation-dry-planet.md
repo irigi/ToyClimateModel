@@ -150,13 +150,15 @@ Tool `tools/made_energy_restart.py` undoes and repeats the last smoothing step f
 - **Does it scale?** With the smoothing time: less at 12 h (KS15 T21, half at 1 bar, hardly at 3 bar). With the grid: less at T42 at rotation 1 and 2, **not at rotation 4.** Measured on the records: T21 2.4 h to 12 h 0.174 to 0.056 and 0.216 to 0.111. **Preliminary:** the T42 12 h pair is unfinished; its 3 bar half prints 0.046, 0.048 and 0.047 without sign (days 3300, 3600, 3900; 0.016 at 2.4 h); nothing read of 1 bar.
 - **Does Earth have it?** Recorded: T21 +0.05 to +0.11, T42 -0.010 to -0.025, T42 with the old sigma form -0.300.
 
-**High land (question 327): an estimate only, the runs were not kept.** Tool `tools/made_energy_static.py` lays the zonal-mean temperature of four saved T21 states over a height map of seed 1 (18 December, median land 1121 m; not the map of the recorded years, 1376 m in the last). It has no weather and no contrast of land and sea:
+**High land (question 327): an estimate only, the runs were not kept. CORRECTED on 2026-12-27 after the code review, before any test run.** Tool `tools/made_energy_static.py` lays the zonal-mean temperature of a saved T21 state over the height map of 18 December (seed 1, median land 1121 m; not the map of the recorded years, 1376 m in the last). It has no weather and no contrast of land and sea.
+The first version forgot that the model smooths its heights (`surface/geography.rs`, factor 0.1 at the truncation). It gave +0.25 to +1.00 W m-2 and the sentence "the same process can make the recorded amount". **Both are withdrawn.**
 
 | | heights as they are | heights x 0.15 | recorded |
 |---|---|---|---|
-| pressure form (used) | **+0.25 to +1.00** | -0.01 to +0.03 | 0.83 / 1.34 / 0.555; x 0.15: 0.110 |
+| pressure form (used) | **+0.02 to +0.16** | 0.00 | 0.83 / 1.34 / 0.555; x 0.15: 0.110 |
+| sigma form | -1.01 to -1.16 | -0.03 | |
 
-The pressure form takes out a reference atmosphere of 6.5 K/km. Where the real air is layered otherwise, a rest stays, and it grows with the height of the land. Tried on the gates: +0.010 (pressure) and -0.306 (sigma), as above. **So the same process can make the recorded amount over high land; that it did is not measured.**
+So the mountains at rest explain only a small part of the recorded amount; weather over the mountains is not in the estimate. **Whether the smoothing is the cause over high land is open;** the test runs decide. Tried on known cases: gates +0.011 (pressure) and -0.306 (sigma); the smoke run's own p_s +0.150 against +0.155 from the height map.
 
 **Excluded or small:**
 - *Smoothed wind returned wrongly:* +0.04 at most, mostly below 0.01 (table).
@@ -193,3 +195,5 @@ If one fails: **"part of it"**, with the numbers. **"Not it"** if the tool expla
 *How these are read (mine, also before the runs):* record = mean of the closures of the 10-day pieces; tool = mean of the sums at the end of the same pieces; error = standard error of the mean of the 9 differences (tool less record). Run 2: size of the mean. Run 3: its 3 pieces less the same 3 pieces of run 1 (days 90 to 120); "follows" = tool's change / record's change between 0.8 and 1.2.
 If limit 1 holds only by the two errors and not by 0.10, that is said. Runs 4 and 5 have no limit; their numbers are given for the rest (record less tool).
 **Already seen when this was written:** smoke tests of 1 day (run 1 +0.197, run 2 -0.073 W m-2 on the first day from the cold start; no part of the reading).
+**Code review of the two tools (medium, 7 findings, all repaired, before the runs).** One changed numbers: the missing smoothing of the heights, above. The large table of section H was run again: **no number changed.** The others: `energy_fixer = false` was counted as heat returned; pressure axis fixed at 1 bar; runs without budget columns or with one row stopped the tool; two "recorded" columns could cover different periods; height maps coarser than the grid are refused.
+**Reading tool, written before the start:** `tools/made_energy_read.py` holds the limits above; tried on made-up numbers for each of the three words.

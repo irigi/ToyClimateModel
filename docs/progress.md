@@ -13149,17 +13149,17 @@ Saved output only, before the running pieces (`_c6` not read). All tables: `docs
 
 ## 2026-12-27 (made-energy) — The energy made in the air comes mainly from smoothing temperature on σ levels (questions 297, 327; branch `investigation-dry-planet`) — CHECKPOINT
 
-Code, records and saved restarts only; no run, no build, no default changed. All tables, what is excluded and the list of test runs: `docs/plans/investigation-dry-planet.md`, section H. Tools `tools/made_energy_restart.py`, `tools/made_energy_static.py` (new, no code review).
+Code, records and saved restarts only; no run, no build, no default changed. All tables, what is excluded and the list of test runs: `docs/plans/investigation-dry-planet.md`, section H. Tools `tools/made_energy_restart.py`, `tools/made_energy_static.py` (reviewed, 7 findings repaired).
 
 - **Process:** the smoothing keeps the mean of T on each σ level, but energy is p_s times T. The difference is not returned; the energy fixer returns only the wind's part.
 - **Shown by numbers** (smoothing step repeated from restarts against the recorded closure, W m⁻²): Earth T42 gates, one setting apart, −0.294 / −0.300 (σ form) and +0.008 / −0.022 (pressure form). 0°: +0.135 ± 0.014 / +0.128. 23.5°: +0.100 ± 0.007 / +0.117. 54°: +0.042 ± 0.007 / +0.051.
 - **A rest stays,** −0.06 to +0.03 W m⁻²; in land worlds the fit is poor (tropoplate +0.26 against +0.135). Time filter, mass fixer and the core's conversion are left for it.
 - **Grid and smoothing time:** less at T42 and at 12 h in most KS15 cases, not at rotation 4 (0.36 and 0.38).
-- **High land (0.555 to 1.34, limit 0.5): estimate only.** The same process gives +0.25 to +1.00 with full heights and about 0 with heights × 0.15. The recorded runs were not kept. Five short test runs are listed (22 min on 4 threads), none started.
+- **High land (0.555 to 1.34, limit 0.5): open.** An estimate without weather gives only +0.02 to +0.16 with full heights and 0 with heights × 0.15. *Corrected the same evening:* the first version gave +0.25 to +1.00 because it left out the smoothing of the heights (found by the code review). Five short test runs are approved.
 - **Moist Held–Suarez:** its prescribed heating is outside the sum, so its −48 W m⁻² is no leak.
 - *Changed:* the entry "tilted-planets-budget" says the process is not known; this entry answers it.
 
-**In plain words.** To keep the model calm we blur the temperature a little at every step. We blur it so that the average temperature stays the same. But heavy air counts more than light air, and that was not respected. So each blurring adds a trace of heat: harmless on most planets, perhaps too much on worlds with high mountains.
+**In plain words.** To keep the model calm we blur the temperature a little at every step. We blur it so that the average temperature stays the same. But heavy air counts more than light air, and that was not respected. So each blurring adds a trace of heat: harmless on most planets. Whether it is also what goes wrong on worlds with high mountains, five short runs must show.
 
 ## 2026-12-24 (vegetation-tuning-reading) — Vegetation, land evaporation and the tuning: plants have no resistance in plan or code; vegetation makes the land evaporate more (question 290; branch `vegetation-tuning-reading`)
 
