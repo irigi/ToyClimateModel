@@ -13173,6 +13173,8 @@ Information only: no pass rule, no proposal for a default. Plan, rows and allowa
 - **Step 1 today, for comparison:** jets 38.9 and 44.6 m/s, eddy kinetic energy 70.2 m² s⁻², 1.71 W m⁻² lost by the smoothing, largest Courant number 0.732, energy near the cut-off "neither" piling up nor cut hard.
 - **A mistake found by the review:** my trial of the new allowances on equal years could not fail, because each pair was tried on its own scatter. Mended; tried on the other pair, one row of 18 (cloud water) lies beyond. The same holds for the plant rows with σ from pairs alone; their allowances stay, and small changes there are weak evidence.
 
+- **Reading (section 5 of the plan):** 2.4 h is Held and Suarez's value ("always 0.1 days", run at T21, T30, T42, T63; p. 1828). Full Earth models at T42: CAM 3.0 14 h (∇⁴, calculated from its coefficient), ECHAM4 9 h (∇¹⁰), PlaSim 7.2 h for vorticity and 1.4 h for divergence. The order differs, so the times alone do not compare them.
+
 **In plain words.** The model rubs out its smallest swirls, because they would otherwise pile up as noise. We do this five times faster than a paper we compare with. Tonight's run shows what the Earth looks like if we rub more gently. It will tell us what changes, not which way is right.
 
 ## 2026-12-24 (vegetation-tuning-reading) — Vegetation, land evaporation and the tuning: plants have no resistance in plan or code; vegetation makes the land evaporate more (question 290; branch `vegetation-tuning-reading`)

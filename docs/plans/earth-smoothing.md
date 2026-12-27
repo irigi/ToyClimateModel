@@ -58,3 +58,32 @@ The model stops itself after 24 steps in a row above 1.
 - **Start test:** one day from the copy, 2 threads, 50 s: return code 0, program accepts the copy, largest Courant number 0.571 (stop at 0.8), energy closure of the air −0.06 W m⁻² over the one day, no warning.
 - **Start script tried with stand-in programs:** second copy, second run, second start at once, another program, a spoiled copy, the program's own error, the time limit and a stop signal each end with their own code and the years are not started twice.
 - **Code review (medium):** three findings in the reading tool, all mended: the trial above; the winds were taken 24 h apart from the first sample, so at different hours in the two years of step 1; a run that stops early would have ended in an error in place of its result.
+
+## 5. What published models use (reading, 2026-12-27)
+Pages are those of the PDF file unless "printed" is said. *Calculated* = by me, a⁴ / (K [l(l+1)]²) with a = 6371 km. Papers and manuals only, no source code.
+
+| model | truncation | operator | time at the smallest wave | source |
+|---|---|---|---|---|
+| **ours** | T42 | ∇⁸ | **2.4 h** | SPEC.md lines 234–235 |
+| Held and Suarez 1994, dry test | **run at T21, T30, T42 and T63; only T63 shown** | ∇⁸ on vorticity, divergence, temperature | **"always 0.1 days"** = 2.4 h | p. 1828 printed |
+| Kaspi and Showman 2015 | T42 | ∇⁸ | 12 h | p. 4 |
+| O'Gorman and Schneider 2008 | T42 | ∇⁸ | not printed | p. 3 (3817 printed) |
+| Frierson et al. 2006 | T42 and finer | ∇⁴, 10¹⁶ m⁴ s⁻¹ | 14 h at T42 (*calculated*) | p. 5, 7 |
+| Merlis and Schneider 2010 | T85 | filter on waves above 40 | 1 h | p. 2 |
+| **NCAR CAM 3.0, full Earth model** | T42 | ∇⁴, 1.0 × 10¹⁶ m⁴ s⁻¹; ∇² in the top three levels | **14.0 h** (*calculated*) | p. 36, 37, 49; table C.1, p. 211 |
+| the same | T31; T85 | ∇⁴, 2.0 × 10¹⁶; 1.0 × 10¹⁵ | 23 h; 8.6 h (*calculated*) | table C.1, p. 211 |
+| **ECHAM4, full Earth model** | T42 | ∇¹⁰ below about 150 hPa, lower order above | **9 h** | AMIP model documentation, web page, no page number; the report itself not opened |
+| **PlaSim** | T21 | (l − 15)² above l = 15 | divergence 0.2 d (4.8 h), vorticity 1.1 d (26 h), temperature 15.6 d, humidity 0.1 d | manual of 2011, p. 20 |
+| **the same** | T42 | (l − 16)⁴ above l = 16 | divergence 0.06 d (1.4 h), vorticity 0.3 d (7.2 h), temperature 0.76 d (18 h), humidity 0.1 d | same page |
+| PUMA, dry core | default, truncation not stated on the page | ∇⁸ | 0.25 sidereal days (6 h) | DKRZ report 16, p. 26 |
+| SPEEDY | T30 | ∇⁸ | not printed | description of version 41, p. 1 |
+
+**What it shows**
+- **Our 2.4 h is the value of the Held–Suarez test,** a dry core without rain, and it was meant for T21 to T63 alike.
+- **The full Earth models found here damp the winds at T42 more slowly at the smallest wave:** 7 h (PlaSim, vorticity), 9 h, 14 h. PlaSim's divergence is damped faster than ours.
+- **One number does not compare them, the order matters too** (*calculated*). CAM's ∇⁴ is weaker than ours at l = 42 (14 h against 2.4 h) and stronger below about l = 27: at l = 21 214 h against 560 h for us and 2800 h for ∇⁸ with 12 h. So ∇⁸ with 12 h is weaker than CAM at every wave below about l = 39 and a little stronger only at the last few.
+
+**Where our 2.4 h came from:** SPEC.md lines 234–235 and the default in `crates/toyclim-core/src/config/blocks.rs`, both in the first commit (d89c8b4, 2026-11-04, M0), without a source there. `docs/tuning.md` line 335 later names "HS94 practice". No test on the Earth was recorded in the places I read.
+
+**Not found:** ECHAM5 (report 349) and the ECHAM3 and ECHAM4 reports (servers refused or timed out; no T21 or T42 table seen); the Reading model IGCM (the description of IGCM4 names the damping, no number); Isca (the paper's PDF gave no number); PUMA's truncation for the default. Not looked for: NCAR CCM2 and CCM3.
+
