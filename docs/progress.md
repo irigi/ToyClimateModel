@@ -13290,6 +13290,57 @@ The Ri_c runs are going on and were not read. `scripts/check` not run (no Rust c
 The model rubs out the smallest swirls in the wind, to stay calm. We made this rubbing five times weaker, on the coarse grid. With more air on the planet, the extra warmth then no longer piles up so much high above the pole; more of it reaches the low air and the ground there. So on the coarse grid the rubbing is part of the reason for our mismatch.
 The finer grid did much the same earlier, and a finer grid also rubs these swirls less, so this is probably one reason seen twice, not two. It is a test, not a new setting.
 
+## 2026-12-27 (investigation-polar-air, 5) — Question 325: the paper smooths five times more weakly than we do; at T21 our smoothing is too strong by the spectra; one T42 pair with the paper's smoothing prepared, not started (branch `investigation-polar-air`; investigation week, part b) — CHECKPOINT
+
+Plan, limits, cases and tools committed before any spectrum was looked at (295099a, dc8c751): [investigation-polar-air.md](plans/investigation-polar-air.md), section 10. Information only: **neither the spectra nor the pair may be used to choose a setting**, and none is proposed.
+
+### What the papers print
+| source | smoothing | time at the smallest scale |
+|---|---|---|
+| Kaspi & Showman 2015 (item 9), arXiv p. 4; T42 | ∇⁸ | **12 h** |
+| Frierson et al. 2006, p. 2552, 2554 | "fourth-order", 10¹⁶ m⁴ s⁻¹ | not printed; 14 h at T42, calculated |
+| O'Gorman & Schneider 2008, p. 3817; T42 | ∇⁸ | not printed |
+| Merlis & Schneider 2010 (item 1), arXiv p. 1–2; T85 | exponential cut-off above wavenumber 40, not ∇⁸ | 1 h |
+| Held & Suarez 1994, p. 1828; T21 to T63 | Laplacian to the fourth power (∇⁸) | 0.1 day = 2.4 h |
+
+- **Item 9, T21 and T42:** ∇⁸, 2.4 h. **Item 1, T21 and T42:** the same. No case sets it (apart from the 12 h tests); it is the code's default since the first day of the project.
+- **Where it comes from:** Held & Suarez, a dry test for an Earth-like planet (SPEC.md §4.5 names the value, `docs/tuning.md` the source; the paper confirms it). Not tuned, and not from the papers of items 1 and 9.
+
+### Spectra (kinetic energy of the eddies by wavenumber l, from the restarts at the block ends: 5 instants at T21, 6 at T42)
+| run | eddy energy, m² s⁻² | last three waves against the power law of the middle waves | energy at l 15–21 against T42 | word of the plan |
+|---|---|---|---|---|
+| T21, 2.4 h, 1 bar | 53.7 | 0.042 | 0.14 | **smoothing too strong** |
+| T21, 2.4 h, 3 bar | 21.7 | 0.013 | 0.06 | **smoothing too strong** |
+| T21, 12 h, 1 bar | 57.0 | 0.25 | 0.80 | neither |
+| T21, 12 h, 3 bar | 27.7 | 0.11 | 0.64 | neither |
+| T42, 2.4 h, 1 bar | 57.5 | 0.12 | – | neither (limit 0.1, close) |
+| T42, 2.4 h, 3 bar | 32.3 | 0.069 | – | cut hard |
+
+- Standard errors of the ratios 2 to 19 % (of ln: 0.03 to 0.17). **12 h is not too weak at T21:** energy piles up in no run.
+- With 2.4 h the T21 grid loses its waves from l 15 on: at l 21 only 2 % (1 bar) and 1 % (3 bar) of T42's energy is left; with 12 h 49 and 33 %.
+- The cut is harder at 3 bar than at 1 bar in every setting. *My reading, not tested:* a fault that grows with pressure is the kind that spoils a 3 − 1 bar difference.
+- **Limits.** T42 is a yardstick, not a truth, and is itself cut at its end. Few instants, 300 days apart. Whole globe and whole depth; not the pole alone. The spectra show how strong the smoothing is, not what it does to the polar heat.
+- Figure (opened) [polar_air_spectra.png](figures/P7/polar_air_spectra.png), numbers [polar_air_spectra.csv](figures/P7/polar_air_spectra.csv): two panels, 1 and 3 bar, energy against l on logarithmic axes. All curves lie close together from l 4 to 12, with the top near l 7–10. T21 with 2.4 h (blue) then falls off a cliff, by a factor of 100 between l 12 and 21;
+  T21 with 12 h (orange) follows T42 (green, dashed) to about l 17 and bends down gently; T42 runs beside the grey l⁻³ line to about l 30 and falls off beyond. No curve turns up at its end. At l 1–3 the T21 runs have more energy than T42.
+
+### The pair, prepared
+- **Setting:** exactly the paper's, ∇⁸ and 12 h at T42, with existing keys; the same as "time × 5". Cases `ks15_p{3,1}_tau12_t42.toml`; everything else as the T42 pair (15 min, 26 levels). Days 3000–4500, five blocks, the first left out. The restart at each block end is kept, so the new spectra can be read.
+- **Limits on C, the change of δ = equator − pole, 3 − 1 bar, against −2.58 (0.28) K** (the first that fits; same word needed on rows and equal areas):
+  "one effect": not significant, and a change as large as at T21 (−2.76) excluded; "more is hidden in the smoothing": significant and at least 1 K further; "the finer grid needs less smoothing help": significant, less than 1 K, and clearly smaller than at T21; everything else "undecided".
+- **What can be significant:** from about 1.0 to 1.1 K on (estimated from the scatter of the present blocks). So the third word can hardly be reached, and "one effect" leaves open up to 1 to 2 K.
+- **Copies:** `out/polar_air/tau12_t42/TEST_ONLY_…`, 2 × 222 arrays equal to the originals by checksum, only the recorded smoothing time changed.
+- **Start test** (one day, 96 steps, 2 threads): rc 0; Courant number 0.33 at 3 bar and 0.52 at 1 bar (limit 0.8), residual below 1e-12 K/day, energy closure 0.015 W m⁻². One day says little about the largest wind of 1500 days: the control reached 0.61 at 1 bar.
+- **Script** `tools/polar_air_smooth42.sh`: checksum, 10 GB of disk, stop rules, codes to `done.txt`. Time limit 14 400 s per block, counted only while the computer is awake (limit tested with a stand-in program; a real sleep was not tested). Its `run` part as a whole has not been run.
+- **Code review** (medium) of script, tools and cases: three findings, all in the spectrum tool (missing instants, a wrong pair of runs, a run that broke a stop rule), fixed before the spectra were read. The fixes had no second review.
+- **Time:** about 6.4 h on 4 threads (measured on the T42 pair: 2490–2680 s per block at 3 bar, 1810–2180 at 1 bar).
+
+### Not done
+The pair is not started. The Ri_c runs were not read. `scripts/check` not run (no Rust code changed).
+
+### In plain words
+The model rubs out the smallest swirls in the wind. The paper we compare with rubs five times more gently than we do; our value comes from a well-known test for a dry Earth. On our coarse grid that rubbing wipes out nearly all the small swirls that a finer grid still shows. Rubbed as gently as in the paper, the coarse grid keeps most of them, and nothing goes wild.
+Next we want to see whether gentler rubbing also changes the finer grid. That run is ready and takes about six and a half hours. We wrote down beforehand what each result would mean.
+
 ## 2026-12-24 (vegetation-tuning-reading) — Vegetation, land evaporation and the tuning: plants have no resistance in plan or code; vegetation makes the land evaporate more (question 290; branch `vegetation-tuning-reading`)
 
 A reading: code, records, saved output, papers. Nothing built or run; steps 8–10 stay paused. All of it: `docs/plans/vegetation-tuning-reading.md`; tool `tools/vegetation_evaporation.py`.

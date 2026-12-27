@@ -57,7 +57,7 @@ def healthy(run):
 def facts(run):
     """Truncation, surface pressure in bar and smoothing time in h of a run."""
     m = json.loads((sorted(Path(run).glob("b*[0-9]"))[0] / "meta.json").read_text())
-    return m["truncation"], m["config"]["system"]["surface_pressure"] / 1e5, m["config"]["diffusion"]["tau"] / 3600
+    return m["truncation"], m["config"]["planet"]["p0"] / 1e5, m["config"]["diffusion"]["tau"] / 3600
 
 
 def instants(run, a, b, n):

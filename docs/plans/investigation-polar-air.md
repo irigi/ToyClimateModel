@@ -234,3 +234,12 @@ Stop rules of section 6; a run that breaks one is not read.
 - **"One effect" is a word for the size, not a proof of the mechanism.**
 - **X beside it** (3.00 at 2.4 h): falls by a quarter (0.75 K) or more and significant: "part of the cause at T42"; not significant: "not shown". With an se of about 0.43 only changes from 1.2 K on can be significant.
 - Item 9's judged number is printed "not judged". Global T_s and evaporation are printed; no limit.
+
+### 10.4 Spectra read by 10.2 (2026-12-27, after 10.1–10.3 were committed and pushed: 295099a, dc8c751)
+| run | (A) last three waves / power law; word | (B) energy at l 15–21 against T42 | words |
+|---|---|---|---|
+| T21, 2.4 h, 1 / 3 bar | 0.042 / 0.013; cut hard | 0.14 / 0.06; too little energy | **"smoothing too strong"**, both |
+| T21, 12 h, 1 / 3 bar | 0.25 / 0.11; neither | 0.80 / 0.64; within a factor of 2 | **"neither"**, both |
+| T42, 2.4 h, 1 / 3 bar | 0.12 / 0.069; neither / cut hard | – | "neither" at 1 bar (close to the limit of 0.1), **"cut hard"** at 3 bar |
+
+Energy piles up in no run. No limit of 10.3 and no part of the pair was changed after this. Details: `docs/progress.md`, entry "investigation-polar-air, 5".
