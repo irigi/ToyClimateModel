@@ -13232,6 +13232,13 @@ Branch `investigation-dry-planet` (7d43810). Return code 0, 1098 days.
 - **Ben 1 with 54 terms goes on for 732 days, information only.** Fixed before the run: it cannot change "undecided" and gives no word of its own. Printed: mean and trend of the last 366 days, share of the air below 150 K. Reason: is 215 K where the planet stays, or a point on the way down?
 - The longwave question stays with the owner's one decision at the end of the week.
 
+### Polar air, items 1 and 9: step 3 read, "cause still unknown" for both (checkpoint 2; checked by the coordinator, 2026-12-27, 02:05)
+Branch `investigation-polar-air` (8a1e86f), ring poleward of 80°, read once by the frozen plan. 20 blocks, rc 0, residual at most 9e-12 K/day.
+- **Item 1, fast:** the winds bring 103.6 +/- 2.2 W m⁻², nearly all by passing eddies; the pole is about 9 K too cold, worth about 24 W m⁻². Numerics excluded (0.5 %). The boundary layer takes 29 W m⁻² from the layer that is too cold (34 % of the cooling, or 60 % if the winds count as one term: depends on the listing, said in the entry).
+- **Item 9, 3 minus 1 bar:** rain excluded (-0.4 of 10.5). Eddies bring 48 W m⁻² more, 38 of them below σ 0.4: **the extra heat does reach the lower air,** against the picture so far. There 14.6 replace lost condensation heat, 10.5 go to the mean flow, 12.2 are left. Numerics count narrowly in one layer (12.5 %, 3.3 se; one hit in eight tests): weak.
+- Equator minus pole 40.9 and 40.8 K: still no change with pressure. The old difference between the two poles was scatter.
+- A budget shows where heat goes, not that a term is wrong. Open: question 323 (how to start the smoothing run; a run with shallower mixing). The T42 pair of item 9 runs, end about 14:00.
+
 ## 2026-12-24 (vegetation-tuning-reading) — Vegetation, land evaporation and the tuning: plants have no resistance in plan or code; vegetation makes the land evaporate more (question 290; branch `vegetation-tuning-reading`)
 
 A reading: code, records, saved output, papers. Nothing built or run; steps 8–10 stay paused. All of it: `docs/plans/vegetation-tuning-reading.md`; tool `tools/vegetation_evaporation.py`.
