@@ -4,6 +4,7 @@
     python tools/item7_drift.py trend PIECE ...    pieces of 10 years in order: trend per piece and over all, with its own error
     python tools/item7_drift.py bands PIECE ...    band means per piece, last less first, share of the warming; clear sky and clouds, globe
     python tools/item7_drift.py ahead PIECE ...    yearly net at the top against T_s: is there an end in sight?
+    python tools/item7_drift.py budget BEFORE PIECE ...   heat budget of every piece from the last row of the one before (plan, F)
     python tools/item7_drift.py selftest"""
 import json
 import pathlib
@@ -97,9 +98,61 @@ def ahead(runs):
     print(f"net at the top less residual against T_s, {len(T)} years: slope {s:+.3f} +- {e:.3f} W m-2 K-1 (r {c:.2f}); mean {N.mean():+.3f} W m-2")
     if s + 2 * e < 0:
         end = T.mean() - N.mean() / s
-        print(f"zero at {end:.1f} K, {end - T[-10:].mean():+.1f} K from the last ten years' mean; time scale of a 50 m slab {4.1e6 * 50 / -s / YEAR:.0f} years")
+        print(f"zero at {end:.1f} K, {end - T[-10:].mean():+.1f} K from the last ten years' mean; time scale of a 50 m slab {2e8 / -s / YEAR:.0f} years")
     else:
         print("no slope below zero by two errors: the end cannot be estimated")
+
+
+def row(run):
+    """Last row of diagnostics.csv."""
+    a = (pathlib.Path(run) / "diagnostics.csv").read_text().splitlines()
+    return dict(zip(a[0].split(","), map(float, a[-1].split(","))))
+
+
+def store(run):
+    """Global means from the restart: mixed-layer temperature [K], ice [m], snow on ice [kg m-2], T_s of the last row."""
+    run = pathlib.Path(run)
+    g = json.loads((run / "meta.json").read_text())["grid"]
+    w = np.array(g["weights"]) / np.sum(g["weights"]) / len(g["lon"])
+    out = []
+    for n in ("t_ml", "ice_h", "ice_snow"):
+        z = np.load(run / f"restart/grid_{n}.npy")
+        out.append(float((np.stack([z.real, z.imag], -1).ravel().reshape(len(w), -1) * w[:, None]).sum()))
+    return np.array(out)
+
+
+OCEAN, LF, RHO_ICE = 2e8, 3.34e5, 917.0  # J m-2 K-1 (50 m, 1000 kg m-3, 4000 J kg-1 K-1); surface/mod.rs
+
+
+def budget(runs, slope=None):
+    """dE = N (top) + I (ice thrown away above 3 m) + C (made by the model); W m-2, everything exact over whole pieces."""
+    R = []
+    for a, b in zip(runs, runs[1:]):
+        r0, r1 = row(a), row(b)
+        area = 4 * np.pi * json.loads((pathlib.Path(b) / "meta.json").read_text())["planet"]["radius"] ** 2
+        dt = r1["time_s"] - r0["time_s"]
+        assert abs(dt - NYR * YEAR) < 1, (a, b, dt)
+        d = {k: (r1[k] - r0[k]) / dt / area for k in ("cum_toa_net", "cum_sfc_net", "cum_ice_cap", "cum_qflux", "energy", "latent_energy", "surface_energy", "cum_diffusion_ke")}
+        s = (store(b) - store(a)) / dt
+        N, F, I = d["cum_toa_net"], d["cum_sfc_net"], d["cum_ice_cap"]
+        atm = d["energy"] + d["latent_energy"]
+        R.append([N, I, d["cum_qflux"], atm, d["surface_energy"], atm + d["surface_energy"], atm - (N - F), d["surface_energy"] - F - I - d["cum_qflux"], OCEAN * s[0], -LF * RHO_ICE * s[1], -LF * s[2], s[0] * YEAR, d["cum_diffusion_ke"]])
+    R = np.array(R)
+    names = ("N, net at the top", "I, ice above the cap", "q-flux", "store: air", "store: surface", "S, all stores", "C, made in the air", "C, made at the surface", "of it: mixed layer", "of it: ice melted", "of it: snow on ice", "mixed layer [K/yr]", "(smoothed wind energy)")
+    print(f"{'':24s}" + "".join("%9s" % pathlib.Path(r).name.split("_")[-1] for r in runs[1:]) + "      all")
+    for i, n in enumerate(names):
+        print(f"{n:24s}" + "".join("%9.3f" % x for x in R[:, i]) + "%9.3f" % R[:, i].mean())
+    S, C = R[:, 5], R[:, 6] + R[:, 7]
+    print(f"{'C / S':24s}" + "".join("%9.2f" % x for x in C / S) + "%9.2f" % (C.mean() / S.mean()))
+    miss = R[:, 4] - R[:, 8:11].sum(1)
+    print("surface store less mixed layer, ice and snow: " + " ".join("%+.4f" % x for x in miss))
+    leak = [n for n, t in (("C above 0.3 W m-2", abs(C.mean()) > 0.3), ("C at least half of S", abs(S.mean()) > 0.1 and abs(C.mean()) >= 0.5 * abs(S.mean())),
+                           ("C grows by more than 0.05 W m-2 over the pieces", len(C) > 1 and abs(C[-1] - C[0]) > 0.05), ("the surface does not close to 0.02 W m-2", max(np.abs(R[:, 7]).max(), np.abs(miss).max()) > 0.02)) if t]
+    if leak:
+        print("BY THE RULE: looks like a leak (" + "; ".join(leak) + ")")
+        return "leak"
+    print("no sign of a leak by the rule")
+    return "none"
 
 
 def selftest():
@@ -116,4 +169,4 @@ def selftest():
 
 
 if __name__ == "__main__":
-    {"trend": trend, "bands": bands, "ahead": ahead}[sys.argv[1]](sys.argv[2:]) if sys.argv[1] != "selftest" else selftest()
+    {"trend": trend, "bands": bands, "ahead": ahead, "budget": budget}[sys.argv[1]](sys.argv[2:]) if sys.argv[1] != "selftest" else selftest()
