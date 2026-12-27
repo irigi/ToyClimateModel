@@ -13342,6 +13342,19 @@ Branch `earth-smoothing` (fc18e2c, plan `docs/plans/earth-smoothing.md`). Case a
 limit 0.02; imbalance -0.470 W/m2, limit 0.3; ice-cap flow +0.429 W/m2, information only, question 168 b stays the owner's).
 No further piece is started. The worker of the dry-planet line reads all three. The Earth years with 12 h smoothing started at 20:39.
 
+**Tilted planets extended: owner's decision, 27 Dec about 21:00, given AFTER the first results were seen.** Owner, in the coordinator's
+window: "Yes. Continue the 23.5 degree planet for up to 40 more model years, then the 0 degree planet for up to 20, on the 4 threads that
+become free." This replaces "No fifth piece" and "No further piece is started" above. **Stopping rule, written before the start:**
+1. Each planet stops at the first 10-year piece that `tools/equilibrium.py` calls EQUILIBRATED, or at the stated number of years, whichever
+   comes first: 23.5 degrees `_c6` to `_c9` (at most to model year 100), 0 degrees `_c3`, `_c4` (at most to model year 50). "No further
+   extension without asking me."
+2. Limits unchanged: trend below 0.02 K/yr, imbalance minus residual within 0.3 W/m2, last 10 years. Same program and case files (checksums).
+3. Beside the 23.5 degree run the worker reads from the existing output where the heat goes (ice, ocean, top of the atmosphere, residual).
+   "If it looks like a leak and not a slow adjustment, stop and tell me."
+4. The runs take no threads from the T42 smoothing pair or the three Earth years with 12 h smoothing: they start when the mixing chain has
+   ended, with 3 threads while a worker reads (1 thread), then 4. Results do not depend on the number of threads (SPEC.md, byte-identical test).
+Runner: `tcm-wt-physfix/out/bench/item7_c2/lane2.sh`, log `lane2.log`.
+
 ## 2026-12-24 (vegetation-tuning-reading) — Vegetation, land evaporation and the tuning: plants have no resistance in plan or code; vegetation makes the land evaporate more (question 290; branch `vegetation-tuning-reading`)
 
 A reading: code, records, saved output, papers. Nothing built or run; steps 8–10 stay paused. All of it: `docs/plans/vegetation-tuning-reading.md`; tool `tools/vegetation_evaporation.py`.
