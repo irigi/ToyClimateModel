@@ -2,6 +2,7 @@
 # Changed runs of docs/plans/investigation-polar-air.md, sections 5 (ii) and 7. Starts nothing without a word:
 #   tools/polar_air_runs.sh copies        labelled copies of the two restarts, smoothing time 12 h in the settings record
 #   tools/polar_air_runs.sh tau12         smoothing runs, item 9 at 3 and 1 bar (after the T42 pair, on the coordinator's word)
+#   tools/polar_air_runs.sh keyoff        BIN, key off, against the old program: 5 days from three restarts, bitwise
 #   tools/polar_air_runs.sh ric CASE...   Ri_c runs; needs BIN (frozen program with the key, NAME.sha256 beside it)
 # 4 threads, nice 10, checksum and free disk (10 GB) before every block, return codes in out/polar_air/done.txt.
 W=$(cd "$(dirname "$0")/.." && pwd); O=$W/out/polar_air; K=$W/cases/bench/kaspi_showman2015; cd "$W" || exit 1
@@ -75,10 +76,24 @@ P
     [ "$(sha256sum "$BIN" | cut -c1-64)" = "$STEP3" ] || fail "tau12: not the program of step 3"
     for b in 3 1; do blocks "$K/ks15_p${b}_tau12_t21.toml" "$(copy_name $b)" 3600 3300 3600 3900 4200 4500; done
     say "tau12 done $(date '+%F %T')" ;;
+  keyoff)
+    pair_done; [ -n "$BIN" ] && [ -x "$BIN" ] || fail "keyoff: BIN is not set to a program"
+    s=$(sha256sum "$BIN" | cut -c1-64); t=$O/keyoff_${s:0:12}; [ ! -e "$t" ] || fail "$t exists"
+    mkdir -p "$t"; M=$W/cases/bench/merlis_schneider2010
+    for x in "p1 $K/ks15_p1_flux_t21.toml out/item9/ks15_p1_flux_t21 3005" "p3 $K/ks15_p3_flux_t21.toml out/item9/ks15_p3_flux_t21 3005" \
+             "fast $M/ms10_fast_paper_t42.toml out/item1_paper/ms10_fast_paper_t42 4005"; do
+      read -r n c r e <<< "$x"
+      RAYON_NUM_THREADS=4 timeout 600 nice -n 10 "$BIN" run --config "$c" --restart "$W/$r/restart" --length "${e}day" --out "$t/$n" > "$t/$n.log" 2>&1 \
+        || fail "keyoff $n: the program failed"
+      a=$(cd "$O/check/${n}_old/restart" && sha256sum -- *.npy) && b=$(cd "$t/$n/restart" && sha256sum -- *.npy) || fail "keyoff $n: arrays missing"
+      [ "$(wc -l <<< "$a")" = 222 ] && [ "$a" = "$b" ] || fail "keyoff $n: not bitwise equal to the old program"
+    done
+    echo "$s" >> "$O/keyoff_ok.txt"; say "keyoff passed: $BIN sha256 $s, 3 x 222 arrays bitwise equal $(date '+%F %T')" ;;
   ric)
     pair_done; shift; [ $# -gt 0 ] || fail "ric: no case given"
     [ -n "$BIN" ] && [ -x "$BIN" ] || fail "ric: BIN is not set to a program"
     [ "$(sha256sum "$BIN" | cut -c1-64)" != "$STEP3" ] || fail "ric: BIN is the program of step 3, without the key"
+    grep -qx "$(sha256sum "$BIN" | cut -c1-64)" "$O/keyoff_ok.txt" 2> /dev/null || fail "ric: this program has not passed keyoff"
     for c in "$@"; do
       case $(basename "$c") in
         ms10_fast_*_t42.toml) blocks "$c" "$W/out/item1_paper/ms10_fast_paper_t42/restart" 6000 4100 4200 4300 4400 4500 4600 ;;
@@ -87,5 +102,5 @@ P
       esac
     done
     say "ric done $(date '+%F %T')" ;;
-  *) sed -n '2,7p' "$0"; exit 2 ;;
+  *) sed -n '2,8p' "$0"; exit 2 ;;
 esac

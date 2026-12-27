@@ -173,7 +173,7 @@ class Run:
     def __init__(self, path, days=None):
         self.name, d = Path(path).name, blocks(path, days)
         self.all, self.parts = Mean(d), [Mean([x]) for x in d] if len(d) > 1 else []
-        self.name += f" (days {self.all.period[0][0]:g}-{self.all.period[-1][1]:g})"
+        self.label = f"{self.name} (days {self.all.period[0][0]:g}-{self.all.period[-1][1]:g})"
 
     def stat(self, f):
         """Value from the whole period and standard error from the blocks."""
@@ -193,6 +193,7 @@ def closure(r):
 
 def table(r, r0, rows, out):
     what = r.name if r0 is None else f"{r.name} minus {r0.name}"
+    head = r.label if r0 is None else f"{r.label} minus {r0.label}"
 
     def stat(f):
         v, e = r.stat(f)
@@ -202,7 +203,7 @@ def table(r, r0, rows, out):
         return v - v0, np.hypot(e, e0)
 
     for ring in RINGS:
-        print(f"\n### {what}, {ring[0]} deg [W/m2; se in brackets]")
+        print(f"\n### {head}, {ring[0]} deg [W/m2; se in brackets]")
         ts = [stat(lambda m: m.ring(m.ts3.mean(-1), *ring[1:], h)) for h in (0, 1, -1)]
         print("T_s {:.2f} ({:.2f}) K, north {:.2f} ({:.2f}), south {:.2f} ({:.2f})".format(*sum(ts, ())))
         print("| layer | T | " + " | ".join(COLS[:-1]) + " | warming | \n" + "|---" * (len(COLS) + 2) + "|")
@@ -238,6 +239,8 @@ def main():
     p.add_argument("--csv")
     p.add_argument("--closure-only", action="store_true", help="only the tests of the budget, no term")
     a = p.parse_args()
+    if bool(a.minus) and bool(a.days) != bool(a.minus_days) or a.minus_days and not a.minus:
+        p.error("with --minus give the days of both runs or of neither; --minus-days needs --minus")
     r = Run(a.run, a.days)
     r0 = Run(a.minus, a.minus_days) if a.minus else None
     for x in (r, r0) if r0 else (r,):
