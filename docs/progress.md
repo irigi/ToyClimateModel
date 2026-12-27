@@ -13416,6 +13416,12 @@ within 20 %; if one fails "part of it" with the numbers; "not it" if the tool ex
 18 December, so the recorded 0.555 cannot be checked with it. For the owner's item on a repair the worker reads what published models do, with
 page numbers, no design. The repair is the owner's, with the week's results.
 
+**Correction to question 327, 27 Dec 21:41: the high-land estimate of +0.25 to +1.00 W/m2 above is WITHDRAWN.** The code review (branch
+`investigation-dry-planet` 9ff7ac7) found that the estimate forgot the smoothing of the heights. Corrected: +0.02 to +0.16, far below the
+recorded 0.555 to 1.34. Mountains at rest explain only a small part; weather over them is not in the estimate. Whether the smoothing is the cause
+over high land is open. The table for the planets without land was run again: no number changed. The five test runs started at 21:32:53, after the
+limits (fc5d4f3) and the reading tool (9ff7ac7) were committed.
+
 ## 2026-12-24 (vegetation-tuning-reading) — Vegetation, land evaporation and the tuning: plants have no resistance in plan or code; vegetation makes the land evaporate more (question 290; branch `vegetation-tuning-reading`)
 
 A reading: code, records, saved output, papers. Nothing built or run; steps 8–10 stay paused. All of it: `docs/plans/vegetation-tuning-reading.md`; tool `tools/vegetation_evaporation.py`.
