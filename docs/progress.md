@@ -13296,6 +13296,14 @@ Pieces c2 to c5 (to model year 60): trends +0.087, +0.081, +0.075, +0.094 K/yr (
 ### Work trees cleaned (owner's word, 2026-12-27)
 Removed: 14 temporary trees of `scripts/regress` and `tcm-wt-merge` (clean, in main, not used by the merger session). No result touched.
 
+### Item 9 on the finer grid (T42): the grid with its step is a cause, "supported", narrowly (read once, checked by the coordinator, 2026-12-27, 17:25)
+Branch `investigation-polar-air` (24a882f). Change of equator minus pole, 3 bar minus 1 bar: T21 -0.06 +/- 0.43 K, **T42 -2.58 +/- 0.28 K**, Kaspi and Showman -5 (+/- 2). Repeated by the coordinator from the raw maps: -2.60 +/- 0.28.
+- The frozen limit (-2.5 K) is passed by 0.08 K only, less than one standard error; that the change is not zero is firm (9 standard errors). Excess heat high up falls by 67 % (limit 50 %): "the grid places the heat", not narrow.
+- **About half of the paper's change is there; the cause of the other half is still unknown.** Item 9 as judged (T21) still fails; no verdict, and which run is judged stays the owner's.
+- Grid and step (20 to 15 min) changed together; 26 levels in both; no finer grid was run, so convergence is not shown.
+- The last block's 4.8 h: the laptop slept from about 12:47 to 17:12. No number is touched.
+- Started: shallower mixing 17:13, smoothing 17:18 (12 threads with the tilted lane). Tilted 54 degrees: EQUILIBRATED at its first piece (+0.010 K/yr, +0.254 W/m2; limits 0.02 and 0.3); 0 degrees runs.
+
 ## 2026-12-24 (vegetation-tuning-reading) — Vegetation, land evaporation and the tuning: plants have no resistance in plan or code; vegetation makes the land evaporate more (question 290; branch `vegetation-tuning-reading`)
 
 A reading: code, records, saved output, papers. Nothing built or run; steps 8–10 stay paused. All of it: `docs/plans/vegetation-tuning-reading.md`; tool `tools/vegetation_evaporation.py`.
