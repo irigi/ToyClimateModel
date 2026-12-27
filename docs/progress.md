@@ -13088,7 +13088,18 @@ beyond 90 degrees today's form stays at 193 to 198 K, above the grey span of the
 
 **What this run does not show.** One planet, one pressure, one CO2 amount, no water, no clouds: nothing about moist air, where the form failed its judging, nor about Earth. It does not show that the longwave form is ready, nor that the remaining differences to the published models have a cause in the longwave. No second start, so the chance spread of the run is not known.
 
-**Not done:** no continuation (the plan forbids it). **Possible, named only:** 366 more days (about 1.1 h at 2 threads) would answer "settled", but not "stated range"; for that the reference and the tables would have to reach below about 135 K. Both need the coordinator's word and a new plan. `scripts/check` not run (no Rust changed).
+**Added 2026-12-27: the run continued to day 1830** (coordinator's order; plan, section D, written before the start). Information only: **"undecided" stays**, and this gives no word of its own. Return code 0, 9689 s at 2 threads, `out/ben1fb/cont`; 1 + 1 days with a restart equal 2 days in every restart file. Three numbers, printed once:
+
+| | mean T_s | trend per 366 days, own error (1 s.e.) | largest share of air below 150 K |
+|---|---|---|---|
+| days 732 to 1098 | 214.68 K | -1.03 +/- 0.43 K | 1.08 % |
+| days 1464 to 1830 | **214.47 K** | **+1.14 +/- 0.68 K** | **1.12 %** |
+
+- Two years later the mean is 0.21 K lower, and the trend has the other sign. These numbers show no continued fall; the planet stays near 214 to 215 K as far as they can tell.
+- *Limit of the method:* 7 rows, taken as independent. The plan put the smallest visible drift at about 0.8 K per 366 days; with this year's larger scatter it is about 1.4 K (two standard errors). A slow drift below that is not excluded, and the trend is not told apart from zero.
+- The cold air at the top has not gone away: the run is still outside the form's stated range.
+
+**Not done in the first reading:** no continuation (the plan forbade it then). **Possible, named only:** 366 more days (about 1.1 h at 2 threads) would answer "settled", but not "stated range"; for that the reference and the tables would have to reach below about 135 K. Both need the coordinator's word and a new plan. `scripts/check` not run (no Rust changed).
 The figure tool `tools/ben1_few_band_fig.py` had no review.
 
 **In plain words.** With the new heat formula the dry planet became 13 degrees colder, almost all of it on the dark side, and it now looks much like the published models. But two of our own conditions, written down before, were missed by a hair: the planet was still cooling a little, and the thin air at the very top became colder than the formula was made for. So we do not claim an answer. It fits what the earlier test said, that the false blanket of dry air was the main trouble, but it is no proof that this formula is the cure.
@@ -13402,7 +13413,7 @@ Run 2026-12-25 18:27 to 2026-12-26 00:23, 6 threads, exit code 0, program a673e0
 
 ## Open questions for the owner
 
-296. **Does the 54-term longwave bring THAI Ben 1 into its range?** (coordinator; entry "2026-12-26 (investigation-dry-planet)".) Offline it is right in this air. The run gives 215.2 K, but by the frozen rules it is undecided: trend -1.03 K (limit 1.0) and 1.08 % of the air below 150 K (limit 1 %); entry "2026-12-26 (investigation-dry-planet, 2)". Information, no benchmark. Open: a continuation, or a table that reaches lower.
+296. **Does the 54-term longwave bring THAI Ben 1 into its range?** (coordinator; entry "2026-12-26 (investigation-dry-planet)".) Offline it is right in this air. The run gives 215.2 K, but by the frozen rules it is undecided: trend -1.03 K (limit 1.0) and 1.08 % of the air below 150 K (limit 1 %); entry "2026-12-26 (investigation-dry-planet, 2)". Information, no benchmark. Continued to day 1830 as information: 214.5 K, trend +1.14 +/- 0.68 K, 1.12 %; "undecided" stays. Open: a table that reaches lower.
 297. **Do the tilted planets settle, and where does the sign change then lie?** (coordinator; the same entry.) The lane is running.
 
 293. **Did a shared build folder give a wrong program anywhere?** (coordinator; entries "2026-12-24 (bitwise-repeat, 2)", "(run-folder-guard)", "(moisture-budget-continue)".) No, in none of the 169 saved ones; `scripts/regress` repaired. **Closed 2026-12-24:** a restart into a folder that already goes past it is refused, and the moisture budget is continued.
