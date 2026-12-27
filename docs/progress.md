@@ -13312,6 +13312,12 @@ Branch `investigation-polar-air` (dc5f6e8), all ten blocks rc 0, no stop rule br
 - The whole planet cools by 0.9 K at both pressures. Time step unchanged here (20 min). The other half of the paper's change still has no known cause.
 - **No setting follows from this.** The smoothing may not be chosen on a planet benchmark. Follow-up asked as question 325.
 
+### Question 325 decided: first the spectra, then one T42 pair with other smoothing (2026-12-27, 18:41; the advisor in the owner's place)
+1. First the energy spectra near the cut-off of the runs that exist, then item 9 at 3 and 1 bar on T42 with changed smoothing. Information only; neither may be used to choose a setting.
+2. The changed run takes the smoothing (order and time) printed in Kaspi and Showman 2015 or Frierson et al. 2006, if both are printed and existing keys can set them; otherwise the time times 5. Beside it: what our cases have today and where that came from.
+3. Labelled copies of the restarts; limits committed before the start, with three words: "one effect", "more is hidden in the smoothing", "the finer grid needs less smoothing help". Judged number "not judged"; spectra of the new pair saved.
+4. **For the owner in person, in the week's report, as a question:** judging item 9 at T42, or with another smoothing, changes the owner's criterion or a default.
+
 ## 2026-12-24 (vegetation-tuning-reading) — Vegetation, land evaporation and the tuning: plants have no resistance in plan or code; vegetation makes the land evaporate more (question 290; branch `vegetation-tuning-reading`)
 
 A reading: code, records, saved output, papers. Nothing built or run; steps 8–10 stay paused. All of it: `docs/plans/vegetation-tuning-reading.md`; tool `tools/vegetation_evaporation.py`.
