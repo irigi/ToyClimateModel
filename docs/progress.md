@@ -13320,7 +13320,7 @@ Plan, limits, cases and tools committed before any spectrum was looked at (29509
 - With 2.4 h the T21 grid loses its waves from l 15 on: at l 21 only 2 % (1 bar) and 1 % (3 bar) of T42's energy is left; with 12 h 49 and 33 %.
 - The cut is harder at 3 bar than at 1 bar in every setting. *My reading, not tested:* a fault that grows with pressure is the kind that spoils a 3 − 1 bar difference.
 - **Limits.** T42 is a yardstick, not a truth, and is itself cut at its end. Few instants, 300 days apart. Whole globe and whole depth; not the pole alone. The spectra show how strong the smoothing is, not what it does to the polar heat.
-- Figure (opened) [polar_air_spectra.png](figures/P7/polar_air_spectra.png), numbers [polar_air_spectra.csv](figures/P7/polar_air_spectra.csv): two panels, 1 and 3 bar, energy against l on logarithmic axes. All curves lie close together from l 4 to 12, with the top near l 7–10. T21 with 2.4 h (blue) then falls off a cliff, by a factor of 100 between l 12 and 21;
+- Figure (opened) [polar_air_spectra.png](figures/P7/polar_air_spectra.png), numbers [polar_air_spectra.csv](figures/P7/polar_air_spectra.csv): two panels, 1 and 3 bar, energy against l on logarithmic axes. All curves lie close together from l 4 to 12, with the top near l 7–10. T21 with 2.4 h (blue) then falls off a cliff, by a factor of 200 to 300 between l 12 and 21;
   T21 with 12 h (orange) follows T42 (green, dashed) to about l 17 and bends down gently; T42 runs beside the grey l⁻³ line to about l 30 and falls off beyond. No curve turns up at its end. At l 1–3 the T21 runs have more energy than T42.
 
 ### The pair, prepared
