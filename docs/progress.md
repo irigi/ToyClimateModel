@@ -13318,6 +13318,14 @@ Branch `investigation-polar-air` (dc5f6e8), all ten blocks rc 0, no stop rule br
 3. Labelled copies of the restarts; limits committed before the start, with three words: "one effect", "more is hidden in the smoothing", "the finer grid needs less smoothing help". Judged number "not judged"; spectra of the new pair saved.
 4. **For the owner in person, in the week's report, as a question:** judging item 9 at T42, or with another smoothing, changes the owner's criterion or a default.
 
+### Question 325: the paper itself smooths over 12 h; the T42 pair with the paper's smoothing started 18:52 (2026-12-27; checked by the coordinator)
+Branch `investigation-polar-air` (8d82dd2, plan section 10; limits committed 295099a, before any spectrum was looked at).
+- **Kaspi and Showman 2015, p. 4:** del^8, "a damping time scale of 12 hrs at the smallest resolved scale" (read by the coordinator in the PDF too). **Ours, in items 1 and 9 at T21 and T42: del^8 and 2.4 h**, the code's default since M0, from Held and Suarez 1994; not tuned, and not from the papers of these items. SPEC.md 4.5 gives 2.4 h "at T42"; at T21 the same time smooths the same waves about 230 times more.
+- **Spectra, by the rule written beforehand:** T21 with 2.4 h "smoothing too strong" at both pressures; T21 with 12 h "neither"; T42 with 2.4 h "neither" at 1 bar, "cut hard" at 3 bar. Energy piles up in no run. T42 is the yardstick, no truth; five or six instants per run.
+- **The pair** (3 then 1 bar, T42, 12 h, about 6.4 h) runs with exactly the paper's setting. Four words: "one effect", "more is hidden in the smoothing", "the finer grid needs less smoothing help" (hardly reachable), "undecided". Only changes from about 1.0 K on can be significant.
+- It is one run more than the plan of the week had for this line; allowed by the decision on question 325, inside the 12 threads.
+- **Wider than item 9:** the Earth, item 1 and item 7 use the same 2.4 h. Asked as question 326: measure its effect on the Earth before the tuning.
+
 ## 2026-12-24 (vegetation-tuning-reading) — Vegetation, land evaporation and the tuning: plants have no resistance in plan or code; vegetation makes the land evaporate more (question 290; branch `vegetation-tuning-reading`)
 
 A reading: code, records, saved output, papers. Nothing built or run; steps 8–10 stay paused. All of it: `docs/plans/vegetation-tuning-reading.md`; tool `tools/vegetation_evaporation.py`.
