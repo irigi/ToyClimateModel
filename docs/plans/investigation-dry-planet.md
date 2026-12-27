@@ -85,3 +85,38 @@ Layers below 150 K: counted in the 18 snapshots of `t` (every 61 days; between t
 
 **Result of F (2026-12-27, 21:15): "cannot be told from the saved output"; no sign of a leak.** S 0.458 = N 0.322 + I 0.021 + C 0.116 W m-2 over years 11 to 60; C steady (0.120 to 0.110), a quarter of S, made in the air. Net at the top against T_s -0.003 +/- 0.054 W m-2 per K: it does not close.
 By E2's rule the retreat of the ice keeps it open (sunlight kept under clear sky +6.50 against longwave lost -5.92 W m-2, 78 % of the extra sunlight poleward of 60°). Table and limits: `docs/progress.md`, "2026-12-27 (tilted-planets-budget)".
+
+## G. Reading of all tilts from the saved output (2026-12-27, pieces up to 23.5° `_c5`, 0° `_c2`, 54° `_c2`; `_c6` not read)
+**The frozen section C asked for:**
+
+| tilt | last piece | trend [K/yr] (limit 0.02) | net top less residual [W m-2] (limit 0.3) | reading | `_c1`: trend, balance |
+|---|---|---|---|---|---|
+| 0° | `_c2`, years 21-30 | +0.0350 | -0.470 | **not settled** | -0.0196, -0.670: not settled |
+| 23.5° | `_c5`, years 51-60 | +0.0936 | +0.508 | **not settled** | +0.1114, +0.425: not settled |
+| 54° | `_c2`, years 21-30 | +0.0104 | +0.254 | settled | -0.0223, -0.191: not settled |
+| 60°, 90° | `_c1`, years 11-20 | | | settled (2026-12-22) | |
+
+- **Pole less equator:** -61.0 / -34.1 / +16.2 / +21.4 / +32.1 K at 0 / 23.5 / 54 / 60 / 90°. **Sign change at 44.2°** (45.7° in years 11 to 20). Information: two of five cases are not settled, and 23.5° is one of the two that fix the crossing. Asked: 54 +/- 6°. **Item 7 stays NOT MET.**
+- 0°, ice-cap flow (not counted as known, question 168 b): +0.487 and +0.429 W m-2.
+
+**Added after the numbers were seen (E2):**
+- **0°: "not told apart from year-to-year swing".** Years 11 to 30: -0.0018 +/- 0.0115 K/yr (0.2 errors from zero; r 0.54). By simulation 92 % of trendless series show as strong a trend. The error is itself too small (below): with the corrected memory r 0.75 about +/- 0.017. So a drift of the size of the limit (0.02) is not excluded either.
+- **0° cannot pass the balance test as long as it throws ice away at this rate.** With still stores, net top less residual = -(ice-cap flow), here -0.43 to -0.49, beyond the limit of 0.3 whatever the length of the run. With the ice counted the sum is -0.18 and -0.04. The rule for this is question 168 b, the owner's; nothing changed here.
+- **What each unsettled tilt would need: "cannot be estimated", both.** 23.5°: net at the top against T_s -0.003 +/- 0.054 W m-2 per K, no slope below zero. 0°: no slow drift shown, slope +0.70 +/- 0.83.
+  Cost if continued: 23.5° 2.9 to 4.4 h, 0° 3.4 h per 10 years on 4 threads.
+- **54°, a caution:** settled by the rule, but the mixed layer gained 0.25 W m-2 in years 21 to 30 after losing 0.23 in years 11 to 20. Over both: +0.0004 +/- 0.0055 K/yr. A swing, no drift seen.
+
+**Budget at 0° and 54°** (no verdict: rule F was written for 23.5 degrees), W m-2, years 11 to 30:
+
+| | N, top | I, ice cap | C, made in the air | S, stores |
+|---|---|---|---|---|
+| 0° | -0.698 | +0.458 | +0.128 | -0.113 |
+| 54° | -0.019 | 0.000 | +0.050 | +0.031 |
+
+At 0° the energy made (+0.128) is as large as the change of the stores (-0.113), with the other sign. At 54° it is larger than the stores' change. No new rule was written after seeing this.
+
+**What the code review of `tools/item7_drift.py` (medium, 5 findings, all repaired) changed:**
+- *Ice-cap heat was missing from the slope.* 23.5°, with it: **-0.024 +/- 0.055** W m-2 per K, mean gap 0.471 (without, as section C counts: -0.003 +/- 0.054, 0.452). 0°, with it: +0.47 +/- 0.77, mean gap -0.084 (without -0.540). Answers unchanged.
+- *Errors of trends over 10 to 20 years were too small.* At a true memory of 0.5 over 20 years "two errors" called 14 % of trendless series a drift; the new simulation 8 % (5 asked), so still somewhat too many. The errors keep their values, a chance is printed beside them: 0° 92 %; 23.5° years 11 to 60 below 0.1 %; 54° years 11 to 30 96 %; single first pieces 0° 17 %, 23.5° 6 %, 54° 8 %.
+- *The slope from the accumulated flux decides,* not the daily rows; *the tool prints rule F's three-way answer* (mixed layer / S 0.86); *no verdict away from 23.5 degrees.* No number changed.
+- Found beside it: `cum_diffusion_ke` counts the loss of a double time step at every step, so it is **twice** the rate. Smoothed wind energy returned as heat at 23.5° is 1.75, not 3.5 W m-2 (printed by the tool only, in no entry). See section H.

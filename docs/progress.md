@@ -13129,9 +13129,23 @@ First job after the owner extended the runs (their condition 3). Rule fixed befo
 
 *Tried first on known answers:* 54° `_c2` (settled): no leak, terms add up to 0.253. `_c1` of all cases gives the table of 2026-12-22 again.
 *Changed after the first look:* the slope was repeated with the accumulated flux, because daily single steps miss it by up to 0.2 W m-2 over ten years; same answer.
-**Not done:** 0°, 54° and the sign change (next); the process behind C; no figure yet; the tool had no code review.
+**Not done:** the process behind C; no figure. 0°, 54°, the sign change and the code review: next entry.
 
 **In plain words.** The planet with the Earth's tilt keeps getting warmer. We followed the heat: nearly all of it goes into the sea. A quarter comes from a small bookkeeping error of our air, always the same size; the rest is sunlight. As the polar ice melts, dark water takes in more sun, just as much as the warmer planet loses. So it does not come to rest, and from these 50 years nobody can say where it will.
+
+## 2026-12-27 (tilted-planets-reading) — 0° does not settle and shows no drift; 54° settled; sign change 44.2°, item 7 stays NOT MET (question 297; branch `investigation-dry-planet`) — CHECKPOINT
+
+Saved output only, before the running pieces (`_c6` not read). All tables: `docs/plans/investigation-dry-planet.md`, section G; what the frozen plan asked and what was added later stand apart there.
+
+- **By the frozen rule:** 54° settled (years 21 to 30). 23.5° not (+0.094 K/yr, +0.51 W m⁻²), 0° not (+0.035 K/yr, −0.47 W m⁻²). 60° and 90° settled on 2026-12-22.
+- **Sign change at 44.2°** (45.7° in years 11 to 20; asked 54 ± 6). Information, two cases are unsettled.
+- **0°: drift or swing?** Not told apart from a swing: −0.002 ± 0.012 K/yr over 20 years (added question).
+- **0° cannot pass the balance test while it throws away 0.43 to 0.49 W m⁻² of ice** above the 3 m cap: the test then stands at about −0.45 for ever (limit 0.3). More years do not help. Question 168 b, the owner's.
+- **What the unsettled tilts need:** cannot be estimated, for both. 2.9 to 4.4 h per 10 years on 4 threads.
+- **Energy made in the air** at 0° (+0.128 W m⁻²) is as large as the change of the stores (−0.113), with the other sign. No verdict: the rule was written for 23.5°.
+- **Tool reviewed, 5 findings repaired.** Changed: slope at 23.5° with the ice-cap heat −0.024 ± 0.055 (before −0.003 ± 0.054 without it); trends of short pieces are less sure than printed before. No answer changed.
+
+**In plain words.** The untilted planet does not warm or cool in any way we can see; it only swings. But its ice grows to the lid we set and the surplus is thrown away, and that alone keeps it from passing our test. The planet with 54° has come to rest. The point where poles become warmer than the equator lies near 44° in our model, 54° was expected.
 
 ## 2026-12-24 (vegetation-tuning-reading) — Vegetation, land evaporation and the tuning: plants have no resistance in plan or code; vegetation makes the land evaporate more (question 290; branch `vegetation-tuning-reading`)
 
@@ -13443,7 +13457,7 @@ Run 2026-12-25 18:27 to 2026-12-26 00:23, 6 threads, exit code 0, program a673e0
 ## Open questions for the owner
 
 296. **Does the 54-term longwave bring THAI Ben 1 into its range?** (coordinator; entry "2026-12-26 (investigation-dry-planet)".) Offline it is right in this air. The run gives 215.2 K, but by the frozen rules it is undecided: trend -1.03 K (limit 1.0) and 1.08 % of the air below 150 K (limit 1 %); entry "2026-12-26 (investigation-dry-planet, 2)". Information, no benchmark. Continued to day 1830 as information: 214.5 K, trend +1.14 +/- 0.68 K, 1.12 %; "undecided" stays. Open: a table that reaches lower.
-297. **Do the tilted planets settle, and where does the sign change then lie?** (coordinator; the same entry.) 54° settled in years 21 to 30; 23.5° and 0° did not, both extended by the owner on 2026-12-27. 23.5°: no leak by the rule, the end cannot be told; entry "2026-12-27 (tilted-planets-budget)".
+297. **Do the tilted planets settle, and where does the sign change then lie?** (coordinator; the same entry.) 54° settled in years 21 to 30; 23.5° and 0° did not, both extended by the owner on 2026-12-27. 23.5°: no leak by the rule, the end cannot be told; entry "2026-12-27 (tilted-planets-budget)". 0°: no drift shown; its ice-cap flow alone keeps it from passing (168 b). Sign change 44.2°, information; entry "2026-12-27 (tilted-planets-reading)".
 
 293. **Did a shared build folder give a wrong program anywhere?** (coordinator; entries "2026-12-24 (bitwise-repeat, 2)", "(run-folder-guard)", "(moisture-budget-continue)".) No, in none of the 169 saved ones; `scripts/regress` repaired. **Closed 2026-12-24:** a restart into a folder that already goes past it is refused, and the moisture budget is continued.
 

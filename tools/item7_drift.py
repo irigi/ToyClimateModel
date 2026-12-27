@@ -27,6 +27,19 @@ def fit(x, y):
     return c[0], se * np.sqrt((1 + r) / (1 - r)), r
 
 
+def chance(x, y, n=4000):
+    """Share of trendless series with the same memory whose slope lies as many of `fit`'s errors from zero as that of y. Added after the code review:
+    over 10 to 20 years `fit`'s error is too small. Memory r corrected for its bias in short detrended series: r + (2 + 4 r) / n, at most 0.95."""
+    s, e, c = fit(x, y)
+    k = len(y)
+    c = min(0.95, c + (2 + 4 * c) / k)
+    g = np.random.default_rng(7).normal(size=(n, k + 200))
+    for i in range(1, k + 200):
+        g[:, i] += c * g[:, i - 1]
+    f = [fit(x, z) for z in g[:, 200:]]
+    return np.mean([abs(a) / b >= abs(s) / e for a, b, _ in f]), c
+
+
 def years(run):
     """Annual means of the global rows of one 10-year piece, and the top flux and closure residual as tools/equilibrium.py has them."""
     run = pathlib.Path(run)
@@ -56,6 +69,8 @@ def trend(runs):
     assert (np.diff(x) == 1).all(), "pieces must follow each other"
     s, e, c = fit(x, y)
     print(f"all, years {x[0] - 0.5:.0f}-{x[-1] + 0.5:.0f}: trend {s:+.4f} +- {e:.4f} K/yr (r {c:.2f}), {abs(s) / e:.1f} errors from zero")
+    q, c = chance(x, y)
+    print(f"by simulation: {100 * q:.1f} % of trendless series with memory r {c:.2f} show as strong a trend")
     s10 = [np.polyfit(np.arange(10.0), y[i:i + 10], 1)[0] for i in range(len(y) - 9)]
     print(f"trend of every run of 10 years inside: {min(s10):+.3f} to {max(s10):+.3f} K/yr; year to year scatter about the line {np.std(y - np.polyval(np.polyfit(x, y, 1), x), ddof=2):.2f} K")
 
@@ -90,15 +105,15 @@ def bands(runs):
 
 def exact(runs):
     """Yearly net at the top from the accumulated flux (every step), less the closure residual. Added after `ahead` had been read once: the rows are
-    single steps, one a day, and their 10-year means miss the accumulated flux by up to 0.2 W m-2. The first year of the first piece is left out."""
-    t, q, leak, area = [], [], [], None
+    single steps, one a day, and their 10-year means miss the accumulated flux by up to 0.2 W m-2. Second result: the heat of ice above the cap. The first year of the first piece is left out."""
+    t, q, leak, cap, area = [], [], [], [], None
     for r in map(pathlib.Path, runs):
         d = np.genfromtxt(r / "diagnostics.csv", delimiter=",", names=True)
         area = 4 * np.pi * json.loads((r / "meta.json").read_text())["planet"]["radius"] ** 2
         m = np.isclose(d["time_s"] / YEAR % 1, 0, atol=1e-9) | np.isclose(d["time_s"] / YEAR % 1, 1, atol=1e-9)
-        t.extend(d["time_s"][m] / YEAR), q.extend(d["cum_toa_net"][m]), leak.extend([years(r)[3]] * m.sum())
+        t.extend(d["time_s"][m] / YEAR), q.extend(d["cum_toa_net"][m]), cap.extend(d["cum_ice_cap"][m]), leak.extend([years(r)[3]] * m.sum())
     assert len(t) == NYR * len(runs) and np.allclose(np.diff(t), 1)
-    return np.diff(q) / YEAR / area - np.array(leak[1:])
+    return np.diff(q) / YEAR / area - np.array(leak[1:]), np.diff(cap) / YEAR / area
 
 
 def ahead(runs):
@@ -109,13 +124,19 @@ def ahead(runs):
     T, N = np.concatenate(T), np.concatenate(N)
     s, e, c = fit(T, N)
     print(f"net at the top less residual against T_s, {len(T)} years: slope {s:+.3f} +- {e:.3f} W m-2 K-1 (r {c:.2f}); mean {N.mean():+.3f} W m-2")
-    a, b, c2 = fit(T[1:], exact(runs))
-    print(f"the same from the accumulated flux: slope {a:+.3f} +- {b:.3f} W m-2 K-1 (r {c2:.2f}); mean {exact(runs).mean():+.3f} W m-2")
-    if s + 2 * e < 0:
-        end = T.mean() - N.mean() / s
-        print(f"zero at {end:.1f} K, {end - T[-10:].mean():+.1f} K from the last ten years' mean; time scale of a 50 m slab {2e8 / -s / YEAR:.0f} years")
-    else:
-        print("no slope below zero by two errors: the end cannot be estimated")
+    x, cap = exact(runs)
+    out = []
+    for name, y in (("the same from the accumulated flux (decides)", x), ("with the heat of ice above the cap: what goes into the stores", x + cap)):
+        a, b, c = fit(T[1:], y)
+        q, _ = chance(T[1:], y)
+        out.append((a, b))
+        print(f"{name}: slope {a:+.3f} +- {b:.3f} W m-2 K-1 (r {c:.2f}; as strong by chance {100 * q:.0f} %); mean {y.mean():+.3f} W m-2")
+        if a + 2 * b < 0:
+            end = T[1:].mean() - y.mean() / a
+            print(f"    zero at {end:.1f} K, {end - T[-10:].mean():+.1f} K from the last ten years' mean; time scale of a 50 m slab {2e8 / -a / YEAR:.0f} years")
+        else:
+            print("    no slope below zero by two errors: the end cannot be estimated")
+    return out[0]
 
 
 def row(run):
@@ -139,7 +160,7 @@ def store(run):
 OCEAN, LF, RHO_ICE = 2e8, 3.34e5, 917.0  # J m-2 K-1 (50 m, 1000 kg m-3, 4000 J kg-1 K-1); surface/mod.rs
 
 
-def budget(runs, slope=None):
+def budget(runs):
     """dE = N (top) + I (ice thrown away above 3 m) + C (made by the model); W m-2, everything exact over whole pieces."""
     R = []
     for a, b in zip(runs, runs[1:]):
@@ -151,9 +172,9 @@ def budget(runs, slope=None):
         s = (store(b) - store(a)) / dt
         N, F, I = d["cum_toa_net"], d["cum_sfc_net"], d["cum_ice_cap"]
         atm = d["energy"] + d["latent_energy"]
-        R.append([N, I, d["cum_qflux"], atm, d["surface_energy"], atm + d["surface_energy"], atm - (N - F), d["surface_energy"] - F - I - d["cum_qflux"], OCEAN * s[0], -LF * RHO_ICE * s[1], -LF * s[2], s[0] * YEAR, d["cum_diffusion_ke"]])
+        R.append([N, I, d["cum_qflux"], atm, d["surface_energy"], atm + d["surface_energy"], atm - (N - F), d["surface_energy"] - F - I - d["cum_qflux"], OCEAN * s[0], -LF * RHO_ICE * s[1], -LF * s[2], s[0] * YEAR, d["cum_diffusion_ke"] / 2])  # the column adds the loss of a double step (2 dt) at every step dt; half of it is the rate
     R = np.array(R)
-    names = ("N, net at the top", "I, ice above the cap", "q-flux", "store: air", "store: surface", "S, all stores", "C, made in the air", "C, made at the surface", "of it: mixed layer", "of it: ice melted", "of it: snow on ice", "mixed layer [K/yr]", "(smoothed wind energy)")
+    names = ("N, net at the top", "I, ice above the cap", "q-flux", "store: air", "store: surface", "S, all stores", "C, made in the air", "C, made at the surface", "of it: mixed layer", "of it: ice melted", "of it: snow on ice", "mixed layer [K/yr]", "(smoothed wind, as heat)")
     print(f"{'':24s}" + "".join("%9s" % pathlib.Path(r).name.split("_")[-1] for r in runs[1:]) + "      all")
     for i, n in enumerate(names):
         print(f"{n:24s}" + "".join("%9.3f" % x for x in R[:, i]) + "%9.3f" % R[:, i].mean())
@@ -161,13 +182,19 @@ def budget(runs, slope=None):
     print(f"{'C / S':24s}" + "".join("%9.2f" % x for x in C / S) + "%9.2f" % (C.mean() / S.mean()))
     miss = R[:, 4] - R[:, 8:11].sum(1)
     print("surface store less mixed layer, ice and snow: " + " ".join("%+.4f" % x for x in miss))
+    if not all("o23p5" in str(x) for x in runs):
+        print("no verdict: the rule was written for 23.5 degrees")
+        return
     leak = [n for n, t in (("C above 0.3 W m-2", abs(C.mean()) > 0.3), ("C at least half of S", abs(S.mean()) > 0.1 and abs(C.mean()) >= 0.5 * abs(S.mean())),
                            ("C grows by more than 0.05 W m-2 over the pieces", len(C) > 1 and abs(C[-1] - C[0]) > 0.05), ("the surface does not close to 0.02 W m-2", max(np.abs(R[:, 7]).max(), np.abs(miss).max()) > 0.02)) if t]
     if leak:
         print("BY THE RULE: looks like a leak (" + "; ".join(leak) + ")")
-        return "leak"
+        return
     print("no sign of a leak by the rule")
-    return "none"
+    part = R[:, 8].mean() / S.mean()
+    a, b = ahead(runs[1:])
+    slow = abs(part - 1) <= 0.15 and a + 2 * b < 0
+    print(f"mixed layer / S {part:.2f} (0.85 to 1.15 asked), slope {a:+.3f} +- {b:.3f}. BY THE RULE: {'slow adjustment' if slow else 'cannot be told from the saved output'}")
 
 
 def selftest():
@@ -180,6 +207,15 @@ def selftest():
         s, e, _ = fit(x, g.normal(size=20))
         z.append(abs(s) > 2 * e)
     assert 0.02 < np.mean(z) < 0.09, np.mean(z)
+    old, new = [], []
+    for _ in range(200):  # no trend, memory 0.5, 20 years
+        y = g.normal(size=120)
+        for i in range(1, 120):
+            y[i] += 0.5 * y[i - 1]
+        s, e, _ = fit(x, y[-20:])
+        old.append(abs(s) > 2 * e), new.append(chance(x, y[-20:], 200)[0] < 0.05)
+    print("no trend, memory 0.5, 20 years, called a drift: two errors %.0f %%, simulation below 5 %% %.0f %%" % (100 * np.mean(old), 100 * np.mean(new)))
+    assert np.mean(new) < np.mean(old)
     print("selftest: as expected; white noise is called a drift in %.1f %% of the draws" % (100 * np.mean(z)))
 
 
