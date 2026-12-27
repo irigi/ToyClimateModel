@@ -107,8 +107,7 @@ def main():
             for s in STEPS:
                 with np.load(d / f"{file_name(c, setting, s, ps, i)}.npz") as y:
                     y = dict(y)
-                if setting in MEMORY and c.endswith("-c") and "cc_conv" not in y:
-                    sys.exit(f"{c}: the cover comes from a memory, but cc_conv was not written")
+                own_cover(y, c, setting)
                 n[i, s] = numbers(y, s)
         where = f"{c} {ps / 1e5:g} bar"
         for s in STEPS:
@@ -122,6 +121,8 @@ def main():
         # printed with one digit, so a value that could be above the limit counts as above it
         if leap:
             r += [leapfrog(leap / file_name(c, setting, s, ps, i))[1] for s in STEPS[:2] for i in STARTS]
+            if not np.isfinite(r).all():
+                print(f"LEAPFROG RUN MISSING OR NOT FINITE in {where}: counts as a miss of row 6")
         met[6] = 4 if all(a < 1e-6 and b < 1e-9 for a, b in r) else 0
         verdicts.append((where, met, max(a for a, _ in r), max(b for _, b in r)))
     r8 = row8(leap, setting) if leap else {}
@@ -136,8 +137,15 @@ def main():
     return None
 
 
+def own_cover(y, column, setting):
+    if column.endswith("-c") and ("clt" not in y or setting in MEMORY and "cc_conv" not in y):
+        sys.exit(f"{column}: the clouds (clt, and cc_conv with a rain memory) were not written")
+
+
 def leapfrog(f):
     """The series and the largest residuals of a leapfrog column."""
+    if not f.with_suffix(f.suffix + ".names").exists():  # the run stops at a residual that is not finite
+        return None, (np.inf, np.inf)
     names, worst = f.with_suffix(f.suffix + ".names").read_text().splitlines()[:2]
     x = np.fromfile(f.with_suffix(f.suffix + ".f64")).reshape(-1, len(names.split()))
     return dict(zip(names.split(), x.T)), tuple(float(v) for v in worst.split())
@@ -150,7 +158,14 @@ def row8(leap, setting):
     print("|---|---|---|---|---|---|---|")
     two = STEPS[:2]
     for c in ROW8:
-        n = {(i, s): numbers(leapfrog(leap / file_name(c, setting, s, 1e5, i))[0], s) for i in STARTS for s in two}
+        y = {(i, s): leapfrog(leap / file_name(c, setting, s, 1e5, i))[0] for i in STARTS for s in two}
+        if any(x is None for x in y.values()):
+            print(f"| {c} | a run is missing | | | | | MISSED |")
+            out[f"{c} 1 bar"] = False
+            continue
+        for x in y.values():
+            own_cover(x, c, setting)
+        n = {(i, s): numbers(y[i, s], s) for i, s in y}
         v = [rows123({s: n[i, s] for s in two}, two, 0.71) for i in STARTS]
         met = [sum(x[k] for x in v) for k in (1, 2, 3)]
         out[f"{c} 1 bar"] = met == [4, 4, 4]
