@@ -13109,6 +13109,74 @@ troposphere and near the tropopause", top full level at 0.46 % of the surface pr
 
 **Not done:** no budget read, no changed smoothing run (only if the rule asks for it, after checkpoint 2).
 
+## 2026-12-27 (investigation-polar-air, 2) — Items 1 and 9: the heating of the polar air read by the frozen rules; cause still unknown for both, both point to the heat brought by passing eddies (branch `investigation-polar-air`; investigation week, part b) — CHECKPOINT 2
+
+Read once by [investigation-polar-air.md](plans/investigation-polar-air.md) (701cb15), no rule changed. Information only: no verdict, no repair, nothing tuned. **A budget shows where heat goes in our model; it does not show that a term is wrong.** "±" is one standard error (se) of five blocks; significant means 2.8 se.
+
+### Answers in the plan's words
+
+| item | N numerics | N′ only truncation | R rain | W winds | B boundary layer | outcome |
+|---|---|---|---|---|---|---|
+| **1, fast** | no (at most 0.5 % of a layer's warming) | no | – | **yes**: eddies are 88 % of the warming at σ 0.65–0.9 and 91 % below 0.9, by *passing* eddies | no by the plan's list (34 % of the cooling; see below) | points to dynamics. No changed run, so nothing supported: **cause still unknown** |
+| **9, 3 − 1 bar** | **yes, narrowly, in one layer**: all numerics together −2.3 ± 0.7 W m⁻² at σ 0.65–0.9, 12.5 % (limit 10), 3.3 se (limit 2.8) | no | no: −0.4 of 10.5 W m⁻² at σ 0.2–0.4 | **yes**: eddies are 99 % of the extra warming at σ 0.2–0.4, passing eddies, sideways | – | two at once: by the plan **"cause still unknown"**; the smoothing run (ii) is called for |
+
+### Item 1, ring poleward of 80°, T42, days 4000–4500 (W m⁻²)
+
+| layer (σ) | T fast / slow | eddies | zonal-mean flow | boundary layer | longwave | conv. + cond. | sunlight | numerics |
+|---|---|---|---|---|---|---|---|---|
+| 0.2–0.4 | 214.7 / 244.7 | +44.1 / −3.0 | −36.3 / +28.4 | 0 / 0 | −10.4 / −26.5 | +1.5 / −0.1 | +1.1 | −0.0 / +0.1 |
+| 0.4–0.65 | 225.9 / 267.2 | +61.1 / +0.4 | −46.5 / +71.9 | 0 / 0 | −21.6 / −74.8 | +4.5 / −0.0 | +2.4 | +0.1 / +0.1 |
+| 0.65–0.9 | 229.4 / 271.1 | +73.9 / −1.9 | −36.4 / +80.4 | −28.8 / 0 | −18.9 / −82.2 | +7.0 / 0 | +3.4 | +0.1 / +0.4 |
+| below 0.9 | 235.8 / 251.2 | +19.4 / −8.5 | −1.9 / +11.9 | −8.3 / +4.0 | −9.6 / −9.3 | −1.2 / +0.8 | +1.5 | +0.1 / −0.4 |
+| column | 224.5 / 253.0 | +257.0 / −13.4 | −153.4 / +200.2 | −37.1 / +4.0 | −87.3 / −200.9 | +11.9 / +0.9 | +8.9 | +0.5 / +0.2 |
+
+- Scatter, fast: eddies ± 3.7 (0.2–0.4) to 3.8 (0.65–0.9), column ± 16; the two parts of the winds scatter against each other, their sum (+103.6 ± 2.2 in the column, +37.5 ± 2.1 at 0.65–0.9) is much firmer. Slow: ± 0.5 or less.
+- **What reaches the polar air:** the winds bring 104 W m⁻², condensation 12, sunlight 9; 87 leave as longwave and 37 go to the boundary layer (42 to the ground, less the scheme's frictional heat).
+- **Size of the fault:** outgoing longwave of the ring 150.6 W m⁻², mean T 224.5 K: 9 K more would need 24 W m⁻² (plan's formula), i.e. the winds would have to bring 23 % more. 1 K = 2.7 W m⁻²; the numerics' column total (0.5) is worth 0.2 K.
+- **The split between mean flow and eddies needs care this close to the pole:** where cold air lies off the pole, a circle of latitude calls the flow across it "eddies". In the ring 60–90° the winds bring 51 W m⁻²: eddies 73 (standing 32, passing 42), mean flow −22; there no single part leads at σ 0.65–0.9 (eddies 43 %).
+- **B depends on how the winds are listed.** By the plan's list (mean flow and eddies apart) the largest cooling at σ 0.65–0.9 is the mean flow (36.4), then the boundary layer (28.8). With the winds as one net term the boundary layer would be 60 % of the cooling and lead, and there would be two outcomes at once. Both ways end in "cause still unknown".
+- *Seen after the numbers, not a result of the plan:* the boundary layer takes 29 W m⁻² from just the layer that is about 9 K too cold. Too strong and too deep a mixing (branch `stable-column`) would cool this air but warm the ground, and the ground is too cold as well. Not tested here.
+- **The slow case** (a contrast): the mean flow leads everywhere, sinking air against longwave; eddies hardly matter.
+- **Night regions as in the T21 budget** (record, [table](figures/P7/polar_air_night_t42.csv)). The coldest column (87.9° S, 226.7 K) still has large numerical terms in the lowest level, +4.5 K/day (10 W m⁻² below σ 0.9), and they **warm**; at T21 they cooled (−2.0). Averaged over the ring they vanish (0.1). One grid column at the pole row cannot be read, as before.
+
+### Item 9, ring poleward of 80°, T21, days 3000–4500, 3 bar minus 1 bar (W m⁻²)
+
+| layer (σ) | ΔT [K] | eddies | zonal-mean flow | boundary layer | longwave | condensation | numerics |
+|---|---|---|---|---|---|---|---|
+| 0.2–0.4 | +14.3 | +10.4 ± 1.3 | −2.3 ± 1.2 | 0 | −7.8 ± 0.2 | −0.4 | +0.1 ± 0.1 |
+| 0.4–0.65 | +8.0 | +17.8 ± 1.4 | −9.1 ± 1.6 | 0 | −6.6 ± 0.3 | −3.6 ± 0.1 | +1.7 ± 0.3 |
+| 0.65–0.9 | +5.2 | +15.1 ± 1.4 | −2.0 ± 0.7 | +3.4 ± 0.5 | −2.3 ± 0.8 | −11.8 ± 0.6 | −2.3 ± 0.7 |
+| below 0.9 | +5.7 | +5.3 ± 0.5 | +0.6 ± 0.1 | −2.9 ± 0.4 | −3.3 ± 0.2 | +0.8 ± 0.4 | −0.4 ± 0.4 |
+| column | +7.1 | +48.4 ± 4.0 | −13.5 ± 3.5 | +0.5 | −19.4 ± 1.1 | −14.9 ± 0.6 | −0.9 ± 1.2 |
+
+- **Why it does not come down.** *Not* "lifted by the eddies": their upward heat flux does not rise from 1 to 3 bar (σ 0.65: −0.4 ± 0.4; σ 0.4: −0.8 ± 0.1 W m⁻²). The plan's other wording, "never reaches the lower air", **does not fit**: 38 of the 48 W m⁻² that the eddies bring more arrive below σ 0.4.
+  They are used up there: 14.6 replace heat that at 1 bar came from condensation, 10.5 are taken by the mean flow; 12.2 are left to warm the lower air and leave as longwave. At σ 0.2–0.4 little stands against the extra heat (2.3 by the mean flow).
+  The longwave of the lower layers takes 27 % of their extra warming, under the plan's half.
+- *My reading, not measured:* the thicker air holds less water per kilogram, so more of the same transport arrives as warmth, spread over depth, and less as rain low down (the older transport numbers, dry +81 %, latent −35 %, go the same way). KS15 have the same physics, so this alone does not explain the difference to the paper.
+- **N is narrow.** Neither hyperdiffusion alone (−1.2 ± 0.8) nor truncation alone (−1.1 ± 0.2, 6 %) counts; their sum does. Eight such tests were made (four layers, two sums), so one hit at 3.3 se with few blocks is weak. Its sign (less heat in the lower air at 3 bar) is the right one. In either run alone no numerical term counts (at most 5 %).
+
+### Checks
+- 20 blocks, rc 0. Largest residual at any level, column and block 9e-12 K/day (allowed 0.01). Test of the wind split: the gap is at most 12 % of the gross warming in every layer below σ 0.2 of the deciding ring (allowed 20); above it, item 9's difference has 29 % of only 0.7 W m⁻², and is not read. Spectral Courant number at most 0.50 / 0.41 (item 1), 0.36 / 0.23 (item 9). Energy closure of the atmosphere within 0.22 W m⁻².
+- **Old means against new** (twice the scatter of halves; halves taken as blocks 1–2 against 4–5, because five blocks do not split evenly; the old periods have no halves for these rows):
+  item 1 fast, night minimum 227.8 → 226.7 K (scatter 1.5), night mean 240.30 → 240.23: repeated. Slow, minimum 238.45 → 238.47: repeated; night mean +0.04 K against 2 × 0.01 allowed: outside by the letter, without weight.
+  Item 9, last row north / south: 1 bar 266.6 / 266.0 → 265.4 / 265.5 (scatter 1.0): repeated. 3 bar 270.7 / 272.9 → 271.0 / 271.1 (scatter 0.5): **the south, −1.8 K, is outside: "not steady at the pole"**. The program is bitwise the old one, so this is slow weather or drift.
+- Equator − pole, as judged: 40.0 → 40.1 K in the old period, **40.9 → 40.8 K** in the new one. The change with pressure stays zero; single 300-day blocks at 1 bar range from 39.7 to 42.2 K. Polar T_s rises by 5.5 ± 0.4 K (ring; north 5.5, south 5.6): the old 4.1 against 6.9 K was scatter.
+
+### Figure (opened): [polar_air_budget.png](figures/P7/polar_air_budget.png)
+Three panels, ring poleward of 80°. Left, item 1 fast: eddies (blue) warm at every level by 1 to 2.6 K/day, the mean flow (green, dashed) cools by up to 2.2 aloft and fades below σ 0.8, where the boundary layer (yellow) takes over with −1.7 at σ 0.87; longwave (violet) only −0.4 to −0.9; numerics lie on zero.
+Middle, slow: mean flow and longwave mirror each other, up to ± 3 near σ 0.7; only the lowest two levels show eddies against the boundary layer. Right, item 9, difference by layer with 2.8 se whiskers: the blue bar is the longest warming in all four layers; the red one (condensation) cancels most of it at σ 0.65–0.9.
+Numbers of all rings, layers and hemispheres: [polar_air_budget.csv](figures/P7/polar_air_budget.csv).
+
+### Not done, open
+- **Smoothing run (ii) not started.** By the plan: item 9 at T21, 3 bar and (because item 1 does not need its run) 1 bar, smoothing time 2.4 → 12 h, 1500 days each from day 3000: about 50 and 40 min on 4 threads.
+  **Obstacle, overlooked in the plan:** the program refuses a restart whose smoothing differs from the case (`check_restart_numerics`), on purpose. Question 300 below.
+- The T42 pair of item 9 is running; its result is the plan's test of the grid. `scripts/check` not run (no Rust code changed).
+- **Question 300 (coordinator).** How to change the smoothing against that guard? (a) A labelled *copy* of the two restarts whose settings record says 12 h; originals and program untouched; follows the plan. (b) New runs from the isothermal start with 12 h, no guard touched, 4500 days each: about 2.5 h each, a departure from the plan. I propose (a).
+
+### In plain words
+We added up everything that warms and cools the air over the pole. On the planet with one side always lit, that air lives almost entirely on heat carried in by passing weather; to be as warm as in the paper it would need about a quarter more. Errors of the calculation itself play no part there. On the planet with three times more air, the weather brings much more heat, and most of it does
+reach the lower air, but there it mainly replaces the warmth that rain used to give, so little is left to warm the ground. High up nothing replaces anything, and that air warms most. Whether the paper's model differs in the weather, we cannot see, because the paper prints no such table. The run on a finer grid, now under way, is the next real test.
+
 ## 2026-12-24 (vegetation-tuning-reading) — Vegetation, land evaporation and the tuning: plants have no resistance in plan or code; vegetation makes the land evaporate more (question 290; branch `vegetation-tuning-reading`)
 
 A reading: code, records, saved output, papers. Nothing built or run; steps 8–10 stay paused. All of it: `docs/plans/vegetation-tuning-reading.md`; tool `tools/vegetation_evaporation.py`.
