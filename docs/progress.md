@@ -13304,6 +13304,14 @@ Branch `investigation-polar-air` (24a882f). Change of equator minus pole, 3 bar 
 - The last block's 4.8 h: the laptop slept from about 12:47 to 17:12. No number is touched.
 - Started: shallower mixing 17:13, smoothing 17:18 (12 threads with the tilted lane). Tilted 54 degrees: EQUILIBRATED at its first piece (+0.010 K/yr, +0.254 W/m2; limits 0.02 and 0.3); 0 degrees runs.
 
+### Item 9 with weaker smoothing (T21, 12 h instead of 2.4 h): smoothing is "part of the cause" (question 323; read once, checked by the coordinator, 2026-12-27, 18:45)
+Branch `investigation-polar-air` (dc5f6e8), all ten blocks rc 0, no stop rule broken. 3 bar minus 1 bar:
+- Excess heat high up 9.03 to 4.11 K, a fall of 54 % (4.92 +/- 0.57; limit 2.26): not narrow, both hemispheres agree.
+- Not judged: equator minus pole +0.06 to **-2.71 +/- 0.24 K** (paper -5 +/- 2). Repeated by the coordinator from the raw maps: +0.06 and -2.71.
+- **Do not add this to the share of the grid.** At the size of T21's smallest wave the T42 run smooths about 230 times less and this run 5 times less; both end near the same place (-2.6 and -2.7). They may be one effect seen twice (a reading, not tested).
+- The whole planet cools by 0.9 K at both pressures. Time step unchanged here (20 min). The other half of the paper's change still has no known cause.
+- **No setting follows from this.** The smoothing may not be chosen on a planet benchmark. Follow-up asked as question 325.
+
 ## 2026-12-24 (vegetation-tuning-reading) — Vegetation, land evaporation and the tuning: plants have no resistance in plan or code; vegetation makes the land evaporate more (question 290; branch `vegetation-tuning-reading`)
 
 A reading: code, records, saved output, papers. Nothing built or run; steps 8–10 stay paused. All of it: `docs/plans/vegetation-tuning-reading.md`; tool `tools/vegetation_evaporation.py`.
