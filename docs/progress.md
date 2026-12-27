@@ -13268,6 +13268,20 @@ Branch `showers-design` (fd19727), read once by the frozen rule. Overturning in 
 - **`[boundary_layer] ri_crit_depth`** (branch `stable-column`, e098c22, no PR): experimental, off, bit for bit neutral when absent (regress against aa0e175, seven cases); at 0.25 it repeats rule H of GABLS1 to 11 digits; conservation met. **It also makes the layer shallower over ground warmer than the air,** so a planet's answer is not purely one of stable air. A restart does not refuse a changed physics key: the case files decide.
 - **Showers, form A without the mixing** (branch `showers-design`, a4d49d6): built, off, experimental; the set of eleven columns runs. **Row 7 has two readings, both to be printed:** met on the states listed before the build; read strictly missed, since the rain still jumps where two layers hold equal buoyancy (15.2 to 11.9 mm/day). Not a stop: the gap was named before the freeze and given to the 295 K, 8 m/s column.
 
+### Showers, form A without the mixing: NOT PASSED; the stage is ended (read once, checked by the coordinator, 2026-12-27, 05:20)
+Branch `showers-design` (f4d7b49, no PR). Nine of eleven columns meet every row at 4 of 4 starts; both 0.3 bar columns miss row 5 with share 0.00 (needed 0.5), as written down before the build. One miss ends the stage: no second form, no globe run, not into the tuning unless the owner decides so knowingly (item C).
+- **BOMEX: 0.24 mm/day of large-scale rain where the case has none;** today's model does the same, byte for byte.
+- **What it cures:** the dependence on the time step, in the nine columns; today's model misses the same rule in all eleven. At 295 K, 8 m/s the top does not jump (0 switches in 200 days).
+- **What it does not cure, or makes worse:** over the sea the showers are gone and it rains at every step (row 1 met only by "above 12 h"); only wet land has showers, 8.7 h long. With today's cloud constants the clouds are far too bright (sunlight absorbed 254 to 149 W/m2 in S2, 342 to 266 on wet land). Convection in thin air stays absent; there the scheme asks for no drying at 98 % of the steps. The only remedy tried (the mixing) breaks the Hadley cell.
+- Row 7, both readings: met on the states listed before the build; read strictly missed, the rain still jumps where two layers hold equal buoyancy (15.2 to 11.9 mm/day). The Hadley word stays "undecided".
+- Keys off: byte for byte main (six cases and today's Earth). `scripts/check` OK, 577 tests. The complete form has had no climate run on the globe.
+- **The code stays on its branch this week** (coordinator); whether it goes to main as an option that is off comes with item C.
+
+### Polar air: the key-off test of the mixing key passed; the plant years started earlier (coordinator, 2026-12-27, 05:14)
+- Key-off (03:41): program `toyclim_ric` without the key repeats all three planets, 3 x 222 restart arrays bitwise equal; the cases differ only in the key, the description and, in one case, the length (checked by the coordinator).
+- The plant resistance Earth years (question 321) started at 05:13:33 and not after the item 9 T42 pair: the showers' threads are free, all our runs use exactly 12. The smoothing and mixing runs still wait for the T42 pair and for a free place.
+- Tilted planet 23.5 degrees: third piece also NOT EQUILIBRATED (trend +0.081 K/yr, limit 0.02; +0.411 W/m2, limit 0.3); the fourth and last piece runs.
+
 ## 2026-12-24 (vegetation-tuning-reading) — Vegetation, land evaporation and the tuning: plants have no resistance in plan or code; vegetation makes the land evaporate more (question 290; branch `vegetation-tuning-reading`)
 
 A reading: code, records, saved output, papers. Nothing built or run; steps 8–10 stay paused. All of it: `docs/plans/vegetation-tuning-reading.md`; tool `tools/vegetation_evaporation.py`.
