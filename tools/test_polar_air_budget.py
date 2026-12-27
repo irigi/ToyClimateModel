@@ -107,6 +107,34 @@ def test_split():
         check(0.7, 0.7, nlat)
 
 
+def test_changed_runs():
+    import polar_air_change as pac
+    assert pac.words(2.5, 0.5, 2.0) == "carries a share" and pac.words(2.5, 1.0, 2.0) == "not shown"
+    assert pac.words(1.5, 0.1, 2.0) == "acts, too small to count" and pac.words(-1.5, 0.1, 2.0) == "acts, too small to count"
+    assert pac.words(-2.5, 0.1, 2.0) == "the wrong way" and pac.words(-2.5, 0.1, -2.3) == "carries a share"
+    with tempfile.TemporaryDirectory() as d:
+        for i in range(3):  # days 0-5, 5-10, 10-15
+            make(Path(d) / f"b{i}", 0.0, 0.0, 32, day=5 * i)
+            # block i: all air warmer by i, the air above sigma 0.4 by another 2 i
+            f = Path(d) / f"b{i}/climatology/heat_t.npy"
+            x = np.load(f) + i
+            x[np.array(json.loads(f.with_name("heat_budget.json").read_text())["sigma"]) < 0.4] += 2 * i
+            np.save(f, x)
+        r, old = pab.Run(d, (5, 15)), pab.Run(d, (0, 10))
+        assert len(r.parts) == 2 and r.all.period == [(5, 10), (10, 15)]
+        v, e = pac.combine(pac.LOW, [(1, r), (-1, old)])
+        assert abs(v - 1) < 1e-9 and abs(e - 0.5 * 2 ** 0.5) < 1e-9  # blocks 1, 2 against 0, 1
+        v, e = pac.combine(pac.EXCESS, [(1, r), (-1, old)])  # the common warming drops out of X in each block
+        assert abs(v - 2) < 1e-9 and abs(e - 2 ** 0.5) < 1e-9
+        for bad in ((4, 15), (5, 14), (20, 30)):
+            try:
+                pab.Run(d, bad)
+            except SystemExit:
+                continue
+            raise AssertionError(f"window {bad} accepted")
+
+
 if __name__ == "__main__":
     test_split()
+    test_changed_runs()
     print("ok")

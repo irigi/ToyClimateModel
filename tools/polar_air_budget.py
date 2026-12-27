@@ -2,7 +2,7 @@
 """Heating of the polar air by layer and process, with the heating by the winds split into the zonal-mean
 flow, standing waves and passing eddies (docs/plans/investigation-polar-air.md, P7 items 1 and 9).
 
-  tools/polar_air_budget.py RUN [--minus RUN0] [--rows] [--csv F.csv] [--closure-only]
+  tools/polar_air_budget.py RUN [--days A B] [--minus RUN0 [--minus-days A B]] [--rows] [--csv F.csv] [--closure-only]
 
 RUN is a folder of blocks (b*/climatology), consecutive segments of one run with `[climatology] heat_budget = true`
 and `energy_flux`, or one run folder. Values are means over all blocks; "se" is the standard error of the block means.
@@ -150,10 +150,16 @@ class Mean:
         return self.ring(x, *ring[1:], hemi)
 
 
-def blocks(path):
+def blocks(path, days=None):
+    """Block folders of a run, those within `days` = (first, last) if given; they must fill it exactly."""
     b = sorted(d for d in Path(path).glob("b*") if (d / "climatology/heat_budget.json").exists())
-    if not b:
+    if not b and days is None:
         return [Path(path)]
+    span = lambda d: json.loads((d / "climatology/heat_budget.json").read_text())
+    if days is not None:
+        b = [d for d in b if span(d)["start_day"] > days[0] - 0.01 and span(d)["end_day"] < days[1] + 0.01]
+        if not b or abs(span(b[0])["start_day"] - days[0]) > 0.01 or abs(span(b[-1])["end_day"] - days[1]) > 0.01:
+            raise SystemExit(f"{path}: no blocks that fill days {days[0]:g}-{days[1]:g}")
     t = [json.loads((d / "climatology/heat_budget.json").read_text()) for d in b]
     long = [round(m["end_day"] - m["start_day"], 3) for m in t]
     gap = [abs(x["end_day"] - y["start_day"]) > 0.01 for x, y in zip(t, t[1:])]
@@ -164,9 +170,10 @@ def blocks(path):
 
 
 class Run:
-    def __init__(self, path):
-        self.name, d = Path(path).name, blocks(path)
+    def __init__(self, path, days=None):
+        self.name, d = Path(path).name, blocks(path, days)
         self.all, self.parts = Mean(d), [Mean([x]) for x in d] if len(d) > 1 else []
+        self.name += f" (days {self.all.period[0][0]:g}-{self.all.period[-1][1]:g})"
 
     def stat(self, f):
         """Value from the whole period and standard error from the blocks."""
@@ -224,13 +231,15 @@ def table(r, r0, rows, out):
 def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("run")
+    p.add_argument("--days", nargs=2, type=float, metavar=("A", "B"), help="only the blocks that fill these days")
     p.add_argument("--minus")
+    p.add_argument("--minus-days", nargs=2, type=float, metavar=("A", "B"))
     p.add_argument("--rows", action="store_true", help="also every level, in K/day")
     p.add_argument("--csv")
     p.add_argument("--closure-only", action="store_true", help="only the tests of the budget, no term")
     a = p.parse_args()
-    r = Run(a.run)
-    r0 = Run(a.minus) if a.minus else None
+    r = Run(a.run, a.days)
+    r0 = Run(a.minus, a.minus_days) if a.minus else None
     for x in (r, r0) if r0 else (r,):
         closure(x)
     if a.closure_only:

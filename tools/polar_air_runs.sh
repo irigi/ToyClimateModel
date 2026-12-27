@@ -5,14 +5,30 @@
 #   tools/polar_air_runs.sh ric CASE...   Ri_c runs; needs BIN (frozen program with the key, NAME.sha256 beside it)
 # 4 threads, nice 10, checksum and free disk (10 GB) before every block, return codes in out/polar_air/done.txt.
 W=$(cd "$(dirname "$0")/.." && pwd); O=$W/out/polar_air; K=$W/cases/bench/kaspi_showman2015; cd "$W" || exit 1
-BIN=${BIN:-$O/toyclim_polar}
+STEP3=8f1fd4301abb0505427e113b0243f2922058ea433322eb7d6a6857555b8fd7c7  # out/polar_air/toyclim_polar, the program of step 3
 say() { echo "$*" | tee -a "$O/done.txt"; }
 fail() { say "$* - STOPPED $(date '+%F %T')"; exit 1; }
 copy_name() { echo "$O/tau12/TEST_ONLY_tau12h_NOT_A_CASE_RESTART_ks15_p$1_day3000"; }
 
+# stop rules of the plan after a block: Courant number, budget residual, energy closure
+health() {
+  python3 - "$1" <<'P'
+import json, sys
+from pathlib import Path
+import numpy as np
+d = Path(sys.argv[1])
+h = json.loads((d / "run_health.json").read_text())
+c = d / "climatology"
+t = np.load(c / "heat_terms.npy", mmap_mode="r").sum(axis=0, dtype=float)
+x = (h["courant_max"]["value"], np.abs(np.load(c / "heat_storage.npy") - t).max() * 86400, abs(h["closure"]["energy_atm_W_m2"]))
+print("Courant {:.3f} (0.8), residual {:.1e} K/day (0.01), energy closure {:.3f} W/m2 (0.3)".format(*x))
+sys.exit(not (x[0] <= 0.8 and x[1] <= 0.01 and x[2] <= 0.3))
+P
+}
 # blocks CASE RESTART TIMEOUT END...
 blocks() {
   local c=$1 r=$2 tl=$3 n d t0 rc e; shift 3; n=$(basename "$c" .toml); mkdir -p "$O/runs/$n"
+  say "$n: program $BIN sha256 $(sha256sum "$BIN" | cut -c1-64)"
   [ -f "$c" ] && [ -f "$r/restart.json" ] || fail "$n: no case or restart"
   for e in "$@"; do
     d=$O/runs/$n/b$(printf %04d "$e")
@@ -23,6 +39,8 @@ blocks() {
     RAYON_NUM_THREADS=4 timeout "$tl" nice -n 10 "$BIN" run --config "$c" --restart "$r" --length "${e}day" --out "$d" > "$d.log" 2>&1
     rc=$?; say "$n to day $e rc=$rc wall=$(($(date +%s) - t0))s end $(date '+%F %T')"
     [ $rc = 0 ] || exit $rc
+    say "  $(health "$d")"
+    health "$d" > /dev/null || fail "$n $e: a stop rule of the plan"
     r=$d/restart
   done
 }
@@ -53,11 +71,14 @@ print(f"{d.name}: {len(a)} arrays equal by sha256, only the smoothing time diffe
 P
     done ;;
   tau12)
-    pair_done
+    pair_done; BIN=$O/toyclim_polar
+    [ "$(sha256sum "$BIN" | cut -c1-64)" = "$STEP3" ] || fail "tau12: not the program of step 3"
     for b in 3 1; do blocks "$K/ks15_p${b}_tau12_t21.toml" "$(copy_name $b)" 3600 3300 3600 3900 4200 4500; done
     say "tau12 done $(date '+%F %T')" ;;
   ric)
     pair_done; shift; [ $# -gt 0 ] || fail "ric: no case given"
+    [ -n "$BIN" ] && [ -x "$BIN" ] || fail "ric: BIN is not set to a program"
+    [ "$(sha256sum "$BIN" | cut -c1-64)" != "$STEP3" ] || fail "ric: BIN is the program of step 3, without the key"
     for c in "$@"; do
       case $(basename "$c") in
         ms10_fast_*_t42.toml) blocks "$c" "$W/out/item1_paper/ms10_fast_paper_t42/restart" 6000 4100 4200 4300 4400 4500 4600 ;;
