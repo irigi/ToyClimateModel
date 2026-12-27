@@ -13355,6 +13355,15 @@ become free." This replaces "No fifth piece" and "No further piece is started" a
    ended, with 3 threads while a worker reads (1 thread), then 4. Results do not depend on the number of threads (SPEC.md, byte-identical test).
 Runner: `tcm-wt-physfix/out/bench/item7_c2/lane2.sh`, log `lane2.log`.
 
+**Heat budget of 23.5 degrees (condition 3 of the extension), 27 Dec 21:12: "cannot be told from the saved output"; no leak by the rule, slow
+adjustment not shown; the runs go on.** Branch `investigation-dry-planet` 0b31045, rule fixed before in dfc7872. Model years 10 to 60, W/m2:
+net at the top 0.322, ice above the cap 0.021, energy made by the model in the air 0.116 (steady, 0.110 to 0.120; process unknown), stores 0.458
+(mixed layer 0.394, melted ice 0.038, air 0.026). Limits for a leak: above 0.3, at least half of the stores (it is 25 %), a change above 0.05, or
+a surface that does not close: none holds. The net at the top does not fall while the planet warms by 3.2 K, so no end can be named. Shown by
+the output: ice cover poleward of 60 degrees falls (south 0.87 to 0.32, north 0.58 to 0.03) and 78 % of the extra sunlight is taken up there.
+Expected, not measured: the gap can close once the ice is gone. The coordinator recomputed the budget from `diagnostics.csv` (same to 0.003;
+slope +0.025 +- 0.051 W/m2 per K). `_c6` runs since 21:10. The shallower-mixing chain ended well at 21:10; its reading has begun.
+
 ## 2026-12-24 (vegetation-tuning-reading) — Vegetation, land evaporation and the tuning: plants have no resistance in plan or code; vegetation makes the land evaporate more (question 290; branch `vegetation-tuning-reading`)
 
 A reading: code, records, saved output, papers. Nothing built or run; steps 8–10 stay paused. All of it: `docs/plans/vegetation-tuning-reading.md`; tool `tools/vegetation_evaporation.py`.
