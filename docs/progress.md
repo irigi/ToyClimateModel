@@ -13161,6 +13161,21 @@ Code, records and saved restarts only; no run, no build, no default changed. All
 
 **In plain words.** To keep the model calm we blur the temperature a little at every step. We blur it so that the average temperature stays the same. But heavy air counts more than light air, and that was not respected. So each blurring adds a trace of heat: harmless on most planets. Whether it is also what goes wrong on worlds with high mountains, five short runs must show.
 
+## 2026-12-27 (made-energy-test-runs) — Over high land too, the energy is made by smoothing temperature; by the limits set before the runs (question 327; branch `investigation-dry-planet`) — CHECKPOINT
+
+**The height map is a copy of 18 December, so the recorded 0.555 W m⁻² cannot be checked with it.** Five test runs, T21, generated world seed 1, one thread, 71 minutes, unchanged program. Limits written and pushed before the start; tables: `docs/plans/investigation-dry-planet.md`, H2 and H3.
+
+- **Frozen word: "the smoothing makes it over high land".** All three limits hold.
+- **Full heights:** record +0.299 W m⁻², the tool from nine saved states +0.326 (difference +0.026 ± 0.016).
+- **Heights × 0.15:** record +0.087, tool +0.100.
+- **Old σ form of the smoothing:** record falls by 1.003 to −0.709, the tool by 1.037.
+- **Not the mass fixer, not the time step:** without the fixer +0.292, with half the step +0.329.
+- **Limit of the result:** this world stays below 0.5; the higher recorded values (0.555 to 1.34) belong to other maps and were not repeated.
+- **Tools reviewed first, 7 findings repaired.** One mattered: the high-land estimate of the same evening was several times too large (heights not smoothed) and is withdrawn.
+- **Published models** (section I, pages given): the correction to pressure surfaces is common (CAM 3, IFS, SPEEDY). CAM 3 closes the whole energy budget every step with one number added to T; the GFDL core offers it. Smoothing pressure-weighted temperature was found in none. Reading only, nothing proposed.
+
+**In plain words.** We asked whether the small extra heat over mountains comes from blurring the temperature. We ran a mountain world, a flattened one, and one with the older way of blurring. Each time the extra heat was what the blurring alone gives. So the cause is found. Other models have the same trouble, and at least one simply takes the surplus out again at every step.
+
 ## 2026-12-24 (vegetation-tuning-reading) — Vegetation, land evaporation and the tuning: plants have no resistance in plan or code; vegetation makes the land evaporate more (question 290; branch `vegetation-tuning-reading`)
 
 A reading: code, records, saved output, papers. Nothing built or run; steps 8–10 stay paused. All of it: `docs/plans/vegetation-tuning-reading.md`; tool `tools/vegetation_evaporation.py`.

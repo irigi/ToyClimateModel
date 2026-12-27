@@ -198,6 +198,23 @@ If limit 1 holds only by the two errors and not by 0.10, that is said. Runs 4 an
 **Code review of the two tools (medium, 7 findings, all repaired, before the runs).** One changed numbers: the missing smoothing of the heights, above. The large table of section H was run again: **no number changed.** The others: `energy_fixer = false` was counted as heat returned; pressure axis fixed at 1 bar; runs without budget columns or with one row stopped the tool; two "recorded" columns could cover different periods; height maps coarser than the grid are refused.
 **Reading tool, written before the start:** `tools/made_energy_read.py` holds the limits above; tried on made-up numbers for each of the three words.
 
+### H3. Result of the five test runs (2026-12-27, 21:32 to 22:43; read once with `tools/made_energy_read.py`)
+**The height map is the copy of 18 December, and the recorded 0.555 cannot be checked with it.** To make the recorded map again (not done): program of commit b635a90 (branch `p10-water`, PR #80; the map was drawn before the review commit 58fcc1c), `toyclim world generate --seed 1`, level 5, 1000 Myr; the check is land 0.273 and median land 1376 m. It needs a build. That this commit made the recorded year is read from the dates of the commits, not proven.
+
+**By the limits: "the smoothing makes it over high land".** All three hold.
+
+| W m-2 | record, mean | tool, mean | limit | holds |
+|---|---|---|---|---|
+| 1. full heights, 9 pieces, days 90 to 180 | +0.299 (0.271 to 0.335) | +0.326 (0.247 to 0.384) | tool less record within 0.10 or two errors: +0.026 +/- 0.016 | yes, by the 0.10 |
+| 2. heights x 0.15, 9 pieces | +0.087 (0.071 to 0.105) | +0.100 | record below 0.15 | yes |
+| 3. sigma form, 3 pieces, less run 1 on the same days | -1.003 (to -0.709) | -1.037 | more than -0.3; ratio 0.8 to 1.2: 1.03 | yes |
+
+Runs 4 and 5, no limit; days 90 to 120, record less tool: run 1 -0.027, no mass fixer -0.052 (record +0.292), step 10 min -0.035 (record +0.329).
+- **The rest is neither the mass fixer nor the time step,** as far as 3 pieces can show: it does not go to 0 without the fixer and does not halve with half the step. At -0.03 it is about as large as its own scatter.
+- **What this does not show:** this world made +0.30 W m-2, below the model's limit of 0.5. The recorded 0.555 to 1.34, with higher land, were not reached. The process is shown here; that it was also the whole of those is likely, not measured.
+- **The two badly fitting land cases** (tropoplate T21, Earth slab T42): 90 days cannot show whether the single day of the year was the reason, because their restarts lie at the turn of the year and these pieces at days 100 to 180. What is shown: on a land world with states spread over 90 days the tool fits (+0.026), without the +0.09 to +0.12 it was too high there.
+- All 31 pieces ended with return code 0, checksums equal, one thread, 71 minutes. Highest Courant number 0.335 in the recorded pieces.
+
 ## I. What published models do about it (reading only, 2026-12-27; no design, nothing proposed)
 Question: smoothing of pressure-weighted temperature, a correction back to pressure surfaces, or a fixer that closes the whole energy budget? Documentation only, no source code opened. Page = printed page (pdf page). "Not mentioned" means: not found in the document, which does not prove the model lacks it.
 
