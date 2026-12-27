@@ -1,6 +1,6 @@
 # Showers and convective cloud that do not hang on the time step: design (questions 305–309)
 
-Investigation week, first stage, 2026-12-26. Sources and existing programs only; no model code is changed. **State: candidate A accepted by the coordinator (2026-12-26); the rule in section 6 is FROZEN. Nothing is built. The Hadley test came first (`showers-hadley.md`): with the mixing "out", without it "undecided". Question 324 (2026-12-27): form A is built WITHOUT the mixing, by decision, not by the rule. Section 11.**
+Investigation week, first stage, 2026-12-26. Sources and existing programs only; no model code is changed. **State: candidate A accepted by the coordinator (2026-12-26); the rule in section 6 is FROZEN. Nothing is built. The Hadley test came first (`showers-hadley.md`): with the mixing "out", without it "undecided". Question 324 (2026-12-27): form A built WITHOUT the mixing, by decision, not by the rule. **Result: NOT PASSED** (row 5 in both 0.3 bar columns, as expected; section 13). The stage ends; the keys stay off.**
 
 ## In plain words
 Showers in our model switch on and off with the computer's time step. Most of that comes from a humidity switch we added ourselves. Without it, part of the fault stays. This note finds three further places where the scheme jumps instead of changing smoothly.
@@ -256,7 +256,43 @@ Together about 5 h of work and 4 to 5 h of machine, **one working day.** The sta
 | 6, water and energy | met in the test columns, forward and leapfrog (≤ 7 · 10⁻⁹ W/m², 2 · 10⁻¹⁷ kg/m²/s) and in 4000 random columns |
 
 - **The rain has no jump, the heating still has one, as in the source.** Example at P_T = 0: the level that changes most loses 15 K/day at once, at any distance. **At P_q = 0 the same holds, and for the drying too** (34 K/day, 54 g/kg/day at 1 bar): without the mixing the scheme stops there. Printed, not judged.
+- **Row 7 carries two readings (coordinator, 2026-12-27): met on the states listed before the build; read strictly missed, the rain still jumps where two layers hold equal buoyancy (15.2 to 11.9 mm/day).**
 - **The named gap is real:** where two layers hold equal cumulated buoyancy, the top moves at once and the rain with it (example: 15.2 to 11.9 mm/day). Section 4 left this to the sea 295 K, 8 m/s column. I read row 7 by the list of section 9, written before the build, so I did not stop here; read strictly, "a new top level" could include it.
 - **Today's scheme fails the same tests,** as it should: at P_T = 0 it stops from full rain, and 10⁻¹³ K near the ground changes its rain from 27 to 185 mm/day.
 - **Code review:** four findings, all mended: a leapfrog column that turned to NaN would have passed row 6; a map field `cl_split` of zeros; the summary could say "met" where row 8 was missed; the memory (and the older `conv_probe`) used the case's step and not the column's where they differ (the columns of this rule always gave both).
 - *My own slip:* the first build and its first unit-test run used more than two threads for about 40 s.
+
+## 13. Result of the set (read once, 2026-12-27): NOT PASSED
+**In BOMEX this form rains 0.24 mm/day (mean of 24 h) where the case has none.** It is large-scale rain: the convection never acts there, the run equals the one without moist convection byte for byte, and so does today's model.
+
+**Nine of the eleven columns meet every row read. Both columns at 0.3 bar miss row 5 with a share of 0.00, as written down before the build. One miss ends the stage.** Number = starts of 4 that meet the row.
+
+| column | 1 length | 2 short | 3 blinking | 4 means | 5 share | 6 energy, water | 8 leapfrog | all |
+|---|---|---|---|---|---|---|---|---|
+| day50-n | 4 | 4 | 4 | 4 | 4 (1.00) | 4 | – | met |
+| day50-c | 4 | 4 | 4 | 4 | 4 (1.00) | 4 | met | met |
+| dayland-c | 4 | 4 | 4 | 4 | 4 (0.99) | 4 | met | met |
+| sea285w8-c | 4 | 4 | 4 | 4 | 4 (1.00) | 4 | met | met |
+| sea295w8-c | 4 | 4 | 4 | 4 | 4 (1.00) | 4 | – | met |
+| S2 (sea290w5-c) | 4 | 4 | 4 | 4 | 4 (1.00) | 4 | – | met |
+| S5 (sea290w5-n) | 4 | 4 | 4 | 4 | 4 (1.00) | 4 | – | met |
+| **0.3 bar, sea290w5-n** | 0 | 0 | 0 | 4 | **0 (0.00)** | 4 | – | **MISSED** |
+| **0.3 bar, day50-n** | 0 | 0 | 0 | 4 | **0 (0.00)** | 4 | – | **MISSED** |
+| 3 bar, day50-n | 4 | 4 | 4 | 4 | 4 (1.00) | 4 | – | met |
+| 3 bar, day50-c | 4 | 4 | 4 | 4 | 4 (1.00) | 4 | – | met |
+
+Row 7: met on the states listed before the build; read strictly missed, the rain still jumps where two layers hold equal buoyancy (15.2 to 11.9 mm/day). Row 9: see the end of this section. Row 10: met. Rows 1 to 3 at 0.3 bar cannot be read (no convective rain) and count as missed.
+
+**What the numbers do not say.** Over the sea the convection now runs at **every step of the 200 days**: the showers have not become longer, they are gone, and it rains without a break (row 1 is met by "above 12 h"). Only the wet land has showers, 8.7 h long at 15, 7.5 and 3.75 min alike. A column has no wind that rises and sinks; on the globe that would decide when it rains.
+
+**The 295 K, 8 m/s column: it does not jump there.** The top lies in one layer (226 hPa) at all steps, at every step length and start: 0 switches in 200 days, 0 % of the rain. With A2 alone the top switches between 266 and 696 hPa 43, 70 and 128 times a day (15 / 7.5 / 3.75 min) and 35, 26 and 23 % of the convective rain falls in the steps right after a switch. So A3 cures it here; but the column is steady, and that says little about states that pass through the gap. **Wet land does:** there the top moves by two layers or more 2.0, 1.7 and 1.4 times a day, with 1.6, 0.5 and 0.2 % of the rain (one start). No limit applies to these.
+
+**Printed, not judged: A2 alone** (what A3, A4 and A6 add). It misses eight of the eleven: the two thin ones, row 3 in both 50 m seas at 1 bar and at 3 bar (those with clouds also row 4), and rows 1 to 4 in sea285w8-c and sea295w8-c.
+
+**What changes in the columns, today's model → A** (sunlight absorbed, W/m²): S2 254 → 149, sea285w8-c 223 (196 at 3.75 min) → 152, sea295w8-c 260 → 166, wet land 342 → 266, 50 m sea with clouds 313 to 326 → 309, 3 bar with clouds 345 → 249. With today's cloud constants the air column becomes far too bright.
+
+**Cost:** 127.7 ms per step against 124.3 today (T21, one thread, mean of 4 short runs each; single runs differ by up to 12 ms, so the difference is not resolved). The cloud memory grows from 3 to 5 numbers per layer and place.
+
+**What it would touch if ever switched on:** every case with moist convection. The Earth and aquaplanet gates would need new cloud constants (P4, P5); the overturning (A1 and A2 alone: 14.9 against 19.9); benchmark item 1, which uses this scheme; planets with thin air keep no convection.
+
+**Row 9, keys off:** met. `scripts/regress --against origin/main` (aa0e175) PASS: six short cases and today's Earth (T42, 12 steps, against its anchor 1088db4) byte for byte the same at 1 and 2 threads; five columns the same byte for byte. `scripts/check` OK: 577 tests passed, 0 failed, 52 long ones not run (ignored). The Earth case was skipped in the first pass because its input files were missing in this folder; it was run on its own after they were linked.

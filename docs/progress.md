@@ -13090,6 +13090,26 @@ The smooth-snow year runs now, on top of step 1, still "not passed" by its own r
 
 **Longwave information year: started 18:27:07** on the coordinator's word after both rain runs had ended (exit code 0): 6 threads, limit 20 h, 38 s per model day, end expected about 02:30 to 03:30 on 26 Dec [estimate]. Program sha256 d42bd3fe…, built from a673e03, whose code is that of 531c819 (as the worker reports).
 
+## 2026-12-27 (showers-built) — Showers, form A without the mixing: built, the set of columns read once: NOT PASSED (question 324; branch `showers-design`)
+
+**In BOMEX this form rains 0.24 mm/day (mean of 24 h) where the case has none**: large-scale rain, the convection never acts; today's model does the same, byte for byte. Details: `docs/plans/showers-design.md`, sections 11 to 13.
+
+- **Why without the mixing:** the coordinator's decision, not the rule's answer. In the Hadley test the mixing is "out" (74 ± 7 % lost); without it "undecided" (25 ± 9 % against today, 1 ± 17 % against the control). A fact beside it: 17 % of the tropical rain is convective with the trigger, 78 % without. "NOT PASSED on row 5 in both 0.3 bar columns" was committed before the build; the frozen rule did not change.
+- **Built, all off by default:** `[convection] cloud_top = "most_buoyancy"` and `[clouds] conv_rain_memory = "3h"`; with them the existing `bl_trigger_rh = 0` and `deep_closure = "lengthen_tau_q"`. Startup warning "experimental, not accepted". No constant added or fitted.
+- **Result:** nine of eleven columns meet every row at 4 of 4 starts. Both 0.3 bar columns miss row 5 with share 0.00 (needed 0.5); rows 1 to 3 cannot be read there and count as missed. One miss ends the stage.
+- **Row 6:** energy ≤ 6 · 10⁻⁸ W/m², water ≤ 8 · 10⁻¹⁷, column and leapfrog. **Row 8:** met in day50-c, dayland-c, sea285w8-c. **Row 10:** met.
+- **Row 7:** met on the states listed before the build; read strictly missed, the rain still jumps where two layers hold equal buoyancy (15.2 to 11.9 mm/day). The rain has no jump at P_T = 0, the heating still has one, as in the source.
+- **The 295 K, 8 m/s column does not jump:** top at 226 hPa at all steps, 0 switches in 200 days, 0 % of the rain. With A2 alone 43 / 70 / 128 switches a day (15 / 7.5 / 3.75 min), 35 / 26 / 23 % of the rain in those steps. Wet land with A: 2.0 / 1.7 / 1.4 moves of two layers or more a day, 1.6 / 0.5 / 0.2 % of the rain.
+- **Not a cure of the showers over sea:** there it now rains at every step of the 200 days, without a break. Only wet land has showers, 8.7 h at all steps.
+- **Why nothing at 0.3 bar:** the drying the scheme asks for is not positive at 98 % of the steps, though CAPE is 10 800 and 28 900 J/kg (medians). Neither buoyancy nor the search for the top is lacking.
+- **Clouds get far too bright with today's constants:** sunlight absorbed, today → A: S2 254 → 149, 295 K sea 260 → 166, wet land 342 → 266 W/m².
+- **Cost:** 127.7 against 124.3 ms per step (T21, one thread, mean of 4 short runs; not resolved). Cloud memory 5 numbers per layer and place instead of 3.
+- **Row 9, keys off:** met. `scripts/regress --against origin/main` (aa0e175) PASS: six short cases and today's Earth (T42, 12 steps, against its anchor 1088db4) byte for byte the same at 1 and 2 threads; five columns the same byte for byte. `scripts/check` OK: 577 tests passed, 0 failed, 52 long ones not run (ignored).
+- **Reviews:** model code 4 findings, tools 3, all mended before the set; the mended code was not reviewed a second time. *Slip:* the first build used more than 2 threads for about 40 s.
+- *No figure.* *Open:* thin air has no convection without the mixing; nothing was run on the globe with the new keys beyond the short tests and timings.
+
+**In plain words.** The new shower scheme no longer depends on the computer's time step in nine of eleven test columns. In the two with thin air it does nothing at all, as we had predicted, so by our own rule it has not passed. It also has a price: over the sea it rains all the time instead of in showers, and the clouds become much too bright. It stays switched off.
+
 ## 2026-12-27 (showers-hadley) — Hadley test of design A: UNDECIDED; today's model misses the column rule everywhere; CHECKPOINT (questions 305–307, 320; branch `showers-design`)
 
 Details: `docs/plans/showers-hadley.md` (Result), `docs/plans/showers-design.md` (sections 6, 7, 10). No model code.
