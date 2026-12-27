@@ -13380,6 +13380,17 @@ the shallower layer the pole's ground is 11 K colder, so today's deeper mixing h
 shortfall (judged 9 K). A repair for GABLS1 is right for the column and moves a planet gate further away unless item 1's heat transport is
 cured too. Coordinator's caution: one value of the key (0.25), applied by day as well; the 11 K is not the size of the error of today's mixing.
 
+**Question 327, KNOWN FAULT, registered 27 Dec 21:20: the air's energy does not close where land is high.** Limit 0.5 W/m2 (SPEC.md P1 item 5,
+P3 item 4, P4 item 5, P5). Generated world seed 1, T21, one year: 0.83 (17 Dec), 1.34 (17 Dec, land after step 8), 0.555 (18 Dec, newest value
+found); the same world with land heights times 0.15: 0.110. It was seen on 17 Dec ("The closure error grows with land height"), no search was
+ordered, and it was not carried on as a fault. The sign is not recorded (printed without one). Cause unknown. Coordinator's check over 620 saved
+runs of 30 days or more: besides the moist Held-Suarez regression runs (-48, -44; probably because the prescribed heating is outside the sum, to
+be confirmed) only one is above 0.5: KS15 rotation 4, T42, 30 days, 0.510 (3000 days: 0.379). Between 0.3 and 0.5: KS15 rotation 4 (T21 0.360,
+T42 0.379) and rotation 2 (T21 0.326). Earth, worker's reading: T21 +0.05 to +0.11, T42 -0.010 to -0.025; gate B of P5 -0.300 with another form of
+the temperature smoothing. Tilted planets 0.01 to 0.13. Weaker smoothing (12 h) lowers it at T21: 0.174 to 0.056 (1 bar), 0.216 to 0.111 (3 bar).
+The tilted planets have no land, so high land cannot explain their 0.116. Next: reading of the code and a list of short tests, brought to the
+advisor before any is run. Ruling: the leak rule of plan section F holds for 23.5 degrees only; at 0 degrees the terms are printed, no verdict.
+
 ## 2026-12-24 (vegetation-tuning-reading) — Vegetation, land evaporation and the tuning: plants have no resistance in plan or code; vegetation makes the land evaporate more (question 290; branch `vegetation-tuning-reading`)
 
 A reading: code, records, saved output, papers. Nothing built or run; steps 8–10 stay paused. All of it: `docs/plans/vegetation-tuning-reading.md`; tool `tools/vegetation_evaporation.py`.
