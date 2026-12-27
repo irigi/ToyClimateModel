@@ -13341,6 +13341,58 @@ The pair is not started. The Ri_c runs were not read. `scripts/check` not run (n
 The model rubs out the smallest swirls in the wind. The paper we compare with rubs five times more gently than we do; our value comes from a well-known test for a dry Earth. On our coarse grid that rubbing wipes out nearly all the small swirls that a finer grid still shows. Rubbed as gently as in the paper, the coarse grid keeps most of them, and nothing goes wild.
 Next we want to see whether gentler rubbing also changes the finer grid. That run is ready and takes about six and a half hours. We wrote down beforehand what each result would mean.
 
+## 2026-12-27 (investigation-polar-air, 6) — A shallower boundary layer everywhere on the planet (Ri_c 0.25 in the depth only): item 1's pole gets colder still, by 11 K at the ground and 7 K in the air ("the wrong way"); item 9: "not shown" (branch `investigation-polar-air`; investigation week, part b)
+
+Read once by [investigation-polar-air.md](plans/investigation-polar-air.md), section 7, with the tool written before the runs (`tools/polar_air_change.py`); result also in its section 11. **Information only: no verdict on items 1 or 9, and 0.25 is not proposed as a repair or a setting.** In brackets one standard error (se); significant means 2.8 se.
+
+### Checks
+- `ms10_fast_ric_t42`, `ks15_p3_ric_t21`, `ks15_p1_ric_t21`: 16 blocks, all rc 0, "ric done" 21:10. Largest Courant number 0.52 (limit 0.8), residual 6.3e-12 K/day (0.01), energy closure 0.233 W m⁻² (0.3), no step above the warning level.
+- Program sha256 30ab5918…, as in the plan (it passed the test with the key off). Cases unchanged since they were committed (5522c0f). In the settings records `ri_crit_depth` (absent → 0.25) is the only difference that acts on the state.
+- Windows as in the plan, confirmed before the numbers were opened: item 1 days 4100–4600 against 4000–4500 (five blocks of 100 days each), item 9 days 3300–4500 of all runs (four of 300).
+
+### Results by the frozen limits (fixed beforehand; ring poleward of 80°, K)
+| | control | changed | Δ | significant from | limit | word |
+|---|---|---|---|---|---|---|
+| item 1, air σ 0.65–0.9 | 229.35 (0.89) | 222.79 (1.62) | **−6.56 (1.84)** | 5.16 | +2 | **"the wrong way"** |
+| item 1, ground | 233.54 (0.78) | 222.55 (0.85) | **−10.99 (1.16)** | 3.24 | +2 | **"the wrong way"** |
+| item 9, excess X | +9.03 (0.49) | +8.07 (0.40) | −0.96 (0.63) | 1.77 | −2.26 | **"not shown"** |
+| item 9, rise of the ground, 3 − 1 bar | +5.42 (0.49) | +5.48 (0.36) | +0.05 (0.61) | 1.71 | +1 | **"not shown"** |
+
+- **"Not shown" does not mean "no share".** A fall of X by the limit could have been seen, a rise of the ground by 1 K could not.
+- **Item 9 at each pressure:** air σ 0.65–0.9 +1.89 (0.67) K at 1 bar and +1.84 (0.23) at 3 bar, both significant; ground +1.40 (0.58), not shown, and +1.46 (0.19), significant. The same warming at both pressures, so the difference does not move.
+- **Whole planet**, within the limits (1 K, 10 %): item 1 T_s +0.04 K, evaporation −6.5 %; item 9 +0.58 K, −4.5 % (1 bar) and +0.44 K, −5.6 % (3 bar).
+- **Not judged:** item 1 night side, mean 240.23 → 240.16 K, minimum 226.71 → 216.21 K. Item 9 equator − pole, rows: 40.78 → 39.75 K at 1 bar, 40.83 → 39.48 at 3 bar; 3 − 1 bar +0.06 (0.53) → −0.27 (0.42), change −0.33 (0.68), not significant.
+- **Against the plan's expectations:** item 1's ground got colder as expected, its air too, which was not expected. Item 9's ground got warmer, not colder.
+
+### Added after the numbers were seen (description, no limit belongs to it)
+**Did the layer become shallower?** Yes, everywhere (time mean of the scheme's own depth, m; asked for by the coordinator, no rule in the plan):
+
+| | planet | 0–30° | 30–60° | 60–90° | 80–90° |
+|---|---|---|---|---|---|
+| item 1, T42 | 999 → 611 (−39 %) | 1061 → 693 | 825 → 491 | 1260 → 632 | 1227 (64) → 601 (29), **−51 %** |
+| item 9, 1 bar | 1471 → 1100 (−25 %) | 1387 → 1086 | 1595 → 1189 | 1375 → 863 | 1052 (30) → 606 (8), **−42 %** |
+| item 9, 3 bar | 1289 → 960 (−26 %) | 1205 → 946 | 1435 → 1058 | 1124 → 692 | 821 (13) → 458 (9), **−44 %** |
+
+Item 1: day side 1399 → 948 m (−32 %), night side 610 → 285 m (−53 %). It is shallower on 98.6 % of the planet in item 1 and on all of it in item 9. So it is strongest at night and at the poles, but by no means only there.
+
+**Item 1, where the heat of the polar ring went** (W m⁻², changed minus control; budget printed as in step 3, no outcome read from it):
+- At σ 0.65–0.9 the boundary layer takes 24.0 (2.8) less, as intended (28.8 → 4.8). But the winds bring 23.7 (2.4) less there as well (37.5 → 13.8), so nothing is gained. In the whole column they bring 16.8 (3.0) less. The split into mean flow and eddies scatters too much to say more.
+- It is a shift of the pattern, not a cooling of the night side: the zonal mean T_s falls by 9 to 12 K poleward of 75° and by about 3 K at the equator, and rises by 3 to 5 K near 30–54°. The two hemispheres agree (ground −11.6 and −10.4 K); every block of the changed run is colder than every block of the control.
+- *My reading, not tested:* the flow itself answers the changed layer, and that outweighs the direct effect. A column by itself cannot show this. By the budget of step 3 alone (29 W m⁻² taken from the cold layer) one would have guessed a warmer layer; the changed run says otherwise.
+
+**Item 9:** at σ 0.65–0.9 the boundary layer brings 8.6 (0.3) and 5.2 (0.4) W m⁻² more at 1 and 3 bar, and condensation 6.6 and 4.6 less; the heat at σ 0.2–0.4 with pressure stays (+13.3 against +14.2 K).
+All rings and layers: [polar_air_mixing.csv](figures/P7/polar_air_mixing.csv). The plan asks for no figure; none made.
+
+### Limits
+Five and four blocks. Item 1's windows are shifted by 100 days against each other; the known wandering of the polar row (about 1 K) is far smaller than the change. One value of one key; it acts by day too, so this is no test of "mixing under stable air". Item 9 at T21, whose grid itself puts the heat too high. The outcomes of section 4 stay: "cause still unknown" for item 1 and for item 9 at T21.
+
+### Not done
+The T42 pair with 12 h smoothing is still running; its files were not touched or read. `scripts/check` not run (no Rust code changed).
+
+### In plain words
+Near the ground the air is stirred. A test of a single column of air had suggested that our model stirs too deep. We made the stirred layer about a third to a half shallower, all over the planet. We had hoped that the cold air over the dark pole would then keep more of its warmth.
+The opposite happened: the winds brought less heat to it, and the pole became much colder. On the planet with more air, the pole became a little warmer at both air pressures alike, so the question we ask there stays as it was. A shallower layer by itself does not mend either mismatch.
+
 ## 2026-12-24 (vegetation-tuning-reading) — Vegetation, land evaporation and the tuning: plants have no resistance in plan or code; vegetation makes the land evaporate more (question 290; branch `vegetation-tuning-reading`)
 
 A reading: code, records, saved output, papers. Nothing built or run; steps 8–10 stay paused. All of it: `docs/plans/vegetation-tuning-reading.md`; tool `tools/vegetation_evaporation.py`.

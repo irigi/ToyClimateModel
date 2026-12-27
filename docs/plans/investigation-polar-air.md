@@ -243,3 +243,19 @@ Stop rules of section 6; a run that breaks one is not read.
 | T42, 2.4 h, 1 / 3 bar | 0.12 / 0.069; neither / cut hard | – | "neither" at 1 bar (close to the limit of 0.1), **"cut hard"** at 3 bar |
 
 Energy piles up in no run. No limit of 10.3 and no part of the pair was changed after this. Details: `docs/progress.md`, entry "investigation-polar-air, 5".
+
+## 11. Result of the shallower boundary layer (section 7; read once on 2026-12-27, no rule above changed)
+
+What was changed is **a shallower layer everywhere on the planet**. No stop rule broken, windows and controls as in section 7, `ri_crit_depth` (absent → 0.25) the only difference in the settings. Changed run minus control, K, one se in brackets:
+
+| item | where | Δ | significant from | word |
+|---|---|---|---|---|
+| 1 | air σ 0.65–0.9 | **−6.56** (1.84) | 5.16 | **"the wrong way"** |
+| 1 | ground, T_s | **−10.99** (1.16) | 3.24 | **"the wrong way"** |
+| 9 | excess X (control 9.03) | −0.96 (0.63) | 1.77 | **"not shown"** |
+| 9 | rise of the ground from 1 to 3 bar (control 5.42) | +0.05 (0.61) | 1.71 | **"not shown"** |
+
+- "Not shown" does not mean "no share". For X the limit (2.26 K) could have been seen; for the ground (1 K) it could not.
+- Whole planet within the limits (T_s 1 K, evaporation 10 %): item 1 +0.04 K, −6.5 %; item 9 +0.58 K, −4.5 % at 1 bar and +0.44 K, −5.6 % at 3 bar.
+- **Expectations of section 7:** item 1's ground colder: yes; its air warmer: **no, colder**. Item 9: air at σ 0.65–0.9 warmer: yes; ground colder: **no, warmer** (+1.46 at 3 bar, significant); no share: none shown.
+- No verdict on items 1 or 9; 0.25 is not a repair and not a setting. Item 1 and item 9 at T21 stay "cause still unknown" by section 4.
