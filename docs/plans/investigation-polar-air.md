@@ -189,3 +189,48 @@ Runs `ks15_p{1,3}_tau12_t21` (12 h) against `ks15_p{1,3}_polar_t21` (2.4 h), day
 - The limit of 1 K for the ground's rise stands in section 7, for the mixing runs. It is not applied here.
 - **It is an answer about the T21 model.** The T21 grid itself puts the heat too high (section 8). The share must not be added to that of the grid: a finer grid also smooths these waves less, so both runs may show one and the same effect.
 - No verdict on item 9, and no proposal to change the smoothing.
+
+## 10. One T42 pair with the paper's smoothing (question 325; written 2026-12-27, before any spectrum was looked at and before any run)
+
+Asked by the coordinator: weaker smoothing at T21 brings equator − pole (3 minus 1 bar) to −2.71 K, T42 with its usual smoothing to −2.58. One effect or two, and does the missing half shrink further? **Information only. Neither the spectra nor the pair may be used to choose a setting.**
+
+### 10.1 What the papers print, and what we have
+| source | smoothing | time at the smallest scale |
+|---|---|---|
+| Kaspi & Showman 2015 (arXiv version), p. 4, end of sec. 2.1.2; T42 "mostly", 30 levels (p. 3) | ∇⁸ on vorticity, divergence, temperature | **12 h** |
+| Frierson et al. 2006, p. 2552 (table of control values) and p. 2554 | "fourth-order", coefficient 10¹⁶ m⁴ s⁻¹ (so ∇⁴) | not printed; calculated from the coefficient 14 h at T42 |
+| O'Gorman & Schneider 2008, p. 3817 | ∇⁸, T42 | not printed |
+| Merlis & Schneider 2010 (arXiv version), p. 1–2; T85 | exponential cut-off filter on wavenumbers above 40, **not** ∇⁸ | 1 h |
+| Held & Suarez 1994, p. 1828; T21 to T63 | Laplacian to the fourth power (∇⁸) | "always 0.1 days" = 2.4 h |
+
+Ours: ∇⁸ (order 4), 2.4 h, in all cases of items 1 and 9, T21 and T42 alike; no case sets it, it is the default of the code since M0 (d89c8b4). SPEC.md §4.5 gives it "at T42"; `docs/tuning.md` names "HS94 practice", which the paper confirms.
+So it comes from a dry test for an Earth-like planet, not from the papers of items 1 and 9, and not from tuning.
+
+**Chosen setting: exactly the paper's, ∇⁸ and 12 h at T42**, by the existing keys `[diffusion] order = 4, tau = "12h"`. It is at the same time "five times weaker". Only the time differs from our control. The paper has 30 levels, we keep 26.
+
+### 10.2 Spectra: how they are judged (`tools/polar_air_spectra.py`)
+Data: vorticity and divergence of the restarts, one instant at each block end, 300 days apart (T21: days 3300–4500, 5 instants; T42: 1500–3000, 6). E(l) = kinetic energy of the eddies (m ≥ 1) per total wavenumber, mean over the mass. Checked before: its total repeats the model's own kinetic energy (160.16 against 160.18, 58.58 against 58.59 m² s⁻²). Nothing else was looked at.
+- **(A) The tail, every run.** Last three waves against the power law fitted to the middle third of the spectrum (T21 l 7–14, T42 l 14–28), and against the three waves before them. "Energy piles up": above the power law, or higher than the three waves before (beyond 2.8 se). "Cut hard": below a tenth of the power law (with 2.8 se). Else "neither".
+- **(B) T21 against T42 with 2.4 h, same pressure, waves l 15–21.** T42 smooths these waves about 230 times less than T21 does (calculated), so it serves as the yardstick; it is no truth. More than twice its energy (with 2.8 se): "too much energy"; less than half: "too little energy"; clearly inside: "within a factor of 2"; else "undecided".
+- **Words for T21:** (B) too little and (A) not piling up: **"smoothing too strong"**; (B) too much and (A) not cut hard: **"smoothing too weak"**; (B) within a factor of 2 and (A) neither: "neither"; else "undecided". For T42 there is no finer run, so only the words of (A) are given.
+
+### 10.3 The pair
+`ks15_p{3,1}_tau12_t42.toml`, copies of the T42 pair's cases; from labelled copies `out/polar_air/tau12_t42/TEST_ONLY_…` of its restarts of day 3000 (as ruled for question 323); days 3000–4500, five blocks of 300 days, **the first left out**. Program: the frozen one of the control. The restart of each block is kept, so its spectrum can be read by rule (A).
+**Control:** the T42 pair, days 1500–3000, five blocks. The control was not continued beyond day 3000, so the windows differ; it showed no drift.
+Stop rules of section 6; a run that breaks one is not read.
+
+**Limits.** D and δ as in section 5 (i). C = δ(12 h) − δ(2.4 h); δ(2.4 h) = −2.58 (0.28) K on the judged rows, −2.59 (0.23) on equal areas. Negative: further towards the paper. se from the block means, four runs in quadrature; significant: beyond 2.8 se. In this order, so that only one word can hold:
+
+| C | word |
+|---|---|
+| not significant, and a change as large as the one at T21 (−2.76 rows, −2.59 areas) lies outside C ± 2.8 se | **"one effect"** |
+| significant and C ≤ −1 K | **"more is hidden in the smoothing"** |
+| significant, −1 K < C < 0, and smaller than the change at T21 by more than 2.8 se of both (T21: se 0.59, 0.55) | **"the finer grid needs less smoothing help"** |
+| everything else, also a significant change away from the paper | "undecided" |
+
+- The word must be the same on both readings (rows, equal areas); otherwise "undecided".
+- **What can be significant at all:** if the new blocks scatter like those of the T21 run with 12 h (0.24) or like the control (0.28), se of C is 0.37 to 0.40: only changes from **about 1.0 to 1.1 K** on. So the third word can hardly be reached (it would need se below 0.36, and with the T21 change's own error C above about −0.9),
+  and "one effect" cannot tell a change of nothing from one of up to about 1 K, in the lucky case, or nearly 2 K if C itself lies near the limit. The tool prints that range, and C minus the change at T21 with its se.
+- **"One effect" is a word for the size, not a proof of the mechanism.**
+- **X beside it** (3.00 at 2.4 h): falls by a quarter (0.75 K) or more and significant: "part of the cause at T42"; not significant: "not shown". With an se of about 0.43 only changes from 1.2 K on can be significant.
+- Item 9's judged number is printed "not judged". Global T_s and evaporation are printed; no limit.
