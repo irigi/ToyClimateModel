@@ -13151,6 +13151,19 @@ Questions 310–312 decided as proposed; section 7 of `docs/plans/plant-resistan
 
 **In plain words.** Everything for the test years is ready and written down. We expect the land to dry less, and we also expect the Amazon and Congo to get worse, because they are right today. So the likely word is "not passed", and the report will say how large the gain and the harm are.
 
+## 2026-12-27 (plant-resistance, 6) — Earth years judged by the frozen rule: NOT PASSED; the word is "Contributes" (question 321; branch `plant-resistance`)
+
+Years 8 and 9 with the plant resistance against years 8 and 9 of the ladder's step 1; judged once, rule unchanged. All rows: `docs/plans/plant-resistance.md`, section 12. The column stage also stays NOT PASSED; the option stays off.
+
+- **The run is whole:** return code 0, 1095.75 days, energy closure 0.019 W m⁻², water 1.8·10⁻⁶ mm/day.
+- **Gain:** evaporation of land 59.6 → 52.8 W m⁻² (X-BASE 38.7), −6.8 ± 0.9, a third of the excess of 20.9: **"Contributes"**. The errors of evaporation by region and month (30.2 → 22.8), sensible heat (32.0 → 25.3), runoff share (0.090 → 0.059) and land rain (0.324 → 0.246) fall by more than chance.
+- **Harm 1, strong and foreseen:** Amazon and Congo, right before (error 0.6), are now 14.8 W m⁻² too low; allowance 5.1.
+- **Harm 2, weaker:** local summer over land too warm by 0.92 K in place of 0.31; +0.61, allowance 0.38. In trials on the unchanged model one of three raised a false alarm, so it is no proof by itself.
+- **Beside it:** two thirds of the fall sit in forest, most of it in summer and spring; land rain −7.5 %, as much water as evaporation loses, so plants and less rain cannot be told apart in this run. Driest land 303 → 348 mm/yr (GPCP 116), within chance. Net balance at the top unchanged (3.08 → 3.18). Speed not readable, the machine was shared.
+- No tool of the rule was changed. New: `tools/plant_resistance_beside.py` (reading and figure).
+
+**In plain words.** Letting plants hold back water removes about a third of the surplus evaporation, mainly from forests. But one brake for all plants is too crude: the great rain forests, which the model had right, now give off too little water, and land summers get too warm. By the rule we wrote down beforehand this is a "not passed", with a real gain and a real harm side by side.
+
 ## 2026-12-24 (vegetation-tuning-reading) — Vegetation, land evaporation and the tuning: plants have no resistance in plan or code; vegetation makes the land evaporate more (question 290; branch `vegetation-tuning-reading`)
 
 A reading: code, records, saved output, papers. Nothing built or run; steps 8–10 stay paused. All of it: `docs/plans/vegetation-tuning-reading.md`; tool `tools/vegetation_evaporation.py`.

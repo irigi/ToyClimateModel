@@ -290,3 +290,56 @@ Harm too: humidity on rainless days in the driest class moves by more than ±0.0
 - **Do the rows react?** The two finished rain runs, two years each, for information: first form −8.0, "Contributes", no harm; second form −9.9, "Contributes", harm: Amazon and Congo +9.0, humidity +0.060. On humidity that agrees with the rain rule's words.
   *It also warns:* a change of the rain lowers land evaporation as much as plants are expected to. The word says that evaporation falls, not that plants are the reason for today's excess.
 - **Changed after the first trial, before freezing:** (1) the scatter of "too warm in summer" was 0 in the gate years, because the row is cut off at 0; it now takes the scatter of the uncut value. (2) Rain is compared with the GPCP map all other sheets use; I had taken another regridding, with 98 in place of 116 mm/yr in the driest class.
+
+## 12. Result of the Earth years (2026-12-27; judged once by section 11 as frozen, nothing changed)
+**By the rule: NOT PASSED. The word for the cause: "Contributes".** Evaporation of land falls by **6.8 ± 0.9 W m⁻²** (59.6 → 52.8, X-BASE 38.7), a third of the excess of 20.9 (share 0.33 ± 0.04). Two harms: **Amazon and Congo**, and **too warm in summer**. The column stage stays NOT PASSED as well.
+
+**The run is whole** (checked before any judged number): return code 0, 1095.75 days to day 3287.25, 24 months of budgets, 17 533 hours and 147 snapshots of years 8 and 9, nothing non-finite; energy closure of the air 0.019 W m⁻², water 1.8·10⁻⁶ mm/day; program, case and map by their checksums. All of section A met.
+
+| row | control | with plants | change | allowance | verdict |
+|---|---|---|---|---|---|
+| evaporation, 13 regions × 12 months, error | 30.2 | 22.8 | **−7.4** | 1.7 | no harm; better |
+| sensible heat, 13 regions, error | 32.0 | 25.3 | **−6.7** | 1.0 | no harm; better |
+| **evaporation of Amazon and Congo, error** | 0.6 | 14.8 | **+14.2** | 5.1 | **HARM** |
+| runoff share, distance from 0.375 | 0.090 | 0.059 | **−0.031** | 0.012 | no harm; better |
+| 2 m temperature, regions × months, error, K | 2.42 | 2.49 | +0.07 | 0.54 | no harm |
+| **local summer, all land: too warm by, K** | 0.31 | 0.92 | **+0.61** | 0.38 | **HARM** |
+| rain, \|ln(rain/GPCP)\|, all land | 0.324 | 0.246 | **−0.078** | 0.049 | no harm; better |
+| the same, mean of 13 regions | 0.487 | 0.473 | −0.014 | 0.123 | no harm |
+| the same, driest class below 60° | 0.961 | 1.097 | +0.136 | 0.191 | no harm |
+| rain, 1 − map correlation | 0.196 | 0.183 | −0.013 | 0.030 | no harm |
+| net at the top, distance from CERES | 2.06 | 2.16 | +0.10 | 0.56 | no harm |
+| humidity on rainless days, driest class | 0.323 | 0.328 | +0.005 | ±0.024 | no harm |
+| evaporation of land below the reference by more than 1.8 | – | 14.1 above | – | – | no harm |
+| section A; rows of P4 and P5 | – | all of A met; no row lost | – | – | no harm |
+
+"Better" = improved by more than the allowance; the rule gives it no weight.
+
+**How strong are the two harms?**
+- **Amazon and Congo: strong.** 2.8 times the allowance, 5.6 chance errors, and foreseen. Amazon 94 → 81 (X-BASE 95), Congo 93 → 78 (94). They were right before and are now too low.
+- **Too warm in summer: weaker, but not a near miss.** 1.6 times the allowance, 3.2 chance errors. No harm lies just over its limit. Even so, one of three trials on the unchanged model raised a false alarm (in another row), so one harm of this size is no proof by itself. It was not foreseen in size. The direction is what less evaporation does.
+
+**Against the expectation:** the fall of 6.8 lies in the offline range (4.6 to 13.7), near its lower end, the one with an answering air. The runoff share rises less than expected (0.285 → 0.316; expected 0.34 to 0.44), because the rain falls too.
+
+### 12a. Beside the rule, not judged (`tools/plant_resistance_beside.py`)
+![Change of evaporation by place and by kind of land](../figures/plant_resistance_years.png)
+
+*Left:* change of the year's evaporation, land only. Nearly all green land is red (less): Europe, Russia, eastern North America, India, south-east Asia, the Amazon and central Africa. Deserts and steppes (Sahara, Arabia, central Asia, Australia, the Kalahari) are pale to blue (more). *Right:* today's model, with plants, and X-BASE. Everywhere but in tropical forest the model evaporates too much, with plants too; there it now evaporates too little.
+
+| kind of land (share of area) | control | with plants | X-BASE | part of the −6.8 |
+|---|---|---|---|---|
+| tropical forest (0.16) | 89.7 | 77.1 | 85.4 | |
+| northern forest (0.22) | 64.0 | 52.6 | 31.0 | |
+| **all forest, trees ≥ half (0.39)** | 74.7 | 62.9 | | **−4.6** |
+| **open land, mostly green (0.45)** | 59.2 | 52.9 | | **−2.8** |
+| bare or sparse (0.16) | 24.2 | 27.8 | 7.5 | +0.6 |
+
+- **Season:** local summer −10.2, spring −7.3, autumn −6.1, winter −3.7. Europe: April 110 → 85 (X-BASE 38), July 112 → 90 (86), January 49 → 48 (5). The winter excess stays, as section 6 said.
+- **Rain:** all land −82 mm/yr (−7.5 %), forest −152; globe 3.29 → 3.22 mm/day (GPCP 2.69). Land loses about as much rain (6.5 W m⁻²) as evaporation (6.8). **So this run cannot say how much of the fall is the plants' own brake and how much follows from less rain.**
+- **Driest land:** 303 → 348 mm/yr (GPCP 116), the wrong way, by 1.4 chance errors of the rain rule (31): not to be told from chance. Bare land evaporates 3.6 more; the control's two years differ by 1.4.
+- **Land temperature:** year +0.4 K, summer +0.6, spring +0.9, winter −0.2 (the control's two years differ by 0.7 there). Northern forest in spring +2.7 K. The stations' daily maximum rises 17.5 → 18.0 °C (observed 19.7), the minimum 10.0 → 10.3 (9.4). So at the stations the days, too cool over the year, get better and the nights worse, while the map says that summers were already a little too warm. The two references do not agree on the sign for the days; the rule uses the map.
+- **Sensible heat of land** 21.7 → 26.9 W m⁻².
+- **Net balance at the top** 3.08 → 3.18 W m⁻² (CERES 1.02); the control's two years differ by 0.56: no change to be seen.
+- **Speed: not readable.** 26 718 s for the three years against 23 536 s for the first rain form, both on 4 threads of a shared machine.
+
+**What it means, as a reading:** one resistance for all plants brakes where water is plentiful, the tropical forests too, which were right. The authors name the same weakness (section 6, point 3: broadleaf forest). It takes a third of the excess, mostly in northern and tropical forest, does nothing for bare land and little in winter. Nothing is tuned and nothing is switched on; what follows is the coordinator's and the owner's.
