@@ -13249,13 +13249,20 @@ Branch `investigation-dry-planet` (15b26b5), rc 0. Days 1464 to 1830: mean 214.4
 - **No continued fall is seen.** Limit: seven rows a year show only a drift above about 1.4 K per 366 days; a slower one is not excluded.
 - As fixed before the run, "undecided" stays, and the wording "strongly supported, not established by the frozen rule" too.
 
-### Showers: the Hadley test is UNDECIDED, the mixing is out (question 306 read; choice open as question 324; checked by the coordinator, 2026-12-27, 03:20)
+### Showers: the Hadley test is UNDECIDED, the mixing is out (question 306 read; choice open as question 324; checked by the coordinator, 2026-12-27, 03:13)
 Branch `showers-design` (fd19727), read once by the frozen rule. Overturning in 10¹⁰ kg/s, years 2 to 4: today 19.9 +/- 0.8, control 15.1 +/- 2.0, A's parts with the mixing **5.1 +/- 1.4**, without it 14.9 +/- 1.7.
 - **With the mixing: lost in every reading** (74 +/- 7 % against today). **Without it: 25 +/- 9 % against today, limit 26: undecided;** against the control 1 +/- 17 %. By the rule: report, do not choose.
 - Why it is undecided: the humidity trigger makes today's cell a third stronger than the control's, and only 17 % of today's rain at 0 to 15° is convective (78 % without the trigger). More years would hardly settle it.
 - **Today's model in the eleven columns misses the frozen rule in every one;** rows 7 to 10 it cannot be tried on, for reasons named.
 - **Conflict:** without the mixing the existing parts have no convective rain in the two 0.3 bar columns (share 0.00, today's model too), and one miss ends the stage.
 - **Correction to question 320:** the estimate "2 % / 0.2 % of the tropical sea" came from a tool with faults; the size on the globe is unknown.
+
+### Question 324 decided: the showers scheme is built without the mixing, NOT PASSED expected (2026-12-27, 03:14; the advisor in the owner's place)
+1. **Form A without the mixing (A5).** This is a decision, not the rule's answer: with the mixing "out", without it the Hadley word stays **"undecided"** in every later text; the odd baseline stands beside it as a fact, not as an excuse.
+2. **The frozen column rule is not changed:** eleven columns, thin ones included, one miss ends the stage, no second form. Expected before the build: NOT PASSED on row 5 in both 0.3 bar columns. All eleven run in one set and all rows are read and printed, also after the first miss. If NOT PASSED: not to the globe, not into the tuning, unless the owner decides so knowingly (item C of their one decision).
+3. Row 8's columns, named before the build: day50-c, dayland-c, sea285w8-c.
+- Added, reading only, at most an hour: why the convective share is 0.00 at 0.3 bar.
+- Threads (coordinator): the showers go before the plant years, which start when the item 9 T42 pair ends (about 13:00).
 
 ## 2026-12-24 (vegetation-tuning-reading) — Vegetation, land evaporation and the tuning: plants have no resistance in plan or code; vegetation makes the land evaporate more (question 290; branch `vegetation-tuning-reading`)
 
