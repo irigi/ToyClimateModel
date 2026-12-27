@@ -13364,6 +13364,15 @@ the output: ice cover poleward of 60 degrees falls (south 0.87 to 0.32, north 0.
 Expected, not measured: the gap can close once the ice is gone. The coordinator recomputed the budget from `diagnostics.csv` (same to 0.003;
 slope +0.025 +- 0.051 W/m2 per K). `_c6` runs since 21:10. The shallower-mixing chain ended well at 21:10; its reading has begun.
 
+**Shallower near-ground mixing (`ri_crit_depth` 0.25, information only) read by the frozen section 7, 27 Dec 21:15.** Branch
+`investigation-polar-air` 59c1ee1. Ring 80 to 90 degrees, one standard error in brackets. **Item 1 (T42): "the wrong way":** air at sigma
+0.65 to 0.9 -6.56 (1.84) K, ground -10.99 (1.16) K, where +2 was the limit. **Item 9 (T21): "not shown":** X -0.96 (0.63) K (limit -2.26),
+rise of the ground +0.05 (0.61) K (limit +1; a rise of 1 K could not have been seen). The layer did become shallower (planet mean -39 %,
+-25 %, -26 %). Added after the numbers were seen, description only: in item 1 the winds bring 23.7 W/m2 less just where the layer takes 24.0
+less. The coordinator recomputed the ground values from `mean_ts.npy`: item 1 -10.99 +- 1.16 K, planet +0.04 K, coldest point -11.4 +- 1.6 K;
+item 9 pole +1.46 (3 bar) and +1.40 K (1 bar). Consequence for the owner's decision on "mixing under stable air": a shallower layer everywhere
+helps the column test GABLS1 but moves item 1 further away. The cause of item 1 stays unknown. No default proposed.
+
 ## 2026-12-24 (vegetation-tuning-reading) — Vegetation, land evaporation and the tuning: plants have no resistance in plan or code; vegetation makes the land evaporate more (question 290; branch `vegetation-tuning-reading`)
 
 A reading: code, records, saved output, papers. Nothing built or run; steps 8–10 stay paused. All of it: `docs/plans/vegetation-tuning-reading.md`; tool `tools/vegetation_evaporation.py`.
