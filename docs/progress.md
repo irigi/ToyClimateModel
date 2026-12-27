@@ -13422,6 +13422,19 @@ recorded 0.555 to 1.34. Mountains at rest explain only a small part; weather ove
 over high land is open. The table for the planets without land was run again: no number changed. The five test runs started at 21:32:53, after the
 limits (fc5d4f3) and the reading tool (9ff7ac7) were committed.
 
+**Question 327, test runs read, 27 Dec 22:45. The height map is the copy of 18 December, so the recorded 0.555 W/m2 cannot be checked with it. By the
+limits fixed before: "the smoothing makes it over high land".** Branch `investigation-dry-planet` 1ed303f, sections H2, H3, I; 30 pieces, rc 0.
+Record / tool, W/m2: run 1 full heights +0.299 / +0.326 (difference 0.026 +- 0.016); run 2 heights x 0.15 +0.087 / +0.100; run 3 sigma form -0.709
+/ -0.716, a change of -1.003 against run 1 on the same days, ratio 1.03; run 4 no mass fixer +0.292 / +0.344; run 5 step 10 min +0.329 / +0.364.
+The coordinator read the records from `run_health.json`: the same. **Register entry, updated:** cause shown on planets without land and on one world
+with high land; that it was the whole of the recorded 0.555 to 1.34 on the older maps is likely, not measured (this map made 0.30, inside the
+limit). Mass fixer and time step do not explain the rest (about -0.03, three pieces each). Whether the badly fitting land cases come from
+their single day of the year: 90 days cannot show it.
+*Published models (documents only, not all pages read by the coordinator):* CAM 3 corrects partly to pressure surfaces and closes the whole energy budget every step by one
+number added to T; GFDL's spectral core has such a fixer as an option; IFS and SPEEDY correct to pressure surfaces, no energy fixer mentioned;
+ECHAM5 and PlaSim mention neither. **For the owner at the end of the week:** whether the model gets a repair, e.g. a fixer for the whole budget.
+It would change the core for every planet and Earth's reference; nothing is proposed or built.
+
 ## 2026-12-24 (vegetation-tuning-reading) — Vegetation, land evaporation and the tuning: plants have no resistance in plan or code; vegetation makes the land evaporate more (question 290; branch `vegetation-tuning-reading`)
 
 A reading: code, records, saved output, papers. Nothing built or run; steps 8–10 stay paused. All of it: `docs/plans/vegetation-tuning-reading.md`; tool `tools/vegetation_evaporation.py`.
