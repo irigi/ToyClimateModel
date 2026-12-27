@@ -1,15 +1,17 @@
 #!/usr/bin/env python3
 """Kinetic energy near the cut-off from saved restarts (docs/plans/investigation-polar-air.md, section 10.2).
 
-  tools/polar_air_spectra.py NAME=RUN[@A-B] ... [--ref NAME=NAME42 ...] [--csv F.csv] [--png F.png]
+  tools/polar_air_spectra.py NAME=RUN@A-B#N ... [--ref NAME=NAME42 ...] [--csv F.csv] [--png F.png]
 
-RUN is a folder of blocks (b*/restart); one instant per block end, days A to B. E(l) = kinetic energy per unit mass of the
+RUN is a folder of blocks (b*/restart); one instant per block end, days A to B, and there must
+be N of them. A run of which any block broke a stop rule is refused. E(l) = kinetic energy per unit mass of the
 eddies (m >= 1) by total wavenumber l, a^2 / (2 l(l+1)) times the global mean square of vorticity and divergence, mean over
 the mass of the atmosphere. Errors: standard error of ln E over the instants. Rules (A) and (B) are those of the plan.
 """
 import argparse
 import csv
 import json
+import re
 from pathlib import Path
 
 import numpy as np
@@ -40,14 +42,29 @@ def spectrum(block, eddies=True):
     return e
 
 
-def instants(run, days=None):
-    out = []
+def healthy(run):
+    """Refuse a run of which any block broke a limit of the plan (the spin-up block has no heat budget)."""
     for b in sorted(Path(run).glob("b*[0-9]")):
-        t = int(b.name[1:])
-        if days is None or days[0] <= t <= days[1]:
-            out.append(spectrum(b))
-    if not out:
-        raise SystemExit(f"{run}: no instants in {days}")
+        h = json.loads((b / "run_health.json").read_text())
+        x = [h["courant_max"]["value"], abs(h["closure"]["energy_atm_W_m2"]), 0.0]
+        c = b / "climatology"
+        if (c / "heat_terms.npy").exists():
+            x[2] = np.abs(np.load(c / "heat_storage.npy") - np.load(c / "heat_terms.npy").sum(axis=0, dtype=float)).max() * 86400
+        if not (x[0] <= 0.8 and x[1] <= 0.3 and x[2] <= 0.01):
+            raise SystemExit(f"{b} is not read: Courant {x[0]:.3f} (0.8), energy closure {x[1]:.3f} (0.3), residual {x[2]:.1e} (0.01)")
+
+
+def facts(run):
+    """Truncation, surface pressure in bar and smoothing time in h of a run."""
+    m = json.loads((sorted(Path(run).glob("b*[0-9]"))[0] / "meta.json").read_text())
+    return m["truncation"], m["config"]["system"]["surface_pressure"] / 1e5, m["config"]["diffusion"]["tau"] / 3600
+
+
+def instants(run, a, b, n):
+    healthy(run)
+    out = [spectrum(d) for d in sorted(Path(run).glob("b*[0-9]")) if a <= int(d.name[1:]) <= b]
+    if len(out) != n or n < 3:
+        raise SystemExit(f"{run}: {len(out)} instants in days {a}-{b}, {n} expected (at least 3)")
     return np.array(out)
 
 
@@ -101,19 +118,26 @@ def main():
     ap.add_argument("--csv")
     ap.add_argument("--png")
     a = ap.parse_args()
-    R = {}
+    R, what = {}, {}
     for s in a.runs:
         n, p = s.split("=", 1)
-        p, _, d = p.partition("@")
-        R[n] = instants(p, tuple(map(int, d.split("-"))) if d else None)
+        g = re.fullmatch(r"(.+)@(\d+)-(\d+)#(\d+)", p)
+        if not g or n in R:
+            raise SystemExit(f"{s}: not NAME=RUN@A-B#N, or the name is there twice")
+        R[n], what[n] = instants(g[1], *map(int, g.groups()[1:])), facts(g[1])
     ref = dict(x.split("=", 1) for x in a.ref)
+    for n, z in ref.items():
+        if n not in R or z not in R:
+            raise SystemExit(f"--ref {n}={z}: no such run")
+        if what[n][0] != 21 or what[z][0] != 42 or abs(what[n][1] - what[z][1]) > 1e-6 or abs(what[z][2] - 2.4) > 1e-6:
+            raise SystemExit(f"--ref {n}={z}: rule (B) needs T21 against T42 with 2.4 h at the same pressure, not {what[n]} against {what[z]}")
     for n, E in R.items():
         M = E.shape[1] - 1
         r, up = tail(E)
         wa = word_a(r, up)
         x, s = mean_se(r)
         u, su = mean_se(up)
-        print(f"\n{n}: T{M}, {len(E)} instants; eddy kinetic energy {E.sum(1).mean():.1f} m2/s2")
+        print(f"\n{n}: T{M}, {what[n][1]:g} bar, smoothing {what[n][2]:g} h, {len(E)} instants; eddy kinetic energy {E.sum(1).mean():.1f} m2/s2")
         print(f"  (A) last three waves / power law of l {M // 3}-{2 * M // 3}: {np.exp(x):.3g} (ln {x:+.2f}, se {s:.2f}); "
               f"/ the three before: {np.exp(u):.2f} (ln {u:+.2f}, se {su:.2f}): {wa}")
         if n in ref:
