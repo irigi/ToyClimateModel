@@ -120,3 +120,62 @@ At 0° the energy made (+0.128) is as large as the change of the stores (-0.113)
 - *Errors of trends over 10 to 20 years were too small.* At a true memory of 0.5 over 20 years "two errors" called 14 % of trendless series a drift; the new simulation 8 % (5 asked), so still somewhat too many. The errors keep their values, a chance is printed beside them: 0° 92 %; 23.5° years 11 to 60 below 0.1 %; 54° years 11 to 30 96 %; single first pieces 0° 17 %, 23.5° 6 %, 54° 8 %.
 - *The slope from the accumulated flux decides,* not the daily rows; *the tool prints rule F's three-way answer* (mixed layer / S 0.86); *no verdict away from 23.5 degrees.* No number changed.
 - Found beside it: `cum_diffusion_ke` counts the loss of a double time step at every step, so it is **twice** the rate. Smoothed wind energy returned as heat at 23.5° is 1.75, not 3.5 W m-2 (printed by the tool only, in no entry). See section H.
+
+## H. Which process makes the energy in the air (coordinator and advisor, 2026-12-27; code, records and saved output, no run)
+No rule was fixed before; this is a search. Measure: change of the air's energy (with vapour) less (net at the top - net at the surface), + = made (`crates/toyclim-headless/src/main.rs`, `write_health`).
+
+**Answer: the smoothing of temperature on sigma levels** (`primitive/mod.rs`, hyperdiffusion of `next.tmp`; pressure form in `tdiff.rs`). It keeps the global mean of T on every level. Energy is the mean of p_s times T. Where p_s and the smoothed part of T go together, energy appears or is lost, and nothing gives it back: the energy fixer returns only the wind's part.
+Tool `tools/made_energy_restart.py` undoes and repeats the last smoothing step from a saved restart; the wind's part is computed beside it (the fixer reckons with p_0 instead of p_s).
+
+| W m-2 | states | made by smoothing T | by the wind's part | sum | recorded | rest |
+|---|---|---|---|---|---|---|
+| **known answer: Earth T42 gate B, sigma form** | 1 | -0.295 | 0.000 | **-0.294** | **-0.300** | -0.006 |
+| **known answer: gate A, pressure form** | 1 | +0.011 | -0.003 | **+0.008** | **-0.022** | -0.030 |
+| tilted 0° | 3 | +0.131 | +0.004 | +0.135 +/- 0.014 | +0.128 | -0.007 |
+| tilted 23.5° | 6 | +0.097 | +0.003 | +0.100 +/- 0.007 | +0.117 | +0.017 |
+| tilted 54° | 3 | +0.033 | +0.010 | +0.042 +/- 0.007 | +0.051 | +0.009 |
+| KS15 1 bar T21, 2.4 h / 12 h | 5 / 5 | +0.150 / +0.081 | 0.000 | +0.150 +/- 0.012 / +0.081 +/- 0.002 | +0.174 / +0.055 | +0.024 / -0.026 |
+| KS15 3 bar T21, 2.4 h / 12 h | 5 / 5 | +0.188 / +0.173 | -0.001 / +0.001 | +0.187 +/- 0.010 / +0.174 +/- 0.012 | +0.218 / +0.112 | +0.031 / -0.062 |
+| KS15 T42 2.4 h, 1 / 3 bar | 6 / 6 | +0.031 / +0.051 | +0.002 | +0.033 / +0.053 | +0.010 / +0.016 | -0.023 / -0.037 |
+| KS15 rotation 2, T21 / T42 | 1 / 1 | +0.349 / +0.142 | +0.010 / +0.001 | +0.359 / +0.143 | +0.326 / +0.127 | -0.033 / -0.016 |
+| KS15 rotation 4, T21 / T42 | 1 / 1 | +0.365 / +0.366 | +0.039 / +0.021 | +0.403 / +0.387 | +0.360 / +0.379 | -0.043 / -0.008 |
+| Earth slab T21 | 3 | +0.140 | -0.005 | +0.135 +/- 0.008 | +0.109 | -0.026 |
+| Ben 1, dry, T21 (accepted run) | 1 | +0.003 | +0.007 | +0.010 | -0.046 | -0.056 |
+| generated worlds tropoplate T21 | 4 | +0.250 | +0.009 | +0.259 +/- 0.019 | +0.135 | -0.124 |
+| Earth slab T42 (P6a, c3) | 1 | +0.101 | +0.004 | +0.105 | +0.016 | -0.089 |
+
+- **How sure:** errors are of the mean over the states. States are samples (one per restart), records are means over the run; so single states are weak. The two known answers differ in one setting only, and the tool gives both. A check: the heat returned from the wind comes out within a few per cent of the recorded one where several states exist.
+- **Where it does not fit well:** worlds with land and seasons, last two rows. Their restarts all lie on the same day of the year, so the season alone can do it; not shown.
+- **Why the saved heat budget shows nothing** (KS15: `hyperdiffusion` +0.001 W m-2 from time means): on a planet without mountains it is made by the weather, by highs and lows that go with cold and warm air, and a product of time means cannot hold that.
+- **Does it scale?** With the smoothing time: less at 12 h (KS15 T21, half at 1 bar, hardly at 3 bar). With the grid: less at T42 at rotation 1 and 2, **not at rotation 4.** Measured on the records: T21 2.4 h to 12 h 0.174 to 0.056 and 0.216 to 0.111. **Preliminary:** the unfinished T42 12 h pair prints 0.046 to 0.057 without sign.
+- **Does Earth have it?** Recorded: T21 +0.05 to +0.11, T42 -0.010 to -0.025, T42 with the old sigma form -0.300.
+
+**High land (question 327): an estimate only, the runs were not kept.** Tool `tools/made_energy_static.py` lays the zonal-mean temperature of four saved T21 states over a height map of seed 1 (18 December, median land 1121 m; not the map of the recorded years, 1376 m in the last). It has no weather and no contrast of land and sea:
+
+| | heights as they are | heights x 0.15 | recorded |
+|---|---|---|---|
+| pressure form (used) | **+0.25 to +1.00** | -0.01 to +0.03 | 0.83 / 1.34 / 0.555; x 0.15: 0.110 |
+
+The pressure form takes out a reference atmosphere of 6.5 K/km. Where the real air is layered otherwise, a rest stays, and it grows with the height of the land. Tried on the gates: +0.010 (pressure) and -0.306 (sigma), as above. **So the same process can make the recorded amount over high land; that it did is not measured.**
+
+**Excluded or small:**
+- *Smoothed wind returned wrongly:* +0.04 at most, mostly below 0.01 (table).
+- *Vapour and its fixers:* the water of the air closes to about 1e-5 mm/day, 0.0003 W m-2.
+- *Virtual temperature:* the core uses dry T everywhere, so there is no mismatch.
+- *Surface, snow and ice:* close to 0.000. *Column physics:* closes in the single-column tests; phase heat in the air is part of them. Their action in 3-D with a moving p_s is not tested.
+**Left, for the rest of -0.06 to +0.03 (land worlds to -0.12):** time filter (its loss of wind energy is not returned), mass fixer (its energy is not booked), the core's own conversion of heat to wind on the truncated grid, tendencies applied with p_s of another moment. Not separable from saved output. For high land also: pressure force over slopes.
+
+**Smallest set of test runs (NOT run; for the advisor).** T21, generated world seed 1, release program unchanged, 4 threads, 2 s per day (730 s per 365 days). "Tool" = sum by `made_energy_restart.py`.
+
+| # | run | cost | if smoothing of T | if pressure force or conversion over slopes | if mass fixer / time step |
+|---|---|---|---|---|---|
+| 1 | full heights, 90 days, then 9 pieces of 10 days with a restart each | 6 min | record +0.3 to +1.3, tool within 0.05 to 0.1 of it | record large, tool small | record large, tool small |
+| 2 | the same with heights x 0.15 | 6 min | both below about 0.15 | record small, tool small | unchanged from 1 |
+| 3 | full, `temperature = "sigma"`, 30 days from day 90 of 1 | 1 min | record changes sign, far below -0.3, tool follows | record hardly moves | record hardly moves |
+| 4 | full, `mass_fixer = false`, 30 days from day 90 | 1 min | record as 1 | record as 1 | record less tool goes to 0: mass fixer |
+| 5 | full, step 10 instead of 20 min, 90 + 30 days | 8 min | record as 1 | record as 1 | record less tool halves: time filter or time levels |
+
+Runs 1 to 3 (13 min) decide the main question, 4 and 5 (9 min) only the rest. 3 and 4 need a restart with one changed setting: a labelled copy, as in `tools/polar_air_runs.sh copies`. The height map must be made again by the generator or taken from the copy of 18 December (sha256 c7f2ae97...). **What could be done about it** (returning the made energy like the wind's part, or smoothing p_s T) changes the core and is the owner's; nothing is proposed here.
+
+**Moist Held-Suarez:** yes, its prescribed heating is outside the sum: the relaxation scheme never reports a flux (`physics/idealized/held_suarez.rs`, `_sfc` unused), and `cum_toa_net` and `cum_sfc_net` are exactly 0 in the run; so -48 and -44 W m-2 are the forcing itself, not a leak.
+
