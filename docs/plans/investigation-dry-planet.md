@@ -179,3 +179,17 @@ Runs 1 to 3 (13 min) decide the main question, 4 and 5 (9 min) only the rest. 3 
 
 **Moist Held-Suarez:** yes, its prescribed heating is outside the sum: the relaxation scheme never reports a flux (`physics/idealized/held_suarez.rs`, `_sfc` unused), and `cum_toa_net` and `cum_sfc_net` are exactly 0 in the run; so -48 and -44 W m-2 are the forcing itself, not a leak.
 
+### H2. The five test runs: limits, written before any of them starts (2026-12-27; coordinator's limits, runs approved by the advisor at 21:27)
+**Height map:** the copy of 18 December (sha256 c7f2ae97..., median land 1121 m), not the map of the recorded years. The recorded 0.555 cannot be checked with it.
+**Program:** `out/physfix/bin/toyclim_main_abfcd17` (sha256 432b7c7c...), the unchanged program of the tilted planets; no build. Cases `cases/bench/made_energy/TEST_ONLY_*.toml`, runner `tools/made_energy_runs.sh`, output `out/made_energy/`. One thread, one after the other.
+
+**"The smoothing makes it over high land"** if all three hold:
+1. run 1: the tool's mean over the 9 states lies within 0.10 W m-2 or two errors of the recorded mean;
+2. run 2: the record stays below 0.15 W m-2;
+3. run 3 moves the record by more than -0.3 W m-2, and the tool follows within 20 %.
+
+If one fails: **"part of it"**, with the numbers. **"Not it"** if the tool explains less than a third in run 1.
+
+*How these are read (mine, also before the runs):* record = mean of the closures of the 10-day pieces; tool = mean of the sums at the end of the same pieces; error = standard error of the mean of the 9 differences (tool less record). Run 2: size of the mean. Run 3: its 3 pieces less the same 3 pieces of run 1 (days 90 to 120); "follows" = tool's change / record's change between 0.8 and 1.2.
+If limit 1 holds only by the two errors and not by 0.10, that is said. Runs 4 and 5 have no limit; their numbers are given for the rest (record less tool).
+**Already seen when this was written:** smoke tests of 1 day (run 1 +0.197, run 2 -0.073 W m-2 on the first day from the cold start; no part of the reading).

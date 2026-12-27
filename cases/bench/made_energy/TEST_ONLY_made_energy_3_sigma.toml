@@ -1,0 +1,91 @@
+# TEST ONLY, no benchmark, nothing to be tuned or judged on it: where the energy made in the air over high land comes from
+# (docs/plans/investigation-dry-planet.md, section H; question 327). Run 3: temperature smoothed on sigma levels.
+# Generated world seed 1, the settings of `toyclim world generate` of 2026-12-18 with a 50 m slab as in the recorded years; climatology and
+# stations taken out, daily diagnostics put in (output only). Height map: copy of 2026-12-18, sha256 c7f2ae97... (not the map of the
+# recorded years). Runner: tools/made_energy_runs.sh.
+description = "TEST ONLY made energy, run 3: temperature smoothed on sigma levels, T21 L26"
+dt = "20min"
+length = "90day"
+diagnostics_every = "1day"
+levels = "L26"
+model = "primitive"
+output_every = "10day"
+output_fields = ["ts", "precip", "ps", "orog", "land"]
+schema = 2
+truncation = 21
+
+[atmosphere]
+cp = 1004.64
+gas_constant = 287.04
+surface_pressure = 100000.0
+
+[atmosphere.composition]
+Ar = 0.0093
+CO2 = 0.0004
+N2 = 0.7808
+O2 = 0.2095
+
+[boundary_layer]
+scheme = "kprofile"
+
+[convection]
+scheme = "sbm"
+
+[diffusion]
+order = 4
+tau = "2.4h"
+temperature = "sigma"
+
+[dynamics]
+energy_fixer = true
+tracer_transport = "semi_lagrangian"
+
+[dynamics.sponge]
+enabled = true
+sigma_top = 0.02
+tau = "1day"
+
+[initial_condition]
+case = "jw06"
+perturbed = true
+
+[moisture]
+condensable = "water"
+initial = "tj16"
+
+[orbit]
+diurnal = true
+eccentricity = 0.0167
+instellation = 1361.0
+obliquity = 23.44
+perihelion_longitude = 282.9
+semi_major_axis = 1.0
+spin = "free"
+year = "365.25day"
+
+[planet]
+preset = "earth"
+
+[radiation]
+latitude_dependence = true
+reflectance = 0.23
+scheme = "gray"
+
+[star]
+luminosity = 1.0
+mass = 1.0
+t_eff = 5772.0
+
+[surface]
+geography = "out/made_energy/map/heightmap.npy"
+
+[surface.land]
+bucket_capacity = 150.0
+
+[surface.ocean]
+initial = "tj16"
+mixed_layer_depth = 50.0
+model = "slab"
+
+[surface.sea_ice]
+enabled = true
