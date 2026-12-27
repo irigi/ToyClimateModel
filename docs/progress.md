@@ -13282,6 +13282,20 @@ Branch `showers-design` (f4d7b49, no PR). Nine of eleven columns meet every row 
 - The plant resistance Earth years (question 321) started at 05:13:33 and not after the item 9 T42 pair: the showers' threads are free, all our runs use exactly 12. The smoothing and mixing runs still wait for the T42 pair and for a free place.
 - Tilted planet 23.5 degrees: third piece also NOT EQUILIBRATED (trend +0.081 K/yr, limit 0.02; +0.411 W/m2, limit 0.3); the fourth and last piece runs.
 
+### Plant resistance, Earth years: NOT PASSED, "Contributes" (question 321; judged once, checked by the coordinator, 2026-12-27, 12:50)
+Branch `plant-resistance` (f7eaa50, no PR), run rc 0, whole, rule unchanged since the freeze. Off; the column stage stays NOT PASSED too.
+- **Cause:** land evaporation 59.6 to 52.8 W/m2 (X-BASE 38.7), a fall of 6.8 +/- 0.9, a third of the excess of 20.9.
+- **Two harms:** Amazon and Congo +14.2 (allowance 5.1; foreseen, strong: they were right and are now too dry), local summer too warm by 0.92 K instead of 0.31 (+0.61, allowance 0.38; not foreseen in size, weaker evidence).
+- **Better beyond the allowance:** evaporation by region and month, sensible heat, runoff share, rain over all land. No change to be seen in the net balance at the top.
+- **Limit:** land rain falls as much (6.5) as evaporation (6.8), so the run cannot separate the plants' brake from the effect of less rain.
+- Two thirds of the excess stay, most of it in northern land, spring and winter. One resistance for all plants also brakes tropical forest; a resistance by kind of plant would be a new form and is not started. To the owner's one decision.
+
+### Tilted planet 23.5 degrees: NOT EQUILIBRATED after all four pieces (2026-12-27, 12:50)
+Pieces c2 to c5 (to model year 60): trends +0.087, +0.081, +0.075, +0.094 K/yr (limit 0.02), last imbalance +0.508 W/m2 (limit 0.3). It does not slow down. No fifth piece. The 54 degree case runs since 09:17.
+
+### Work trees cleaned (owner's word, 2026-12-27)
+Removed: 14 temporary trees of `scripts/regress` and `tcm-wt-merge` (clean, in main, not used by the merger session). No result touched.
+
 ## 2026-12-24 (vegetation-tuning-reading) — Vegetation, land evaporation and the tuning: plants have no resistance in plan or code; vegetation makes the land evaporate more (question 290; branch `vegetation-tuning-reading`)
 
 A reading: code, records, saved output, papers. Nothing built or run; steps 8–10 stay paused. All of it: `docs/plans/vegetation-tuning-reading.md`; tool `tools/vegetation_evaporation.py`.
