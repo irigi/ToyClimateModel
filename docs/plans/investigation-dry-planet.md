@@ -197,3 +197,23 @@ If limit 1 holds only by the two errors and not by 0.10, that is said. Runs 4 an
 **Already seen when this was written:** smoke tests of 1 day (run 1 +0.197, run 2 -0.073 W m-2 on the first day from the cold start; no part of the reading).
 **Code review of the two tools (medium, 7 findings, all repaired, before the runs).** One changed numbers: the missing smoothing of the heights, above. The large table of section H was run again: **no number changed.** The others: `energy_fixer = false` was counted as heat returned; pressure axis fixed at 1 bar; runs without budget columns or with one row stopped the tool; two "recorded" columns could cover different periods; height maps coarser than the grid are refused.
 **Reading tool, written before the start:** `tools/made_energy_read.py` holds the limits above; tried on made-up numbers for each of the three words.
+
+## I. What published models do about it (reading only, 2026-12-27; no design, nothing proposed)
+Question: smoothing of pressure-weighted temperature, a correction back to pressure surfaces, or a fixer that closes the whole energy budget? Documentation only, no source code opened. Page = printed page (pdf page). "Not mentioned" means: not found in the document, which does not prove the model lacks it.
+
+| Model (coordinate, core) | Temperature smoothed on | Wind energy smoothed away | Fixer for the whole energy | Source, page read |
+|---|---|---|---|---|
+| CAM 3.0, spectral Eulerian | model levels, del-4, with a *partial* correction to pressure surfaces: leading term, with the local dT/dp and del-4 of ln p_s; made "to offset partially a spurious diffusion of T over mountains" | returned as heat **where it was lost** (from the local wind tendency) | **yes, every step:** one number added to T everywhere; the target is the energy before plus the net flux at top and surface | Collins et al. 2004, NCAR/TN-464+STR, p. 25 (37), 26 (38), 39 (51), 46 (58) |
+| IFS (Cy49r1; same in Cy25r1) | model levels; the smoothed quantity is T - T_c, T_c from ln p_s and a reference gradient that depends on the level only | not mentioned | not mentioned in Part III; mass fixers for surface pressure and tracers | IFS Doc. Cy49r1 Part III, p. 15 and 26 (15, 26); Cy25r1 Part III, p. 26 (28) |
+| the same, measured | | | imbalance 2.0 W m-2 at 9 km, below 1 after water is conserved; no energy fixer named | ECMWF Newsletter 172 (web page, no page number; read through a summary tool, not line by line) |
+| ECHAM5 | model levels, **no correction mentioned** | not mentioned in the chapter | not mentioned | Roeckner et al. 2003, MPI Report 349, ch. 4, p. 30 (36) |
+| PlaSim | sigma levels, spectral (Laursen and Eliasen 1989), no correction mentioned; temperature damped slowly, 15.6 days at T21 | not mentioned | not mentioned | Reference Manual v16, sect. 3.2, p. 20 |
+| GFDL spectral core (used by Isca) | horizontal n-th harmonic diffusion; a correction is not mentioned | see right | **optional:** "a globally uniform constant every time step" added to T so that c_p T plus wind energy is kept. It names the diffusion **and the time filter** as the parts that do not keep energy | GFDL spectral core notes, p. 14 (14) |
+| SPEEDY v41 | sigma levels, 4th power of the Laplacian, with a term that "simulates diffusion on pressure surfaces" for T **and** humidity | not mentioned on that page | not mentioned on that page | SPEEDY description, Appendix A, p. 1 (1) |
+| **ours** | sigma levels, T less a fixed reference profile at sigma p_s | returned as heat, one number for the whole globe | none | `primitive/mod.rs`, `tdiff.rs` |
+
+- **Pressure-weighted temperature (smoothing p_s T): found in none** of the documents read.
+- **The correction to pressure surfaces is common** (CAM, IFS, SPEEDY). Ours is of the IFS kind: a fixed profile. CAM's uses the model's own dT/dp. None of the texts says that the correction keeps energy.
+- **Closing the whole budget with one number for T** is what CAM does and the GFDL core offers.
+- *Not read:* Laursen and Eliasen 1989 and Simmons 1987 (cited by PlaSim and IFS), the ECHAM3 and ECHAM4 reports (not reachable), the code of any model.
+
