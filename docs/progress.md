@@ -13337,6 +13337,11 @@ Branch `earth-smoothing` (fc18e2c, plan `docs/plans/earth-smoothing.md`). Case a
 - **Published Earth models at T42, time at the smallest wave:** CAM 3.0 14 h (del^4, calculated), ECHAM4 9 h (del^10, web documentation), PlaSim 7 h for the vorticity; ours 2.4 h, the value of the dry Held and Suarez test, in SPEC.md and the code since the first commit without a source there. The operators differ, so the times alone do not compare the models.
 - **Four rows of the plant rule have a scatter that was tried on itself** (evaporation by region and month, evaporation of land, sensible heat by region, net at the top): a change just over those limits is weak evidence. The plant years' two harms are in other rows and their three gains there are 4 to 8 times the limits, so the verdict stands.
 
+**Tilted planets, all pieces ended (27 Dec 20:39).** 54 degrees: EQUILIBRATED at its first piece (+0.0104 K/yr, +0.254 W/m2).
+23.5 degrees: NOT EQUILIBRATED after four pieces. 0 degrees: NOT EQUILIBRATED after its one planned piece (model year 30: +0.0350 K/yr,
+limit 0.02; imbalance -0.470 W/m2, limit 0.3; ice-cap flow +0.429 W/m2, information only, question 168 b stays the owner's).
+No further piece is started. The worker of the dry-planet line reads all three. The Earth years with 12 h smoothing started at 20:39.
+
 ## 2026-12-24 (vegetation-tuning-reading) — Vegetation, land evaporation and the tuning: plants have no resistance in plan or code; vegetation makes the land evaporate more (question 290; branch `vegetation-tuning-reading`)
 
 A reading: code, records, saved output, papers. Nothing built or run; steps 8–10 stay paused. All of it: `docs/plans/vegetation-tuning-reading.md`; tool `tools/vegetation_evaporation.py`.
