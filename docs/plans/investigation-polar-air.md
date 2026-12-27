@@ -94,8 +94,65 @@ weaker smoothing may let noise grow, so a run whose Courant number passes 0.8 or
 - **Reading:** ΔT of the polar ring at σ 0.65–1 between changed run and control. |ΔT| below 2.8 se (both added): not shown. Item 1: ΔT ≥ +2 K and significant: smoothing is part of the cause, share ΔT/9. ΔT ≤ −2 K: the wrong way.
   Item 9: X falls by a quarter or more: part of the cause.
 
+*Added 2026-12-27, after step 3 was read and before any run (ii); the rule above is not changed.* N came out for item 9 only, narrowly, so both runs are item 9's, 3 bar and then 1 bar. The program refuses a restart whose recorded smoothing time differs from the case's, on purpose (overlooked above).
+**Ruling on question 323 (coordinator): labelled copies.** `tools/polar_air_runs.sh copies` makes `out/polar_air/tau12/TEST_ONLY_tau12h_NOT_A_CASE_RESTART_ks15_p{1,3}_day3000`: the arrays unchanged (checksums against the originals), in `restart.json` only `config.diffusion.tau` 8640 → 43 200 s.
+Originals and the program's check stay as they are; the copies are not in the repository. Cases `ks15_p{1,3}_tau12_t21.toml`; program and control: the frozen program and the blocks of step 3.
+
 **Vertical levels:** set beside the papers' as a fact, no run (P11).
 
 ## 6. Order and stops
 Step 3: item 9 at 1 and 3 bar, then item 1 fast and slow, then (i) 1 and 3 bar, one after another on 4 threads. Checkpoint 1: step 3 started. Checkpoint 2: step 3 read, before (ii).
 Stop and report: a program ends non-zero; the residual passes 0.01 K/day; the Courant number passes 0.8; free disk below 10 GB.
+
+## 7. A second changed run: a shallower boundary layer (added 2026-12-27, before the key exists and before any run)
+
+**Departure from the frozen plan.** Sections 4 and 5 allow existing keys only and give no such run. It is added **by the advisor's decision for the owner, passed on by the coordinator on 2026-12-27**, because the test of a stable column by itself (branch `stable-column`, question 318) found our mixing
+near the ground too strong and mostly too deep, and because step 3 showed (after the reading, not as a result) that the boundary layer takes 29 W m⁻² from the polar layer that is too cold in item 1. **Information only.**
+**Written after step 3 was seen**, so neither the expectations nor the limits are blind to it.
+
+**The change:** Ri_c 0.25 instead of 1 **in the depth of the boundary layer only** (rule H of `stable-column.md`); how fast the mixing weakens in stable air keeps 1. One key, off by default, built and tested in the column on branch `stable-column`, taken in from there. It acts everywhere on the planet, by day too, not only at the pole.
+**Whatever comes out, 0.25 is not a repair and not a setting**, neither here nor for Earth. The judged numbers (item 1: night minimum and mean; item 9: equator − pole) are printed with the words "not judged".
+
+**Runs, one after another:**
+
+| | case, start | days | control | spread of the control |
+|---|---|---|---|---|
+| 1 | item 1 fast, **T21**, restart of `out/item1_paper/ms10_fast_paper_t21`, day 4000 | 1800, 6 blocks of 300, the first left out | see below | **not known by blocks yet** |
+| 2 | item 9, 3 bar, T21, day 3000 | 1500, 5 blocks of 300, the first left out | step 3, `ks15_p3_polar_t21`, blocks 2–5 | known |
+| 3 | item 9, 1 bar, T21, day 3000 | the same | step 3, `ks15_p1_polar_t21`, blocks 2–5 | known |
+
+Smoothing, time step, grid and everything else as in the controls. Before run 1 the new program, key off, must repeat the old one bitwise over 5 days from each of the three restarts.
+
+**The control of item 1 at T21.** The finished run is `out/night_coupling/r3_control` (the plain continuation of the same restart, days 4000–4700, averages from day 4200). It has no layer temperatures by block and no heating budget. Its spread is known from two windows only:
+
+| ring poleward of 80°, T21 [K] | days 3500–4000 | days 4200–4700 | difference |
+|---|---|---|---|
+| air, σ 0.65–0.9 | 234.4 | 234.0 | 0.5 |
+| T_s | 225.2 | 224.7 | 0.5 |
+
+That is one difference, not a spread. **So a control run of the same length and blocks is needed** (`ms10_fast_polar_t21.toml`, the frozen program); its daily rows must equal those of `r3_control` up to day 4700.
+
+**A weakness seen here, before the run: at T21 the air is not too cold.** At σ 0.787 the ring has 234.1–234.5 K at T21; the paper about 236 ± 3 (its Fig. 13a), T42 228.5. At T21 the fault is at the ground (225 K; at T42 233.5). So a T21 run can show *what the shallower layer does* to that air, but not what share of a missing 9 K it carries.
+That would take T42, where step 3 is the control (5 blocks of 100 days, se 0.9 K in the air and 0.8 K at the ground: a change must exceed about 3.5 K to be significant).
+
+**Expectation** (mine unless said otherwise; a direction, no measurement):
+- *Item 1:* air at σ 0.65–0.9 **warmer**, ground **colder** (as ordered by the coordinator, and mine too): less heat is taken from that layer and handed down.
+- *Item 9:* the polar ground has no stable layer under it, but the scheme still takes heat from σ 0.65–0.9 (9.4 W m⁻² at 1 bar, 6.1 at 3 bar) and gives it to the air below 0.9. So at both pressures: σ 0.65–0.9 warmer, the lowest air and the ground colder, by less than 2 K (guess), more at 1 bar than at 3.
+  Hence the difference 3 − 1 bar would hardly change at the ground (at most + 1 K), and the heat at σ 0.2–0.4 stays where it is: **no share expected**.
+
+**What counts as "mixing carries a share".** Δ = changed run − control, ring poleward of 80°, both hemispheres; se from the blocks named above, both runs added in quadrature; significant = beyond 2.8 se.
+
+| item | where | carries a share if | else |
+|---|---|---|---|
+| 1 (at T21) | air σ 0.65–0.9 | ΔT ≥ **+2 K** and significant | |ΔT| not significant: "not shown". Significant but under 2 K: "acts, too small to count". ≤ −2 K and significant: "the wrong way" |
+| 1 (at T21) | ground, T_s | ΔT_s ≥ **+2 K** and significant | the same words |
+| 9 | excess X = ΔT₃₋₁(σ 0.2–0.4) − ΔT₃₋₁(σ 0.65–1); control 9.0 K | X falls by a **quarter (2.3 K)** or more, significant | the same words |
+| 9 | ground: rise of the ring's T_s from 1 to 3 bar; control 5.4 K, paper 8.5 ± 1.4 | it grows by **1 K** or more (a third of what is missing), significant | the same words |
+
+- Air and ground are said separately; "in the air only" does not help the judged ground. For item 1 no percentage is given, for the reason above.
+- **Known spread of item 9's controls, blocks 2–5** (se of the mean): 1 bar 0.29 K (σ 0.2–0.4), 0.55 (σ 0.65–1), 0.49 (T_s); 3 bar 0.05, 0.10, 0.03. If the changed runs scatter alike, only changes of about 1.9 K in the ground's rise and 2.5 K in X can be significant; both limits are then below what the runs can show, and "not shown" does not mean "no share".
+- After the 3-bar run alone only its own ΔT by layer is given; no share is read before the 1-bar run.
+- **Not the pole alone:** if the global mean T_s moves by more than 1 K or evaporation by more than 10 %, the change at the pole cannot be put down to the mixing at the pole, and that is written beside any share.
+- The heat budget of the changed runs is printed as in step 3, without a verdict of its own.
+
+**Machine time on 4 threads:** smoothing pair 1.5 h (measured on the controls: 40 min at 3 bar, 49 at 1 bar). Ri_c: item 1 at T21 about 1 h for the control and 1 h for the changed run (estimate; 2.5 s per day on 2 threads without the budget, measured), item 9 1.5 h; together about 3.5 h. Item 1 at T42 instead or besides: about 2 h (measured: 1350 to 1530 s per 100 days), no control run needed.

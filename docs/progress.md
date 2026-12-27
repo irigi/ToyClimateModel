@@ -13169,9 +13169,11 @@ Numbers of all rings, layers and hemispheres: [polar_air_budget.csv](figures/P7/
 
 ### Not done, open
 - **Smoothing run (ii) not started.** By the plan: item 9 at T21, 3 bar and (because item 1 does not need its run) 1 bar, smoothing time 2.4 → 12 h, 1500 days each from day 3000: about 50 and 40 min on 4 threads.
-  **Obstacle, overlooked in the plan:** the program refuses a restart whose smoothing differs from the case (`check_restart_numerics`), on purpose. Question 300 below.
+  **Obstacle, overlooked in the plan:** the program refuses a restart whose smoothing differs from the case (`check_restart_numerics`), on purpose. Question 323 below.
 - The T42 pair of item 9 is running; its result is the plan's test of the grid. `scripts/check` not run (no Rust code changed).
-- **Question 300 (coordinator).** How to change the smoothing against that guard? (a) A labelled *copy* of the two restarts whose settings record says 12 h; originals and program untouched; follows the plan. (b) New runs from the isothermal start with 12 h, no guard touched, 4500 days each: about 2.5 h each, a departure from the plan. I propose (a).
+- **Question 323 (coordinator; first written here as 300, which is taken).** How to change the smoothing against that guard? (a) A labelled *copy* of the two restarts whose settings record says 12 h; originals and program untouched; follows the plan. (b) New runs from the isothermal start with 12 h, no guard touched, 4500 days each: about 2.5 h each, a departure from the plan. I propose (a).
+  **Ruled (coordinator, 2026-12-27): (a).** The copies are named `TEST_ONLY_tau12h_NOT_A_CASE_RESTART_…`, lie in `out/polar_air/tau12`, not in the repository; only the record of the smoothing time is changed (8640 → 43 200 s), every array is checked against the original by checksum. No run of the benchmark may start from them.
+- **A second changed run was ordered on 2026-12-27** (Ri_c 0.25 in the depth of the boundary layer only; information, by the advisor's decision for the owner): plan, section 7, written before the key exists. Not started.
 
 ### In plain words
 We added up everything that warms and cools the air over the pole. On the planet with one side always lit, that air lives almost entirely on heat carried in by passing weather; to be as warm as in the paper it would need about a quarter more. Errors of the calculation itself play no part there. On the planet with three times more air, the weather brings much more heat, and most of it does
