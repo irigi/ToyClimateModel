@@ -13249,6 +13249,14 @@ Branch `investigation-dry-planet` (15b26b5), rc 0. Days 1464 to 1830: mean 214.4
 - **No continued fall is seen.** Limit: seven rows a year show only a drift above about 1.4 K per 366 days; a slower one is not excluded.
 - As fixed before the run, "undecided" stays, and the wording "strongly supported, not established by the frozen rule" too.
 
+### Showers: the Hadley test is UNDECIDED, the mixing is out (question 306 read; choice open as question 324; checked by the coordinator, 2026-12-27, 03:20)
+Branch `showers-design` (fd19727), read once by the frozen rule. Overturning in 10¹⁰ kg/s, years 2 to 4: today 19.9 +/- 0.8, control 15.1 +/- 2.0, A's parts with the mixing **5.1 +/- 1.4**, without it 14.9 +/- 1.7.
+- **With the mixing: lost in every reading** (74 +/- 7 % against today). **Without it: 25 +/- 9 % against today, limit 26: undecided;** against the control 1 +/- 17 %. By the rule: report, do not choose.
+- Why it is undecided: the humidity trigger makes today's cell a third stronger than the control's, and only 17 % of today's rain at 0 to 15° is convective (78 % without the trigger). More years would hardly settle it.
+- **Today's model in the eleven columns misses the frozen rule in every one;** rows 7 to 10 it cannot be tried on, for reasons named.
+- **Conflict:** without the mixing the existing parts have no convective rain in the two 0.3 bar columns (share 0.00, today's model too), and one miss ends the stage.
+- **Correction to question 320:** the estimate "2 % / 0.2 % of the tropical sea" came from a tool with faults; the size on the globe is unknown.
+
 ## 2026-12-24 (vegetation-tuning-reading) — Vegetation, land evaporation and the tuning: plants have no resistance in plan or code; vegetation makes the land evaporate more (question 290; branch `vegetation-tuning-reading`)
 
 A reading: code, records, saved output, papers. Nothing built or run; steps 8–10 stay paused. All of it: `docs/plans/vegetation-tuning-reading.md`; tool `tools/vegetation_evaporation.py`.
