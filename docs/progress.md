@@ -13332,6 +13332,11 @@ Branch `investigation-polar-air` (8d82dd2, plan section 10; limits committed 295
 3. Beside it, reading only: what published Earth models use at T21 and T42, and where our 2.4 h was first written.
 4. The default (SPEC.md 4.5) and item 9's criterion stay the owner's in person, as questions in the week's report.
 
+### Question 326: the Earth years with 12 h smoothing are accepted for the start (checked by the coordinator, 2026-12-27, 19:15)
+Branch `earth-smoothing` (fc18e2c, plan `docs/plans/earth-smoothing.md`). Case against step 1: only the smoothing time, the length and the labels; start copy: 224 files equal, settings differ in the smoothing time alone; step 1's own program. The run starts by itself when the mixing chain or the tilted lane ends (about 21:00), about 7 h.
+- **Published Earth models at T42, time at the smallest wave:** CAM 3.0 14 h (del^4, calculated), ECHAM4 9 h (del^10, web documentation), PlaSim 7 h for the vorticity; ours 2.4 h, the value of the dry Held and Suarez test, in SPEC.md and the code since the first commit without a source there. The operators differ, so the times alone do not compare the models.
+- **Four rows of the plant rule have a scatter that was tried on itself** (evaporation by region and month, evaporation of land, sensible heat by region, net at the top): a change just over those limits is weak evidence. The plant years' two harms are in other rows and their three gains there are 4 to 8 times the limits, so the verdict stands.
+
 ## 2026-12-24 (vegetation-tuning-reading) — Vegetation, land evaporation and the tuning: plants have no resistance in plan or code; vegetation makes the land evaporate more (question 290; branch `vegetation-tuning-reading`)
 
 A reading: code, records, saved output, papers. Nothing built or run; steps 8–10 stay paused. All of it: `docs/plans/vegetation-tuning-reading.md`; tool `tools/vegetation_evaporation.py`.
