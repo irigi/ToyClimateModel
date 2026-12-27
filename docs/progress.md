@@ -13211,6 +13211,37 @@ Information only: no repair, no default, no key, no 3-D run, no model code chang
 *In plain words:* We looked for the part of the rule that stirs the air too hard on a cold windy night. The main one is how high the stirring is allowed to reach: a stricter limit, as one weather service chose, removes about 70 % of the extra depth and heat, but not all. The paper our rule comes from never claimed that it works for such nights; it was made for another purpose.
 Another published rule, in which the air at each height decides for itself, comes close to the careful models, but only when computed in very short steps, and we found that out afterwards, so it does not count yet. The same stirring acts on several of our test planets, so changing it would change them too.
 
+## 2026-12-27 (stable-column, 4) — Experimental key `ri_crit_depth` built and tested, off by default (branch `stable-column`, question 323) — CHECKPOINT
+
+**Not accepted, no repair, no setting.** The key exists so that the planets can be run once with rule H of entry "2026-12-26 (stable-column, 3)", as information. It stays on this branch; the planet runs are the polar-air worker's. No default changed, `docs/tuning.md` and SPEC.md untouched.
+
+**The key.** `[boundary_layer] ri_crit_depth = 0.25`: critical Richardson number of the depth of the mixed layer alone (Frierson et al. 2006, eq. 16). The brake (eq. 20) keeps `ri_crit`.
+- **Absent, the depth follows `ri_crit`**, today 1. Not a fixed 1: that would have changed every old case with `ri_crit = 0.25`, which means depth and brake together.
+- One value for both is the paper's; the split is ours. The code says so.
+- Where the two values differ, the start of the run warns: "experimental, not accepted, question 323; information only". Values that are not finite numbers above 0 are refused.
+- The comment on eq. 20 in `boundary_layer.rs` now says that the paper prints Ri without the subscript of the lowest level and that taking the lowest level's is our reading. No number changed.
+
+**Results**
+
+| check | result |
+|---|---|
+| key absent, `scripts/regress --against aa0e175`, 1 and 2 threads | **PASS**: six T21 cases and today's Earth (T42, 12 steps, against its anchor 1088db4), every file identical |
+| key absent, GABLS1 with the model's own scheme (F, O30) | byte-identical to the runs of 2026-12-26 |
+| absent against 1; `ri_crit` 0.25 against both keys 0.25; five columns, ten days | bit for bit the same |
+| **GABLS1 with the key 0.25 against rule H**, fine layers | h 273.3 m, heat flux 0.0198 K m/s, u* 0.389 m/s: the same to eleven digits |
+| the same on our layers, 30 min | 346.0 m, 0.0211, 0.325: the same to eleven digits |
+| energy, water, momentum with the key: sea warmer and colder than the air, broken ice, moist land, coast; two days; heat of friction on and off | closed: < 1e-6 W/m², < 1e-9 kg/m²/s, < 1e-10 Pa |
+| T21 test world (land, sea, day and night), 10 days with the key: 1 against 3 threads; 5 + 5 days against 10 | identical, 402 files each; without the key 369 of the 402 differ, so it acts in 3-D; the start warns once with it, not without |
+
+- **Over ground warmer than the air the key and `ri_crit = 0.25` are the same**, bit for bit: the brake never acts there. The depth rule does act there: the key also makes the layer shallower over warm ground. So a run with the key is not a change for stable air only.
+- **A restart does not notice the key.** The program checks the step and the numerics of a restart, not the physics; a run may be continued with another value, with only the warning at the start.
+- `/code-review` medium: no important findings. `scripts/check`: OK (2 threads, release; 571 passed, 51 ignored, 0 failed).
+
+**Not done:** no planet run, no Earth run, no judged number.
+**Files:** `crates/toyclim-core/src/physics/boundary_layer.rs`, `world.rs`; tests `src/scm/tests_ri_crit_depth.rs`, `tests/gabls1.rs`. Raw output `tcm-wt-column/out/ri_crit_depth/` (program `toyclim`, commit e098c22, sha256 30ab5918…).
+
+*In plain words:* We built a switch that lets the stirred layer of air end lower down, and nothing else. When it is not used, the model gives exactly the same numbers as before. With it, the test night comes out exactly as in our earlier trial. Whether it is good for the planets nobody knows yet; that is what the next runs are for. It also makes the layer shallower over warm ground, not only on cold nights.
+
 ## 2026-12-24 (vegetation-tuning-reading) — Vegetation, land evaporation and the tuning: plants have no resistance in plan or code; vegetation makes the land evaporate more (question 290; branch `vegetation-tuning-reading`)
 
 A reading: code, records, saved output, papers. Nothing built or run; steps 8–10 stay paused. All of it: `docs/plans/vegetation-tuning-reading.md`; tool `tools/vegetation_evaporation.py`.
