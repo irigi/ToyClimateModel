@@ -1,0 +1,53 @@
+# Three Earth years with weaker smoothing: 12 h in place of 2.4 h (question 326)
+
+Branch `earth-smoothing`, 2026-12-27. **Information only:** no repair, no pass rule, no "passed", no proposal for a default. Nothing here may be used to choose a setting; what it means for the tuning is the owner's.
+
+## 1. Why
+The model damps the smallest waves of vorticity, divergence and temperature with ∇⁸. At the smallest wave (l = 42) the damping time is **2.4 h** in all our cases, the Earth too. It is the default since M0 (SPEC.md §4.5, line 235; code d89c8b4, 2026-11-04). Kaspi and Showman (2015, arXiv version, p. 4) print 12 h for the same operator at T42.
+The polar-air line found that this matters on their planets (`investigation-polar-air.md`, sections 9 and 10, branch `investigation-polar-air`). Before the owner's one tuning we want to know what it does to the Earth.
+
+## 2. The run
+- **Case:** `cases/bench/ladder/TEST_ONLY_gate_sea_smooth12h_t42.toml`: step 1 of the ladder with `[diffusion] tau = "12h"`; else only the length and the labels differ.
+- **Program:** step 1's own frozen one (`toyclim_ladder_sea`, commit 2f0b206c6131, sha256 7762c585…). No build.
+- **Start:** a labelled TEST_ONLY copy of the gate's restart (day 2191.5). In its settings record only the smoothing time is changed; the other 224 files are equal by checksum.
+- **Years 7 to 9; 7 is dropped, 8 and 9 are read,** against years 8 and 9 of step 1. Once. Script: `cases/bench/ladder/TEST_ONLY_smoothing_run.sh`.
+- **If the run stops or would need a shorter step, that is the result.** No second value and no shorter step is tried.
+- *Limits of what it can say:* year 7 is the only time to adjust; the sea surface is prescribed, so the ocean cannot answer; one resolution, one step (15 min).
+
+## 3. What is read (written and pushed before the start; tool `tools/earth_smoothing.py`)
+**(a) The rows and allowances of the plant years, unchanged** (`plant-resistance.md`, section 11; `plant-resistance-limits.json`): two years against two, allowance = two chance errors. Each is an error against observations and gets one of three words: **"better beyond the allowance", "worse beyond the allowance", "no change seen".**
+Humidity on rainless days is a value, not an error: "higher", "lower" or "no change seen", width 0.024. Evaporation of land above the reference: allowance 1.8 W m⁻². Rows of section A missed and rows of P4 and P5 lost or gained are listed.
+There is no word for the cause and no overall result. With about a dozen rows at two chance errors, one or two false words must be expected (estimate; the plant years' trial raised one false alarm in three).
+
+**(b) Beside it: where smoothing should act first.** Values, not errors: "higher", "lower" or "no change seen". The allowance is made as in (a), 2σ, σ = the larger of the scatter of two pairs of equal years and of the gate's years 2–6. **For the eddy kinetic energy only the two pairs exist, so its σ is uncertain by about a factor 2.**
+
+| row | step 1 | σ, pairs | σ, gate years | allowance |
+|---|---|---|---|---|
+| jet, north, Dec–Feb, 200 hPa, m/s; its latitude | 38.9; 37.7° | 2.32; 1.40 | 1.90; 2.50 | 4.6; 5.0° |
+| jet, south, Jun–Aug, m/s; its latitude | 44.6; −34.9° | 0.22; 1.40 | 1.48; 1.53 | 3.0; 3.1° |
+| eddy kinetic energy, mass mean, m² s⁻²: globe; 30–60° N; 30–60° S | 70.2; 102.6; 103.7 | 0.58; 1.63; 0.84 | – | 1.2; 3.3; 1.7 (pairs only) |
+| kinetic energy lost by the smoothing, W m⁻² | 1.708 | 0.005 | 0.016 | 0.031 |
+| rain of the globe, mm/day; latent heat, W m⁻² | 3.289; 94.8 | 0.010; 0.28 | 0.006; 0.17 | 0.020; 0.57 |
+| convective share of the rain | 0.140 | 0.001 | 0.005 | 0.010 |
+| cloud cover; low; middle; high | 0.560; 0.357; 0.191; 0.364 | 0.001; 0.002; 0.001; 0.003 | 0.002; 0.001; 0.001; 0.002 | 0.004; 0.004; 0.002; 0.005 |
+| cloud water and ice, g m⁻² | 55.1 | 0.35 | 0.20 | 0.71 |
+| outgoing longwave; absorbed sunlight, W m⁻² | 240.6; 244.0 | 0.14; 0.17 | 0.17; 0.30 | 0.34; 0.60 |
+
+*Tried on the unchanged model* (single years, stricter than two against two): no row beyond its allowance in either pair. Exact numbers: `earth-smoothing-limits.json`.
+
+**(c) Watch rows, stability.** Printed for step 1 and for the run, not judged:
+
+| | step 1, years 7–8 | step 1, year 9 |
+|---|---|---|
+| largest Courant number | 0.732 | 0.708 |
+| steps above 0.8; above the model's limit of 1 | 0; 0 | 0; 0 |
+| skin, smallest and largest, every step | 188.0; 333.5 K | 188.1; 334.9 K |
+| air, all levels, snapshots | 162.6; 316.3 K | 163.7; 317.0 K |
+
+The model stops itself after 24 steps in a row above 1.
+**Energy near the cut-off,** by rule (A) of `investigation-polar-air.md`, section 10.2: the last three waves against the power law fitted to l 14–28, and against the three waves before. "Energy piles up": above the power law or higher than the three before, beyond 2.8 se. "Cut hard": below a tenth of the power law, with 2.8 se. Else "neither".
+- **A departure:** the rule there is read on at least three restarts. Here a run leaves one or two, so I read it on the winds at 200 and 850 hPa, one hour a day, as 24 monthly means. The last instant (mean over the mass, as there) is printed beside it without a word.
+- Step 1: 200 hPa 0.21 of the power law, 850 hPa 0.12, both **"neither"**; last instants 0.11 and 0.13.
+- The ratio 12 h to 2.4 h is printed by wavenumber.
+
+**Expected** (written before the start): more energy in the last ten waves, less energy lost by the smoothing or the same loss from more energy, a higher Courant number. *Guess:* stronger rising motion and with it changes in cloud and rain; for those I expect no sign.
