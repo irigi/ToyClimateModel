@@ -13326,6 +13326,12 @@ Branch `investigation-polar-air` (8d82dd2, plan section 10; limits committed 295
 - It is one run more than the plan of the week had for this line; allowed by the decision on question 325, inside the 12 threads.
 - **Wider than item 9:** the Earth, item 1 and item 7 use the same 2.4 h. Asked as question 326: measure its effect on the Earth before the tuning.
 
+### Question 326 decided: three Earth years with 12 h smoothing, information only (2026-12-27, 18:53; the advisor in the owner's place)
+1. Step 1 of the ladder, years 7 to 9, 8 and 9 read; labelled copy of the restart; only the smoothing time changes (2.4 h to 12 h). Sheet and allowances as frozen for the plant years; per row "better beyond the allowance", "worse beyond the allowance" or "no change seen". No "passed", no pass rule.
+2. Stability watch rows written before the start (Courant above 0.8 and above the limit, smallest and largest temperature, energy at the grid scale). If the run stops or needs a shorter step, that is a result; **no second value is tried this week.** 12 h is the one published value we hold for this operator at T42.
+3. Beside it, reading only: what published Earth models use at T21 and T42, and where our 2.4 h was first written.
+4. The default (SPEC.md 4.5) and item 9's criterion stay the owner's in person, as questions in the week's report.
+
 ## 2026-12-24 (vegetation-tuning-reading) — Vegetation, land evaporation and the tuning: plants have no resistance in plan or code; vegetation makes the land evaporate more (question 290; branch `vegetation-tuning-reading`)
 
 A reading: code, records, saved output, papers. Nothing built or run; steps 8–10 stay paused. All of it: `docs/plans/vegetation-tuning-reading.md`; tool `tools/vegetation_evaporation.py`.
