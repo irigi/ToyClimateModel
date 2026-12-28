@@ -13104,6 +13104,14 @@ All of it: `docs/plans/planet-item-rules.md`. **Proposals, no verdict.** No mode
 - **Reading tool** `tools/thai_hab1.py`: review found four faults, mended before the start. The limits are not blind: tried once on old runs, values in the note.
 - *Not done:* cases and reading tools for items 4, 5, 6. Noda et al. (2017) could not be had (doi 10.1016/j.icarus.2016.09.004). No figure made.
 
+**Later the same day: decisions entered, look-ups for the owner** (same note, sections "Decided 28 Dec" and "For the owner"). No new run, no verdict changed.
+- **Decided:** 365, 367, 368, 369, 371, 373 and 374 (changed: the judged pair of item 5 uses the paper's albedo of ice and snow; the key for it is specified, not built).
+- **366, settling check on 17 judged runs** (`tools/own_settling.py`, definition pushed first, 7bd383f; no code review; agrees with the two older tools where they overlap). The ice term changes no verdict. By 9.5.2's own arithmetic 2 of 6 gates would read "undecided" (items 2 and 3, too short); with the error of the trend, as I had proposed, 5 of 6: too strict, proposal withdrawn. 0°, years 41 to 50: trend +0.052 K/yr missed, balance -0.233 W/m² met; the cap flow is 0.342.
+- **THAI's ice:** ExoCAM and ROCKE-3D have real ice models, LMD-G stops at 1000 kg/m² (2740 of 3384 cells sit exactly there), the UM changes only the albedo. No thickness is printed for ExoCAM and ROCKE-3D.
+- **372:** the 2013 paper has nothing on cover against sunlight; Yang & Abbot 2014 (Fig. 5d) has the day-side cloud warming rising from 47 to 58 W/m² between 1200 and 2000 W/m². No number for cover anywhere.
+- **370:** SPEC.md and paper agree on the slow planets, half on the middle ones, not on the fast ones.
+- **Grid:** T42 costs about 11 h for item 9, about 17 h for the rest of item 2, 90 to 250 h for each of items 4 to 7 [estimates]. The paper of item 7 itself used T21.
+
 **In plain words.** We wrote down what each of the four planet tests must show before we run them. Two of them look hard already: one planet blows five times harder than in the study, and in another the clouds have almost no room left to grow. Planets with a dark side also freeze so slowly there that our own rule for "settled" can never be met, so someone must decide how to judge them.
 
 ## 2026-12-28 (planet-items-unjudged) — P7 items 4, 5, 6 and THAI Hab 1 were never judged: what each needs (reading; branch `planet-items-unjudged`)
