@@ -397,3 +397,38 @@ Before that the flow fell from 0.487 to 0.377 while the share fell by 6 % only: 
 **Added after the numbers:** a planet without tilt has the same sunlight in both halves, but here the halves grow apart: from years 11 to 20 to years 41 to 50 the belt 30 to 60° N warms by 1.25 K, 30 to 60° S by -0.13 K. Whether this is a swing between the halves or the start of an ice retreat as at 23.5° cannot be told from 50 years.
 
 **Beside every use of this result:** the run was extended after the first results were seen, by the owner's order; the stopping rule was written before the start. Full output `out/item7_o00_c4_read.txt`. The ice table comes from `tools/item7_icecap.py`: as defined in M 5, written before the reading, no code review.
+
+## N. How our judged cases differ from the papers' set-up (reading only, 2026-12-28; no run, no case or criterion changed)
+Values: the papers, our case files, `meta.json` of the judged runs, the code of the judged programs. "Not stated" = not found in the paper. "Never tested" = found in no entry; no size is guessed.
+
+### N1. THAI Ben 1 (item 3). F = Fauchez et al. 2020, GMD 13, 707; T = Turbet et al. 2022, arXiv v2. Ours: `ben1_land_t21.toml`, run `thai_ben1_accept`
+
+| what | paper | ours (judged case) | |
+|---|---|---|---|
+| star | 2600 K, BT-Settl spectrum (F Table 1) | 2600 K blackbody | **differs (1)** |
+| planet, orbit | 900 W m-2, 6.1 d, radius 5798 km, 9.12 m s-2 (T Table 1) | the same | same |
+| air | 1 bar N2, 400 ppm CO2, dry (F Table 2) | the same | same |
+| longwave | correlated-k in all four models (T Table 3); N2-N2 absorption "should be included" (F sect. 3.1), two of four have it (T Table 3) | `semigray`: a window at 8 to 14 um and constant dry absorption outside it; no N2-N2 term of its own | **differs (2, 3)** |
+| shortwave | correlated-k (T Table 3) | 12 fitted terms (`star_bands`) | **differs (4)** |
+| convection | dry adjustment in LMD-G; elsewhere a shallow or turbulence scheme (T p. 7, 8) | dry adjustment | same as LMD-G |
+| clouds | none (dry) | none | same |
+| boundary layer | four different schemes (T Table 3) | K-profile (Troen and Mahrt form), Louis 1979 at the ground | **differs (5)** from each |
+| roughness | 0.01 m, heat 0.001 m (F Table 2); ROCKE-3D 0.041 m (T Table 3) | 0.01 and 0.001 m | same |
+| ground | albedo 0.3, 2e6 J m-3 K-1, inertia 2000, at least 3 m (F sect. 3.2, Table 2) | the same; 5 layers, 3.6 m | same |
+| gravity waves, CO2 frost | off (F Table 2) | none | same |
+| grid | free (F sect. 3.3); 72 x 46, UM 144 x 90; 38 to 51 levels, top 1 to 13 Pa (T Table 2) | T21, 64 x 32; 26 levels, top layer 0 to 490 Pa | **differs (6)**, allowed |
+| smoothing | not prescribed; each model its own; UM none, but damping of vertical wind (T p. 6, 7) | del^8, 2.4 h; damping above 20 hPa, 1 day | **differs (7)**, allowed |
+| start | 300 K, at rest (F Table 2, T p. 3) | 300 K | same |
+| length, settling | "until top-of-atmosphere radiative balance is reached" (T p. 3); no number given | 1098 days. **SPEC.md 9.5.2 not tested: 3 years, 19 rows** (it asks for 10 annual means). Beside it my weaker check: last 366 days -0.41 K, OLR less ASR -0.20 W m-2, "settled" | **differs (8)** |
+| judged number | mean of 10 orbits, 61 days, every 6 h (T p. 3; F sect. 4) | mean of days 366 to 1098, every 6 h; range: four models 213 to 220 K, widened by P-2 | **differs (9)** |
+
+**Tested?**
+1. Star: offline only, "both are named" (star and formula): 3.9 to 4.2 of 12 W m-2 too much sunlight taken up by the air. Entry "2026-12-23 (2)", worker's.
+2. Longwave: R2 "main cause", -15.4 K, entry "2026-12-24 — THAI Ben 1, sensitivity run R2"; 54 terms, 215.2 K, "undecided", entry "2026-12-26 (investigation-dry-planet, 2)".
+3. N2-N2: offline only, no word given; +15.5 W m-2 to the ground. Entry "2026-12-23 — THAI Ben 1".
+4. Shortwave: offline only, with (1): 8.0 of the 12 W m-2. Same entry as (1).
+5. Boundary layer: never tested in this case.
+6. Grid and height of the top: never tested in this case.
+7. Smoothing: 12 h, "not shown", entry "2026-12-28 (ben1-smoothing-read)". The damping at the top: never tested.
+8. The rule: not tested; question 329, the coordinator's. As information, the 54-term run was carried on to day 1830.
+9. Mean over 61 days instead of 732: never tested. The 13 rows of the judged mean lie between 227.2 and 229.9 K.
