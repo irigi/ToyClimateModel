@@ -13161,11 +13161,23 @@ Code, records and saved restarts only; no run, no build, no default changed. All
 
 **In plain words.** To keep the model calm we blur the temperature a little at every step. We blur it so that the average temperature stays the same. But heavy air counts more than light air, and that was not respected. So each blurring adds a trace of heat: harmless on most planets. Whether it is also what goes wrong on worlds with high mountains, five short runs must show.
 
+## 2026-12-28 (settling-list) — Only item 7 took the settling test of SPEC.md §9.5.2; the passed item 2 runs with sunlight and freezing its paper does not have (question 329; branch `investigation-dry-planet`)
+
+Reading only: no run, no status, criterion or case changed. List, definition (committed before any number) and hours: `docs/plans/investigation-dry-planet.md`, section O; tool `tools/weaker_settling.py` (no code review; gives the recorded −0.018 W m⁻² and −0.014 K/yr of 4 Ω_E again).
+
+- **Item 2 (MET) and item 9 (NOT MET) differ from Kaspi & Showman in both keys:** slanted instead of vertical sunlight (eq. 10; the air takes up 14.8 instead of 7.7 % on the way down, arithmetic) and freezing instead of vapour and liquid only (p. 4). Their programs had no such keys. The effect on the results is not measured. Item 1 follows its paper in both. Ben 1 and item 7: not applicable or not stated. Also met: 2.4 h smoothing against 12 h printed, no virtual temperature.
+- **§9.5.2:** taken only by item 7 (23.5°, 54°, 60°, 90° passed; 0° failed). No run failed it and stands as passed. Item 1 slow (MET) was not tested when judged; its saved rows pass (+0.0001 K/yr, +0.000 W m⁻²).
+- **Weaker check, limits 0.02 K/yr and 0.3 W m⁻²:** settled: item 1 fast, item 2 at T42 (three runs) and S0 600, item 9 (both). **Not settled:** Ben 1 (−1.02 ± 0.19 K/yr, −0.68 W m⁻²), and in item 2 at T21 the reference (−0.026), g = 16 (−0.025) and S0 1000 (−0.029 K/yr), these three by the trend alone, read from four single days.
+- **Hours (estimate):** all untested runs at the test's length: about 169 h from the start, 102 h continued. Ben 1 alone 3.5 to 3.9 h.
+- **Open:** §9.5.2 does not say what a "year" is on a planet whose year is 1 or 6 days.
+
+**In plain words.** Our plan says a planet may only be judged once its climate has come to rest. Almost no judged planet was ever put through that test. Most look at rest by a simpler look, but the dry planet was still cooling when we judged it. And one test we count as passed, the spinning planets, sends its sunlight through the air at a slant and lets water freeze, which its paper does not.
+
 ## 2026-12-28 (papers-set-up) — How our cases of Ben 1 and item 7 differ from the papers; 54° is SPEC.md's number, not a result of Linsenmeier (questions 297, 329; branch `investigation-dry-planet`)
 
 Reading only; tables with page numbers in `docs/plans/investigation-dry-planet.md`, section N. No run, case, status or criterion changed.
 
-- **Ben 1 was judged without the test of SPEC.md §9.5.2** ("climatologies for gates come from equilibrated runs only"): 3 years, 19 rows; the test needs 10 annual means. A weaker check says "settled" (last 366 days −0.41 K, −0.20 W m⁻²). Question 329, with the coordinator.
+- **Ben 1 was judged without the test of SPEC.md §9.5.2** ("climatologies for gates come from equilibrated runs only"): 3 years, 19 rows; the test needs 10 annual means. A weaker check with my own limits says "settled" (last 366 days −0.41 K, −0.20 W m⁻²); by §9.5.2's limits it is not (entry "2026-12-28 (settling-list)"). Question 329, with the coordinator.
 - **As rule P-3 asks:** in item 7 the 54° is SPEC.md's, the ± 6° is rule P-2. Linsenmeier et al. (2015) give about 55° for the *sunlight* and ran only 0, 60 and 90°. Ferreira et al. (2014, now read) ran 54°: the temperature gradient nearly vanishes, "the tropics are slightly warmer than the poles" (p. 24). Neither names a tilt for the sign change of temperature. Ours at 54°: poles 16.2 K warmer.
 - **Sunlight:** at 42.1°, where our temperature gradient turns, the poles still get 89 W m⁻² less than the equator over the year; the sunlight turns at 53.9°.
 - **Ice (question 168 b):** the cap is 3 m in both, but PlaSim by its manual stops the heat flow there, while ours throws the surplus away (0.34 to 0.49 W m⁻² at 0°). Never tested.

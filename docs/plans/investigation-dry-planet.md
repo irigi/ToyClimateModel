@@ -419,7 +419,7 @@ Values: the papers, our case files, `meta.json` of the judged runs, the code of 
 | grid | free (F sect. 3.3); 72 x 46, UM 144 x 90; 38 to 51 levels, top 1 to 13 Pa (T Table 2) | T21, 64 x 32; 26 levels, top layer 0 to 490 Pa | **differs (6)**, allowed |
 | smoothing | not prescribed; each model its own; UM none, but damping of vertical wind (T p. 6, 7) | del^8, 2.4 h; damping above 20 hPa, 1 day | **differs (7)**, allowed |
 | start | 300 K, at rest (F Table 2, T p. 3) | 300 K | same |
-| length, settling | "until top-of-atmosphere radiative balance is reached" (T p. 3); no number given | 1098 days. **SPEC.md 9.5.2 not tested: 3 years, 19 rows** (it asks for 10 annual means). Beside it my weaker check: last 366 days -0.41 K, OLR less ASR -0.20 W m-2, "settled" | **differs (8)** |
+| length, settling | "until top-of-atmosphere radiative balance is reached" (T p. 3); no number given | 1098 days. **SPEC.md 9.5.2 not tested: 3 years, 19 rows** (it asks for 10 annual means). Beside it my weaker check: last 366 days -0.41 K, OLR less ASR -0.20 W m-2, "settled" by my own limits; by 9.5.2's limits not settled (section O) | **differs (8)** |
 | judged number | mean of 10 orbits, 61 days, every 6 h (T p. 3; F sect. 4) | mean of days 366 to 1098, every 6 h; range: four models 213 to 220 K, widened by P-2 | **differs (9)** |
 
 **Tested?**
@@ -501,3 +501,54 @@ At the five tilts we ran, the saved `rsdt` gives the same numbers within 0.01 W 
 - It gives no status and re-judges nothing.
 
 **Hours for a run of 9.5.2's length:** recorded wall time per model day x (spin-up of the case + 3652.5 days), same threads; beside it the missing days only, if the run were continued from its restart. A scaling: assumes equal speed; an estimate.
+
+### O1. Result (computed once, 2026-12-28; the tool was first run on these runs after the definition was committed as 58810ff)
+Tried on a known answer: 4 Omega_E at T42 gives -0.018 W m-2 and -0.014 K/yr, as recorded on 2026-12-21.
+**No run failed the test of 9.5.2 and stands as passed.** Only item 7 took the test. "K/yr | W m-2" = trend (limit 0.02) and top less residual (limit 0.3).
+
+| item, judged run (folder) | verdict, where | days, rows | 9.5.2 | weaker check, K/yr and W m-2 | `sw_path` against the paper | `phases` against the paper |
+|---|---|---|---|---|---|---|
+| 1 fast, `ms10_fast_paper_t42` | NOT MET, "2026-12-23 (5)" | 4000, 4001 | not tested | ten Earth years: -0.015 +/- 0.014, +0.014: settled. Record: steady by its own rule (0.3 K between 500-day means) | "vertical": as the paper (O'Gorman and Schneider 2008 eq. 3) | "vapour_liquid": as the paper (M&S p. 2) |
+| 1 slow, `ms10_slow_paper_t42` | MET, same | 4000, 4001 | not tested when judged; its rows allow the test, now run as information: +0.0001, +0.000: passed | same numbers | as the paper | as the paper |
+| 2 rotation, `ks15_rot1_dt5_p2_t42` | MET, question 169 | 3000, 3001 | not tested | on record, 4 years: -0.017, -0.003: settled | absent, slant: **differs** (K&S eq. 10) | absent, with ice: **differs** (K&S p. 4) |
+| 2 rotation, `ks15_rot2_dt5_p2_t42` | MET, same | 3000, 3001 | not tested | on record, 4 years: -0.0055, -0.000: settled | **differs** | **differs** |
+| 2 rotation, `ks15_rot4_dt5_p2_t42` | MET, same | 3000, 7 | not tested | on record, 4 snapshots: -0.014, -0.018: settled | **differs** | **differs** |
+| 2 reference of g and S0, `ks15_rot1_p2` (`out/q39b/runs`) | MET, same | 3000, 7 | not tested | -0.026 +/- 0.041, -0.001: **not settled** (a) | **differs** | **differs** |
+| 2 gravity, `ks15_g16_p2_t21` | MET, same | 3000, 7 | not tested | -0.025 +/- 0.009, -0.004: **not settled** | **differs** | **differs** |
+| 2 sunlight, `ks15_s600_p2_t21` | MET, same | 3000, 7 | not tested | -0.019 +/- 0.041, +0.001: settled (a) | **differs** | **differs** |
+| 2 sunlight, `ks15_s1000_p2_t21` | MET, same | 3000, 7 | not tested | -0.029 +/- 0.091, +0.002: **not settled** (a) | **differs** | **differs** |
+| 3 Ben 1, `thai_ben1_accept` | NOT MET, question 163 | 1098, 19 | not tested | -1.02 +/- 0.19, -0.68: **not settled** (b) | not applicable (own radiation) | dry: not applicable |
+| 7, 0 deg, `lin15_def_o00_t21_c4` | item 7 NOT MET, "2026-12-22 (3)"; last pieces read since | 18000, daily from day 3601 | **tested: failed** (balance) | - | not applicable (own radiation) | absent, with ice: not stated in the paper (c) |
+| 7, 23.5 deg, `_c7` | same | 28800, same | **tested: passed** | - | same | same |
+| 7, 54 deg, `_c2` | same | 10800, same | **tested: passed** | - | same | same |
+| 7, 60 and 90 deg, `_c1` | same | 7200, same | **tested: passed** | - | same | same |
+| 9, 1 bar, `ks15_p1_p2` | NOT MET, question 160 | 3000, 7 | not tested | +0.004 +/- 0.027, +0.012: settled (a) | **differs** | **differs** |
+| 9, 3 bar, `ks15_p3_p2` | NOT MET, same | 3000, 7 | not tested | -0.003 +/- 0.026, -0.008: settled (a) | **differs** | **differs** |
+
+(a) The error of the slope is larger than the limit: four single days say little about 0.02 K/yr. The top-of-atmosphere balance is met with wide margin in every run of items 1, 2 and 9; their ground is 1 m of water, which follows quickly.
+(b) **This corrects the impression section B and N1 may leave.** "Settled" there was by my own limits, 1 K and 1 W m-2 over the last 366 days. By 9.5.2's limits Ben 1 misses both, the balance by a factor of 2: from day 366 to 1098 the planet cools by about 2 K. In the last 366 days it is slower (-0.41 K, -0.20 W m-2). The judged mean contains the cooling, so a longer run would give a colder mean if the cooling went on; how much is not measured.
+(c) L (2015) does not say it. The PlaSim manual of 2011 lets the latent heat change to that of sublimation with temperature, so it has ice in the air as ours.
+
+**Never judged, so not in the list:** Hab 1 (scouting only), items 4, 5, 6 and 8 (no acceptance run). Broken off, "outside the tested range": 0.3 bar, g = 4, S0 = 2000. Replaced: the T21 runs of item 1 of 2026-12-18 (`ms10_*_z0`, `ms10_*_lwms`: 4 or 5 rows, not tested) and the T21 rotation points (1/8, 1/4, 1/2, 2, 4 Omega_E; 7 rows, not tested), which the T42 runs took over.
+
+**`sw_path` and `phases` in items 2 and 9.** The programs of these runs (3b4ff54, 5ab9daf) do not know the two keys; slant path and freezing were the only way. K&S eq. 10 lets sunlight fall off as exp(-tau_s sigma^2), straight down; ours divides the depth by 0.5 with this form of sunlight. By arithmetic the air takes up 14.8 % of the sunlight on its way down, against 7.7 % in the paper. K&S p. 4: "Only the vapor-liquid phase change is considered".
+**Other printed values the item 2 and 9 cases contradict, met on the way:** virtual temperature in the pressure force (eqs. 3 and 5; ours has none, P11); smoothing 12 h at the smallest scale (p. 4; ours 2.4 h). The g and S0 points ran at T21; the paper "mostly" uses T42 (p. 3). No full comparison was made.
+
+### O2. What a run of 9.5.2's length would cost (estimate: recorded wall time per model day, scaled; same threads)
+"New" = spin-up of the case + 3652.5 days. "Continued" = from the saved restart: runs with 7 or 19 rows need ten new years with daily rows; the two with daily rows need 2152.5 days.
+
+| run | recorded | threads | new, h | continued, h |
+|---|---|---|---|---|
+| item 1, both | 14.6 and 16.9 h, 4000 days | 4, 2 | 0: ten years are saved | 0 |
+| 2, Omega_E, T42 | 71 593 s, 3000 days | 4 | 34 | 14 |
+| 2, 2 Omega_E, T42 | 65 300 s | 4 | 31 | 13 |
+| 2, 4 Omega_E, T42 | 85 522 s | 4 | 41 | 29 |
+| 2, reference, T21 | 8 299 s | not found | 4.0 | 2.8 |
+| 2, g = 16, T21 | 47 264 s | 1 | 23 | 16 |
+| 2, S0 600 and 1000, T21, each | 7 681 s | 2 | 3.7 | 2.6 |
+| 3, Ben 1 | 3 829 s, 1098 days | 2 | 3.9 | 3.5 |
+| 9, 1 bar | 16 048 s | 1 | 7.7 | 5.4 |
+| 9, 3 bar | 35 755 s | 1 | 17 | 12 |
+
+Together about 169 h new or 102 h continued, one after another. A continued run keeps the differing sunlight and freezing of items 2 and 9; a corrected case would have to start new.
+**One gap in the rule:** the test tool counts the planet's own year. For Ben 1 that is 6.1 days, so ten "years" would be 61 days and 0.02 K per 6.1 days a very loose limit; for item 1 fast it refuses. Earth years are used here. What 9.5.2 means on such planets is not written down.
