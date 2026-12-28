@@ -13798,6 +13798,9 @@ The start of the tuning is the owner's and waits for the energy repair (owner's 
 24 to 44 m/s no fault shown, above 44 above all five models. SPEC.md's old sentence follows Noda et al. (2017), likely written from it.
 **Question 388** to the advisor: take item 4's lines out of #188 before the merge? The rule itself goes to the owner. The queue of eight information runs (`tools/info46_queue.sh`) is ready; start when Hab 1 has ended.
 
+**Question 388 DECIDED (advisor in the owner's place, 28 Dec 22:05, recorded 22:06).** Item 4's lines are out of #188 (new head aa91b3e; settling, item 6 and grid stay; merge order after 29 Dec 10:00 if the owner has not objected). The decision on 370 is suspended: **item 4 has no pass rule until the owner sets one.** SPEC.md's sentence stays. The 3000 K run may run but is NOT READ; the coordinator holds the other two of item 4 back as well, since their wind would tell the same;
+so item 6 runs first (order of question 380 changed for that reason only). Hab 1's wind is not read either before the coordinator's word. The owner gets half a page: every rule tried on every published model, our old 69.6 and +2 named. No answer by 31 December: the advisor decides whether to wait longer.
+
 ## 2026-12-24 (vegetation-tuning-reading) — Vegetation, land evaporation and the tuning: plants have no resistance in plan or code; vegetation makes the land evaporate more (question 290; branch `vegetation-tuning-reading`)
 
 A reading: code, records, saved output, papers. Nothing built or run; steps 8–10 stay paused. All of it: `docs/plans/vegetation-tuning-reading.md`; tool `tools/vegetation_evaporation.py`.
