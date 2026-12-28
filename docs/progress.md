@@ -13538,6 +13538,61 @@ Plan, limits and words: [investigation-polar-air.md](plans/investigation-polar-a
 ### In plain words
 In our copy of the paper's planet the sunlight took a slanted path and lost too much in the air. We now run the planet again with the light falling straight down, as in the paper, first on the coarse grid and then on the fine one. What comes out is not known yet.
 
+## 2026-12-28 (investigation-polar-air, 12) — Question 330, pair R1: item 9 at T21 with the sunlight straight down: "not shown" for equator − pole and for the excess heat high up; the planet gets 0.8 to 0.9 K colder (branch `investigation-polar-air`; investigation week, part b)
+
+Read once by [investigation-polar-air.md](plans/investigation-polar-air.md), section 14, with the tool committed before the start; result also in its section 14.5. Information only: no verdict, no status. R2 is running and was not read. One standard error (se) in brackets; significant means 2.8 se.
+
+### Checks
+- Ten blocks, all rc 0; Courant number at most 0.37 (limit 0.8), residual 2.3e-12 K/day (0.01), energy closure at most 0.243 W m⁻² (0.3). Program and cases as committed; `sw_path` the only changed setting.
+- **Energy closure against the control, same days** (W m⁻², mean of five blocks; + = energy made in the air):
+
+| | control | new | difference | wind energy smoothed away, control → new | made by the smoothing (5 instants), control → new |
+|---|---|---|---|---|---|
+| 1 bar | +0.174 (0.001) | +0.192 (0.001) | +0.018 | 1.59 → 1.80 | 0.150 (0.012) → 0.157 (0.014) |
+| 3 bar | +0.218 (0.001) | +0.238 (0.001) | +0.020 | 2.17 → 2.42 | 0.187 (0.010) → 0.197 (0.007) |
+
+  Not clearly larger: about a tenth, though firm. As before, most of it is made by the smoothing (`tools/made_energy_restart.py` of branch `investigation-dry-planet`, unchanged). The smoothing now takes away 11 to 13 % more wind energy, which fits a larger closure. Its own part rises by 0.007 and 0.010, less than its errors, so where the extra 0.02 comes from is **not settled**.
+
+### All five blocks (K, 3 minus 1 bar)
+| days from | 3000 (left out) | 3300 | 3600 | 3900 | 4200 |
+|---|---|---|---|---|---|
+| δ rows, new | +1.44 | +1.05 | +1.95 | −2.41 | +1.72 |
+| δ rows, control | −0.51 | +1.16 | −0.14 | +0.45 | −1.25 |
+| δ equal areas, new | +1.08 | +1.11 | +1.63 | −2.12 | +1.50 |
+| δ equal areas, control | −0.53 | +1.15 | −0.18 | +0.26 | −1.07 |
+| X, new | 10.20 | 9.40 | 10.81 | 6.38 | 9.78 |
+| X, control | 8.70 | 9.91 | 8.20 | 9.81 | 8.19 |
+| planet's T_s, new, 3 / 1 bar | 302.37 / 296.25 | 301.93 / 296.06 | 301.96 / 296.06 | 301.85 / 296.09 | 301.77 / 296.08 |
+
+The settling rule **kept the second block**. The fourth (−2.41) lies far from the others and makes most of the error; no rule leaves it out, and it stays.
+
+### By the frozen words
+- **Equator − pole (δ, not judged): "not shown"** on both readings. Rows +0.06 → +0.58, change +0.52 (0.91), significant from 2.55; equal areas +0.49 (0.82), from 2.29. Rows north −0.05, south +1.10. **Not excluded: from −2.0 to +3.1 K** (rows) and −1.8 to +2.8 K (areas).
+- **X: "not shown".** 9.03 → 9.10, change +0.07 (0.85), significant from 2.38. **Not excluded: from −2.3 to +2.5 K**; a quarter would be 2.26.
+
+### Beside it, no limit (new minus control, K)
+| | 1 bar | north / south | 3 bar | north / south |
+|---|---|---|---|---|
+| planet's mean T_s | 296.07 (−0.81) | | 301.88 (−0.94) | |
+| ring 80–90°, ground | +0.24 (0.63), not shown | −0.27 / +0.74 | −0.38 (0.52), not shown | −0.32 / −0.43 |
+| ring, air σ 0.65–1 | −0.60 (0.70), not shown | −1.16 / −0.04 | −1.19 (0.51), not shown | −1.09 / −1.29 |
+| ring, air σ 0.2–0.4 | **−2.29** (0.31) | −2.59 / −1.98 | **−2.81** (0.15) | −2.92 / −2.70 |
+| equator − pole, rows | 40.78 → 38.94: −1.84 (0.67), just not significant (1.87) | | 40.83 → 39.52: −1.32 (0.62), not significant (1.74) | |
+
+- Absorbed sunlight 238.6 → 230.1 W m⁻², as calculated; at the ground 289.7 → 313.9. Evaporation +6.7 % (1 bar), +6.6 % (3 bar).
+- The expected cooling of 2.6 K was too large by a factor of three. *Afterthought, not tested:* the estimate counted only the lost sunlight; more of what is left now reaches the ground.
+- Trend of the planet's T_s over the kept blocks: 1 bar +0.011 (0.007), 3 bar **−0.069 (0.025) K/yr**, control −0.021 (0.032) and −0.023 (0.037). The limit of 0.02 has a consequence for R2 only; but the 3 bar run may still be cooling a little.
+
+### What it says about item 2's reference point, and what not
+The same paper's reference at 1 bar (`ks15_rot1_*`) has the same slanted sunlight. R1 says that at 1 bar, T21 and without a convection scheme the correct path makes the planet 0.8 K colder and changes equator − pole by −1.8 K, not shown to differ from 0 (not excluded −3.7 to 0.0).
+It cannot say what happens with item 2's own set-up (convection scheme, T42), to its jets and Hadley edge, or to the trends with rotation.
+
+### Not done
+R2 not read. No figure. Cause of the extra 0.02 W m⁻² not found. `scripts/check` not run (no Rust code changed). The result stands in 14.5, because 14.4 already held the expectation.
+
+### In plain words
+With the light falling straight down, as in the paper, our coarse-grid planet gets almost one degree colder, and the air high over the poles two to three degrees colder. The thing we look for, a pole that warms more than the equator when the air gets thicker, did not visibly change. But this coarse run wobbles so much that a change of up to two degrees could hide in it. The finer pair, now running, sees better.
+
 ## 2026-12-24 (vegetation-tuning-reading) — Vegetation, land evaporation and the tuning: plants have no resistance in plan or code; vegetation makes the land evaporate more (question 290; branch `vegetation-tuning-reading`)
 
 A reading: code, records, saved output, papers. Nothing built or run; steps 8–10 stay paused. All of it: `docs/plans/vegetation-tuning-reading.md`; tool `tools/vegetation_evaporation.py`.

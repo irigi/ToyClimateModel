@@ -470,3 +470,17 @@ Decided through the advisor (28 Dec 10:25). **Information only: no status, no re
 ### 14.4 Expectation (a guess, written before the runs)
 - **The planet gets colder,** by about 2.6 K (estimate: 8.5 W m⁻² less absorbed, 3.2 W m⁻² per K), and by about the same at both pressures, because the change of the sunlight is the same in W m⁻² at 1 and 3 bar.
 - **δ and X change little: "not shown" in R1,** for the same reason: what is equal at both pressures drops out of 3 minus 1 bar. In R2 also little; freezing concerns about 1 % of the precipitation.
+
+### 14.5 Result of R1 (read once on 2026-12-28, tool and limits as in faafd0b; R2 not read)
+No stop rule broken, checksums as committed, `sw_path` the only changed setting. The settling rule **kept** the second block: days 3300–4500, four blocks, in all four runs. K, one se in brackets; 3 minus 1 bar:
+
+| | control | paper's sunlight | change | significant from | not excluded | word |
+|---|---|---|---|---|---|---|
+| δ, rows (not judged) | +0.06 (0.53) | +0.58 (0.74) | **+0.52** (0.91) | 2.55 | −2.0 to +3.1 | "not shown" |
+| δ, equal areas | +0.04 (0.50) | +0.53 (0.65) | **+0.49** (0.82) | 2.29 | −1.8 to +2.8 | "not shown" |
+| both together | | | | | | **"not shown"** |
+| excess X | 9.03 (0.49) | 9.10 | **+0.07** (0.85) | 2.38 | −2.3 to +2.5 | **"not shown"** |
+
+- **"Not shown" does not mean "no effect":** at T21 a fall of δ by up to 2.0 K, or of X by up to 2.3 K (a quarter), is not excluded. A fall of δ by the paper's whole 5 K through the sunlight alone is excluded.
+- **Expectations of 14.4:** δ and X little changed: nothing against it, but R1 could not see 1 or 2 K. Colder at both pressures by about the same: yes, but by **0.94 K (3 bar) and 0.81 K (1 bar), not 2.6: my estimate was three times too large.**
+- No verdict, no status, no setting. The distance to the paper waits for R2.
