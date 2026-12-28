@@ -13842,6 +13842,8 @@ Until it is answered no wind is read, that of Hab 1 included.
 **Energy repair, stage C set up, 28 Dec 23:23** (`energy-smoothing-repair` e28eb67). Three days with the key off equal step 1's program in all 615 files, so step 1 stays the control. The runner waits for Hab 1, then years 7, 8 and 9 on 4 threads (7 to 8 h, estimate). Three readings where the frozen rows were silent, fixed before the run and accepted by the coordinator:
 C2 humidity beyond its width counts as "worse" either way; C3 a row that cannot be measured counts as missed; C5 covers year 7 too. The two reading tools get a code review before the reading.
 
+**Energy repair, stage C, 28 Dec 23:28:** the two tools reviewed before the reading (9b9f146). Reading tool: no finding; it now works out row B11 itself; the three known readings repeat. Start script: three faults, only after a crash; **a second start uses `bash tools/energy_smoothing_earth_again.sh test`** in `tcm-wt-physfix`, not the first script.
+
 ## 2026-12-24 (vegetation-tuning-reading) — Vegetation, land evaporation and the tuning: plants have no resistance in plan or code; vegetation makes the land evaporate more (question 290; branch `vegetation-tuning-reading`)
 
 A reading: code, records, saved output, papers. Nothing built or run; steps 8–10 stay paused. All of it: `docs/plans/vegetation-tuning-reading.md`; tool `tools/vegetation_evaporation.py`.
