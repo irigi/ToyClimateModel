@@ -13785,6 +13785,12 @@ The start of the tuning is the owner's and waits for the energy repair (owner's 
 
 **Item 4, a second source for the winds, information only (advisor on the owner's question, 28 Dec 21:48, recorded 21:49).** The rule rests on one model (Haqq-Misra et al. 2018). Beside our winds are printed those of the four THAI Hab 1 models (Sergeev et al. 2022, doi 10.3847/PSJ/ac6cf2) and, if it can be had, Noda et al. (2017, doi 10.1016/j.icarus.2016.09.004); our Hab 1 run is read with the item 4 tool too. "Above 24 m/s but inside the spread of published models for a like planet" is reported as such, not as a fault shown. The pass rule (question 370) stays; if the sources disagree the rule goes to the owner.
 
+**CORRECTION and choice D, 28 Dec 21:59** (`longwave-ozone` 8f5e734; record branch `longwave-ozone-record` 642641e, no PR).
+- **Withdrawn:** that the missed ozone row at 7 hPa is probably a fault of RRTMG (entries above of 21:19 and 21:20). The check looked at other air and had the opposite sign. The cause is not known; the verdict does not hang on it.
+- **Choice D from the papers** (`docs/plans/longwave-choice-d.md`): published 32-term table (Apache 2.0) ends at 1.1 bar and 32 g/kg; about 1.6 times today's step (estimate); way 1, that table: 2 to 3 worker days, Earth-like air only; way 2, our own table for all planets: 6 to 10 days, 50 to 150 machine hours (guess). Weak spot: heat to the ground, as here.
+- **Licences:** the tables of strengths computed from AER's and HITRAN's data are not on main, but on six public branches and in #184. AER forbids "any modified version" in commercial software without consent; whether that covers computed strengths is open. Until decided: no new tables pushed, nothing deleted, nothing of it to main.
+- Questions **385** (choice D: not before the tuning?), **386** (licences, the owner's), **387** (documents only to main) to the advisor.
+
 ## 2026-12-24 (vegetation-tuning-reading) — Vegetation, land evaporation and the tuning: plants have no resistance in plan or code; vegetation makes the land evaporate more (question 290; branch `vegetation-tuning-reading`)
 
 A reading: code, records, saved output, papers. Nothing built or run; steps 8–10 stay paused. All of it: `docs/plans/vegetation-tuning-reading.md`; tool `tools/vegetation_evaporation.py`.
