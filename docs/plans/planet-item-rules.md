@@ -186,3 +186,15 @@ AD Leo's measured quiet spectrum, the file the paper names (p. 12; Segura et al.
 - **372. Item 6:** keep the cloud-cover row although the paper doesn't state it? *Recommended:* judge it as SPEC.md has it unless the owner changes SPEC.md. By my guess it decides the item.
 - **373. Item 5:** sign first, size later? *Recommended:* yes, and no "met" before the size is known.
 - **374. Item 5:** which albedo of ice and snow? Ours helps the expected sign. *Recommended:* judge with ours, and if the sign is met, repeat the deciding pair with the paper's values. That needs a small new key.
+
+## For the owner
+Written 28 Dec on the coordinator's order. Look-ups and arithmetic on saved runs only: no new run, no verdict changed.
+
+### The settling check, once for all planets (question 366, with 168 b)
+*Definition, committed before any number of it was computed.* A planet run is settled if, over its last ten "years" (whole orbits nearest to 365 days; shorter if the saved rows don't reach back, but never before the end of the spin-up):
+- **(a)** the trend of the yearly mean T_s is below 0.02 K/yr *with* its 95 % error (Student t, widened for correlation; with fewer than 12 rows a year: the line through the single rows);
+- **(b)** what the planet gains or loses at the top, less the closure residual (the quantity of 9.5.2), is within 0.3 W/m² **after adding the heat that only goes into ice**: sea ice growing, snow piling up on it, and ice or snow thrown away above the caps. In other words: the air and the water themselves store less than 0.3 W/m².
+
+The cap term counts for every cap, so the 3 m of item 7 at 0° and the 50 m default are treated alike (168 b). Without sea ice (b) is 9.5.2's own balance. Part (a) is stricter than 9.5.2, which ignores the error; both readings are printed. Tool: `tools/own_settling.py` (no code review; it gives no status).
+
+*How the change of verdicts is counted, also fixed before:* a gate keeps its verdict only if every run the verdict needs is settled; otherwise it would read "undecided". Counted three times: by 9.5.2's arithmetic, by the own check, by the own check without the error in (a). Known before: the 9.5.2 numbers of all these runs (investigation report, section O).
