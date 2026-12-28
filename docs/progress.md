@@ -13706,6 +13706,15 @@ every world, limit 1 % as written. No criterion of the owner's is touched; the o
 Limit to be said with the result: the sea roughness key is off by default. The shorter step is 10 min; probably four judged years after two, 20 to 23 h a run (estimate, `earth-smoothing` 0a239db). Above a Courant number of 0.8 at that step: "not held" (SPEC.md 9.8).
 "Energy piles up" is not counted as the one false word of question 351, but the final word always carries it.
 
+**Four questions put to the owner, 28 Dec 16:45** (facts: `planet-item-rules` 808875c, section "For the owner"; checked by the coordinator: quotes of items 4 and 6 in the papers, LMD-G's ice limit in its file).
+1. **Settling (366, 168 b, question 8 of the report):** trend as in 9.5.2 with its error printed; balance after counting heat that goes into growing ice, snow and ice thrown away; a cap flow above 0.3 W/m2 is named in the verdict. The worker's first form (trend with its error under 0.02) was withdrawn AFTER its numbers were seen: it would have
+   made 5 of 6 gates undecided. The ice part changes no verdict; items 2 and Ben 1 were too short for the test in any form (known, question 329). 0 degrees stays unsettled by its trend.
+2. **Item 4 (370):** follow Haqq-Misra (fast planets: "very strong superrotation at all latitudes", p. 15), correct SPEC.md's sentence.
+3. **Item 6 (372):** keep the cloud-cover row, sign only. **Correction:** the 2013 paper is silent on cover, but Yang and Abbot (2014), same planet, say more sunlight produces "more clouds" (no number for cover).
+4. **Grid:** T42 for items 1, 2 and 9, T21 for 7 (as its paper); 3 to 6 at T21, T42 only if undecided. Cheap at T42: items 2 and 9, together about 28 h (estimate; up to 71 with a 5-minute step for item 2). Items 4 to 6 there 90 to 245 h each.
+In THAI, two of four models let ice grow, LMD-G stops it at 1000 kg/m2, the UM only changes the albedo (inference). `tools/own_settling.py` has no code review; `thai_hab1.py` still has the withdrawn trend rule and must change before a judged run.
+**To correct on `investigation-dry-planet`, section O1:** 0 degrees, years 41 to 50, misses 9.5.2 by the trend, not by the balance.
+
 ## 2026-12-24 (vegetation-tuning-reading) — Vegetation, land evaporation and the tuning: plants have no resistance in plan or code; vegetation makes the land evaporate more (question 290; branch `vegetation-tuning-reading`)
 
 A reading: code, records, saved output, papers. Nothing built or run; steps 8–10 stay paused. All of it: `docs/plans/vegetation-tuning-reading.md`; tool `tools/vegetation_evaporation.py`.
