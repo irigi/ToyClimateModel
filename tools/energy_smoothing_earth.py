@@ -3,7 +3,7 @@
 
     P=/home/blue-whale/Projects/ToyClimateModel/.venv/bin/python
     $P tools/energy_smoothing_earth.py sheet YEAR BEFORE   # the ladder's sheet of one year; BEFORE: the run it continues
-    $P tools/energy_smoothing_earth.py read SET            # C1 to C6 and the rows beside; SET: the folder that holds y7, y8, y9
+    $P tools/energy_smoothing_earth.py read SET            # C1 to C6, B11 and the rows beside; SET: the folder that holds y7, y8, y9
     $P tools/energy_smoothing_earth.py trial WHAT          # the same rows on known runs: WHAT = same | 12h | year
     $P tools/energy_smoothing_earth.py selftest
 
@@ -22,7 +22,7 @@ if sys.argv[1:2] == ["sheet"]:  # station data and sheets lie there
 import ladder_sheet as ls  # noqa: E402  first: it limits the threads
 import numpy as np  # noqa: E402
 
-LIMIT = {"C1": 0.10, "C4": 1e-3, "C5": 0.8, "undecided": 1.5}
+LIMIT = {"C1": 0.10, "C4": 1e-3, "C5": 0.8, "B11": 1.0, "undecided": 1.5}
 COMMIT = "1f372f342b52"
 _running, before = ls.running, {"diag": None}
 # the table of the run before is given by us, whichever one the caller took; `running` itself still checks that it fits
@@ -52,7 +52,7 @@ def planned(runs, controls):
     why = []
     for p, day, c in zip(runs, (2556.75, 2922.0, 3287.25), controls):
         if code(p) != ["0"]:
-            why.append(f"{p.name}: return code {code(p)}")
+            why.append(f"{p.name}: " + ("not ended" if code(p) is None else f"return code {code(p)}: C5 MISSED, the run did not finish"))
             continue
         m = json.loads((p / "meta.json").read_text())
         if m["git_hash"] != COMMIT or health(p)["model_day"] != day:
@@ -104,6 +104,8 @@ def compare(years, first, control=None, name="test"):
     old = control or pr.CONTROL
     b = lim["control"] if control is None else pr.measure(*control)
     if x["years"] != b["years"]:
+        if name == "test":
+            raise SystemExit(f"NOT READ: years {x['years']} against {b['years']}")
         print(f"!! years {x['years']} against {b['years']}")
     c, hold = {}, lambda ok: "holds" if ok else "MISSED"
     hs, h0 = [health(p) for p in years], [health(p) for p in old]
@@ -136,6 +138,12 @@ def compare(years, first, control=None, name="test"):
     c["C6"] = hold(same)
     print(f"  {c['C6']}")
 
+    import energy_smoothing_forms as ef
+    f = ef.forms(years[-1])
+    q = 100 * f["flux"][1] / f["today"][1]
+    c["B11"] = hold(q <= LIMIT["B11"])
+    print(f"B11 left over by the flux form in the end state, share of today's form: {q:.3f} %: {c['B11']}")
+
     def values(runs, prior):
         if prior is None:
             return es.beside(runs)
@@ -161,7 +169,6 @@ def read(folder):
     if why := planned(runs, [pr.CONTROL[0], *pr.CONTROL]):
         raise SystemExit("NOT READ: " + "; ".join(why))
     c = compare(runs[1:], runs[:1])
-    print("\nB11, left over: tools/energy_smoothing_forms.py share " + str(runs[2]) + " (at most 1 %; not in the word below)")
     print("\nSTAGE C: " + final(c))
 
 

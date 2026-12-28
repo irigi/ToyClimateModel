@@ -223,6 +223,10 @@ Figure `docs/figures/energy-smoothing/held_suarez_flux_form.png` (B2): one weste
 | year 9 against years 8 and 9 | all rows hold |
 | the 12 h run of question 326 | rain on the driest land +0.210, "worse", 1.10 allowances; C6 missed at 200 hPa ("energy piles up"). The same rain number as in that line's own record |
 
+**Code review of the two tools** (medium, 28 December, before anything was read):
+- *Start script:* three findings, all about starting again after a crash. (1) If only the script is killed, its model writes on, and a second start could put two models in one folder. (2) A year that ended with 0 but without a restart would count as finished at the next start. (3) A model ended by a signal could not be started again by the same command. The running script is not touched; the mended copy is `tools/energy_smoothing_earth_again.sh`, tried with a stand-in for the model. **Any second start uses the copy.** A run without interruption is not affected.
+- *Reading tool:* no finding of the review. Three points of my own, mended: B11 is now worked out by the tool and counts in the final word (it stood beside it, though section 4 asks for every row); other years than 8 and 9 stop the reading; a year that ended with another code than 0 is called a miss of C5, not only "not read". The three known readings give the same numbers as before; B11 on them 0.19, 0.14 and 0.19 %.
+
 **Open, no search now:** the small loss of 0.02 to 0.03 W m⁻² that is left on worlds with land.
 
 **Held–Suarez, Courant number 0.814:** the comparison run of today's form was **not made**. It would take over an hour on one thread (the run with the key took 1.47 h), and the order allowed it only below one hour. Saved runs help a little: at their rows every 10 days, the largest number was 0.733 and 0.709 with today's form (two older programs) and 0.765 with the key. Whether 0.814 between the rows is more than today's form reaches is **not known**.

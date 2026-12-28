@@ -14343,6 +14343,6 @@ Rule changed before any test was touched (bd0b792): A0 stays missed, A0b and B11
 Plan and all numbers: `docs/plans/energy-smoothing-repair.md`, section 6d, written before the run.
 - **Key off, three days: bit for bit step 1's program** (615 files, 304 s and 284 s on one thread). Step 1's years 8 and 9 stay the control.
 - Case: step 1's with the one key. Start script `tools/energy_smoothing_earth.sh`: three runs of one year, 4 threads, after the end of the hab1 run.
-- Reading tool `tools/energy_smoothing_earth.py`, tried on three known runs; it finds the 12 h run's known rain change (+0.210) again. No code review of the two new tools.
+- Reading tool `tools/energy_smoothing_earth.py`, tried on three known runs; it finds the 12 h run's known rain change (+0.210) again. Code review (medium) of both: three findings in the start script, mended in a copy for any second start (`tools/energy_smoothing_earth_again.sh`); none in the reading tool, three own points mended there (B11 now counts in the final word).
 - Not made: Held–Suarez with today's form (over an hour). Open, no search now: the small loss on worlds with land.
 - One line of the log (23:17, "PROOF FAILED") is void: compared before the second run had ended. The script now refuses that.
