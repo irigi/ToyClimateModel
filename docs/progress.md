@@ -13493,7 +13493,7 @@ Read once by [investigation-polar-air.md](plans/investigation-polar-air.md), sec
 | energy made in the air, recorded, W m⁻² (− = lost) | −0.048 (0.002) | −0.070 (0.002) | −0.022 |
 | the same, by the smoothing alone | +0.022 (0.003) | +0.010 (0.001) | −0.012 |
 
-- No term of the ring's heat budget changes significantly in any layer: [polar_air_item1_smoothing.csv](figures/P7/polar_air_item1_smoothing.csv). Whole planet within the limits of 1 K and 10 % (evaporation 0.0 %).
+- None of the terms the tool reads (winds, mean flow, eddies, boundary layer, longwave) changes significantly at σ 0.65–0.9, below σ 0.9 or in the whole column of the ring [*corrected 2026-12-28: said "no term … in any layer", which was too broad*]: [polar_air_item1_smoothing.csv](figures/P7/polar_air_item1_smoothing.csv). Whole planet within the limits of 1 K and 10 % (evaporation 0.0 %).
 - **Energy:** the air loses energy in both runs, a little more with weaker smoothing, as in item 9 at T42. The smoothing itself makes a little; what loses the rest (−0.07 and −0.08) is not known. Tool of question 327, unchanged.
 - **Spectra, rule (A) of 10.2:** "neither" in both runs. Last three waves against the power law of the middle waves 0.17 with 2.4 h and 1.02 with 12 h; against the three waves before 0.44 and 0.86. So energy does not pile up by the rule, but 12 h lies right on the power law, with nothing to spare.
 - Figure (opened) [polar_air_item1_spectra.png](figures/P7/polar_air_item1_spectra.png), numbers [csv](figures/P7/polar_air_item1_spectra.csv): one panel, energy against wavenumber l on logarithmic axes. The largest waves (l 2 to 6) hold most of the energy. Both curves lie together to about l 24; then 2.4 h (green) falls off, while 12 h (violet) goes on along the grey l⁻³ line.
@@ -13508,6 +13508,23 @@ No new run, no build, nothing deleted. `scripts/check` not run (no Rust code cha
 
 ### In plain words
 On the planet with one side always lit, our pole is about nine degrees too cold. We rubbed out the small swirls five times more gently, as had helped on the other planet. Here the cold pole did not change in a way we can tell from chance. A small help of two degrees could still be hidden, but this is not what makes the nine degrees. The paper itself smooths in another way, which we have not tried.
+
+## 2026-12-28 (investigation-polar-air, 10) — The judged cases of items 1 and 9 against their papers: both use the papers' grey longwave; what differs and what was tested (branch `investigation-polar-air`; investigation week, part b)
+
+Reading only: no run, no build, no case, criterion or verdict changed. Tables with pages and equations: [investigation-polar-air.md](plans/investigation-polar-air.md), section 13.
+
+- **Longwave: grey in both judged pairs, with the papers' formulas.** A new longwave would not touch these two gates while their cases stay as they are.
+- **Item 1 differs in seven rows.** Never tested: weight of water vapour (in the convection scheme and in the dynamics), transport of vapour, T85, 30 levels, the paper's cut-off filter, its adjustment during the run. (Another change of the smoothing, 12 h: "not shown", entry 9.)
+- **Item 9 differs in ten rows.** Tested this week: grid ("the grid (with its step) is a cause: supported", narrowly, entry 3) and smoothing (T21 "part of the cause", entry 4; T42 "undecided" for equator − pole, entry 7).
+  Never tested: path of the sunlight, freezing and snow, weight of water vapour, 30 levels, sponge, small constants (Stefan–Boltzmann, R_d and c_p, slab water: three rows).
+- **Sunlight in item 9, by arithmetic from the two formulas:** the air takes 14.8 % of the downward sunlight (paper 7.7 %) and the planet absorbs 238.6 W m⁻² (paper 230.1). The effect on equator − pole is not known. The path and the freezing were corrected in item 1 on 2026-12-22/23, not in item 9.
+- **No equilibrium test is recorded for item 9's judged pair** (SPEC.md §9.5.2; 8.2 years, 7 saved rows, so `tools/equilibrium.py` cannot run). By hand: net flux at the top minus residual −0.012 (1 bar) and −0.011 W m⁻² (3 bar), inside 0.3;
+  trend of T_s over days 1500–4500 +0.012 ± 0.013 and +0.022 ± 0.016 K/yr against a limit of 0.02: not shown either way.
+
+**Not done:** no size given for untested differences; `scripts/check` not run (no code changed). Papers' figures not read again; the 42 → 37 K are the old readings.
+
+### In plain words
+We laid our two failed planet tests beside the papers they copy. The heat radiation is the simple kind the papers use, in both, so improving our own would not help here. Several things still differ, and most were never tried. In the second test our air catches about twice as much sunlight as the paper's; whether that matters we do not know.
 
 ## 2026-12-24 (vegetation-tuning-reading) — Vegetation, land evaporation and the tuning: plants have no resistance in plan or code; vegetation makes the land evaporate more (question 290; branch `vegetation-tuning-reading`)
 

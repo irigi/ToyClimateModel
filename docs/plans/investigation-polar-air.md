@@ -314,3 +314,112 @@ No stop rule broken; checksums, start, windows and the one changed setting as pl
 - **12 h is not the paper's filter,** so this says nothing about that filter.
 - Whole planet within the limits: T_s −0.30 K, evaporation 0.0 %.
 - No verdict on item 1, no setting; "cause still unknown" stays.
+
+## 13. The judged cases of items 1 and 9 against their papers (reading only, 2026-12-28)
+
+No run, no build, nothing changed. "Ours" = the saved configuration (`meta.json`) of the judged runs, with the code where the configuration says nothing.
+Papers: M&S = Merlis & Schneider 2010 (arXiv:1001.5117v1, its pages); OGS = O'Gorman & Schneider 2008 (journal pages), to which M&S p. 2 refers for everything but the radiation;
+KS = Kaspi & Showman 2015 (arXiv:1407.6349v2, its pages). "Not stated" = not found in the paper. An earlier table for item 1 with code lines: [merlis_schneider2010.md](../papers/merlis_schneider2010.md).
+Numbers in brackets (1.1 …) lead to the list of tests under each table. No size of effect is given for what was never tested.
+
+### 13.1 Longwave: grey in both, as in the papers
+**Both judged pairs use the papers' own grey longwave (`scheme = "gray"`), not the model's own.** So a new longwave would not touch these two gates while their cases stay as they are; SPEC.md §9 even prescribes `scheme = "gray"` for item 1.
+(For item 9 SPEC.md does not name the scheme; the case follows the paper.)
+
+### 13.2 Item 1: `out/item1_paper/ms10_{fast,slow}_paper_t42` (program fa0f6a2)
+
+| what | paper | ours (judged case) | |
+|---|---|---|---|
+| longwave | grey, τ = τ0 (p/p0)⁴ + 1.2 (p/p0), τ0 = column vapour / 980 Pa, p0 10⁵ Pa (M&S p. 3, eqs. 2.2, 2.3) | the same form; vapour factor 0.01001 against g/980 = 0.010006 | same |
+| shortwave at the top | 1367 W m⁻² · max(0, cos φ cos(λ − 270°)), no daily cycle (M&S p. 2, eq. 2.1) | the same | same |
+| shortwave in the air | S exp(−0.22 σ²), no slant (OGS p. 3817, eq. 3) | the same | same |
+| clouds | no radiative effect (M&S p. 2) | none | same |
+| convection, scheme | relaxation to a moist adiabat, humidity 70 % (M&S p. 2); 2 h, "shallower", drying time lengthened where drying outweighs warming (OGS p. 3817) | the same | same |
+| convection, buoyancy | the vapour's weight counts (Frierson 2007 p. 1962, the scheme M&S cite) | compares temperatures only | **differs** (1.1) |
+| condensation | at 100 %, no re-evaporation, nothing kept in the air (OGS p. 3817, M&S p. 2) | the same | same |
+| latent heat | vapour–liquid only, constant, 2.5·10⁶ J/kg; exact humidity–pressure relation (OGS p. 3816–3817) | the same | same |
+| weight of water vapour in the dynamics | included (OGS p. 3817) | left out | **differs** (1.1) |
+| transport of water vapour | finite-volume scheme (OGS p. 3817) | semi-Lagrangian, with a global correction | **differs** (1.2) |
+| boundary layer, type | k-profile like Troen & Mahrt 1986, height computed (OGS p. 3817) | k-profile, height computed, after Frierson et al. 2006 | same type |
+| — its critical Richardson number and surface-layer fraction | not stated | 1.0 and 0.1 | not stated (1.7) |
+| surface exchange, roughness | 5·10⁻³ m wind, 10⁻⁵ m heat and vapour (M&S p. 2) | the same | same |
+| — law with stability | "Monin–Obukhov", no formula (OGS p. 3817) | Louis 1979 | not stated (1.8) |
+| — gustiness | "additive", 1 m/s, no formula (OGS p. 3817) | 1 m/s, added in squares | not decidable from print (1.8) |
+| ocean | slab of 1 m, no heat transport (OGS p. 3816), albedo 0.38 (M&S p. 2) | the same | same |
+| — heat capacity of its water | not stated | 4.0·10⁶ J m⁻³ K⁻¹ | not stated |
+| ice, snow | only vapour–liquid; one albedo everywhere (M&S p. 2) | sea ice off, no snow | same |
+| rotation | 7.292·10⁻⁵ s⁻¹ and 1/365 of it (M&S p. 3) | 7.29197·10⁻⁵ and 1/365 | same |
+| orbit | eccentricity 0, obliquity 0 (M&S p. 2) | the same | same |
+| gravity | 9.8 m s⁻² in an estimate only (M&S p. 3) | 9.80616 | same |
+| radius, R_d, c_p, mean surface pressure | not stated | 6371.22 km, 287.04, 1004.8, 10⁵ Pa | not stated |
+| grid | T85 (M&S p. 2) | T42 | **differs** (1.3) |
+| levels | 30, unequal; their places not stated (M&S p. 2) | 26 | **differs** (1.4) |
+| smoothing | exponential cut-off on wavenumbers above 40 only, 1 h at the smallest scale (M&S p. 2) | ∇⁸ on all wavenumbers, 2.4 h at the smallest scale | **differs** (1.5) |
+| — during the run | adjusted in the first 3000 days (M&S p. 3) | constant | **differs** (1.6) |
+| sponge at the top, energy fixer, time step | not stated | winds above σ 0.02 braked in 1 day; fixer on; 10 min (fast), 15 min (slow) | not stated |
+| length, window | 4000 days, last 500 averaged (M&S p. 3) | the same | same |
+| start | not stated for M&S (OGS p. 3817, for their own runs: isothermal at rest) | Jablonowski–Williamson state, disturbed | not stated |
+| the judged number, night | "does not fall below ∼240 K" (M&S p. 1, abstract); how it was taken: not stated; Fig. 1 (p. 4) has contours every 10 K | coldest single grid point of the night side in the 500-day mean; pass from 237 K | not stated |
+| the judged number, rain | slow: ≥ 40 mm/day around the subsolar point (M&S p. 4); fast: largest near 15° (p. 11) | largest grid point of the 500-day mean | not stated how taken |
+
+**Were the differences tested?** Names are entries of `docs/progress.md`.
+- **1.1 Weight of water vapour (dynamics and convection): never tested** (P11, the owner's).
+- **1.2 Transport of vapour: never tested.**
+- **1.3 T85: never tested.** T21 → T42 was run (2026-12-23 (4)): fast night minimum 213.6 → 227.8 K, slow 238.4 → 238.5 K; no word was fixed, and the fast pair's step changed too (20 → 10 min).
+- **1.4 30 levels: never tested** in this case.
+- **1.5 The paper's cut-off: never tested.** Another change, our ∇⁸ at 12 h, fast case: "not shown" (investigation-polar-air, 9).
+- **1.6 Adjusting the smoothing during the run: never tested.**
+- *Not stated in print, but looked at:* **1.7** shallower boundary layer (critical number 0.25, depth only), fast: "the wrong way" (investigation-polar-air, 6). **1.8** stronger gustiness (6.3 m/s), fast at T21: "undecided" (2026-12-24, runs R2 and R3); the additive form itself never;
+  Frierson's exchange law, only by a calculation with the air held fixed, +0.8 K at the pole (2026-12-23 (14), corrected 2026-12-24), not confirmed with free air.
+
+### 13.3 Item 9: `tcm-wt-physfix/out/bench/ks15_p{1,3}_p2` (program 5ab9daf; cases `ks15_p{1,3}_iso_p2_t21.toml`)
+
+| what | paper | ours (judged case) | |
+|---|---|---|---|
+| longwave | grey, τ = [0.2 σ + 0.8 σ⁴][8.4 + (2.2 − 8.4) sin²θ] (KS p. 3, eq. 8), unchanged with pressure (p. 12) | the same | same |
+| — Stefan–Boltzmann constant | 5.6734·10⁻⁸ (KS p. 3) | 5.670374·10⁻⁸ (−0.05 %) | **differs** (9.1) |
+| shortwave at the top | S0/4 [1 + 1.2/4 (1 − 3 sin²θ)], S0 1360 (KS p. 4, eq. 10) | the same | same |
+| shortwave in the air | factor exp(−0.08 σ²), straight down (KS p. 4, eq. 10) | exp(−0.08 σ²/0.5): a slanted path, twice as long | **differs** (9.2) |
+| clouds | none (KS p. 3) | none | same |
+| convection | none in the pressure runs (KS p. 12) | none | same |
+| condensation | at 100 % (KS p. 4); re-evaporation not stated | at 100 %, none | same / not stated |
+| saturation | q = R_d e/(R_v p), e with 2.5·10⁶, 461.5, 610.78 Pa, 273.16 K (KS p. 4, eq. 16) | the same | same |
+| latent heat | vapour–liquid only (KS p. 4) | condensate below 0 °C partly ice, with the heat of freezing (3.34·10⁵ J/kg); snow is 1.1 % (1 bar) and 0.2 % (3 bar) of the global precipitation at the ground, measured | **differs** (9.3) |
+| weight of water vapour in the dynamics | included (KS p. 3, eqs. 3 and 5) | left out | **differs** (9.4) |
+| transport of water vapour | equation only (KS p. 4, eq. 15) | semi-Lagrangian | not stated |
+| boundary layer | "similar to Frierson et al. (2006)" (KS p. 4) | k-profile after the same paper | same type |
+| surface exchange, roughness | 5·10⁻³ m wind, 10⁻⁵ m heat and moisture (KS p. 4) | the same | same |
+| — law with stability | "Monin–Obukhov", other papers cited, no formula (KS p. 4) | Louis 1979 | not stated (9.9) |
+| — gustiness | "additive", 1 m/s, no formula (KS p. 4) | 1 m/s, added in squares | not decidable from print |
+| ocean | slab of 1 m, no transport, albedo 0.35 (KS p. 4) | the same | same |
+| — heat capacity of its water | 3989 · 1035 = 4.13·10⁶ J m⁻³ K⁻¹ (KS p. 4) | 4.0·10⁶ (−3 %) | **differs** (9.1) |
+| ice, snow on the ground | none (KS p. 3) | sea ice off; falling snow melts in the slab and costs it heat | see latent heat (9.3) |
+| surface pressure | 1 and 3 bar, all else as the reference (KS p. 12) | the same | same |
+| R_d, c_p | 287, 1004 (KS p. 3) | 287.04, 1004.8 (+0.02 %, +0.08 %) | **differs** (9.1) |
+| radius, rotation, gravity | Earth's; values not stated | 6371.22 km, 7.292·10⁻⁵ s⁻¹, 9.80616 | same |
+| orbit | perpetual equinox, alike in both hemispheres (KS p. 3–4) | the same, no daily cycle | same |
+| grid | "mostly" T42, finer for small eddies; not said run by run (KS p. 3) | T21 | **differs** (9.5) |
+| levels | 30; middle of the top one at 0.46 % of the surface pressure (KS p. 3) | 26; at 0.24 % | **differs** (9.6) |
+| smoothing | ∇⁸, 12 h at the smallest scale (KS p. 4) | ∇⁸, 2.4 h | **differs** (9.7) |
+| sponge at the top | above the boundary layer ∇⁸ is "the only frictional process" (KS p. 4) | winds above σ 0.02 braked in 1 day | **differs** (9.8) |
+| energy fixer, time step | not stated | fixer on, 20 min | not stated |
+| length, window | at least 1500 days, then at least 1500 averaged (KS p. 3) | 3000 days, last 1500 | same |
+| start | not stated | isothermal 280 K with small noise | not stated |
+| the judged number | equator-to-pole difference of surface temperature against pressure (KS p. 13, Fig. 15c); which latitudes: not stated; no numbers printed, read off as 42 → 37 K (± 1–2) | two rows beside the equator (± 2.8°) minus the two last rows (± 85.8°), both hemispheres, 1500-day mean; judged by the sign of 3 minus 1 bar | not stated how taken |
+
+**Were the differences tested?**
+- **9.1 Constants (Stefan–Boltzmann, R_d, c_p, slab water): never tested.**
+- **9.2 Path of the sunlight: never tested in item 9.** The changed input, by arithmetic, is not small: the air takes 14.8 % of the downward sunlight instead of 7.7 %, and the planet absorbs 238.6 instead of 230.1 W m⁻². What that does to the judged number is not known.
+- **9.3 Freezing and snow: never tested in item 9.**
+- **9.4 Weight of water vapour: never tested** (P11, the owner's).
+- **9.5 Grid, T21 → T42** (with the step 20 → 15 min): "the grid (with its step) is a cause: supported", narrowly (investigation-polar-air, 3). 3 minus 1 bar: −0.06 → −2.58 K.
+- **9.6 30 levels, height of the top: never tested** in this case.
+- **9.7 Smoothing, 12 h.** At T21, excess heat high up: "part of the cause" (investigation-polar-air, 4). At T42: equator − pole "undecided" (−2.58 → −3.56 K), excess heat "part of the cause at T42" (investigation-polar-air, 7).
+- **9.8 Sponge: never tested** in this case.
+- *Not stated in print, but looked at:* **9.9** exchange law, by a calculation with the air held fixed: at most 0.4 K at the pole (2026-12-23 (14)); shallower boundary layer: "not shown" (investigation-polar-air, 6).
+
+### 13.4 Two things seen while reading (for the coordinator; nothing changed)
+- **9.2 and 9.3 could be set as printed by keys that exist now** (`sw_path = "vertical"`, `phases = "vapour_liquid"`). The same two differences were corrected in item 1 on 2026-12-22/23 (D1, D2 there). Item 9's runs are older (2026-12-18) and were not corrected.
+- **Item 9's judged pair has no recorded equilibrium test.** SPEC.md §9.5.2 wants climatologies for gates from equilibrated runs only: trend of the last 10 annual means of T_s below 0.02 K/yr and net flux at the top within 0.3 W m⁻² of the closure residual. The runs are 8.2 years long with 7 saved rows, so `tools/equilibrium.py` cannot test them.
+  By hand from the runs that repeat them exactly (`out/item9/ks15_p*_flux_t21`, a snapshot every 100 days) and their continuation to day 4500: net flux minus residual **−0.012** and **−0.011** W m⁻² (days 1500–3000, inside 0.3);
+  trend **+0.012 ± 0.013** (1 bar) and **+0.022 ± 0.016** K/yr (3 bar) over days 1500–4500. So nothing shows that they are unsettled, but the trend part of the rule is **not shown** to be met. The south pole at 3 bar was already "not steady at the pole" (investigation-polar-air, 2).
