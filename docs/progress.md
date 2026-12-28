@@ -13733,6 +13733,10 @@ for the runs with an ocean; the papers' grids lie nearer to T21.
 **Failed checks on GitHub, looked at on the owner's question, 28 Dec 17:25.** 37 of the last 200 runs since 26 Dec failed, all on five working branches; main is green (last four runs). `investigation-polar-air` (18): cases with the key `ri_crit_depth`, which that branch's code does not know. `planet-item-rules` (5): the Hab 1 case needs a star spectrum that is not in git.
 `stable-column` (7): a style rule in `gabls1.rs`. `plant-resistance` (5): own time-step test, green since. `energy-smoothing-repair` (2): row A0 left failing on purpose, green since. The coordinator had not watched the branches' checks. Now in the workers' rules. Before anything of the first three goes to main it must be green.
 
+**Design of the last longwave attempt received, 28 Dec 17:41** (`longwave-ozone` 416352f, `docs/plans/longwave-ozone.md`; nothing built, no unseen column opened, rule NOT frozen). Recommended: finer strengths only in 500-580 and 760-1250 cm-1, about 75 terms, two candidates at most, cuts from spectra alone; ozone in sunlight and longwave together, from the case.
+Stops 4, 12, 22 January; chance about one in three (the worker's guess); 2.5 to 2.8 times today's time (estimate). Findings of the worker on seen columns, not repeated by the coordinator: the 54 terms owe part of their good dry rows to two errors that cancel; the missing ozone explains most of the 19 K cold at 20 hPa (rough).
+Questions 340 (P3 criterion 2, missed by line by line itself), 341 (the 104 design columns without counting), 342, 343, 344 to the advisor. 345 is answered by the settling rule: Ben 1 needs ten "years". Meanwhile only: ozone lines, cuts from spectra, scripts into the repository.
+
 ## 2026-12-24 (vegetation-tuning-reading) — Vegetation, land evaporation and the tuning: plants have no resistance in plan or code; vegetation makes the land evaporate more (question 290; branch `vegetation-tuning-reading`)
 
 A reading: code, records, saved output, papers. Nothing built or run; steps 8–10 stay paused. All of it: `docs/plans/vegetation-tuning-reading.md`; tool `tools/vegetation_evaporation.py`.
