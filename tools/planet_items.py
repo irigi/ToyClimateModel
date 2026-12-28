@@ -246,6 +246,10 @@ def item4(out):
         line("mark 1: shorter of the two cells at 600 hPa [deg]", np.minimum(east, west), 90, at_least=True)
         print(f"    mass flow left at 1000 hPa: {max(res):.2f} of the strongest (0 would be exact)")
         line("mark 2, the OLD way: sigma 0.2-0.3, 60S-60N [m/s]", old[:, 0], 24, paper=p2)
+        if name == "i4_3000k":
+            m, (lo, hi) = old[:, 0].mean(), THAI_MARK2
+            print(f"    published models of a like planet (THAI Hab 1): {lo} to {hi} m/s; this run is "
+                  + ("above them all" if m > hi else "inside their spread" if m >= lo else "below them all"))
         side = {"whole planet": np.ones(len(lon), bool), "east of the star": ((lon - sub) % 360) < 180,
                 "west of the star": ((lon - sub) % 360) >= 180}
         for label, k in side.items():
@@ -257,6 +261,9 @@ def item4(out):
         line("mark 3: 45-75 deg less 0-20 deg, sigma 0.3-0.4 [m/s]", old[:, 1], 0, paper=p3)
         line("wind over the equator, sigma 0.1-0.25 [m/s]", old[:, 2], 0)
 
+
+# the same quantity in the four published models of THAI Hab 1, a like planet (tools/thai_hab1_winds.py): lowest, highest
+THAI_MARK2 = (35.1, 43.8)
 
 ITEM6 = {1200: (0.45, 230, 47), 1600: (0.49, 246, 48), 2000: (0.51, 266, 58)}
 

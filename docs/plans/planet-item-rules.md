@@ -252,6 +252,30 @@ AD Leo's measured quiet spectrum, the file the paper names (p. 12; Segura et al.
 
 **The old 70 m/s and the new number.** Old: `climatology/zonal_u.npy` of the run `hm18_fix` (time and zonal mean on the model's own levels, days 900 to 1800), mass mean of the levels with sigma 0.2 to 0.3 (about 200 to 300 hPa), area mean from 60° S to 60° N: 69.6 m/s. The new tool repeats it (`planet_items.py old`: 69.6). The paper's quantity is the same kind, the zonal-mean wind of its Fig. 9 (p. 31), on pressure levels and also for the halves east and west of the star. The tool prints both ways for every planet. Two differences stay: the paper's "at most about 14" is read off a colour scale, and its figure shows the warmer planet of the star (7.65 days, 1575 W/m²), not ours (8.83 days, 1299 W/m²).
 
+**Second source for the winds of the 3000 K planet (information; the rule and its limit of 24 m/s are unchanged; read 28 Dec before any wind of our Hab 1 run).** The four THAI Hab 1 models, Sergeev et al. (2022, Planet. Sci. J. 3, 212, doi 10.3847/PSJ/ac6cf2), Fig. 10 (p. 18 of arXiv:2109.11459), a contour picture with lines every 10 m/s, so good to about 5 m/s. Their published fields give the same quantity directly (`tools/thai_hab1_winds.py`; at 250 hPa it repeats the picture's contours):
+
+| m/s | mark 2 (200–300 hPa, 60° S–60° N) | east / west half | mark 3: 45–75° less 0–20° | over the equator, 100–250 hPa |
+|---|---|---|---|---|
+| ExoCAM | 43.8 | 34 / 53 | −22 | 43 |
+| LMD-G | 42.8 | 30 / 56 | −27 | 43 |
+| ROCKE-3D | 39.6 | 45 / 35 | +40 | 22 |
+| UM | 35.1 | 31 / 40 | −15 | 32 |
+| Haqq-Misra et al. (2018), one model | at most about 14 | – | about +13 | – |
+
+- **All four lie above item 4's limit of 24 m/s**, and three of four fail mark 3. The limit rests on one model.
+- A like planet, not the same: Hab 1 has a 2600 K star, 6.1 days, 900 W/m², 400 ppm CO₂, 0.91 Earth radii, 9.12 m/s²; item 4's has 3000 K, 8.83 days, 1299 W/m², no CO₂, Earth's size and gravity.
+- **Reading, fixed now that the spread is known:** 35 to 44 m/s is "inside the spread", no fault shown. 24 to 35 m/s lies between the two published answers, no fault shown either. Above 44 m/s is above all five models; the old 69.6 m/s is 1.6 times the highest. This goes before the rows on 24 and 40 m/s in the table.
+
+**Noda et al. (2017, Icarus 282, 1–18, doi 10.1016/j.icarus.2016.09.004), read off Fig. 4c (p. 5) and Fig. 7 (p. 9).** Another quantity, so only for the size: wind over the equator at sigma 0.17 (good to about 3 m/s), and the mean of the whole air mass (about 1 m/s). Ω* is Earth's day over the planet's; between its runs I drew a straight line.
+
+| planet of item 4 | Ω* | Noda, equator at sigma 0.17 | Noda, whole air mass | Haqq-Misra, mark 2 |
+|---|---|---|---|---|
+| 3700 K, 44.33 d | 0.023 | about 8 | about 4 | about 3 |
+| 3000 K, 8.83 d | 0.113 | about 40 | about 23 | at most about 14 |
+| 2600 K, 4.51 d | 0.22 | about 59 | about 33 | over 40 |
+
+Its planet is simpler: 1380 W/m², a surface that holds no heat, no clouds, air that lets all sunlight through, only water vapour absorbing heat radiation. It has the broad eastward wind over the equator already from 20 days (Ω* 0.05) down, and jets in middle latitudes only from about 1.4 days. So there too the 8.83-day planet blows harder than in Haqq-Misra's model.
+
 **Set-up against the rule's tables:** as listed there. Stars of item 4: BT-Settl 3700, 3000 and 2600 K with log g 5.0 (the paper names none). Each case file lists what differs from the Hab 1 case.
 
 ## For the owner
