@@ -13616,6 +13616,11 @@ cause not settled. The coordinator repeated the rows, their errors, the settling
   the four runs in quadrature the errors are 0.23 and 0.14 K; no word changes.
 - **Item 9 stays NOT MET, nothing is re-judged.** Which case is the judged one is the owner's question for the end report. All runs of the week are finished; none is running.
 
+**Item 7, offline check of the clear-sky longwave ordered, 28 Dec 14:02** (coordinator, on the advisor's suggestion; worker of `investigation-dry-planet`). Saved columns of the settled 54 degree
+planet, pole and equator: today's form, the 54-term form, line by line. Question: does today's form hold back heat over the poles as on Ben 1? No climate run, information only, no
+word on what the planet would do; limits are pushed before the calculation. It departs from the plan's "no search for a cause this week", as the reading of section P did.
+The end report's second draft (`docs/plans/investigation-week-report.md`) waits for it.
+
 ## 2026-12-24 (vegetation-tuning-reading) — Vegetation, land evaporation and the tuning: plants have no resistance in plan or code; vegetation makes the land evaporate more (question 290; branch `vegetation-tuning-reading`)
 
 A reading: code, records, saved output, papers. Nothing built or run; steps 8–10 stay paused. All of it: `docs/plans/vegetation-tuning-reading.md`; tool `tools/vegetation_evaporation.py`.

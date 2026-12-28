@@ -180,7 +180,7 @@ In every way item 9 also stays failed unless you answer yes to question 4 and th
 | Items 4, 5, 6 and Hab 1 | 42–88, more if slow | no |
 | Item 2 again, item 9 again | not added up yet | no |
 | Short runs to full length | 100–170 | no, only if you want it |
-| Long final Earth runs, one with a full ocean | 13 and 56 (the advisor's figures) | no; the 56 need your word |
+| Long final Earth runs, one with a full ocean | about 13 and 56, the 56 in pieces | no; they need your word |
 
 **When could the planet milestone be reached?** At the earliest about 2 to 3 weeks after the tuned Earth, so 7 to 10 weeks from your decision by way B, and only if the whole chain in section 2 goes right. By A or C it can't be reached: Ben 1 stays failed beside items 1 and 7.
 
