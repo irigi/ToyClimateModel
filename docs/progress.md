@@ -13715,6 +13715,9 @@ Limit to be said with the result: the sea roughness key is off by default. The s
 In THAI, two of four models let ice grow, LMD-G stops it at 1000 kg/m2, the UM only changes the albedo (inference). `tools/own_settling.py` has no code review; `thai_hab1.py` still has the withdrawn trend rule and must change before a judged run.
 **To correct on `investigation-dry-planet`, section O1:** 0 degrees, years 41 to 50, misses 9.5.2 by the trend, not by the balance.
 
+**The owner passed the four questions on to the advisor, 28 Dec 17:17** (coordinator's window, verbatim): "Please ask any decisions from Fable advisor". The advisor's answers to these four count as the owner's, criteria included. Read by the coordinator for later: questions go to the advisor first;
+switching anything on for good, starting the tuning, #65, deletions and whatever can't be undone are still shown to the owner before.
+
 ## 2026-12-24 (vegetation-tuning-reading) — Vegetation, land evaporation and the tuning: plants have no resistance in plan or code; vegetation makes the land evaporate more (question 290; branch `vegetation-tuning-reading`)
 
 A reading: code, records, saved output, papers. Nothing built or run; steps 8–10 stay paused. All of it: `docs/plans/vegetation-tuning-reading.md`; tool `tools/vegetation_evaporation.py`.
