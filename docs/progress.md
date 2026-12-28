@@ -13540,6 +13540,13 @@ passed or failed, whose judged run did not take the test of 9.5.2 gets the line 
 settling check, or must they run to 9.5.2's length, with the machine hours per gate. No run now. (d) Item 7's criterion stays as written; the report says
 where 54 and +-6 come from. If Ferreira et al. (2014) differs from SPEC.md's sentence, that goes to the owner as a question on the criterion.
 
+**Set-up differences of items 1 and 9 against their papers, 28 Dec 10:25** (branch `investigation-polar-air` 5fdf0d8, section 13; reading only). Both judged pairs use
+the papers' own grey longwave, so **a new longwave would touch neither gate**. **Fault found in item 9's judged case:** the paper's sunlight goes straight down
+(eq. 10, exp(-0.08 sigma^2)), ours on the slanted path, so the air takes about 14 to 15 % of the sunlight instead of 7.7 %; freezing is on, in the paper there is
+only vapour and liquid. Item 1 was corrected for both on 22/23 December with existing keys, item 9 was not; all runs of this week for item 9 carry
+both. Checked by the coordinator in the paper, `gray.rs` and the saved settings. Effect on the gate unknown. Item 9 stays NOT MET. **Question 330 (OPEN, sent to the
+advisor):** two pairs of information runs with the paper's sunlight (T21 one change; T42 with 12 h and both changes).
+
 ## 2026-12-24 (vegetation-tuning-reading) — Vegetation, land evaporation and the tuning: plants have no resistance in plan or code; vegetation makes the land evaporate more (question 290; branch `vegetation-tuning-reading`)
 
 A reading: code, records, saved output, papers. Nothing built or run; steps 8–10 stay paused. All of it: `docs/plans/vegetation-tuning-reading.md`; tool `tools/vegetation_evaporation.py`.
