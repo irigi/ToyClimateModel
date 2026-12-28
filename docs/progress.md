@@ -13439,6 +13439,16 @@ It would change the core for every planet and Earth's reference; nothing is prop
 (limit 0.3); the lowest trend so far, the imbalance unchanged. `_c7` runs since 01:54 with 4 threads. The T42 pair with 12 h smoothing ended well at
 01:59 (10 blocks, rc 0); its reading by section 10 has begun.
 
+**Question 325, the T42 pair with the paper's smoothing (12 h) read by the frozen section 10, 28 Dec 02:05.** Branch `investigation-polar-air` f4f3b66.
+Equator minus pole, 3 minus 1 bar, K (paper -5 +- 2): T21 2.4 h +0.06 (0.53), T21 12 h -2.71 (0.24), T42 2.4 h -2.58 (0.28), **T42 12 h -3.56
+(0.23)**. Frozen word: **"undecided"**, because the two readings differ (rows -0.99 +- 0.37 "one effect"; equal areas -0.92 +- 0.28 "undecided").
+Excess heat high up X: 9.03, 4.11, 3.00, **1.13 (0.15)** K: "part of the cause at T42" (-62 %). Spectra with 12 h: "neither" at both pressures.
+Item 9 is **not judged** by this: with the paper's own grid, order and time the model stands inside the paper's range (-3 to -7), but a judgment
+with other smoothing is the owner's decision. Added after the numbers: grid or smoothing alone gives most of the change, both together about 1 K
+more, not the sum. Energy made in the air at T42: +0.010 and +0.016 at 2.4 h, -0.044 and -0.047 W/m2 at 12 h; the smoothing still makes +0.02 to
++0.03 there, so a loss of 0.06 to 0.08 has another, unknown cause. It is far too small to explain the 0.9 K colder planet at T21.
+The coordinator recomputed equator minus pole, T_s and the made energy from the saved blocks: the same.
+
 ## 2026-12-24 (vegetation-tuning-reading) — Vegetation, land evaporation and the tuning: plants have no resistance in plan or code; vegetation makes the land evaporate more (question 290; branch `vegetation-tuning-reading`)
 
 A reading: code, records, saved output, papers. Nothing built or run; steps 8–10 stay paused. All of it: `docs/plans/vegetation-tuning-reading.md`; tool `tools/vegetation_evaporation.py`.
