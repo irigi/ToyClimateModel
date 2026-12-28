@@ -13491,7 +13491,9 @@ made by the model 0.105 (two thirds of what is still stored). The 0 degrees piec
 mean 228.27, new 228.13 K, change -0.14 K (significant from 0.48, limit 2 K; range 209.5 to 223.5). Settled by section B. Day / night 262.3 / 194.0
 K, as before. No air below 150 K. Made energy -0.066 W/m2 (loss, cause unknown; -0.046 at 2.4 h). Beside it the 54-term longwave: 215.18 K, not
 settled at the judged length. So weaker smoothing is no substitute for a new longwave on this planet; it says nothing on whether the 54-term form
-is ready, nor on other planets. The coordinator repeated both means from `diagnostics.csv`. Item 3 stays as judged.
+is ready, nor on other planets. The coordinator repeated both means from the
+continuous mean `mean_ts.npy` (228.14 and 228.28 K; the tool has 228.13 and 228.27). (Correction: an earlier version of this entry said "from `diagnostics.csv`"; those 13 single
+moments give 228.29 and 228.13 K, a change of +0.17 instead of -0.14, both within the significance of 0.48.) Item 3 stays as judged.
 
 ## 2026-12-24 (vegetation-tuning-reading) — Vegetation, land evaporation and the tuning: plants have no resistance in plan or code; vegetation makes the land evaporate more (question 290; branch `vegetation-tuning-reading`)
 
