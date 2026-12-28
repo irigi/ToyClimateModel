@@ -13836,6 +13836,9 @@ Time per step +4 % (T42). To be kept in sight: a small loss of 0.02 to 0.03 on t
 **Item 4, rule (d) written exactly, 28 Dec 23:12** (`planet-item-rules` 06babc1, before any new wind was read): eastward at 100 to 250 hPa, 10 S to 10 N; at most 59.0 m/s at 200 to 300 hPa, 60 S to 60 N; that speed grows from slow to intermediate to fast, both steps beyond their 95 % error. **Question 389** to the advisor: does the 59 bind the fast planet too? By the owner's words yes; but no upper number is published for it.
 Until it is answered no wind is read, that of Hab 1 included.
 
+**#190 (ad8dde0) and #188 (801b256) merged, main's check green after each; recorded 28 Dec 23:22.** Question 389 is the owner's: the advisor and the coordinator advise that the 59 m/s bind the intermediate planet only; asked tonight, no wind of ours is read before the answer.
+**Merge order #191** (head f0b6c7d; SPEC.md 9.5.2, one repetition for every planet; the owner's decision of about 23:00, point 4) for when the checks are green. Item 4's text for SPEC.md follows after the answer to 389.
+
 ## 2026-12-24 (vegetation-tuning-reading) — Vegetation, land evaporation and the tuning: plants have no resistance in plan or code; vegetation makes the land evaporate more (question 290; branch `vegetation-tuning-reading`)
 
 A reading: code, records, saved output, papers. Nothing built or run; steps 8–10 stay paused. All of it: `docs/plans/vegetation-tuning-reading.md`; tool `tools/vegetation_evaporation.py`.
