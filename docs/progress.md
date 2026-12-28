@@ -13575,6 +13575,26 @@ runs ended early, no machine time). The meaning of "year" in 9.5.2 for planets w
 short runs. **Items 4, 5, 6 and Hab 1 were never judged: near the top of the end report,** each with what it asks, whether a case exists, its cost and what stands in the way.
 SPEC.md lets at most two items fail, so "four failed" is not the whole count; whether unjudged counts as failed is the owner's question.
 
+**Item 7, yearly heat budget by latitude read, 28 Dec 10:40** (branch `investigation-dry-planet` cb4c4d7, section P; plan ecb4c91 pushed before; settled, ice-free runs only). At 54 degrees:
+the air carries heat AWAY from the poles (80 to 90 degrees -20 W/m2; about 0.4 PW), and poles and equator absorb nearly the same sunlight (230.7, 233.8). So
+**yearly transport and yearly sunlight speak against being what makes the poles warmer; the longwave is consistent with it** (poles lose 209.7, equator 226.2 W/m2;
+offline: cloud +28, humidity +12, estimates). Whether the clouds cause the warm poles or follow them: cannot be told (question 235). Against the papers' figures
+(read by eye, +-5 and +-2 K): **equator too cold** at 54, 60 and 90 degrees (13 to 16 K, of which our planets' lower mean explains 7 to 12), **winter pole too warm** at
+54 against Ferreira (300 against 291 K). Theirs has a full ocean, ours a 50 m slab without currents; in their own test at 90 degrees a slab makes the polar cap about 9 K
+warmer in the yearly mean. The ocean does not explain Linsenmeier, who has a slab too and a contrast 11 to 13 K smaller than ours. No cause shown.
+Named for the owner, not started: at 54 degrees the wind-driven ocean (11 to 15 h plus the ocean's cost, never run on this planet), and `low_cloud = "rh"` (7 to 15 h).
+The coordinator repeated the budget rows and the item 7 contrasts from the saved maps and looked at Figs. 3, 11 and 14; the offline cloud and humidity terms are the
+worker's. `tilt_budget.py` (changed) and `tilt_compare.py` have no code review.
+
+**Items 4, 5, 6 and THAI Hab 1, 28 Dec 10:40** (branch `planet-items-unjudged` 92e98e2, reading only): none was ever judged. The owner ordered them on 18 Dec as acceptance runs one at a
+time; on 20 Dec they were left to the coordinator to schedule, and that was not done. Item 4: 1 of 3 cases, rule for naming a regime missing. Item 5: no
+case, no star spectrum. Item 6: 1 of 3 cases. Hab 1: a case on older settings. Hours at T21, estimates: 14 to 30, 9 to 20 (sign only), 14 to 30, 5 to 8; with slow
+settling up to four times that. As SPEC.md is written item 3 counts once, so Hab 1 cannot change the count. Four items have failed where two may, so none of these
+runs can by itself bring P7 to accepted. For the owner: does unjudged count as failed, one item 3 or two, T21 or T42, item 5's spectrum.
+
+**Question 330, runs started 28 Dec 10:34** (faafd0b, section 14 pushed before): R1 now, R2 follows by itself; runner `tools/polar_air_sunlight.sh`, 8 threads, added to
+the pause tool. No frozen water in the start states. The absorbed sunlight is 230.15 W/m2 (control 238.6; the paper's formula 230.1). R1 can only see changes from about 2 K.
+
 ## 2026-12-24 (vegetation-tuning-reading) — Vegetation, land evaporation and the tuning: plants have no resistance in plan or code; vegetation makes the land evaporate more (question 290; branch `vegetation-tuning-reading`)
 
 A reading: code, records, saved output, papers. Nothing built or run; steps 8–10 stay paused. All of it: `docs/plans/vegetation-tuning-reading.md`; tool `tools/vegetation_evaporation.py`.
