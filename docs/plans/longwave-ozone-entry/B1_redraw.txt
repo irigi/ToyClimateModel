@@ -1,0 +1,12 @@
+E2, seen columns: tools/lw_vapour_fullB1.json | 400 columns in 9 groups of [10, 20, 20, 20, 20, 76, 70, 111, 53] | 2000 draws, 65 rows of the owner's four parts
+  left out, the reference cannot carry them: 1 dry down mean, CO2 0/400/1600, 2 earth down mean, vapour 10-20
+  on the set itself broken: none
+  2 earth down mean, vapour 40-                                  broken in  43.9 % | on the set 2.013 of 2.083
+  2 earth down mean, vapour 20-40                                broken in   1.9 % | on the set 0.914 of 1.515
+  4 rms over layers and columns                                  broken in   1.4 % | on the set 0.363 of 0.500
+  2 earth OLR mean, vapour 20-40                                 broken in   0.6 % | on the set 3.762 of 5.258
+  part 1 alone: 0.0 % (500 draws)
+  part 2 alone: 44.8 % (500 draws)
+  part 3 alone: 0.0 % (500 draws)
+  part 4 alone: 1.6 % (500 draws)
+ANY ROW BROKEN IN 46.1 % OF THE DRAWS, limit 15 %: MISSED | with the drawn excuse 46.1 %
