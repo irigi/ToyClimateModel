@@ -13161,6 +13161,19 @@ Code, records and saved restarts only; no run, no build, no default changed. All
 
 **In plain words.** To keep the model calm we blur the temperature a little at every step. We blur it so that the average temperature stays the same. But heavy air counts more than light air, and that was not respected. So each blurring adds a trace of heat: harmless on most planets. Whether it is also what goes wrong on worlds with high mountains, five short runs must show.
 
+## 2026-12-28 (tilt-longwave-offline) — 54° planet: today's longwave holds back 4 to 5 W m⁻² more over the poles than over the equator in clear sky; "small, undecided", close to the limit (question 235 stays open; branch `investigation-dry-planet`)
+
+Offline, saved columns, information only; no climate run, no verdict. Ordered by the coordinator on the advisor's suggestion, a departure from "no search for a cause this week". Plan frozen first (54b04c1); tables in `docs/plans/investigation-dry-planet.md`, section Q; tool `tools/tilt_lw.py` (no code review; right on a Ben 1 cell with a known answer).
+
+- **Outgoing longwave, today's form less line by line:** poles −10.3, equator −6.0, **poles less equator −4.3 W m⁻²** (estimated year −4.8; −2.9 to −3.8 against two other references). Limit for "a share supported": −5; error of the reference 1.4. The sign favours warm poles.
+- **Size:** about a quarter of the 16.5 W m⁻² by which our poles lose less, but not a part of it: that number holds clouds, this one is clear sky.
+- **54-term form:** −0.6 (year −0.4), no contrast beyond the reference's error.
+- **Not the fault of Ben 1:** there 34 W m⁻² too much reach the ground in dry air; here 3 to 7, in moist air.
+- **Ranges:** inside, except one layer near 7 hPa a little below 150 K in 14 of 128 columns.
+- **Not available:** columns of midwinter and midsummer (never saved; estimates only).
+
+**In plain words.** We asked whether our old formula for heat radiation keeps the poles of the tilted planet too warm. In clear air it does hold back a little too much heat there, more than at the equator, and the new formula does not. But the amount falls just short of what we had said would count, and most of this planet is under cloud, which we did not test. So it may help a little; it is not shown to be the reason.
+
 ## 2026-12-28 (tilt-budget-settled) — Item 7: at 54° our winter poles are too warm and our equator too cold; yearly transport is not what warms the poles (question 235 stays open; branch `investigation-dry-planet`)
 
 Reading of saved output only (the radiation code was evaluated offline for the clear-sky estimate). It departs from the week's "no search for a cause": decided through the advisor, 28 December 10:30, because the runs ended early and the reading costs no machine time.

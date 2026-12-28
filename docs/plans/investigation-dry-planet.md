@@ -691,3 +691,30 @@ New here: the settled state, a better reference (self-broadened lines, water up 
 
 **Limits known now:** clear sky only; our planet has 0.77 to 0.85 cloud cover, and thick cloud hides an error of the air below it. So D is not a part of the 16.5; the ratio only shows the size.
 **Tool:** `tools/tilt_lw.py`, no code review. Tried on one Ben 1 cell before the freeze: reference 68.86 (recorded 68.87) and down 35.87 (36.00); errors of today's form +22.76 / +35.12 and of the 54 terms +0.12 / -0.07, the same as the recorded tool gives.
+
+### Q1. Result (computed once, 2026-12-28; plan frozen in 54b04c1; output `out/tilt_lw/report.txt`)
+**Word: "small, undecided", close to the limit.** Poles less equator, today's form is off by **-4.3** W m-2 on the saved columns and **-4.8** in the estimated year (limit -5, error of the reference 1.4). The sign is the one that favours warm poles.
+
+Clear sky, form less line by line, W m-2:
+
+| columns | n | T_s [K] | vapour [kg m-2] | line by line | **outgoing:** today | 54 terms | RRTMG | **down at the ground:** today | 54 terms |
+|---|---|---|---|---|---|---|---|---|---|
+| north pole, end of winter | 32 | 297.5 | 19 | 271.5 | -12.4 | +3.8 | -2.1 | +6.0 | -2.4 |
+| south pole, end of summer | 32 | 309.5 | 108 | 289.7 | -8.2 | +2.4 | -4.1 | +5.4 | +4.2 |
+| **poles, saved** | 64 | 303.5 | 64 | 280.6 | **-10.3** | +3.1 | -3.1 | +5.7 | +0.9 |
+| **equator, saved** | 64 | 288.2 | 17 | 263.4 | **-6.0** | +3.6 | -1.7 | +2.6 | -2.1 |
+| **poles less equator, saved** | | | | +17.2 | **-4.3** | **-0.6** | -1.4 | +3.1 | +3.1 |
+| *estimate:* poles, summer | 8 | 310.2 | 81 | 282.7 | -11.5 | +2.5 | -3.7 | +7.9 | +4.1 |
+| *estimate:* poles, winter | 8 | 301.7 | 30 | 275.4 | -11.7 | +3.6 | -2.6 | +7.2 | -1.2 |
+| *estimate:* **poles less equator, year** | | | | +14.3 | **-4.8** | **-0.4** | -1.5 | +4.5 | +3.5 |
+
+1. **Today's form lets too little out everywhere here, and more so over the poles.** The two states give -4.6 and -3.9. Against the reference with sloping layers the contrast is -3.5 (year -3.8), against RRTMG -2.9 (-3.3): always the same sign and the same row of the table.
+2. **Against the 16.5 W m-2:** 26 % of it in size (29 % in the estimated year), sign as asked. It is **not a part of it**: the 16.5 is with clouds. In clear sky our poles send out *more* than the equator (+13 by today's form, +17 line by line). Under 0.8 cloud cover the clear-sky error can show only in part; how much was not computed.
+3. **54 terms:** -0.6 and -0.4 poles less equator, within the reference's error of zero. They let out 3 to 4 too much at both places.
+4. **Ranges:** pressure (959 to 1064 hPa), CO2 (380 ppm), vapour share (at most 0.037) and the warm end (313 K) are inside. Outside the form's 150 K: one layer at 7 to 8 hPa, down to 148.6 K, in 14 of the 128 columns, all at the south pole; the form holds it at 150 K. The reference tables reach 130 K. RRTMG extrapolates in part (at least 66 % of the air's mass is inside its tables).
+
+**Is it the fault of Ben 1? No.** There today's form sends 34 W m-2 too much to the ground in air without vapour. Here the ground gets 3 to 7 too much, and all columns are moist (9 kg m-2 or more). This is the smaller error in moist air known from Earth.
+**Added afterwards, no part of the word:** today's form was fitted to a reference with methane and nitrous oxide, which this planet does not have. By RRTMG these gases hold back 3.8 (poles) and 4.3 (equator). So they explain about 4 of the 10 and 6 W m-2, and nothing of the contrast (+0.4, the other way).
+**Against 23 December:** -5.9 then, with the weaker reference and unsettled states; -4.3 now.
+
+**Limits.** Two equinoxes, no saved midwinter or midsummer. Clear sky only. The reference and RRTMG differ by 1.4 between poles and equator, as much as the assumed error. `tilt_lw.py` had no code review. Nothing here says what the planet would do with another longwave; that would need a run, which is the owner's.
