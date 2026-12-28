@@ -13090,17 +13090,17 @@ The smooth-snow year runs now, on top of step 1, still "not passed" by its own r
 
 **Longwave information year: started 18:27:07** on the coordinator's word after both rain runs had ended (exit code 0): 6 threads, limit 20 h, 38 s per model day, end expected about 02:30 to 03:30 on 26 Dec [estimate]. Program sha256 d42bd3fe…, built from a673e03, whose code is that of 531c819 (as the worker reports).
 
-## 2026-12-28 (planet-gate-rules) — SPEC.md: settling with growing ice, items 4 and 6, grid of the planet gates (questions 366, 168 b, 370, 372; branch `spec-planet-gates`)
+## 2026-12-28 (planet-gate-rules) — SPEC.md: settling with growing ice, item 6, grid of the planet gates (questions 366, 168 b, 372; branch `spec-planet-gates`)
 
 Decided by the advisor in the owner's place on 2026-12-28. The coordinator had put the four questions to the owner, who answered: "Please ask any decisions from Fable advisor". Docs only; no run, no verdict changed.
 - **Settling (9.5.2), for every planet and the Earth:** both numbers unchanged; heat that goes into growing ice, snow and ice removed above a cap is counted in the balance; ice removed at more than 0.3 W m⁻² stands in the verdict; "year" = whole orbits nearest to 365 days, ten of them; no weaker check for short runs. Earlier verdicts stay.
 - **Withdrawn first form, on record:** the trend *with* its 95 % error below 0.02 K/yr. It was withdrawn after its numbers had been seen (5 of 6 judged gates would have read "undecided"), because ten years of ordinary weather leave an error of 0.01 to 0.05 K/yr, more than the limit. The ice part changes no verdict given so far.
-- **Item 4:** the patterns of Haqq-Misra et al. (2018) are judged. An old, unsettled run suggests a miss under either sentence, so the correction does not help us.
+- **Item 4: nothing changed.** The decision on question 370 (patterns of Haqq-Misra et al. 2018) is suspended (question 388, the same evening): the four published models of THAI Hab 1, a like planet, blow 35 to 44 m/s where that one study has at most about 14, and the old sentence of SPEC.md follows Noda et al. (2017). The rule is the owner's; until then item 4 has none.
 - **Item 6:** the cloud-cover row stays, sign only; second source Yang & Abbot (2014), p. 4.
 - **Grid:** items 1, 2 and 9 at T42, 7 at T21, 3 to 6 at T21 (T42 only if undecided). **Item 9's judged grid was changed after an information run on that grid had been seen** at −3.1 K against an edge of −3.0. It is judged by a new, longer run with its error fixed beforehand, the paper's sunlight and phases, and only the smoothing that is that grid's default on that day.
 - **Item 2 is judged anew at T42 at the same time and loses its pass if it misses.** All after the repairs; a single run over 24 h needs the owner's word.
 
-**In plain words.** A planet on which ice keeps growing gives off heat for centuries although its climate no longer changes. We now count that heat separately, so such a planet can be judged at all. Two sentences of the plan were corrected from the studies. And we fixed on which grid each planet test is judged, for the test this may help and for the one it may hurt.
+**In plain words.** A planet on which ice keeps growing gives off heat for centuries although its climate no longer changes. We now count that heat separately, so such a planet can be judged at all. One sentence of the plan got its missing source. And we fixed on which grid each planet test is judged, for the test this may help and for the one it may hurt.
 
 ## 2026-12-24 (vegetation-tuning-reading) — Vegetation, land evaporation and the tuning: plants have no resistance in plan or code; vegetation makes the land evaporate more (question 290; branch `vegetation-tuning-reading`)
 

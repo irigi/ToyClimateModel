@@ -1652,12 +1652,6 @@ figure that mirrors the paper's key figure. Minimum set:
    Noda et al. (2017): three rotation periods spanning their slow, intermediate and fast
    regimes; the circulation pattern (day–night overturning vs. superrotation and
    stationary Rossby gyres vs. mid-latitude jets) matches the regime the paper assigns.
-   *Corrected 2026-12-28 (question 370, P-3):* the bracket was written from memory and does
-   not fit Haqq-Misra et al. (arXiv 1710.00435), whose patterns are judged: slow, a
-   "thermally-direct circulation" with rising air on the day side (p. 11); intermediate,
-   "strong upper-atmosphere superrotation" and "asymmetric zonal jets at midlatitudes"
-   (p. 12); fast, "weak convective motion beneath the substellar point" (p. 12) and "very
-   strong superrotation at all latitudes" (p. 15). Gyres are described, not judged.
 5. **Stellar type and ice**, Shields et al. (2013): the instellation at which an aquaplanet
    freezes over is lower for an M-dwarf spectrum than for a G star (sign required;
    magnitude by the spread rule).
