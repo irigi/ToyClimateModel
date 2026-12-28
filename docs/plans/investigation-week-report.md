@@ -1,4 +1,4 @@
-# What the investigation week found (second DRAFT, 2026-12-28; not yet given to the owner)
+# What the investigation week found (for the owner, 2026-12-28)
 
 Started 26 Dec 2026 19:00, fixed end 2 Jan 2027 19:00. All runs are finished. This week was for information only: nothing was judged again, no default was changed, nothing was tuned.
 "Machine hours" are the computer's time, "agent hours" the time a Claude worker needs to build something. "Estimate" marks a number nobody has measured.
@@ -72,7 +72,7 @@ Item 3 has two halves: Ben 1, a dry planet, and Hab 1, a planet with an ocean. T
 
 ### One side always lit, item 1
 - **Judged:** the coldest place on the night side has 227.8 K; about 240 is needed, 237 at least.
-- **Tried and out as the whole cause:** the smoothing (a share of 2 to 3 degrees is not excluded, the missing 9 are), the mixing near the ground (less mixing made the pole 11 degrees colder), and the heat radiation (it is the study's own formula).
+- **Tried and out as the whole cause:** the smoothing (the air over the pole is about 9 degrees too cold; a share of 2 to 3 is not excluded, the whole is), the mixing near the ground (less mixing made the pole 11 degrees colder), and the heat radiation (it is the study's own formula).
 - **Open:** the cause. **No fourth candidate is named, and I offer no further search.**
 - **How our case differs:** weight of water vapour, the way vapour is carried, a coarser grid (the study: T85 with 30 levels), another filter.
 - **Your choices that touch it:** a repair of the near-ground mixing could make it worse.
@@ -81,10 +81,10 @@ Item 3 has two halves: Ben 1, a dry planet, and Hab 1, a planet with an ocean. T
 - **Judged:** the poles should become warmer than the equator from about 54 degrees of tilt (6 either way). Ours do so from 42.1.
 - **Where the numbers come from:** 54 is in our plan and the 6 is our own spread rule. A study I had not used before (Ferreira and others, 2014) supports "near 54": there, at 54 degrees, the equator is still slightly warmer than the poles. Ours has poles 16 degrees warmer.
 - **Found:** at 54 degrees neither the year's sunlight nor the winds make our poles warm. The poles lose less heat to space. Whether clouds cause that or follow from it can't be told.
-@@OFFLINE@@
+- **Our heat-radiation formula, checked offline under clear skies:** it lets out too little heat at the poles, by about 4 to 5 W/m² more than at the equator. That is the right direction, but small beside the difference of 16 W/m² we would like to understand. **Word fixed beforehand: "small, undecided", close to our limit of 5.** It is not the fault of the dry planet, which sits in dry air. This planet is mostly under cloud, and clouds were not checked.
 - **Settled:** 23.5 and 54 degrees. The planet without tilt was not, after 50 years, but it can't change the 42.1.
 - **How our case differs:** 50 m of water without currents (Ferreira: a full ocean); ice above 3 m is thrown away; no ozone.
-- **Your choices that touch it:** two possible runs, see question 9.
+- **Your choices that touch it:** two possible runs, see question 10.
 
 ## 4. The model makes energy
 - **Cause shown:** the smoothing of the temperature does not keep the energy. It acts everywhere; high land makes it larger.
@@ -117,7 +117,7 @@ A repair needs the Earth tests again (about 40 machine hours). All judged planet
 ## 7. What each repair would do to each test
 | Repair | The four failures | Earth |
 |---|---|---|
-| New longwave formula | Ben 1: probably cured. 1 and 9: nothing. 7: @@LW7@@ | large: 2.5 W/m² less heat stays in, so it forces a new tuning. The model runs 2.2 times slower |
+| New longwave formula | Ben 1: probably cured. 1 and 9: nothing. 7: perhaps a small help; that planet, already colder than in the studies, would probably get colder still | large: 2.5 W/m² less heat stays in, so it forces a new tuning. The model runs 2.2 times slower |
 | 12 h smoothing | 9: better on the finer grid. 1 and Ben 1: no effect shown. 7: unknown | 12 of 13 measures unchanged |
 | Repair of the made energy | none is expected to pass because of it | expected small, not measured |
 | Showers, the form built | unknown for item 7; not tried on any of the four | no run on the globe; clouds too bright |
@@ -132,8 +132,8 @@ A repair needs the Earth tests again (about 40 machine hours). All judged planet
 
 | Way | Tuned Earth, from your decision | What stays wrong |
 |---|---|---|
-| A. Repair the core, settle smoothing and rain, then tune | 2–3 weeks | Ben 1, 1, 7, the showers |
-| B. The same, and beside it one longwave attempt with a fixed end | up to 5–7 weeks; your date | 1, 7, the showers |
+| A. Repair the core, settle smoothing and rain, then tune | 2–3 weeks | Ben 1, items 1 and 7, the showers |
+| B. The same, and beside it one longwave attempt with a fixed end | up to 5–7 weeks; your date | items 1 and 7, the showers; Ben 1 too if the attempt fails |
 | C. Tune now without repairs | 1–2 weeks | everything in A, and the core |
 
 In every way item 9 also stays failed unless you answer yes to question 4 and the new judgment passes. These times are my estimates.
@@ -165,7 +165,7 @@ In every way item 9 also stays failed unless you answer yes to question 4 and th
 ### Last: questions that can wait until after the tuning
 **9. Items 4, 5, 6 and Hab 1.** I recommend the coarse grid, because on the finer one each run with a 50 m ocean would exceed 24 hours. For item 5, only the direction at first, with the star's measured spectrum. Until then they count as open, never as passed.
 
-**10. Item 7, two possible runs at 54 degrees:** another rule for low clouds (7–15 machine hours), or a wind-driven ocean (11–15 plus the ocean's own cost). @@Q10@@
+**10. Item 7, two possible runs at 54 degrees:** another rule for low clouds (7–15 machine hours), or a wind-driven ocean (11–15 plus the ocean's own cost). I recommend the cloud run first, because the check under clear skies explains only little and the clouds are the largest open point.
 
 **11. The mixing in calm air.** I recommend searching on, always tested on item 1 too. A repair found later could ask for a second tuning; until then it is carried as a known fault.
 
@@ -182,12 +182,12 @@ In every way item 9 also stays failed unless you answer yes to question 4 and th
 | Short runs to full length | 100–170 | no, only if you want it |
 | Long final Earth runs, one with a full ocean | about 13 and 56, the 56 in pieces | no; they need your word |
 
-**When could the planet milestone be reached?** At the earliest about 2 to 3 weeks after the tuned Earth, so 7 to 10 weeks from your decision by way B, and only if the whole chain in section 2 goes right. By A or C it can't be reached: Ben 1 stays failed beside items 1 and 7.
+**When could the planet milestone be reached?** At the earliest about 2 to 3 weeks after the tuned Earth, so 7 to 10 weeks from your decision by way B, and only if the whole chain in section 2 goes right. By A or C it can't be reached: Ben 1 stays failed beside items 1 and 7, unless somebody finds a cause for one of those.
 
 ## 9. How far to trust this
 - Limits and words were fixed before each result was read. The tilted planets were extended after their first results were seen, by your order.
 - I repeated the main numbers of each result from the saved files. I did not repeat everything: the split into clouds and humidity at item 7 is the worker's alone.
-- Seven small reading tools had no code review: `item7_end`, `made_energy_read`, `earth_smoothing_after`, `item7_icecap`, `weaker_settling`, `tilt_budget`, `tilt_compare`.
+- Eight small reading tools had no code review: `item7_end`, `made_energy_read`, `earth_smoothing_after`, `item7_icecap`, `weaker_settling`, `tilt_budget`, `tilt_compare`, `tilt_lw`.
 - "Not shown" means that we could not see an effect. It does not mean that there is none.
 - **Two things you were told this week were wrong.** The near-ground mixing is not shown to be the cause of item 1: less of it made the pole colder. And the poles of the tilted planet do not get too much heat brought to them: they lose too little.
 - Details and corrections: `docs/progress.md`, entries of 26 to 28 December.

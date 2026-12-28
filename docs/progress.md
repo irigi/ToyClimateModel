@@ -13621,6 +13621,15 @@ planet, pole and equator: today's form, the 54-term form, line by line. Question
 word on what the planet would do; limits are pushed before the calculation. It departs from the plan's "no search for a cause this week", as the reading of section P did.
 The end report's second draft (`docs/plans/investigation-week-report.md`) waits for it.
 
+**Item 7, offline clear-sky longwave at 54 degrees read, 28 Dec 14:12: "small, undecided", close to the limit** (`investigation-dry-planet` 94fd68d, section Q; plan 54b04c1 pushed before the calculation).
+Outgoing longwave, form less line by line: today's form -10.3 W/m2 at the poles, -6.0 at the equator, **poles less equator -4.3** (estimated year -4.8; limit -5, error of the reference 1.4).
+The sign favours warm poles. 54 terms: +3.1 and +3.6, no contrast. In size about a quarter of the 16.5 W/m2 by which our poles lose less than the equator, but not a part of it: that number is with clouds (cover about 0.8).
+**Not Ben 1's fault:** that one lies in dry air (34 W/m2 too much to the ground, here 3 to 7). Limits: 128 saved columns, two spring equinoxes, clear sky, not a blind test (23 Dec: -5.9 with weaker means), `tilt_lw.py` without code review.
+The coordinator repeated both contrasts and the errors of both forms from the saved columns with an own average (-4.25, -4.76). No status, no verdict; item 7 stays NOT MET, its cause unknown.
+Going to the 54 terms would let out about 13 (poles) and 10 W/m2 (equator) more in clear sky, so a colder planet is expected; not tested.
+
+**End report of the investigation week finished** (`docs/plans/investigation-week-report.md`), after the advisor's criticism of the first draft. The choices in its section 8 are the owner's.
+
 ## 2026-12-24 (vegetation-tuning-reading) — Vegetation, land evaporation and the tuning: plants have no resistance in plan or code; vegetation makes the land evaporate more (question 290; branch `vegetation-tuning-reading`)
 
 A reading: code, records, saved output, papers. Nothing built or run; steps 8–10 stay paused. All of it: `docs/plans/vegetation-tuning-reading.md`; tool `tools/vegetation_evaporation.py`.
