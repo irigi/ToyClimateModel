@@ -718,3 +718,51 @@ Clear sky, form less line by line, W m-2:
 **Against 23 December:** -5.9 then, with the weaker reference and unsettled states; -4.3 now.
 
 **Limits.** Two equinoxes, no saved midwinter or midsummer. Clear sky only. The reference and RRTMG differ by 1.4 between poles and equator, as much as the assumed error. `tilt_lw.py` had no code review. Nothing here says what the planet would do with another longwave; that would need a run, which is the owner's.
+
+## R. Item 7 at 54 degrees with `low_cloud = "rh"`: do the clouds carry a share of our warm poles? (questions 360 to 362; written 2026-12-28, committed before the first step of the run)
+Ordered by the owner on 28 December as information only, with limits written beforehand. One run of a planet with one key changed. **No status, no verdict on item 7, no proposal for a default; nothing is tuned on a planet.** It is run 2 of section P5, now with a smaller limit (below).
+
+**What the key does** (read in the code of the runs' own program, abfcd17; no code change). Below σ 0.8 today's rule `"slingo_lts"` lets cloud from relative humidity form only in rising air, allows none in the lowest layer, and adds a deck where the air is stable. `"rh"` drops all three: cloud wherever the air is moist enough. Above σ 0.8 nothing changes, and the water, thickness and dry-air rules stay.
+**So the run does not take low cloud away.** The stable deck covers only 0.007 of this planet (saved daily rows of `_c2`), so there is almost nothing to lose; what changes is mainly that low cloud is also allowed in sinking air and at the ground. The clouds over our poles sit mostly higher, at σ 0.2 to 0.7 (seen in the two saved states). A null result therefore says nothing about those.
+
+**Known when this was written:** all of sections P and Q, and for the control: contrast (item 7's: two outermost rows less the two at the equator) +16.15 K in `_c1` and +16.22 K in `_c2`; poles less equator in the longwave sent out -16.4 and -16.5 W m-2 (bands 80 to 90° and 0 to 10°). Of the run itself: nothing.
+
+**Runs** (program abfcd17, T21, 50 m slab, 4 threads, `tools/tilt_low_cloud.sh`)
+- *Run:* `lin15_rhlow_o54_t21.toml`, from a labelled copy of the settled state (`_c2`, day 10800), in pieces of 10 years. **At least two pieces, at most four.** It ends after the first piece from the second on that passes SPEC.md 9.5.2 (`tools/equilibrium.py`); two at least, because the test sees only the mean temperature and the ground needs about 5 years to answer. The last piece is read.
+- *Control:* `lin15_def_o54_t21_more.toml`, years 21 to 30 once more with more output (clouds by level, clear-sky fluxes, fields every 30 h). It must repeat `_c2` byte for byte, else stop. It runs last. Tried over 5 days: state and daily rows equal with and without the extra output.
+- *Time:* 2.4 h per piece from 5 days on the free machine, 4.1 h from the old runs beside others. Five pieces: 12 to 21 h. A piece starts only if it and the control still fit in 24 h, counted while the computer is awake; each has a limit of 8 h.
+- *Stop at once:* program ends with an error; Courant number above 0.8 (control 0.60); energy closure beyond 0.3 W m-2 (control 0.05); checksum of program, case or start state differs; less than 10 GB free.
+
+**Reading** (`tools/tilt_low_cloud.py`, once). Means from the saved maps; spread from the ten yearly means of the last piece, taken as five blocks of two years, se = standard deviation / √5, for a difference the two se added in squares. *Significant* = more than 2.8 se.
+
+*360, what changes:* contrast; poles less equator in longwave; cloud cover by band, and low, middle, high and by level; absorbed sunlight; mean T_s. Numbers with se, no limit.
+
+*361, a share?* Δ = contrast of the run less that of the control.
+
+| Δ | word |
+|---|---|
+| not significant | "not shown" (not the same as "no share") |
+| significant, -4.05 K or lower (a quarter of 16.2) | "a share" |
+| significant, +4.05 K or higher | "the wrong way" |
+| significant, between | "less than a quarter", with the sign |
+| no piece passes 9.5.2 | "not settled": numbers, no word |
+
+- The quarter is the coordinator's example and is taken; P5 had named 6 K. Whether |Δ| passes 6 K is said beside it.
+- *If the mean T_s moves by 2 K or more,* the word carries "on a planet x K colder (warmer)", and the share is not called the clouds' alone: we have no run with the same clouds and another mean temperature, so that part cannot be separated.
+- *If ice forms* (yearly cover above 0.01 in any row) the word is "cannot be told, ice", because white ice moves the contrast by itself.
+- "A share" would mean: the contrast hangs on this low-cloud rule. It would not mean that the rule is wrong.
+
+*362, from where?* Only if Δ is significant. The push: net sunlight less longwave at the top in **year 1 of the run**, before the ground has fully answered, less the control's ten-year mean; D_p at 80 to 90°, D_e at 0 to 10°, D_g for the globe. u = 2.8 √1.1 times the year-to-year standard deviation of poles less equator in the control, and at least 2 W m-2.
+
+| | word |
+|---|---|
+| \|D_p - D_e\| below u | "no uneven push: the changed mean temperature, or the answer of the air" |
+| D_p - D_e and Δ of opposite sign | "cannot be told" |
+| \|D_p - D_g\| at least twice \|D_e - D_g\| | "from the poles" |
+| the reverse | "from the equator" |
+| neither | "from both" |
+
+Beside it, no word: the push split into clear sky, clouds in sunlight and clouds in longwave, and the change of low, middle and high cover in the same year. Year 1 holds part of the answer already, so the push is an estimate.
+Also printed for the settled piece: the account poles less equator (clear sunlight, clear longwave, clouds in both, transport). With clear-sky fluxes now saved, the +28 W m-2 of section P4 is measured for the first time; a difference to the estimate is reported.
+
+**Expected (guess):** more low cloud, most of it in sinking air; planet 1 to 6 K colder; contrast changed by less than 4 K, sign unknown. Most likely word: "less than a quarter".
