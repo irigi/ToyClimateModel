@@ -1361,7 +1361,9 @@ Metrics every world suite includes:
     so: "met, with ice removed at N W m⁻²" or "not met, with …";
   - a "year" is the whole number of orbits nearest to 365 days;
   - the 95 % error of the trend is printed beside it and does not enter the test;
-  - a run too short for ten such years is not judged; no weaker check takes its place.
+  - a run too short for ten such years is not judged; no weaker check takes its place;
+  - verdicts given before 2026-12-28 stay as they are; the rule applies to every run judged
+    from that date.
 
 #### 9.5.3 Reference data
 
@@ -1681,7 +1683,9 @@ goes to "Open questions" with the evidence; more than two failures block P8.
 judged on its paper's own grid, or the nearest one of ours, where a run on it stays within
 the owner's limits on run length; otherwise on T21. The verdict names the grid as a limit
 where it is coarser than the paper's. So: items 1 (its paper ran T85), 2 and 9 at T42;
-item 7 at T21, as its paper; items 3 to 6 at T21, and at T42 only if undecided there.
+item 7 at T21, as its paper; items 3 to 6 at T21, because most of their papers' grids (about
+4° × 5°) lie nearer to it and their T42 runs with an ocean exceed the limit on run length;
+at T42 only if undecided there, and then with the owner's word for the run.
 
 #### PV — Vegetation–climate feedback (after P7, before P8; owner, 2026-12-07)
 
