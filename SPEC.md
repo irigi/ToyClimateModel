@@ -1362,6 +1362,9 @@ Metrics every world suite includes:
   - a "year" is the whole number of orbits nearest to 365 days;
   - the 95 % error of the trend is printed beside it and does not enter the test;
   - a run too short for ten such years is not judged; no weaker check takes its place;
+  - *(owner, 2026-12-28)* a run that misses may be repeated **once**: ten more years from its
+    end, fixed beforehand and read alone; what is judged is read on the piece that settled,
+    both pieces are reported, and there is never a third;
   - verdicts given before 2026-12-28 stay as they are; the rule applies to every run judged
     from that date.
 

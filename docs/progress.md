@@ -13102,6 +13102,11 @@ Decided by the advisor in the owner's place on 2026-12-28. The coordinator had p
 
 **In plain words.** A planet on which ice keeps growing gives off heat for centuries although its climate no longer changes. We now count that heat separately, so such a planet can be judged at all. One sentence of the plan got its missing source. And we fixed on which grid each planet test is judged, for the test this may help and for the one it may hurt.
 
+## 2026-12-28 (settling-repetition) — SPEC.md 9.5.2: one repetition of the settling test for every planet
+
+The owner's decision of 2026-12-28, given to the advisor ("Yes to all four as you advise, pass it on"). Docs only. A run that misses the settling test may go on once for ten more "years", fixed beforehand and read alone; both pieces are reported; never a third. Verdicts given before stay as they are.
+*Why:* a planet without any trend misses the 0.02 K/yr by chance in about 7 % of cases if its yearly means scatter by 0.1 K, and in about 36 % at 0.2 K. *What it costs:* a planet that still drifts has two chances of being called settled in place of one; that is why both pieces are reported.
+
 ## 2026-12-24 (vegetation-tuning-reading) — Vegetation, land evaporation and the tuning: plants have no resistance in plan or code; vegetation makes the land evaporate more (question 290; branch `vegetation-tuning-reading`)
 
 A reading: code, records, saved output, papers. Nothing built or run; steps 8–10 stay paused. All of it: `docs/plans/vegetation-tuning-reading.md`; tool `tools/vegetation_evaporation.py`.
