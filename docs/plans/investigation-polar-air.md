@@ -423,3 +423,49 @@ Numbers in brackets (1.1 …) lead to the list of tests under each table. No siz
 - **Item 9's judged pair has no recorded equilibrium test.** SPEC.md §9.5.2 wants climatologies for gates from equilibrated runs only: trend of the last 10 annual means of T_s below 0.02 K/yr and net flux at the top within 0.3 W m⁻² of the closure residual. The runs are 8.2 years long with 7 saved rows, so `tools/equilibrium.py` cannot test them.
   By hand from the runs that repeat them exactly (`out/item9/ks15_p*_flux_t21`, a snapshot every 100 days) and their continuation to day 4500: net flux minus residual **−0.012** and **−0.011** W m⁻² (days 1500–3000, inside 0.3);
   trend **+0.012 ± 0.013** (1 bar) and **+0.022 ± 0.016** K/yr (3 bar) over days 1500–4500. So nothing shows that they are unsettled, but the trend part of the rule is **not shown** to be met. The south pole at 3 bar was already "not steady at the pole" (investigation-polar-air, 2).
+
+## 14. Item 9 with the paper's sunlight (question 330; written 2026-12-28, before the runs)
+
+Decided through the advisor (28 Dec 10:25). **Information only: no status, no re-judging, no setting, whatever the runs show.** Reason: section 13.3, rows 9.2 and 9.3.
+
+**What this does to the week's earlier results.** Every difference found this week for item 9 (grid, smoothing, mixing; sections 8 to 11) was measured between two runs with the same wrong sunlight. **They hold as differences. The distance to the paper is known only after R2.** The −3.6 K of section 10.5 "inside the paper's range" was not in the paper's set-up.
+
+### 14.1 The runs
+| pair | runs, 1 and 3 bar | control | changed keys, nothing else |
+|---|---|---|---|
+| **R1** | `ks15_p{1,3}_sun_t21` (T21, 2.4 h) | `ks15_p{1,3}_polar_t21` | `sw_path = "vertical"` |
+| **R2** | `ks15_p{1,3}_sunliq_t42` (T42, 12 h) | `ks15_p{1,3}_tau12_t42` | `sw_path = "vertical"` **and** `phases = "vapour_liquid"` |
+
+- R2 changes two things at once: it says how far we are from the paper in the paper's set-up (still 26 levels, no weight of water vapour, our sponge), **not which change did it**.
+- Program 8f1fd430…, the one of the controls. Days 3000–4500, five blocks of 300 days. Runner `tools/polar_air_sunlight.sh`, reading tool `tools/polar_air_sunlight.py`, checksums `tools/polar_air_sunlight.sha256`.
+- **Start: the control's own start state of day 3000**, in labelled copies `out/polar_air/sunlight/TEST_ONLY_…`. For R2 that is the T42 state of day 3000 from which the 12 h control itself started, not the control's end (day 4500). Reason: new run and control then have the same start, the same days and the same blocks.
+  The price: R2's first block must settle to the smoothing as well as to the sunlight; the control's first block did the same, and it is left out in both.
+- **Checked before the start.** (a) The copies: 222 arrays equal by sha256, only the named keys differ in the settings record. (b) **Frozen water in the state: there is none.** The state holds vapour only; condensate falls out within the step, and snow on the ground, sea ice and snow on ice are 0 everywhere. So nothing has to be converted, and the program accepts the state (it refuses one with ice or snow).
+  (c) Three days from each copy: rc 0; residual of the heat budget at most 9e-13 K/day; energy closure 0.14 / 0.20 (R1, control's usual size) and 0.05 / 0.06 W m⁻² (R2); snowfall exactly 0 in R2. (d) The saved settings of these tests against the controls': only the keys of the table differ. (e) Absorbed sunlight 230.15 W m⁻² in all four, as calculated from the paper's formula (control 238.6).
+- **Stop rules as in section 12.** A run that breaks one is not read; its partner may end, the next pair is not started. No extension without asking.
+
+### 14.2 Settling rule (decided before the start)
+- The first block is always left out. **The second is left out too** if its judged difference δ (rows, 3 minus 1 bar) lies more than two errors of the last three blocks from their mean. "Error" = standard error of the mean of the three (their scatter / √3), as everywhere in this plan. All five blocks are printed.
+- The control is read over the same days as the new pair. *Mine:* the order does not say it.
+- **R2: trend of the planet's mean T_s** over the kept blocks (straight line, each pressure alone) beyond ±0.02 K/yr in either run: **"not settled"**, numbers printed without a reading. For R1 the trend is printed, without a consequence.
+- *Tried on the controls, which are settled:* the rule leaves out the second block in both, so it also fires by chance; it costs data and does no harm. With the control read as if new, R2's trend is −0.005 and +0.004 K/yr (se 0.004), so 0.02 can be seen.
+
+### 14.3 Limits and words
+δ = equator less pole, 3 minus 1 bar; C = δ(new) − δ(control); se from the block means, four runs in quadrature; significant beyond 2.8 se. Limits (1 K, a quarter of X) from section 10.3. Its words speak of smoothing, so C gets these:
+
+| C, on rows and on equal areas alike | word |
+|---|---|
+| significant and ≤ −1 K | **"towards the paper"** |
+| significant and ≥ +1 K | **"away from the paper"** |
+| significant, under 1 K | "acts, too small to count" |
+| not significant | **"not shown"** |
+| the two readings give different words | "undecided" |
+
+- **X, the excess heat high up:** falls by a quarter or more of the control's and significant: **"a share"** (rule of section 9; used for R2 as well); a rise as large: "the wrong way"; significant but smaller: "acts, too small to count"; else "not shown".
+- **R2 only, δ against the paper's −5 (± 2):** δ ± 2.8 se wholly within −7 to −3: "inside the paper's range"; wholly outside: "outside"; else "at the edge". Both readings must agree, else "undecided". This is a distance, not a verdict.
+- **What can be significant** if the new blocks scatter like the controls': C from about 1.9 to 2.2 K in R1 (with three blocks) and from 0.4 to 0.8 K in R2; X from about 2.4 K in R1 (a quarter is 2.2) and 0.7 K in R2 (a quarter is 0.3). So R1 is blind to changes of δ of 1 to 2 K, and **"not shown" does not mean "no effect"**.
+- Beside it, no limit: planet's mean T_s, absorbed sunlight, sunlight at the ground, evaporation, ground and air of the ring, north and south apart.
+
+### 14.4 Expectation (a guess, written before the runs)
+- **The planet gets colder,** by about 2.6 K (estimate: 8.5 W m⁻² less absorbed, 3.2 W m⁻² per K), and by about the same at both pressures, because the change of the sunlight is the same in W m⁻² at 1 and 3 bar.
+- **δ and X change little: "not shown" in R1,** for the same reason: what is equal at both pressures drops out of 3 minus 1 bar. In R2 also little; freezing concerns about 1 % of the precipitation.

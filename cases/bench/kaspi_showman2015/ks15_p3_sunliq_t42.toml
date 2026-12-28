@@ -1,0 +1,87 @@
+# TEST ONLY, not a benchmark case. Question 330, pair R2, P7 item 9, 3 bar: the paper's sunlight.
+# Plan: docs/plans/investigation-polar-air.md, section 14. Information only: no verdict, no re-judging, no setting.
+# Copy of ks15_p3_tau12_t42.toml (its control) with two changes: the sunlight goes straight down, [radiation] sw_path = "vertical" (Kaspi & Showman 2015, arXiv version, p. 4, eq. 10),
+# and no freezing, [moisture] phases = "vapour_liquid" (the same, p. 4, sec. 2.1.3). Smoothing 12 h as in the paper and in the control.
+# Starts from a labelled copy of the control's own start state of day 3000 (tools/polar_air_sunlight.sh copies).
+schema = 2
+description = "TEST ONLY, sunlight straight down, no freezing. TEST ONLY, smoothing 12 h. Item 9 (P2 insolation, z0, 3000 d): Kaspi & Showman (2015) gray aquaplanet, p_s = 3 bar, no convection scheme, T42 L26; T42, heating budget"
+model = "primitive"
+truncation = 42
+dt = "15min"
+levels = "L26"
+length = "4500day"
+output_every = "100day"
+output_fields = ["ts", "precip", "ps"]
+# Isothermal start at the case's own surface pressure: the jw06 start sets p_s = 1e5 Pa whatever
+# [atmosphere] surface_pressure says (cases.rs, jw06), so ks15_p3_t21.toml ran at 1 bar (P7 scouting
+# finding, 2026-12-13). The paper does not prescribe a start; 280 K with small noise breaks the symmetry.
+initial_condition = { case = "isothermal", temperature = 280.0, noise = 0.1 }
+
+[star]
+t_eff = 5772.0
+luminosity = 0.99927
+mass = 1.0
+
+[orbit]
+semi_major_axis = 1.0
+eccentricity = 0.0
+obliquity = 0.0
+spin = "free"
+diurnal = false
+instellation = 1360.0
+p2_insolation = 1.2
+
+[planet]
+preset = "earth"
+rotation_factor = 1.0
+
+[atmosphere]
+surface_pressure = 300000.0
+composition = { N2 = 0.7808, O2 = 0.2095, Ar = 0.0093, CO2 = 0.0004 }
+
+[moisture]
+condensable = "water"
+initial = "tj16"
+saturation = "liquid"
+phases = "vapour_liquid"
+
+[radiation]
+scheme = "gray"
+tau_eq = 8.4
+tau_pole = 2.2
+latitude_dependence = true
+f_linear = 0.2
+tau_sw = 0.08
+sw_path = "vertical"
+reflectance = 0.0
+
+[boundary_layer]
+scheme = "kprofile"
+z0_ocean = [5e-3, 1e-5]
+
+[convection]
+scheme = "none"
+
+[surface]
+geography = "aquaplanet"
+
+[surface.ocean]
+model = "slab"
+mixed_layer_depth = 1.0
+albedo = 0.35
+initial = "tj16"
+
+[surface.sea_ice]
+enabled = false
+
+[diffusion]
+order = 4
+tau = "12h"
+
+[climatology]
+start = "3000day"
+every = "6h"
+heat_budget = true
+energy_flux = { pressures_hpa = [750, 1500, 2100, 2550] }
+maps = ["ts", "tas", "precip", "evap", "pw", "olr", "asr", "t850", "u850", "v850", "u200",
+        "rsdt", "rsds", "rlds", "rlus", "shf", "lhf", "sfc_net", "surface_heat", "ps"]
