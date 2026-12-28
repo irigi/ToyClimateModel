@@ -13811,6 +13811,14 @@ Four rules, each tried on every published model; the worker and the coordinator 
 
 **Question 386 DECIDED BY THE OWNER, 28 Dec 22:57:** "Yes, record it that way. Please add to the roadmap to ping me about it at the very end." The longwave tables stay on the six public branches with the notice; nothing of them to main; any new table uses openly licensed sources wherever possible; asked again after the last milestone (SPEC.md, after P11). PR #190, head ff07dab; merge order given for when the checks are green. #184 stays a draft.
 
+**FOUR DECISIONS OF THE OWNER, 28 Dec about 23:00, passed on by the advisor, recorded 22:58.** The owner's words to the advisor: "Yes to all four as you advise, pass it on".
+1. **Item 4: rule (d)** of `docs/plans/item4-options.md` (1fb7705). Judged: eastward wind over the equator on the intermediate and the fast planet; wind growing from the slow planet to the fast one; speed at most 59 m/s: published range 14 to 43.8, width 29.8, half of it 14.9 added by P-2, 58.7 rounded. Jets, gyres and overturning are drawn, not judged; no speed limit for the slow planet. Known to the owner: the rule is mild; our old unsettled 69.6 fails it.
+   Set with that old number known and before any new run was read. The lock on the winds is lifted only when the exact layer and latitudes stand in writing.
+2. **Tune first,** with today's longwave, after the repairs and the long smoothing test, and still only on the owner's word. Our own table for all planets is a project after the tuning, not ordered. The planet gate stays blocked meanwhile with three items failed.
+3. **P3 criterion 2: SPEC.md's text stays** (against RRTMG), P3 not reopened. **Known fault, registered here:** today's longwave against line by line on the 378 columns 8.73 W/m2 rms out (limit 8), 6.83 down; 7.45 out without the twelve hot wet columns.
+4. **One repetition of the settling test for every planet** (9.5.2): fixed beforehand, read alone, the range judged on the piece that settled, both pieces reported, never a third. Earlier verdicts stay.
+Points 1 and 4 go into SPEC.md by one small PR after #188.
+
 ## 2026-12-24 (vegetation-tuning-reading) — Vegetation, land evaporation and the tuning: plants have no resistance in plan or code; vegetation makes the land evaporate more (question 290; branch `vegetation-tuning-reading`)
 
 A reading: code, records, saved output, papers. Nothing built or run; steps 8–10 stay paused. All of it: `docs/plans/vegetation-tuning-reading.md`; tool `tools/vegetation_evaporation.py`.
