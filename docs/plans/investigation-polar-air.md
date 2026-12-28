@@ -244,6 +244,20 @@ Stop rules of section 6; a run that breaks one is not read.
 
 Energy piles up in no run. No limit of 10.3 and no part of the pair was changed after this. Details: `docs/progress.md`, entry "investigation-polar-air, 5".
 
+### 10.5 Result of the pair (read once on 2026-12-28 by 10.3 and 10.2, no rule changed)
+Checks passed: program 8f1fd430… and the cases as committed (295099a), start from the labelled copies, only the smoothing time differs, windows as in 10.3, no stop rule broken.
+
+| C = δ(12 h) − δ(2.4 h), K | value (se) | significant from | word |
+|---|---|---|---|
+| rows, as judged (not judged here) | −3.56 − (−2.58) = **−0.99** (0.37) | 1.02 | "one effect" |
+| equal areas | −3.50 − (−2.59) = **−0.92** (0.28) | 0.77 | "undecided": significant, under 1 K, and not smaller than the change at T21 by enough (1.67, needed 1.73) |
+| **both together** | | | **"undecided"** (the words differ) |
+
+- The change goes towards the paper on both readings and in both hemispheres (rows −0.76 north, −1.22 south). On the rows it misses significance by 0.03 K and the size of 1 K by 0.01.
+- **X:** 3.00 → 1.13 K, −1.87 (0.35), a fall of 62 %, significant from 0.99: **"part of the cause at T42"**.
+- **Spectra, rule (A):** T42 with 12 h: "neither" at both pressures (last three waves 0.82 and 0.63 of the power law). Energy does not pile up; with 2.4 h it was 0.12 ("neither") and 0.069 ("cut hard"). 10.2 names no days for these runs; the five instants of days 3300–4500 were used, as at T21.
+- No verdict on item 9, and no setting may be chosen from this.
+
 ## 11. Result of the shallower boundary layer (section 7; read once on 2026-12-27, no rule above changed)
 
 What was changed is **a shallower layer everywhere on the planet**. No stop rule broken, windows and controls as in section 7, `ri_crit_depth` (absent → 0.25) the only difference in the settings. Changed run minus control, K, one se in brackets:

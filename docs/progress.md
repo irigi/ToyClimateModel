@@ -13393,6 +13393,68 @@ The T42 pair with 12 h smoothing is still running; its files were not touched or
 Near the ground the air is stirred. A test of a single column of air had suggested that our model stirs too deep. We made the stirred layer about a third to a half shallower, all over the planet. We had hoped that the cold air over the dark pole would then keep more of its warmth.
 The opposite happened: the winds brought less heat to it, and the pole became much colder. On the planet with more air, the pole became a little warmer at both air pressures alike, so the question we ask there stays as it was. A shallower layer by itself does not mend either mismatch.
 
+## 2026-12-28 (investigation-polar-air, 7) — Question 325, the T42 pair with the paper's smoothing: "undecided" for equator − pole (−2.6 → −3.6 K, about 1 K nearer the paper, at the edge of what can be seen); smoothing is "part of the cause at T42" for the excess heat high up (branch `investigation-polar-air`; investigation week, part b)
+
+Read once by [investigation-polar-air.md](plans/investigation-polar-air.md), sections 10.2 and 10.3, with the tools written before the runs; result also in its section 10.5. Information only: no verdict on item 9, **no setting may be chosen from it**. In brackets one standard error (se); significant means 2.8 se.
+
+### Checks
+- `ks15_p3_tau12_t42`, `ks15_p1_tau12_t42`: 10 blocks, all rc 0, "smooth42 done" 01:59. Largest Courant number 0.50 (3 bar) and 0.63 (1 bar; limit 0.8), residual 9.5e-12 K/day (0.01), energy closure 0.048 W m⁻² (0.3).
+- Program sha256 8f1fd430…; script and cases as committed before the start (295099a). Started from the labelled copies. The smoothing time (2.4 → 12 h) is the only setting that differs.
+- Windows as frozen: new days 3300–4500 (four blocks), control 1500–3000 (five). Global T_s by block 294.43, 294.39, 294.40, 294.40 and 299.83, 299.87, 299.86, 299.86 K: no drift.
+
+### The four settings side by side (K; 3 minus 1 bar unless said otherwise)
+| | T21, 2.4 h | T21, 12 h | T42, 2.4 h | T42, 12 h | paper (∇⁸, 12 h, T42) |
+|---|---|---|---|---|---|
+| **equator − pole, rows** (*not judged*) | +0.06 (0.53) | −2.71 (0.24) | −2.58 (0.28) | **−3.56 (0.23)** | −5 (± 2) |
+| the same, equal areas | +0.04 (0.50) | −2.55 (0.23) | −2.59 (0.23) | **−3.50 (0.15)** | |
+| **excess heat high up, X** | +9.03 (0.49) | +4.11 (0.29) | +3.00 (0.32) | **+1.13 (0.15)** | |
+| rise of the polar ground | +5.42 (0.49) | +7.92 (0.23) | +7.57 (0.23) | +8.32 (0.15) | +8.5 (± 1.4) |
+| planet's mean T_s, 1 bar | 296.89 (0.03) | 295.96 (0.01) | 294.69 (0.01) | 294.40 (0.01) | |
+| planet's mean T_s, 3 bar | 302.81 (0.03) | 301.91 (0.03) | 300.15 (0.02) | 299.85 (0.01) | |
+| its rise | +5.93 (0.04) | +5.95 (0.03) | +5.46 (0.02) | +5.45 (0.01) | |
+
+### By the frozen words
+- **Equator − pole: "undecided".** The two readings had to give the same word and do not. Rows: change −0.99 (0.37), significant from 1.02: "one effect". Equal areas: −0.92 (0.28), significant from 0.77, but less than 1 K, and smaller than the change at T21 by 1.67 where 1.73 was needed: "undecided".
+  Not excluded are changes between −2.0 and 0.0 K (rows) and between −1.7 and −0.2 K (areas). As written beforehand, the pair can only see about 1 K, and the change lies just there.
+- **X: "part of the cause at T42".** It falls by 1.87 K (0.35), 62 % (limit a quarter), significant from 0.99.
+- **Rise of the polar ground** +0.75 K more (0.27), significant from 0.76: "not shown".
+
+### Spectra by the rule of 10.2
+| T42 | last three waves against the power law of the middle waves | against the three waves before | word |
+|---|---|---|---|
+| 1 bar, 2.4 h → 12 h | 0.12 → **0.82** | 0.37 → 0.73 | "neither" → **"neither"** |
+| 3 bar, 2.4 h → 12 h | 0.069 → **0.63** | 0.34 → 0.64 | "cut hard" → **"neither"** |
+
+- **12 h is not too weak at T42 by this rule:** energy does not pile up, the curve runs on almost as a power law to the last wave. The old numbers repeat exactly. The rule names no days for these runs; five instants, days 3300–4500, as at T21.
+- Figure (opened) [polar_air_spectra_t42_12h.png](figures/P7/polar_air_spectra_t42_12h.png), numbers [csv](figures/P7/polar_air_spectra_t42_12h.csv): as the figure of entry 5, with T42 at 12 h (violet, dashed) added. It lies on T42 at 2.4 h (green, dashed) up to about l 22, then stays along the grey l⁻³ line where green falls off; at l 42 it has 14 times (1 bar) and 19 times (3 bar) the energy. No curve turns up at its end.
+
+### Added after the numbers were seen (no limit belongs to it)
+**Energy made in the air, with sign** (W m⁻²; recorded closure in `run_health.json`, + = made, − = lost; "smoothing" = `tools/made_energy_restart.py` of branch `investigation-dry-planet` (question 327), run unchanged on the restarts; T21 smoothing numbers from there, its section H):
+
+| | T21, 2.4 h | T21, 12 h | T42, 2.4 h | T42, 12 h |
+|---|---|---|---|---|
+| 1 bar, recorded | +0.173 | +0.055 | +0.010 | **−0.044** |
+| 1 bar, by smoothing | +0.150 | +0.081 | +0.033 (0.002) | +0.018 (0.001) |
+| 3 bar, recorded | +0.219 | +0.112 | +0.016 | **−0.047** |
+| 3 bar, by smoothing | +0.187 | +0.174 | +0.053 (0.001) | +0.029 (0.001) |
+
+- **T42 does not go up.** The printed 0.046 had no sign: at 12 h energy is *lost*. With weaker smoothing the balance goes down on both grids, by 0.12 and 0.11 at T21 and by 0.05 and 0.06 at T42. Se of the recorded means at most 0.0014.
+- The smoothing makes less at 12 h at T42 too, about half. **The loss at T42 is not made by the smoothing:** the rest (recorded less smoothing) is −0.02 and −0.04 at 2.4 h, −0.06 and −0.08 at 12 h. What makes it is not known.
+- **Is it large enough for the 0.9 K colder planet at T21? No (estimate only).** With a fixed optical depth and even warming, outgoing longwave rises by about 4 × 239 / 297 = 3.2 W m⁻² per K. The 0.12 and 0.11 W m⁻² less are then worth about 0.04 K of the 0.92 and 0.91 K, one twentieth. At T42 the same estimate gives 0.02 K of the 0.28 and 0.30 K.
+  The estimate leaves out changes of the pattern, of vapour and of rain. The cause of the cooling is open.
+
+### What this says about question 325, and its limits
+- "One effect or two" is not decided. *My reading, not a word of the plan:* most of the change is reached either way (T21 with 12 h or T42 with 2.4 h); both together go about 1 K further, not the sum of both (−2.76 and −2.64).
+- With the paper's order, time and grid the model now gives −3.6 K, inside the paper's reading error (−3 to −7). The number is not judged, and which run is judged stays the owner's.
+- The windows differ (control before day 3000, new runs after). 26 levels, the paper 30. Four blocks. No finer grid was run.
+
+### Not done
+No run or build started, nothing deleted. `scripts/check` not run (no Rust code changed).
+
+### In plain words
+We ran the finer grid once more, with the wind's smallest swirls rubbed out as gently as in the paper. The pole now warms more than the equator by 3.6 degrees when the air is three times thicker; before it was 2.6, the paper says about 5. That last degree is just at the edge of what so short a run can show, so by our own rule we must say "undecided".
+Clearer is the heat high above the pole, which piled up too much: with gentle rubbing nearly two thirds of what was left of it is gone. Nothing went wild. The model still makes or loses a little energy by itself, but far too little to explain why the planet got slightly colder.
+
 ## 2026-12-24 (vegetation-tuning-reading) — Vegetation, land evaporation and the tuning: plants have no resistance in plan or code; vegetation makes the land evaporate more (question 290; branch `vegetation-tuning-reading`)
 
 A reading: code, records, saved output, papers. Nothing built or run; steps 8–10 stay paused. All of it: `docs/plans/vegetation-tuning-reading.md`; tool `tools/vegetation_evaporation.py`.
