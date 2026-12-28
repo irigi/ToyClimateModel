@@ -132,6 +132,8 @@ Anything else is undecided. *Item met* = both rows met and all three runs settle
 **Case to write:** `yang13_s1600_t21.toml` brought up to date, and copies at 1200 and 2000. The known dim cloud deck (`cloud-deck-diagnosis.md`) is not repaired; it lowers the albedo, not necessarily the trend.
 
 ## Item 4: wind patterns at three rotation periods
+**NO PASS RULE AT PRESENT (question 388, 28 Dec 2026).** The decision on question 370 ("the patterns of Haqq-Misra et al. are judged") is suspended, not replaced, until the owner has set a rule; options in `docs/plans/item4-options.md`. SPEC.md's own sentence stays as it is. What follows below is the suspended proposal. **No wind of the three item 4 runs, nor of our Hab 1 run, is read before that**; `tools/planet_items.py` refuses it.
+
 **SPEC.md:** "three rotation periods spanning their slow, intermediate and fast regimes; the circulation pattern (day–night overturning vs. superrotation and stationary Rossby gyres vs. mid-latitude jets) matches the regime the paper assigns."
 
 ### Which runs
@@ -263,6 +265,7 @@ AD Leo's measured quiet spectrum, the file the paper names (p. 12; Segura et al.
 | Haqq-Misra et al. (2018), one model | at most about 14 | – | about +13 | – |
 
 - **All four lie above item 4's limit of 24 m/s**, and three of four fail mark 3. The limit rests on one model.
+- **How far that goes:** Hab 1 turns in 6.1 days, between item 4's intermediate planet (8.83) and its fast one (4.51), and has the star of the fast one, for which Haqq-Misra has over 40 m/s. So the four models don't prove its "14" wrong. Noda's winds are about a quarter lower at 8.83 than at 6.1 days; the four models scaled that way would have about 27 to 34 m/s [estimate], still above 24.
 - A like planet, not the same: Hab 1 has a 2600 K star, 6.1 days, 900 W/m², 400 ppm CO₂, 0.91 Earth radii, 9.12 m/s²; item 4's has 3000 K, 8.83 days, 1299 W/m², no CO₂, Earth's size and gravity.
 - **Reading, fixed now that the spread is known:** 35 to 44 m/s is "inside the spread", no fault shown. 24 to 35 m/s lies between the two published answers, no fault shown either. Above 44 m/s is above all five models; the old 69.6 m/s is 1.6 times the highest. This goes before the rows on 24 and 40 m/s in the table.
 

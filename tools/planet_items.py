@@ -7,6 +7,10 @@ the rules' limits. Prints no verdict word: these are not the judged runs.
   python tools/planet_items.py old RUN                    the wind of an older run (climatology/zonal_u.npy), the old way
   python tools/planet_items.py test
 
+Question 388: item 4 has no pass rule until the owner sets one, and no wind of its runs, nor of our Hab 1 run, is read before
+that. So item4 prints only temperature and balance, and old refuses such a run, unless it is released by name:
+--wind-released i4_3000k (several names with commas; hab1 for the Hab 1 run). The switch is used only on the coordinator's word.
+
 Every piece RUN/yNN is one "year". Items 4 and 6: means over the last five years; errors are 95 % from the spread of the
 years (Student t, widened for correlation, as tools/thai_hab1.py). "Drift" is the straight line through the same five years.
 A number is marked "DRIFT COULD CHANGE IT" if five-year mean and mean + 10 years of drift lie on different sides of a limit.
@@ -221,12 +225,20 @@ ITEM4 = {"i4_3700k": ("slow", "yes", "no", "no", "about 3", "about 1 against 5")
          "i4_2600k": ("fast", "no", "yes", "not used", "over 40", "off its scale")}
 
 
-def item4(out):
+def held(name, released):
+    """True if the winds of this run may not be read yet (question 388)."""
+    return (name.startswith("i4_") or name == "hab1") and name not in released
+
+
+def item4(out, released=()):
     for name, (regime, m1, m2, m3, p2, p3) in ITEM4.items():
         r = load(out / name, N + 1)
         if r is None:
             continue
         head(r, N)
+        if held(name, released):
+            print("  WINDS NOT READ: held until item 4 has a pass rule (question 388)")
+            continue
         lat, w, lon = r.lat, r.w, r.grid.lon
         sub = r.meta["config"]["orbit"]["substellar_lon"]
         print(f"  the paper calls this planet {regime}: mark 1 {m1}, mark 2 {m2}, mark 3 {m3} (its figures show a warmer planet of "
@@ -383,8 +395,10 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("what", choices=["item4", "item5", "item6", "stop", "old", "test"])
     ap.add_argument("path", nargs="?")
+    ap.add_argument("--wind-released", default="", metavar="NAMES")
     a = ap.parse_args()
     self_test()
+    released = tuple(x for x in a.wind_released.split(",") if x)
     if a.what == "test":
         print("self-test passed")
         return 0
@@ -396,12 +410,19 @@ def main():
         print(f"{word}: {why}")
         return 10 if word != "neither" else 0
     if a.what == "old":
+        for part in p.resolve().parts:
+            if held(part.removesuffix("_t21"), released):
+                print(f"{p}: WINDS NOT READ: held until item 4 has a pass rule (question 388)")
+                return 1
         meta = json.loads((p / "meta.json").read_text())
         lat, w = np.degrees(np.array(meta["grid"]["lat"], float)), np.array(meta["grid"]["weights"], float)
         m = old_marks(p, meta, lat, w)
         print(f"{p.name}: mark 2 (sigma 0.2-0.3, 60S-60N) {m[0]:.1f} m/s, mark 3 {m[1]:+.1f}, equator {m[2]:.1f}, strongest {m[3]:.1f}")
         return 0
-    {"item4": item4, "item5": item5, "item6": item6}[a.what](p)
+    if a.what == "item4":
+        item4(p, released)
+    else:
+        {"item5": item5, "item6": item6}[a.what](p)
     return 0
 
 
