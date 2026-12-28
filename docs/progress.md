@@ -13188,6 +13188,16 @@ Information only, no proposal. Tables: `docs/plans/earth-smoothing.md`, section 
 
 **In plain words.** Rubbing out the smallest swirls more gently hardly changes our Earth's climate. It changes the clouds: more high ones, fewer low and middle ones. The run was stable, with one short spell above the warning mark. Which setting is better, this run does not say.
 
+## 2026-12-28 (2) (earth-smoothing) — Table of published smoothing values (question 326; reading only)
+
+`docs/plans/earth-smoothing.md`, section 7 (section 6.7: three numbers for the owner). No value is proposed.
+
+- **At T42, time at the smallest wave:** ours 2.4 h (∇⁸); Held and Suarez 2.4 h (∇⁸); PlaSim 7.2 h for vorticity, 1.4 h for divergence, 18 h for temperature; ECHAM4 and 5 9 h (∇¹⁰); Kaspi and Showman 12 h (∇⁸); CAM 3 14 h (∇⁴, calculated).
+- **At T85:** Merlis and Schneider 1 h (cut-off filter), ECHAM5 5 h (∇⁸), CAM 3 8.6 h (∇⁴, calculated). **At T21:** ECHAM 6 h (∇²⁰), PlaSim 26 h for vorticity and 4.8 h for divergence.
+- CAM and ECHAM shorten the time on finer grids; Held and Suarez and we do not. The four THAI models have no spectral core.
+
+**In plain words.** Our smoothing time is that of a well-known dry test. The full Earth models mostly smooth the smallest swirls more slowly on our grids, but with other formulas, so the times alone do not say who smooths more.
+
 ## 2026-12-24 (vegetation-tuning-reading) — Vegetation, land evaporation and the tuning: plants have no resistance in plan or code; vegetation makes the land evaporate more (question 290; branch `vegetation-tuning-reading`)
 
 A reading: code, records, saved output, papers. Nothing built or run; steps 8–10 stay paused. All of it: `docs/plans/vegetation-tuning-reading.md`; tool `tools/vegetation_evaporation.py`.

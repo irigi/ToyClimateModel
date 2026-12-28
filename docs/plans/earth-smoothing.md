@@ -85,6 +85,8 @@ Pages are those of the PDF file unless "printed" is said. *Calculated* = by me, 
 
 **Where our 2.4 h came from:** SPEC.md lines 234–235 and the default in `crates/toyclim-core/src/config/blocks.rs`, both in the first commit (d89c8b4, 2026-11-04, M0), without a source there. `docs/tuning.md` line 335 later names "HS94 practice". No test on the Earth was recorded in the places I read.
 
+*(2026-12-28: ECHAM4 and ECHAM5 have since been read in their reports; section 7 is the newer table.)*
+
 **Not found:** ECHAM5 (report 349) and the ECHAM3 and ECHAM4 reports (servers refused or timed out; no T21 or T42 table seen); the Reading model IGCM (the description of IGCM4 names the damping, no number); Isca (the paper's PDF gave no number); PUMA's truncation for the default. Not looked for: NCAR CCM2 and CCM3.
 
 ## 6. The years, read once by section 3 (2026-12-28)
@@ -200,3 +202,51 @@ Longwave cloud effect 23.1 → 22.6 W m⁻² (CERES 25.8). Sensible heat over th
 Weaker smoothing hardly changes the climate of our Earth: temperature, rain, jets and storms stay within the weather's own spread. The clouds do change: more high cloud, less low and middle cloud, and a little less water in them. The smallest swirls are much stronger and no longer cut off, and single moments look rougher, but the mean rain is not spottier. The run was stable, with one short spell of very strong rising air above the model's warning mark. The air loses three times as much energy without a cause we know, still a small number.
 
 *Limits:* two years against two, prescribed sea, one resolution and step, one other value.
+
+### 6.7 Three numbers for the owner
+- **Largest Courant number: 0.799. The mark is 0.8,** so it was not reached; SPEC.md §9.8 names only this horizontal number.
+- **Largest vertical number: 0.861,** above 0.8 on 11 steps, all on one day of three years. §9.8 sets no mark for it (coordinator, 2026-12-28): a point to watch.
+- **Rain on the driest land: 303 mm a year with 2.4 h, 375 with 12 h, 116 observed.** The rule says "worse", just over its allowance. The gate's own years 2 to 6, all with 2.4 h, range from **315 to 396** (from snapshots, so a little less exact). So 375 also occurs with 2.4 h.
+
+## 7. Published smoothing values, for the owner's report (reading only, 2026-12-28)
+Time = e-folding time at the smallest wave. Wind = vorticity and divergence; "same" = one time for wind and temperature. Pages are printed pages, the PDF file's page in brackets. *Calculated* = by me from the printed coefficient, for Earth's radius. Manuals, reports and papers only, no source code.
+
+| model | grid | order | time, wind | time, temperature | source, page | read by me |
+|---|---|---|---|---|---|---|
+| **ours** | **all: T21, T42, T85** | **∇⁸** | **2.4 h** | **2.4 h** | SPEC.md lines 234–235; the case files | yes |
+| Held and Suarez 1994, dry test (GFDL model) | T21, T30, T42, T63 | ∇⁸ | 0.1 days = 2.4 h, "always" | same | p. 1828 | yes |
+| GFDL spectral core, notes | none named | ∇⁴ or ∇⁸, "typically" | none given | none given | p. 13 (13) | yes |
+| CAM 3.0 | T31 | ∇⁴ | 23 h *(calculated)* | same | p. 199 (211), table C.1 | yes |
+| | T42 | ∇⁴ | 14 h *(calculated)* | same | p. 24–25, 37 (36–37, 49) | yes |
+| | T85 | ∇⁴ | 8.6 h *(calculated)* | same | p. 199 (211), table C.1 | yes |
+| ECHAM4 | T21 | ∇²⁰ | 6 h | same | MPI report 253, p. 6 (10), table 1 | yes |
+| | T30 | ∇¹⁰ | 12 h | same | the same | yes |
+| | T42 | ∇¹⁰ | 9 h | same | the same; report 218, p. 6–7 (8–9) | yes |
+| | T106 | ∇⁸ | 3 h | same | report 253, p. 6 (10) | yes |
+| ECHAM5 | T21 | ∇²⁰ | 6 h | same | MPI report 349, p. 30 (36), table 4.1 | yes |
+| | T31 | ∇¹⁰ | 12 h | same | the same | yes |
+| | T42 | ∇¹⁰ | 9 h | same | the same | yes |
+| | T63 | ∇⁸ | 7 h | same | the same | yes |
+| | T85 | ∇⁸ | 5 h | same | the same | yes |
+| | T106; T159 | ∇⁸; ∇⁶ | 3 h; 2 h | same | the same | yes |
+| PlaSim | T21 | (l − 15)² above l = 15 | vorticity 26 h, divergence 4.8 h | 15.6 days | manual v16, p. 20 | yes |
+| | T42 | (l − 16)⁴ above l = 16 | vorticity 7.2 h, divergence 1.4 h | 18 h | the same | yes |
+| IFS (Cy43r1, Cy49r1) | linear grid, no truncation named | ∇⁴ | 6 time steps | same | part III, p. 15 (15), eq. 2.60 | yes |
+| SPEEDY v41 | T30 | ∇⁸ | not printed | not printed | description, p. 1 (1) | yes |
+| *papers of our planet tests* | | | | | | |
+| Kaspi and Showman 2015 | T42 | ∇⁸ | 12 h | same | arXiv version, p. (4) | yes |
+| Merlis and Schneider 2010 | T85 | exponential cut-off above l = 40 | 1 h | not said apart | arXiv version, p. (2) | yes; Smith et al. 2002, which defines the filter: no |
+| Linsenmeier et al. 2015, tilted planets (PlaSim) | T21 | "∼ ∇⁸" on wind and temperature | not printed | not printed | arXiv v4, p. (5), (8) | yes |
+| THAI (Turbet et al. 2022) | – | – | – | – | table of the dynamical cores | yes; **none of the four models has a spectral core** (finite volume or finite difference), so no value to compare |
+
+In the ECHAM models the upper levels have a lower order with the same time; the table gives the order in the lower air. CAM uses ∇² in its top three levels.
+
+**How to read it**
+1. The times can be compared directly only at the same grid and the same order: a higher order acts almost only on the last waves, a lower order reaches far into the larger ones.
+2. At T42, at two thirds of the largest wavenumber (l = 28), the times are 59 h for ours, 69 h for CAM, 290 h for ∇⁸ with 12 h, and 490 h for ECHAM (*calculated*); there ours is close to CAM and stronger than the others.
+3. From T30 upward CAM and ECHAM shorten the time as the grid gets finer (ECHAM5: 12, 9, 7, 5, 3, 2 h); Held and Suarez and we keep one time for all grids.
+4. At the smallest wave our 2.4 h is the Held–Suarez value and shorter than in every full Earth model listed at T21 and T42, except for the divergence in PlaSim at T42 (1.4 h).
+5. At T85 it lies between Merlis and Schneider (1 h, another kind of filter) and ECHAM5 (5 h, same order as ours).
+
+**Differences between sources:** Linsenmeier et al. write ∇⁸ for PlaSim, its manual gives the forms above; which one their runs used is not said.
+**Not found:** times for SPEEDY; the IFS time in hours at any of our grids (its time step at these grids is not on that page); IFS documents older than Cy43r1.
