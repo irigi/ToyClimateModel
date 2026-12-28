@@ -1,0 +1,120 @@
+10-200 done; the 54 terms' values repeated at three states
+200-350 done; the 54 terms' values repeated at three states
+350-500 done; the 54 terms' values repeated at three states
+500-580 done; the 54 terms' values repeated at three states
+580-630 done; the 54 terms' values repeated at three states
+630-700 done; the 54 terms' values repeated at three states
+700-760 done; the 54 terms' values repeated at three states
+760-850 done; the 54 terms' values repeated at three states
+850-980 done; the 54 terms' values repeated at three states
+1080-1250 done; the 54 terms' values repeated at three states
+1250-1450 done; the 54 terms' values repeated at three states
+1450-1700 done; the 54 terms' values repeated at three states
+1700-3000 done; the 54 terms' values repeated at three states
+written 54x 54 terms
+written B1 75 terms
+written B2 69 terms
+54x
+    10-200  vapour  4 terms,   ln k -54.6 to -39.0 | largest step of ln k: 116-133 K 0.07, 133-150 K 0.05, 150-167 K 0.04
+   200-350  vapour  4 terms,   ln k -58.4 to -39.6 | largest step of ln k: 116-133 K 0.43, 133-150 K 0.34, 150-167 K 0.28
+   350-500  vapour  4 terms,   ln k -62.6 to -41.2 | largest step of ln k: 116-133 K 0.66, 133-150 K 0.56, 150-167 K 0.49
+   500-580  CO2     4 classes, ln k -66.2 to -47.2 | largest step of ln k: 116-133 K 1.96, 133-150 K 1.65, 150-167 K 1.44
+   500-580  vapour  5 terms,   ln k -66.1 to -47.5 | largest step of ln k: 116-133 K 2.01, 133-150 K 1.69, 150-167 K 1.30
+   580-630  CO2     6 classes, ln k -62.9 to -43.9 | largest step of ln k: 116-133 K 1.01, 133-150 K 0.86, 150-167 K 0.73
+   580-630  vapour  6 terms,   ln k -66.4 to -49.5 | largest step of ln k: 116-133 K 2.94, 133-150 K 1.17, 150-167 K 0.89
+   630-700  CO2     6 classes, ln k -58.5 to -40.1 | largest step of ln k: 116-133 K 1.93, 133-150 K 1.26, 150-167 K 0.30
+   630-700  vapour  6 terms,   ln k -67.9 to -50.9 | largest step of ln k: 116-133 K 1.25, 133-150 K 1.09, 150-167 K 0.98
+   700-760  CO2     7 classes, ln k -62.8 to -41.5 | largest step of ln k: 116-133 K 1.32, 133-150 K 1.09, 150-167 K 0.90
+   700-760  vapour  7 terms,   ln k -70.6 to -52.2 | largest step of ln k: 116-133 K 1.27, 133-150 K 1.08, 150-167 K 0.89
+   760-850  CO2     4 classes, ln k -65.5 to -47.8 | largest step of ln k: 116-133 K 2.03, 133-150 K 1.82, 150-167 K 1.55
+   760-850  vapour  5 terms,   ln k -71.0 to -51.2 | largest step of ln k: 116-133 K 1.46, 133-150 K 1.56, 150-167 K 1.72
+   850-980  vapour  2 terms,   ln k -73.9 to -52.2 | largest step of ln k: 116-133 K 1.32, 133-150 K 1.10, 150-167 K 0.94
+   980-1080 vapour  2 terms,   ln k -74.7 to -52.8 | largest step of ln k: 116-133 K 1.47, 133-150 K 1.21, 150-167 K 1.04
+  1080-1250 vapour  3 terms,   ln k -71.5 to -50.3 | largest step of ln k: 116-133 K 1.32, 133-150 K 1.07, 150-167 K 0.87
+  1250-1450 vapour  2 terms,   ln k -63.9 to -47.5 | largest step of ln k: 116-133 K 0.55, 133-150 K 0.47, 150-167 K 0.39
+  1450-1700 vapour  2 terms,   ln k -56.4 to -43.8 | largest step of ln k: 116-133 K 0.05, 133-150 K 0.04, 150-167 K 0.04
+  1700-3000 vapour  2 terms,   ln k -68.1 to -47.2 | largest step of ln k: 116-133 K 0.80, 133-150 K 0.70, 150-167 K 0.62
+B1
+    10-200  vapour  4 terms,   ln k -54.6 to -39.0 | largest step of ln k: 116-133 K 0.07, 133-150 K 0.05, 150-167 K 0.04
+   200-350  vapour  4 terms,   ln k -58.4 to -39.6 | largest step of ln k: 116-133 K 0.43, 133-150 K 0.34, 150-167 K 0.28
+   350-500  vapour  4 terms,   ln k -62.6 to -41.2 | largest step of ln k: 116-133 K 0.66, 133-150 K 0.56, 150-167 K 0.49
+   500-580  CO2     5 classes, ln k -66.8 to -47.2 | largest step of ln k: 116-133 K 1.96, 133-150 K 1.65, 150-167 K 1.44
+   500-580  vapour  7 terms,   ln k -66.1 to -47.1 | largest step of ln k: 116-133 K 2.01, 133-150 K 1.69, 150-167 K 1.30
+   580-630  CO2     6 classes, ln k -62.9 to -43.9 | largest step of ln k: 116-133 K 1.01, 133-150 K 0.86, 150-167 K 0.73
+   580-630  vapour  6 terms,   ln k -66.4 to -49.5 | largest step of ln k: 116-133 K 2.94, 133-150 K 1.17, 150-167 K 0.89
+   630-700  CO2     6 classes, ln k -58.5 to -40.1 | largest step of ln k: 116-133 K 1.93, 133-150 K 1.26, 150-167 K 0.30
+   630-700  vapour  6 terms,   ln k -67.9 to -50.9 | largest step of ln k: 116-133 K 1.25, 133-150 K 1.09, 150-167 K 0.98
+   700-760  CO2     7 classes, ln k -62.8 to -41.5 | largest step of ln k: 116-133 K 1.32, 133-150 K 1.09, 150-167 K 0.90
+   700-760  vapour  7 terms,   ln k -70.6 to -52.2 | largest step of ln k: 116-133 K 1.27, 133-150 K 1.08, 150-167 K 0.89
+   760-850  CO2     5 classes, ln k -66.1 to -47.8 | largest step of ln k: 116-133 K 2.03, 133-150 K 1.82, 150-167 K 1.55
+   760-850  vapour  7 terms,   ln k -71.6 to -50.8 | largest step of ln k: 116-133 K 1.46, 133-150 K 1.56, 150-167 K 1.72
+   850-980  CO2     3 classes, ln k -67.4 to -51.6 | largest step of ln k: 116-133 K 0.16, 133-150 K 0.62, 150-167 K 1.05
+   850-980  vapour  9 terms,   ln k -74.1 to -51.5 | largest step of ln k: 116-133 K 1.33, 133-150 K 1.13, 150-167 K 0.97
+   980-1080 CO2     3 classes, ln k -67.7 to -51.0 | largest step of ln k: 116-133 K 0.41, 133-150 K 0.98, 150-167 K 1.19
+   980-1080 vapour  9 terms,   ln k -75.1 to -52.8 | largest step of ln k: 116-133 K 1.47, 133-150 K 1.24, 150-167 K 1.05
+  1080-1250 CO2     2 classes, ln k -70.0 to -52.5 | largest step of ln k: 116-133 K 0.29, 133-150 K 0.27, 150-167 K 0.31
+  1080-1250 vapour  6 terms,   ln k -71.5 to -50.3 | largest step of ln k: 116-133 K 1.32, 133-150 K 1.07, 150-167 K 0.87
+  1250-1450 vapour  2 terms,   ln k -63.9 to -47.5 | largest step of ln k: 116-133 K 0.55, 133-150 K 0.47, 150-167 K 0.39
+  1450-1700 vapour  2 terms,   ln k -56.4 to -43.8 | largest step of ln k: 116-133 K 0.05, 133-150 K 0.04, 150-167 K 0.04
+  1700-3000 vapour  2 terms,   ln k -68.1 to -47.2 | largest step of ln k: 116-133 K 0.80, 133-150 K 0.70, 150-167 K 0.62
+B2
+    10-200  vapour  4 terms,   ln k -54.6 to -39.0 | largest step of ln k: 116-133 K 0.07, 133-150 K 0.05, 150-167 K 0.04
+   200-350  vapour  4 terms,   ln k -58.4 to -39.6 | largest step of ln k: 116-133 K 0.43, 133-150 K 0.34, 150-167 K 0.28
+   350-500  vapour  4 terms,   ln k -62.6 to -41.2 | largest step of ln k: 116-133 K 0.66, 133-150 K 0.56, 150-167 K 0.49
+   500-580  CO2     5 classes, ln k -66.8 to -47.2 | largest step of ln k: 116-133 K 1.96, 133-150 K 1.65, 150-167 K 1.44
+   500-580  vapour  7 terms,   ln k -66.1 to -47.1 | largest step of ln k: 116-133 K 2.01, 133-150 K 1.69, 150-167 K 1.30
+   580-630  CO2     6 classes, ln k -62.9 to -43.9 | largest step of ln k: 116-133 K 1.01, 133-150 K 0.86, 150-167 K 0.73
+   580-630  vapour  6 terms,   ln k -66.4 to -49.5 | largest step of ln k: 116-133 K 2.94, 133-150 K 1.17, 150-167 K 0.89
+   630-700  CO2     6 classes, ln k -58.5 to -40.1 | largest step of ln k: 116-133 K 1.93, 133-150 K 1.26, 150-167 K 0.30
+   630-700  vapour  6 terms,   ln k -67.9 to -50.9 | largest step of ln k: 116-133 K 1.25, 133-150 K 1.09, 150-167 K 0.98
+   700-760  CO2     7 classes, ln k -62.8 to -41.5 | largest step of ln k: 116-133 K 1.32, 133-150 K 1.09, 150-167 K 0.90
+   700-760  vapour  7 terms,   ln k -70.6 to -52.2 | largest step of ln k: 116-133 K 1.27, 133-150 K 1.08, 150-167 K 0.89
+   760-850  CO2     5 classes, ln k -66.1 to -47.8 | largest step of ln k: 116-133 K 2.03, 133-150 K 1.82, 150-167 K 1.55
+   760-850  vapour  7 terms,   ln k -71.6 to -50.8 | largest step of ln k: 116-133 K 1.46, 133-150 K 1.56, 150-167 K 1.72
+   850-980  CO2     3 classes, ln k -67.4 to -51.6 | largest step of ln k: 116-133 K 0.16, 133-150 K 0.62, 150-167 K 1.05
+   850-980  vapour  6 terms,   ln k -73.9 to -52.2 | largest step of ln k: 116-133 K 1.32, 133-150 K 1.10, 150-167 K 0.94
+   980-1080 CO2     3 classes, ln k -67.7 to -51.0 | largest step of ln k: 116-133 K 0.41, 133-150 K 0.98, 150-167 K 1.19
+   980-1080 vapour  6 terms,   ln k -74.7 to -52.8 | largest step of ln k: 116-133 K 1.47, 133-150 K 1.21, 150-167 K 1.04
+  1080-1250 CO2     2 classes, ln k -70.0 to -52.5 | largest step of ln k: 116-133 K 0.29, 133-150 K 0.27, 150-167 K 0.31
+  1080-1250 vapour  6 terms,   ln k -71.5 to -50.3 | largest step of ln k: 116-133 K 1.32, 133-150 K 1.07, 150-167 K 0.87
+  1250-1450 vapour  2 terms,   ln k -63.9 to -47.5 | largest step of ln k: 116-133 K 0.55, 133-150 K 0.47, 150-167 K 0.39
+  1450-1700 vapour  2 terms,   ln k -56.4 to -43.8 | largest step of ln k: 116-133 K 0.05, 133-150 K 0.04, 150-167 K 0.04
+  1700-3000 vapour  2 terms,   ln k -68.1 to -47.2 | largest step of ln k: 116-133 K 0.80, 133-150 K 0.70, 150-167 K 0.62
+   580-630  124.5 K   1 hPa: table less direct, %: -2.1 -1.9 +0.8 +2.8 +3.4 +1.4
+   580-630  124.5 K  10 hPa: table less direct, %: -2.5 -1.7 +1.0 +2.6 +3.1 +1.6
+   580-630  124.5 K  50 hPa: table less direct, %: -3.7 -1.7 +1.1 +2.8 +3.0 +1.3
+   580-630  137.0 K   1 hPa: table less direct, %: -0.9 -1.1 -1.0 -0.8 -1.0 -0.2
+   580-630  137.0 K  10 hPa: table less direct, %: -1.1 -1.1 -1.1 -0.9 -0.9 -0.2
+   580-630  137.0 K  50 hPa: table less direct, %: -2.5 -1.3 -1.1 -0.8 -1.0 -0.2
+   580-630  141.5 K   1 hPa: table less direct, %: -1.2 -1.4 -1.4 -1.1 -1.3 -0.2
+   580-630  141.5 K  10 hPa: table less direct, %: -1.5 -1.4 -1.5 -1.2 -1.2 -0.2
+   580-630  141.5 K  50 hPa: table less direct, %: -2.9 -1.6 -1.4 -1.1 -1.2 -0.2
+   630-700  124.5 K   1 hPa: table less direct, %: +0.3 -0.0 +0.2 +0.0 -0.7 +1.2
+   630-700  124.5 K  10 hPa: table less direct, %: -0.4 -0.1 -0.0 -0.1 -0.7 +1.2
+   630-700  124.5 K  50 hPa: table less direct, %: -1.8 -0.4 -0.0 -0.3 -0.9 -0.9
+   630-700  137.0 K   1 hPa: table less direct, %: +0.4 +0.2 +0.2 +0.0 -0.5 -2.5
+   630-700  137.0 K  10 hPa: table less direct, %: +0.1 +0.4 +0.1 +0.1 -0.5 -2.6
+   630-700  137.0 K  50 hPa: table less direct, %: -1.4 -0.1 +0.1 -0.0 -0.5 -2.9
+   630-700  141.5 K   1 hPa: table less direct, %: +0.5 +0.2 +0.2 +0.1 -0.6 -5.8
+   630-700  141.5 K  10 hPa: table less direct, %: +0.2 +0.5 +0.1 +0.1 -0.6 -5.8
+   630-700  141.5 K  50 hPa: table less direct, %: -1.4 -0.0 +0.2 -0.0 -0.5 -6.7
+   700-760  124.5 K   1 hPa: table less direct, %: -3.6 -3.1 -1.1 +3.4 +3.1 +2.8 +0.8
+   700-760  124.5 K  10 hPa: table less direct, %: -4.1 -3.5 -0.5 +3.4 +2.9 +2.6 +0.8
+   700-760  124.5 K  50 hPa: table less direct, %: -3.7 -4.8 +0.4 +3.0 +3.0 +2.5 +0.8
+   700-760  137.0 K   1 hPa: table less direct, %: -1.7 -1.4 -1.5 -0.8 -0.9 -0.6 -0.1
+   700-760  137.0 K  10 hPa: table less direct, %: -1.8 -1.5 -1.3 -0.9 -0.9 -0.5 -0.1
+   700-760  137.0 K  50 hPa: table less direct, %: -1.7 -3.1 -1.4 -0.8 -0.9 -0.6 -0.0
+   700-760  141.5 K   1 hPa: table less direct, %: -2.2 -1.9 -2.1 -1.1 -1.3 -0.8 -0.0
+   700-760  141.5 K  10 hPa: table less direct, %: -2.3 -2.1 -1.8 -1.2 -1.2 -0.6 -0.0
+   700-760  141.5 K  50 hPa: table less direct, %: -2.3 -3.6 -1.9 -1.0 -1.2 -0.7 -0.0
+   980-1080 124.5 K   1 hPa: table less direct, %: +6.3 +1.0 +0.5
+   980-1080 124.5 K  10 hPa: table less direct, %: +6.3 +0.9 +0.4
+   980-1080 124.5 K  50 hPa: table less direct, %: +4.9 +1.0 +0.5
+   980-1080 137.0 K   1 hPa: table less direct, %: +4.4 +1.7 +0.4
+   980-1080 137.0 K  10 hPa: table less direct, %: +4.1 +1.6 +0.4
+   980-1080 137.0 K  50 hPa: table less direct, %: +4.5 +1.4 +0.4
+   980-1080 141.5 K   1 hPa: table less direct, %: +5.7 +2.5 +0.6
+   980-1080 141.5 K  10 hPa: table less direct, %: +5.3 +2.3 +0.6
+   980-1080 141.5 K  50 hPa: table less direct, %: +6.0 +2.2 +0.6
+
+[exited with code 0]
