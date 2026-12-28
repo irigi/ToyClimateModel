@@ -125,7 +125,7 @@ Owner's decision of 2026-12-28 (branch `coord-rulings-2026-12-26`, "OWNER'S DECI
 - **Realistic by 25 January: 2.5 to 2.8 times, not faster.** The target of 30 minutes is **not** reachable with this form. Accuracy goes first by the owner's word, but the owner should know the price: question 343.
 
 ## 6. The rule, text to be frozen
-**State: 28 December, with the advisor's decisions on 340 to 345 (17:43) and the three of the last look (19:22) worked in. NOT FROZEN until the coordinator says so. Until then no column is read with the cuts of B1 and B2.**
+**State: 28 December, with the advisor's decisions on 340 to 345 (17:43) and the three of the last look (19:22) worked in. FROZEN 28 December, 6fdcb37.**
 **Order: E, K, O and T all met, then the judging, then the model. A missed counted row stops everything after it.** Candidates: B1, B2 (section 2), cuts in `tools/lw_b_cuts.json`, no adjustment after a column has been read. Of candidates that meet every counted row, the one with fewer terms is taken.
 
 **E. Entry, seen `earth` + `held` columns**
