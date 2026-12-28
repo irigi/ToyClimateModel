@@ -9,7 +9,9 @@
 
 PY = .rrtmg/bin/python of the main folder; $TOYCLIM_BIN = the program with today's scheme (rows, thin).
 ANGLES: D (one slant, 1.66), ir2 (two angles), gl4 (four). SPLIT, CO2 strengths in each interval of 850-1250: 1; 2, 3 (cuts of `cuts`);
-hand2, hand2_nocont (strongest 20 % apart, with and without the CO2 continuum). MEAN: 0, or intervals by lower end, e.g. 850,980,1080: there
+hand2 (strongest 20 % apart), hand2_hitran (the same with
+HITRAN lines, without line coupling and CO2 continuum: another line model, not only another continuum). With "p" at the end (2p, 3p, hand2p,
+hand2_hitranp) a class emits by its share of the points, as on 28 December 2026; without it by its share of the Planck function, by temperature. MEAN: 0, or intervals by lower end, e.g. 850,980,1080: there
 the vapour classes take their plain mean strength in place of the one at optical depth one.
 The unseen folder is not opened. The cuts of the coming attempt (lw_b_cuts.json) are not known to this tool."""
 import itertools, json, pathlib, sys
@@ -27,11 +29,12 @@ IV = [(850, 980), (980, 1080), (1080, 1250)]
 CUTS = (0.01, 0.02, 0.05, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8)
 STATES = ((900e2, 290.0), (500e2, 260.0), (150e2, 215.0))
 PATHS = 8.6e21 * D * np.array([0.25, 0.5, 1, 2, 4, 8, 16])  # CO2 [molecules cm-2] of a 1 bar column at 400 ppm = 8.6e21, slanted
-SPLITS, ANGLES = ("1", "2", "3", "hand2", "hand2_nocont"), ("D", "ir2", "gl4")
+SPLITS, ANGLES = ("2", "3", "hand2", "hand2_hitran"), ("D", "ir2", "gl4")
 
 
-def gas(continuum=True):
-    return Gas(FIX / "hitran", "c", AER if continuum else None)
+def gas(aer=True):
+    """CO2 lines: the AER file with coupling and continuum, or plain HITRAN lines."""
+    return Gas(FIX / "hitran", "c", AER if aer else None)
 
 
 def grid(lo, hi):
@@ -72,12 +75,14 @@ def cuts():
 
 def co2_table(split):
     """Strengths of the CO2 classes in IV; computed once and kept in out/lwo."""
-    f = OUT / f"co2_{split}.json"
-    if f.exists():
-        return json.load(open(f))
-    G, out, hand = gas(split != "hand2_nocont"), [], split.startswith("hand2")
+    f, hand = OUT / f"co2_{split}.json", split.startswith("hand2")
+    c = None if hand else json.load(open(OUT / "cuts.json"))
+    made = [split, str(AER), {} if hand else {k: x for k, x in c.items() if k.endswith("_" + split)}]
+    if f.exists() and json.load(open(f)).get("made") == made:
+        return json.load(open(f))["classes"]
+    G, out = gas(split != "hand2_hitran"), []
     for lo, hi in IV:
-        nu, e = grid(lo, hi), [0.2] if hand else json.load(open(OUT / "cuts.json"))[f"{lo}_{split}"]
+        nu, e = grid(lo, hi), [0.2] if hand else c[f"{lo}_{split}"]
         w, ix, e = np.ones(nu.size) if hand else planck(nu, v.TW), bounds(e, nu.size), [0.0, *e, 1.0]
         tab = np.zeros((len(ix) - 1, len(v.LP), len(v.TT)))
         for i, a in enumerate(v.LP):
@@ -85,9 +90,11 @@ def co2_table(split):
                 k = np.maximum(G.k(nu, t, float(np.exp(a)), 0.0).astype(float), 1e-40)
                 o = np.argsort(-k)
                 tab[:, i, j] = np.log([v.own(k[o[p:q]], w[o[p:q]]) for p, q in zip(ix, ix[1:])])
-        out += [dict(lo=lo, hi=hi, share=e[n + 1] - e[n], ln_p=v.LP.tolist(), t=v.TT.tolist(), table=x.tolist()) for n, x in enumerate(tab)]
+        o = [np.argsort(-np.maximum(G.k(nu, t, v.PC, 0.0).astype(float), 1e-40)) for t in v.TT]
+        em = [[float(planck(nu, t)[r[p:q]].sum() / planck(nu, t).sum()) for t, r in zip(v.TT, o)] for p, q in zip(ix, ix[1:])]
+        out += [dict(lo=lo, hi=hi, share=e[n + 1] - e[n], emission=em[n], ln_p=v.LP.tolist(), t=v.TT.tolist(), table=x.tolist()) for n, x in enumerate(tab)]
     OUT.mkdir(exist_ok=True)
-    json.dump(out, open(f, "w"))
+    json.dump(dict(made=made, classes=out), open(f, "w"))
     return out
 
 
@@ -114,7 +121,7 @@ def mean_table():
 
 class Variant(v.Full):
     """The 54-term form with one or more trial changes; the class attributes are set by `use`."""
-    angles, co2, mean = "D", None, {}
+    angles, co2, points, mean = "D", None, False, {}
 
     def __init__(self, ph, t, q, ts, g, strengths):
         super().__init__(ph, t, q, ts, g, strengths)
@@ -127,7 +134,8 @@ class Variant(v.Full):
                 y = next(y for y in self.layout if (y["lo"], y["hi"], y["cls"]) == (*band, c))
                 x = (*x[:2], *(np.log(kappa(y | dict(table=a[i].tolist()), self.p, self.t)) for i in (0, 1)), *x[4:])
             if self.co2 and band in IV:
-                new += [(x[0], kappa(k, self.p, self.t), *x[2:6], x[6] * k["share"], x[7] * k["share"]) for k in self.co2 if (k["lo"], k["hi"]) == band]
+                part = lambda k, t: k["share"] if self.points else np.interp(np.clip(t, v.TT[0], v.TT[-1]), v.TT, k["emission"])
+                new += [(x[0], kappa(k, self.p, self.t), *x[2:6], x[6] * part(k, self.t), x[7] * part(k, self.ts)) for k in self.co2 if (k["lo"], k["hi"]) == band]
             else:
                 new.append(x)
         self.vapour = new
@@ -145,10 +153,12 @@ class Variant(v.Full):
 
 
 def use(angles="D", split="1", mean="0"):
-    assert angles in ANGLES and split in SPLITS, "unknown variant"
+    name = split.removesuffix("p")
+    assert angles in ANGLES and (split == "1" or name in SPLITS), "unknown variant"
     want = [] if mean == "0" else mean.split(",")
     assert set(want) <= {"850", "980", "1080"}
-    Variant.angles, Variant.co2 = angles, None if split == "1" else co2_table(split)
+    Variant.angles, Variant.co2 = angles, None if split == "1" else co2_table(name)
+    Variant.points = split.endswith("p")
     Variant.mean = {k: x for k, x in (mean_table().items() if want else ()) if k in want}
     print("variant:", angles, "| CO2 strengths in 850-1250:", split, "| vapour by plain mean:", mean)
 
@@ -212,7 +222,7 @@ def thin():
 def rows():
     import lw_practice as lp
     v.Full = Variant  # the practice tool builds its form through lw_vapour_full
-    lp.rows(lp.FIX / "spread.json", HERE / "lw_vapour_full54.json", co2_frozen=Variant.co2 is None)
+    lp.rows(lp.FIX / "spread.json", HERE / "lw_vapour_full54.json", co2_frozen=Variant.co2 is None and Variant.angles == "D")
 
 
 if __name__ == "__main__":

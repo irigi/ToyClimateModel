@@ -40,8 +40,8 @@ Owner's decision of 2026-12-28 (branch `coord-rulings-2026-12-26`, "OWNER'S DECI
 |---|---|---|
 | 54 terms as recorded | 5 | the table above |
 | two angles / four angles in place of 1.66 | 5 / 6 | part 4 on the 104 to 0.59 / 0.58 and -0.56 / -0.55, still missed; no other gain |
-| two CO2 strengths in 850-1250 (three ways: cut by hand with two angles and no CO2 continuum; cut by hand; cut from spectra) | 7 to 10 | the doubling swings to -0.6 to -1.0; dry largest and down 20-40 missed |
-| **three CO2 strengths, cuts from spectra alone** | **4** | the doubling row is cured everywhere; dry largest missed as above; down 20-40 at -1.494 of 1.515 |
+| two CO2 strengths in 850-1250 (three ways: cut by hand with two angles and another line model (HITRAN lines without coupling and continuum); cut by hand; cut from spectra) | 7 to 10 | the doubling swings to -0.6 to -1.0; dry largest and down 20-40 missed |
+| **three CO2 strengths, cuts from spectra alone** | **4** (5 after the review, section 10) | the doubling row is cured everywhere; dry largest missed as above; down 20-40 at -1.494 of 1.515, with the repaired emission -1.526: missed |
 | plain mean vapour strength in 850-1250, with one and with two CO2 strengths (by interval only) | - | down 20-40 +1.84 / +1.37, over 40 +4.52 / +4.19: far too much |
 
 *The exact tests are not counted here:* one of them compares with the frozen CO2 table, so every variant fails it by design.
@@ -60,7 +60,7 @@ Owner's decision of 2026-12-28 (branch `coord-rulings-2026-12-26`, "OWNER'S DECI
 **B in full** (nothing else changes: vapour, continuum, N2-N2, angle 1.66, solver as in the 54 terms):
 1. 850-980 and 980-1080: three CO2 strengths each, three vapour classes (now one and two). 1080-1250: two CO2 strengths (now one), three vapour classes as now.
 2. 500-580 and 760-850: the largest CO2 class, 86 to 90 % of the interval, is cut in two.
-3. **All cuts are chosen from the spectra alone,** by the error of the transmission over paths of 0.25 to 16 times 400 ppm at three levels. No column is read for it. *Known already for the window at three strengths:* cuts at 10 % and 50 %.
+3. **Chosen on 28 December at 17:48, before the freeze, no column read (commit de83339, `tools/lw_b_cuts.py`, `lw_b_cuts.json`):** CO2 850-980 and 980-1080 at 10 % and 50 % (error of the transmission 1.39 to 0.18 and 1.13 to 0.16 W m-2 rms), 1080-1250 at 10 % (0.52 to 0.13); largest class of 500-580 and 760-850 at 40 % of it (1.44 to 0.24, 1.07 to 0.20). Vapour for B1 from the list of 24 December (`lw-vapour-choice.txt`): 5 and 20 %, 10 and 30 %, 10 and 40 %; B2 as the 54 terms. That makes 75 and 69 terms. In 850-1250 a class emits by its share of the Planck function at the air's temperature, not by its share of the points (found by the code review). **All cuts are chosen from the spectra alone,** by the error of the transmission over paths of 0.25 to 16 times 400 ppm at three levels. No column is read for it.
 4. **Two candidates at most:** B1 as above; B2 the same with the window's third vapour class left out (about 69 terms). **No adjustment after a column has been read.** Of the candidates that meet every entry row, the one with fewer terms is taken. If one meets rows the other loses, both lists are printed; a candidate with any lost row is out.
 
 *Estimate for B1, from today's numbers by interval, not computed:* dry largest in `held` 30: outgoing about 5.6 of 8, down about 4 of 12; down 20-40 between 0 and -1.2 of 1.515. *What I do not know:* what else the change in 500-850 uncovers. That is the most likely way to fail.
@@ -73,7 +73,7 @@ Owner's decision of 2026-12-28 (branch `coord-rulings-2026-12-26`, "OWNER'S DECI
 |---|---|---|---|---|---|---|---|---|
 | RRTMG, sunlight by ozone | 7.07 | 2.74 | 1.73 | 1.00 | 0.55 | 0.30 | 0.16 | 0.07 |
 | today's scheme | 0.07 | 0.45 | 0.77 | 0.88 | 0.79 | 0.63 | 0.48 | 0.30 |
-| one strength, ozone where it really is | 1.23 | 1.70 | 1.56 | 1.09 | 0.66 | 0.38 | 0.21 | 0.10 |
+| one strength, ozone where it really is | 1.39 | 1.91 | 1.76 | 1.23 | 0.74 | 0.42 | 0.23 | 0.11 |
 | 8 published bands, ozone in today's one layer | 1.21 | 3.20 | 1.76 | 1.10 | 0.75 | 0.53 | 0.38 | 0.23 |
 | **8 published bands, ozone where it really is** | **6.78** | **2.67** | **1.71** | **1.02** | **0.58** | **0.32** | **0.18** | **0.08** |
 | RRTMG, *longwave* by ozone (absent in the model) | +0.10 | -0.27 | -0.47 | -0.12 | +0.27 | +0.39 | +0.31 | +0.19 |
@@ -106,7 +106,7 @@ Owner's decision of 2026-12-28 (branch `coord-rulings-2026-12-26`, "OWNER'S DECI
 | 0.400-0.700 | 0.39081 | 0.0572 |
 
 3. **Other stars:** the share of each band is computed from the star's own spectrum, the strength is kept. *Checked today* with measured ozone cross sections (Serdyuchenko et al. 2014, doi:10.5194/amt-7-625-2014, 233 K): averaged under a 5772 K blackbody, the strengths agree with the table within 27 % in the ultraviolet bands (55 % in the first, where the data begin only at 0.213 um) and 2 to 11 % in the last two; for a 3000 K star they move by at most 8 %, except 0.32-0.40 um (half) and 0.40-0.70 um (+23 %). **The shares are the weak point:** a blackbody of 5772 K has 3 to 7 times the Sun's ultraviolet below 0.28 um, and real red stars differ far more. So a case with ozone needs a tabulated spectrum (`[star] spectrum` exists); with a blackbody the model warns.
-4. **Longwave:** the band already sketched in the form (980-1080 cm-1), with the ozone of the case in place of its built-in layer. Its strengths need ozone's lines (HITRAN), which are not in our folders; today's download broke off.
+4. **Longwave:** the band already sketched in the form (980-1080 cm-1), with the ozone of the case in place of its built-in layer. Its strengths need ozone's lines. **They are here since 28 December:** HITRAN2024 (Gordon et al. 2026, doi:10.1016/j.jqsrt.2026.109807), three isotopologues, 950 to 1200 cm-1, 67 152 lines, public download without login, in `out/lwfix/o3` (not in git), with the partition sums. HITRAN asks for citation of the edition and, where single data are used, of their sources; its page names no licence text. *Correction:* the first report said the download broke off. It was complete: the server announces one byte more per line than it sends, so the program reports an error; a second download in seven parts has the same lines.
 
 **Apart from the longwave?** Offline yes, with rows of its own (section 6, O). In the model no two repairs start in one run: ozone alone on today's longwave, the form alone (the information year exists for the 54 terms), then both. **But ozone alone should not become a default:** today's longwave leaves 20 hPa 12 K too warm, and more ozone heating makes that worse. The two belong together.
 
@@ -124,84 +124,146 @@ Owner's decision of 2026-12-28 (branch `coord-rulings-2026-12-26`, "OWNER'S DECI
 - **Published ways to lose less:** (1) radiation less often (Hogan & Bozzo 2015, doi:10.1002/2015MS000455; Hogan & Hirahara 2016, doi:10.1002/2015GL066868); every second step would halve the extra cost; our own plan is `radiation-interval.md`, question 277 is open. (2) Fewer terms by the method of choice D. Strengths looked up less often than the heat is passed on is a programmer's trick, not a published one; it changes results and is not proposed.
 - **Realistic by 25 January: 2.5 to 2.8 times, not faster.** The target of 30 minutes is **not** reachable with this form. Accuracy goes first by the owner's word, but the owner should know the price: question 343.
 
-## 6. Proposed pass rule (the coordinator freezes it)
-**Order: E, O and T all met, then the judging, then the model. A missed row stops everything after it.**
+## 6. The rule, text to be frozen
+**State: proposed 28 December, with the advisor's decisions on 340 to 345 (17:43) worked in. NOT FROZEN; the coordinator freezes it. Until then no column is read with the cuts of B1 and B2.** Three open points for the last look stand in section 8.
+**Order: E, K, O and T all met, then the judging, then the model. A missed counted row stops everything after it.** Candidates: B1, B2 (section 2), cuts in `tools/lw_b_cuts.json`, no adjustment after a column has been read. Of candidates that meet every counted row, the one with fewer terms is taken.
 
-**E. Entry, seen `earth` + `held` columns** (drawn like the unseen ones)
-- E1. All rows of the judging, **with the judging's own limits:** the owner's four parts (dry air; moist air no worse than today; CO2 warming; cooling above 50 hPa) and the additions A, B, D, E, F. Unchanged.
-- E2. **Margin for the unseen columns, as a number:** the seen columns are redrawn 2000 times (tool exists); **at most 25 % of the draws may break any of the owner's rows.** Reason: the opening happens once, and three in four is the least worth spending it on. For scale: row "down 20-40" alone breaks in 20 % of the draws with 54 terms and in 59 % with 64.
-- E3. The hot dry corner: the seen dry columns above 300 K with 1600 ppm, largest error 8 / 12, printed one by one. Column 73 of the 104 is printed beside it, without a limit.
-- E4. The 104 design columns: **all rows printed, none counts.** *This is a change of the practice rows of tries 1 and 2, not of an owner's condition. It must be decided knowingly: with them the 54, the 64 and probably B fail.* Question 341.
-- E5. Polar columns of the 54 degree planet, offline: poles less equator within 2 W m-2, each region within 5 out and 5 down. *(Set with the 54-term numbers known: -0.6; +3.1 and +3.6 out; +0.9 and -2.1 down.)*
-- E6. Ben 1's saved air, offline: out and down within 5 W m-2 of line by line. *(54 terms, known: +0.6 and -0.5.)*
+**E. Entry, seen `earth` + `held` columns**
+- **E1, counted.** All rows of the judging with the judging's own limits: the owner's four parts and the additions A, A', B, D, E, F.
+- **E2, counted.** The seen columns are redrawn 2000 times, each time all rows of the owner's four parts together: **at most 15 % of the draws may break any of them.** Between 15 and 25 % is no "nearly": the outcome is "stop, tune without it". Reasons (advisor): the seen columns have been read with eight more variants and flatter the candidate by an unknown amount, and the unseen ones keep their worth if they are not opened. *Known:* one row alone breaks in 20 % of the draws with 54 terms, in 59 % with 64. The tool draws part 2 only today; it is extended to all four parts and tried on the 54 terms before a candidate is read.
+- **E3, printed.** The hot dry corner: dry columns above 300 K at 1600 ppm one by one, and column 73 of the 104. (Its largest error is counted in E1.)
+- **E4, counted.** Polar columns of the 54 degree planet: outgoing, poles less equator within 2 W m-2; each region within 5 out and 5 down. *(Set with the 54-term numbers known: -0.6; +3.1, +3.6; +0.9, -2.1.)*
+- **E5, counted.** Ben 1's saved air: out and down within 5 W m-2 of line by line. *(54 terms, known: +0.6, -0.5.)*
 
-**O. Ozone, offline, its own verdict**
-- O1. Sunlight heating at 7, 20 and 50 hPa within 0.15 K/day of RRTMG, globe, tropics and both poles. *(The limit was set after the estimate above had been seen.)*
-- O2. Longwave by ozone: outgoing within 2 W m-2, heating at the three heights within 0.15 K/day.
-- O3. No ozone in the case: all files bit for bit as before. A 3000 K star: printed.
+**K. The 104 design columns**
+- Their rows no longer count as entry rows. *Said openly: this was changed after two forms had failed them; the judging never had them.*
+- **K1, counted.** On every measure printed there the candidate is no worse than TODAY'S scheme on the same columns: size of the error, for the ratio rows the distance from 1. Five measures without a number for today's scheme (N2-N2, longwave ozone, "nothing baked in") and the 16 rows with a trace of vapour cannot be compared and are printed.
+- **K2, no verdict, but in the final word whatever it is:** "known weakness: thin, hot, very wet air above 50 hPa, cause unknown", with the numbers of the candidate (54 terms: rms 0.66 K/day, mean of 0-5 hPa -0.65; limits 0.5), also for the register.
 
-**T. Tables:** with air at 137 K the heating of the layer within 0.1 K/day of line by line; the count of cells outside printed.
+**O. Ozone, offline, a verdict of its own**
+- **O1, counted.** Sunlight heating at 7, 20 and 50 hPa within 0.15 K/day of RRTMG: globe, tropics, both poles. *(Set after the estimate had been seen.)*
+- **O2, counted.** Longwave by ozone: outgoing within 2 W m-2 of RRTMG, heating at the three heights within 0.15 K/day.
+- **O3, counted.** No ozone in the case: every file bit for bit as before. A 3000 K star: printed.
+- Ozone is an input of the case, a mixing ratio by pressure and optionally latitude, **default none**. A case with ozone and only a blackbody star gets a warning.
 
-**J. Judging, once, with the owner's word:** the owner's four parts and the additions on the unseen columns, limits unchanged, exactly the tools rehearsed on the seen ones. **No second candidate, no second look.**
+**T. Tables, counted:** in air of 137 K the heating of the layer within 0.1 K/day of line by line. Printed: number of cells outside the tables, their largest share of the air, the coldest value.
 
-**M. In the model, only after J**
-- M1. Earth, T42, one year after one discarded, form and ozone together: the hard rows of the Earth gate as they stand. At 20, 50 and 100 hPa the global mean no farther from ERA5 (221.1, 211.2, 204.7 K) than today's scheme. The top layer at the summer pole: coldest cell printed, no limit.
-- M2. Ben 1, form alone, no ozone: T_s between 209.5 and 223.5 K, and at most 1 W m-2 imbalance over the last year. **Hangs on the owner's open question how a short run is shown settled:** the range is judged in any case, and "settled" is printed by both rules.
-- M3. Speed: measured on an idle machine at 4 and 8 threads, against the limit of question 343.
-- M4. SPEC.md's P3 criteria as they stand. **Criterion 2 cannot be met honestly:** question 340.
+**J. Judging, once.** On 8 January the owner is shown the entry result with the changed rows named (K, E2) and asked again in one sentence; the opening cannot be undone. Then the owner's four parts and the additions on the unseen columns, limits unchanged, with the tools rehearsed on the seen ones. No second candidate, no second look.
 
-**Every row tried on today's scheme**
+**M. In the model, only after J.** No two repairs in one run: ozone alone, form alone (Ben 1), then both on Earth.
 
-| row | today | verdict |
+**M1. Earth, T42, form and ozone together,** one year after one discarded; case, start and base are those of the information year (`docs/plans/lw-info-year.md`), today's scheme = its step 1, year 8. Read once with `tools/p5_rows.py`; energy rows as SPEC.md P4. The two right-hand columns are known (28 December).
+
+| hard row of the Earth gate | limit | today, one year | 54 terms, one year | could -2.5 W m-2 at the top trip it without a fault of the form? | |
+|---|---|---|---|---|---|
+| global rain, mm/day | 2.4-3.4 | 3.28 | 3.28 | no: at most +0.06 (all of the air's extra loss paid by rain), margin 0.12. *From the gate run's 3.39 it could* | counted |
+| rain by latitude, correlation | 0.85 | 0.926 | 0.906 | no | counted |
+| tropical peak, mm/day | 5-9, 10 S-12 N | 7.4 at 7 | 6.7 at 7 | no | counted |
+| subtropical minima | < 2.5 | 2.10 / 2.12 | 2.16 / 2.04 | no | counted |
+| rain map, correlation | 0.60 | 0.795 | 0.788 | no | counted |
+| 2 m temperature, land, rms K | 4.5 | 2.37 | 2.13 | no: the sea is held, land moved -0.5 K | counted |
+| July less January: correlation; amplitude | 0.90; 0.75-1.3 | 0.961; 0.86 | 0.969; 0.93 | no | counted |
+| sea-level pressure, two seasons | 0.60 | 0.91 / 0.95 | 0.91 / 0.95 | no | counted |
+| winter jets at 200 hPa, m/s | 30-55 at 25-45 | 36.7, 44.7 | 40.5, 41.3 | no | counted |
+| monsoon, mm/day | 3 | 12.6 | 15.0 | no | counted |
+| climate zones, share of land | 0.60 | 0.71 | 0.74 | no | counted |
+| named regions | all | all | all | no | counted |
+| daily range, Sahara / sea, K | 10-22 / < 1.5 | 12.2 / 0.60 | 12.7 / 0.59 | no | counted |
+| storm index G | 2.0 | 1.44 | 1.50 | no | counted |
+| closure of energy, W m-2; of water, mm/day | 0.5; 1e-3 | 0.02; 5e-7 | 0.03; 6e-6 | no | counted |
+| outgoing longwave, W m-2 | 228-250 | 240.5 | 241.8 | no: margin 9 | counted |
+| cloud effect, sunlight; longwave | -30 to -60; 15 to 35 | -45.0; 23.2 | -46.0; 26.7 | no: margins 14 and 8 | counted |
+| planetary albedo | 0.27-0.33 | 0.283 | 0.286 | no | counted |
+| cloud cover | 0.5-0.75 | 0.561 | 0.563 | no | counted |
+| net at the top, W m-2 | within 8 | +3.4 | +0.8 | not by -2.5 (margin 8.8 below). **But ozone pushes the other way,** by up to about +7 (question 22, before the high air answers): could be tripped upward | **printed, goes to the tuning** (open point 2) |
+| snow, February / August, million km2 | 35-58 / < 10 | **28.0, missed** | **33.7, missed** | today's scheme misses it | printed |
+| cost, minutes a year | 30 | missed | missed | not a matter of heat | printed; M3 counts |
+| *tuning marks, no acceptance rows:* net within 3 of CERES (N1); cloud part of the sunlight error no larger than before (H2) | | | | **yes:** kept sunlight fell by 1.2 through clouds | printed |
+
+- **High air, harm rows and no targets** (SPEC.md 9.7 stands). *Set with the estimate for the repaired model known, about 5 K off at 20 hPa and 3.5 K at 50 hPa.*
+  - **counted:** 100 hPa, global mean, no farther from ERA5 (204.7 K) than today's scheme: at most **4.1 K**.
+  - **counted:** mean of the absolute errors at 20 and 50 hPa (221.1, 211.2 K): at most today's **8.0 K** (+11.9, +4.1). *54 terms without ozone: 12.3, would miss.*
+  - printed singly: all three heights; coldest cell of the top layer at the summer poles.
+
+**M2. Ben 1, form alone, no ozone, counted.** The settling rule for all planets (question 345): ten "years" of 60 orbits (366 days); trend of T_s below 0.02 K a year, its error printed; balance within 0.3 W m-2. **T_s of those ten years between 209.5 and 223.5 K.** Start: last state of the 54-term run (day 1830, 214.5 K), 366 days thrown away, 3660 days read; 4026 days in all.
+  - *If the settling limits are missed:* once more 3660 days from the end, read alone, if the calendar allows; both readings are reported. Not settled then: M2 is not met. **A chance miss is possible:** the 54-term run's yearly means of T_s differ by 0.1 K or less over three years; with a scatter of 0.1 K a trendless planet misses the trend limit in about 1 of 15 cases, with 0.2 K in more than 1 of 3 (my calculation).
+**M3. Speed, counted:** at most **3.0 times** today's time per step, T42, radiation at every step, idle machine, 4 and 8 threads. Printed, not counted: the same with radiation at every second step (question 277).
+**M4. SPEC.md's P3 criteria.** *For this attempt* criterion 2 is read **against line by line** on the same 378 columns, limit 8 W m-2 rms, out and down, counted; the number against RRTMG and the twelve hot wet columns are printed. SPEC.md's own text is the owner's. The other P3 criteria as they stand.
+
+| criterion 2, rms, out / down | against RRTMG (SPEC.md) | without the twelve | **against line by line** | without the twelve |
+|---|---|---|---|---|
+| **today's scheme** | 3.60 / 6.71 | 3.39 / 6.75 | **8.73 / 6.83: missed by 0.73** | 7.45 / 6.93 |
+| 54 terms | 9.79 / 5.88 | 8.06 / 5.97 | **2.96 / 2.78: met** | 2.98 / 2.76 |
+| line by line | 8.35 / 5.73 | 5.83 / 5.79 | 0 | 0 |
+
+  *What it means:* by the stricter reading today's default misses a criterion it was accepted on. Checked on 28 December by running the tool again: 8.73, as recorded; the miss is 0.73 out, down it is met. Without the twelve columns today's scheme would meet it (7.45). *Which air:* no methane and no nitrous oxide on either side of the form's number; today's constants hold both gases, which makes part of its 8.73 (how much was not computed here).
+
+**The final word of the attempt, whatever it is, contains:** the verdict; K2 with its numbers; every changed row by name; and **the open road: choice D, a new form with few terms for the whole spectrum by the published method (Hogan & Matricardi 2022, doi:10.1029/2022MS003033), the only way named here to be right and fast together.** If the form fails, ozone alone stays off and its code is kept; whether ozone with today's longwave is ever wanted is then a question for the owner, with the 20 hPa number.
+
+**Every counted row tried on known forms**
+
+| row | today's scheme | 54 terms |
 |---|---|---|
-| dry: outgoing rms 25.1 of 3; largest 113 of 8; down rms 25.9 of 5; largest 75 of 12 | | **missed** |
-| moist air no worse than today | by definition | met |
-| CO2 warming, 400 to 800 at the tropopause: +8.0 of 0.5 | | **missed** |
-| cooling above 50 hPa: rms 2.23 of 0.5, 0-5 hPa -1.66 of 0.5 | | **missed** |
-| additions: 200 to 400 ppm moist tropical +1.43 of 0.7; CO2 alone, effect on outgoing -9.3 of 2.8; vapour alone 13.2 of 7.0 | | **missed**; moist limit (F) met |
-| E3 (largest 113 / 75 over all dry columns) | | **missed** |
-| E5: poles -10.3, equator -6.0, difference -4.3 | | **missed** |
-| E6: +22.8 / +35.1 on the one cell recorded | | **missed** |
-| O1: -2.3 at 7 hPa, -0.1 at 23, +0.3 at 52 | | **missed** at two of three |
-| O2: no ozone in the longwave | | **missed** |
-| O3 | | met |
-| T: not computed for today's scheme | | open |
-| M1 at 20 / 50 / 100 hPa: +11.9 / +4.1 / -4.1 K | | met by definition; the 54-term year -18.9 / -5.7 / +0.5: **missed at 20 and 50** |
-| M2: 228.3 K | | **missed**; 54 terms 215.2 K: met, trend -1.03 K a year |
-| M4, criterion 2: 3.6 of 8 | | met |
+| E1 dry air (outgoing rms of 3, largest of 8; down rms of 5, largest of 12) | 25.1, 113; 25.9, 75: **missed** | 1.0, 4.3; 1.5, 6.3: met |
+| E1 moist air | met by definition | met, two rows near the line |
+| E1 CO2 warming, tropopause, 400 to 800 ppm, of 0.5 | +8.0: **missed** | met |
+| E1 cooling above 50 hPa, rms and 0-5 hPa mean of 0.5 | 2.23, -1.66: **missed** | 0.36, -0.31: met |
+| E1 additions | several **missed** | **missed: +0.711 of 0.70** |
+| E2, at most 15 % | not meaningful (rows already missed) | **missed: 20 % by one row alone** |
+| E4 | -4.3; -10.3, -6.0 out: **missed** | met |
+| E5 | +22.8 / +35.1 on the one cell recorded: **missed** | met |
+| K1 | met by definition | **missed in 4 of 74** (open point 1) |
+| O1 | -2.3 at 7 hPa, +0.3 at 52: **missed** | not part of the form |
+| O2 | no ozone in the longwave: **missed** | sketch only, open |
+| O3 | met | met |
+| T | open | open |
+| M1 rows above | met but for snow and cost | the same |
+| M1 high air: 100 hPa; 20 and 50 | met by definition | 0.5 met; 12.3: **missed** without ozone |
+| M2 | 228.3 K: **missed** | 214.5 K inside; too short, not judged |
+| M3 | 1 | 2.2: met |
+| M4, criterion 2 | **missed** | met |
 
-**Rows even a perfect scheme cannot meet:** P3 criterion 2 (line by line 8.35 of 8). M1 at 50 hPa is the one I trust least: the estimate gives about -3.5 K of 4.1, and it judges the whole model, not the formula.
-
-## 7. Calendar (my own work and machine time; one thread offline, six for the Earth year)
+## 7. Calendar (own work and machine time; one thread offline)
 | date | what | if not |
 |---|---|---|
-| Wed 30 Dec | rule frozen, questions 340 and 341 answered | each day of waiting moves everything |
-| Sat 2 Jan | cuts from spectra, tables of B1 and B2 down to 116 K; ozone lines | ozone lines not to be had: O2 falls, back to the coordinator |
-| **Mon 4 Jan: STOP 1** | entry rows E, O1, T read, once per candidate | **a row missed by both: "stop, tune without it".** Written that day. The ozone work is kept, off by default |
-| Fri 8 Jan | margin E2, rehearsal of the judging on seen columns; owner asked to open | no word by 11 Jan: remind; each week of waiting costs the reserve |
-| **Tue 12 Jan: STOP 2** | the judging | **missed: "stop, tune without it".** No ladder, no third try |
-| Fri 15 Jan | form and ozone in the Rust code, compared with the Python form; unit tests | a difference above 0.005 W m-2 is found first |
-| Tue 19 Jan | Ben 1 (about a day, guess), ozone alone on Earth, then both on Earth (3 h a model year at 6 threads with 54 terms, more with 75) | |
-| **Fri 22 Jan: STOP 3** | M read | missed: "stop, tune without it"; the rows go to the owner |
-| **Mon 25 Jan** | last day, reserve of three days | **not passed by then: the tuning starts without it** |
+| Mon 28 Dec | **done:** ozone lines, cuts from spectra, tools | |
+| **Wed 30 Dec, midday** | rule frozen after the advisor's last look | each day of waiting moves everything |
+| Sat 2 Jan | tables of B1 and B2 down to 116 K; margin tool for all four parts, tried on the 54 terms; ozone strengths of the 9.6 um band | |
+| **Mon 4 Jan: STOP 1** | E, K, O, T read, once per candidate | **a counted row missed by both: "stop, tune without it"**, written that day |
+| **Fri 8 Jan** | rehearsal of the judging on seen columns; **the owner is shown the entry result, changed rows named, and asked for the opening** | no word by 11 Jan: remind |
+| **Tue 12 Jan: STOP 2** | the judging | **missed: "stop, tune without it".** No third try |
+| Fri 15 Jan | form and ozone in the Rust code against the Python form; unit tests; timing of Ben 1 and Earth | |
+| Fri 15 to Mon 18 Jan | **Ben 1: 4026 days, about 21 h at 2 threads** (below) | over 24 h by the timing: owner's word first |
+| Sat 16 to Tue 19 Jan | Earth: ozone alone (about 3 h), both (about 8 h), 6 threads | |
+| Tue 19 to Thu 21 Jan | reserve; Ben 1 once more if not settled (about 19 h) | |
+| **Fri 22 Jan: STOP 3** | M read | missed: "stop, tune without it" |
+| **Mon 25 Jan** | last day | **not passed by then: the tuning starts without it.** Only the owner moves this date |
+
+**Ben 1's hours (estimate from measured runs).** 54 terms, T21, 2 threads, busy machine: 1098 days in 15 390 s and 732 days in 9 689 s, so 13.2 to 14.0 s a day. Today's scheme needs about 3 s a day at 2 threads (2 204 s for 1098 days at 3 threads, scaled), so about 0.2 s per term and day; 75 terms about 18.5 s a day. **4026 days: about 21 h; 54 terms would need 15 to 16 h.** With 4 threads perhaps 11 to 13 h (not measured). **A single run stays below 24 h, but not by much: with 2 threads on a crowded machine it can pass it.** So 4 threads are asked for. It fits before 22 January, also with one repetition, if the judging is on 12 January.
 
 The other repairs (smoothing, made energy, mixing) do not wait for any of this.
 
-## 8. Questions
-**340, for the owner, before the rule is frozen: a limit that the truth itself misses.** *In plain words:* SPEC.md asks that our longwave agree with a well known program, RRTMG, within 8 W m-2 on 378 test columns. We computed the same columns line by line, the most exact way there is, and **the exact answer misses the limit too: 8.35.** The reason is twelve hot, wet columns in which RRTMG leaves out part of the vapour's effect. Without those twelve the exact answer is at 5.8. Our 54-term form is at 9.0 to 9.8, today's scheme at 3.6, because it was fitted to RRTMG. So the better the form, the more it fails. *Choices:* (a) measure against line by line on the same columns, limit 8 kept; (b) RRTMG kept, the twelve columns printed but not counted; (c) as it stands: then this attempt cannot pass and should not start. *Recommended: (a).* It is stricter for today's scheme and asks for the truth instead of another program. **It changes an accepted criterion, so only the owner can say it.**
+## 8. Questions, decided 28 December, and three open points
+Decisions of the advisor in the owner's place, 17:43: **340** line by line for this attempt; SPEC.md's text goes to the owner. **341** the 104 do not count as entry rows; K1 and K2 instead. **342** harm rows, 100 hPa and 20 with 50 hPa together. **343** 3.0 times. **344** yes. **345** ten "years".
 
-**341, for the owner:** may the 104 design columns be printed without counting in the entry (E4)? *For:* the judging never had them; they lie in thin, hot, wet air. *Against:* the rows were written as entry rows, and they are dropped after two forms had failed them. *Recommended: yes, said openly.* If no, I advise against the attempt.
+**Open point 1: K1 word for word cannot be met by luck of today's scheme.** The 54 terms fail it in 4 of 74 measures:
 
-**342, coordinator or advisor:** the high air on Earth. SPEC.md 9.7 says "no ozone; the stratosphere is too cold and not a target". Rows at 20, 50 and 100 hPa make it one. *Recommended:* M1 as written, with 20 hPa printed and not counted if the owner keeps that sentence.
+| measure on the 104 | today | 54 terms | the judging's limit |
+|---|---|---|---|
+| CO2 200 to 400 ppm, moist tropical, top | **+0.01** | +0.09 | 0.70 |
+| down at the ground, vapour 5-10 kg m-2, mean | +1.39 | -2.11 | 2.39 (reference error 1.5: not judged) |
+| CO2 1600 to 3200 ppm, top | +0.60 | +1.04 | 0.70 |
+| the same, tropopause | +0.51 | +1.09 | 0.70 |
 
-**343, for the owner:** how slow may it be? *Proposed limit:* at most 3.0 times today's step with radiation at every step. The target of 30 minutes a year cannot be met with this form; radiation every second step (question 277) would bring it to about 1.9 times.
-
-**344, coordinator:** ozone as an input of the case, default none, and the warning when a case with ozone has only a blackbody star. *Recommended: yes.*
-
-**345, for the owner, already open:** how is a short run shown settled? Ben 1's row (M2) is written to stand without the answer.
+The last two are real steps back, and B is meant to cure them. In the first, today's scheme is right by chance to a hundredth of a watt; hardly any form can be "no worse". *Proposed wording:* "no worse than today's scheme, **or within the judging's own limit for that measure**". By it the 54 terms still fail the two real ones. *Said openly:* proposed after the numbers of the 54 terms had been seen; the three-strength variant would pass the first and fail the second (-2.40 of 2.39).
+**Open point 2: net at the top (M1).** It cannot be tripped by the -2.5 of the form, but perhaps by the ozone, which holds heat back that the tuning has not seen. *Proposed:* printed.
+**Open point 3: M2's second piece.** Is one repetition of ten years allowed if the first is not settled? *Proposed:* yes, once, both reported.
 
 ## 9. Measured, estimated, guessed
-- **Measured today, seen columns:** the misses by interval and column; the eight variants; ozone sunlight; ozone strengths for two stars. Output: `longwave-ozone-readings.txt`; the throw-away scripts are **not reviewed and not in the repository** (`/tmp/claude-1000/s/590967635820/scratchpad/lwo_*.py`). The unseen columns were not opened.
+- **Measured today, seen columns:** the misses by interval and column; the eight variants; ozone sunlight; ozone strengths for two stars. Output: `longwave-ozone-readings.txt`; tools `lw_variants.py`, `lw_b_cuts.py`, `ozone_sunlight.py`, reviewed on 28 December; what changed by the review stands in section 10. The unseen columns were not opened.
 - **From records:** Earth year, Ben 1, 54 degree planet, speed, P3.
 - **Estimated:** every number for B itself, the cost, the hours. **Guessed:** the chance of one in three.
 - **Used up:** the seen columns have now been read with eight more variants. They say less about the unseen ones than before; the margin E2 does not see this.
+
+## 10. Do the numbers repeat? (28 December, evening; tools tidied and reviewed)
+@@REP@@

@@ -109,7 +109,8 @@ def state(value, limit, spread=0.0):
     return "MISSED" if not a <= limit else "near the line" if a > limit - spread else "met"
 
 
-def rows(spread_file, path):
+def rows(spread_file, path, co2_frozen=True):
+    """co2_frozen=False: a trial form with another CO2 table or other slants of the rays (tools/lw_variants.py); columns without vapour may then change."""
     sp = json.load(open(spread_file))
     new, r5 = form(path), form(ROUND5)
     forms = {"today": j.Today(), "round 5": r5, "new": new}
@@ -146,7 +147,7 @@ def rows(spread_file, path):
     z, R = practice()
     none = z["q"].max(1) == 0
     F, O = (np.stack([f.fluxes({k: v[none] for k, v in z.items()}, c * 1e-6) for c in (0, 400, 1600, 10000)]) for f in (new, r5))
-    assert none.sum() == 57 and abs(F - O).max() < 1e-9, "a column without vapour changed"
+    assert none.sum() == 57 and (not co2_frozen or abs(F - O).max() < 1e-9), "a column without vapour changed"
     name = lambda r: r["part"] + " | " + plain(r["name"])
     # rows that need amounts computed for 40 of the 104 only (200, 800, 3200 ppm, no N2-N2) are taken on those 40
     z40, R40 = j.load(FIX / "columns/fit.npz", FIX / "ref/fitfull", "fit", only=True)
