@@ -13527,6 +13527,13 @@ right, unsettled. **Sign change stays 42.1 degrees, item 7 stays NOT MET.** The 
 row from the saved output by an own script; the split of the balance, the ice at the cap and the chances are the worker's (`item7_icecap.py` has no
 code review). **All runs approved for the investigation week are finished; nothing runs.**
 
+**Question 329 (OPEN, sent to the advisor 28 Dec 10:30): failed planet gates judged on runs that never took the settling test.** SPEC.md 9.5.2 lets gates
+use equilibrated runs only (10 yearly means). Ben 1's judged run has 3.0 years and 19 rows, so the test cannot be applied, and no ruling exempts it; by a
+weaker check over the last 366 days it is settled. All statuses stay as they are until the ruling; no run follows.
+**Correction, item 7 (rule P-3):** "54 +- 6 degrees" is not a result of Linsenmeier et al. (2015), as entries of this week say ("paper 54 +- 6"). The 54 is
+SPEC.md's (P7 item 7), the +- 6 is rule P-2. The paper ran 0, 60 and 90 degrees; its 55 degrees is where the yearly mean sunlight reverses between low
+and high latitudes, and where the temperature is "most homogeneous" (p. 26). The criterion is unchanged and item 7 stays NOT MET.
+
 ## 2026-12-24 (vegetation-tuning-reading) — Vegetation, land evaporation and the tuning: plants have no resistance in plan or code; vegetation makes the land evaporate more (question 290; branch `vegetation-tuning-reading`)
 
 A reading: code, records, saved output, papers. Nothing built or run; steps 8–10 stay paused. All of it: `docs/plans/vegetation-tuning-reading.md`; tool `tools/vegetation_evaporation.py`.
