@@ -456,40 +456,60 @@ fn smoothing_energy(m: &Primitive) -> (f64, f64) {
     sum
 }
 
-/// The identity ⟨p_s (dT + ∇ln p_s · ∇G)⟩ = 0, ∇²G = dT, on the grid before the product is cut
-/// at the truncation (row A0 of docs/plans/energy-smoothing-repair.md); and with an even
-/// surface pressure the term is zero (row A3).
-#[test]
-fn smoothing_flux_identity() {
+/// |⟨p_s dT⟩| / ⟨|p_s dT|⟩ of one smoothing step, worst level: today's form and the flux form,
+/// the means taken as sums over the grid of `tr` (the state's own or a finer one), the product
+/// not cut at the truncation.
+fn flux_identity(tr: Transform) -> (f64, f64) {
     let mut m = smoothing_state(Planet::earth(), 1.0, 1.0, 2.4, false);
     let mut t = m.curr.tmp.clone();
     m.diffuse_temperature(&m.curr.lnps, &m.diff_leap, &mut t);
-    let ratio = |m: &Primitive, with: bool, k: usize| -> f64 {
+    m.tr = tr;
+    let ps: Vec<Real> =
+        m.tr.synthesis(&m.curr.lnps)
+            .iter()
+            .map(|x| x.exp())
+            .collect();
+    let grad = m.tr.grad(&m.curr.lnps);
+    let mut worst = (0.0f64, 0.0f64);
+    for k in 0..m.nlev() {
         let d: Vec<Complex> = t[k]
             .iter()
             .zip(&m.curr.tmp[k])
             .map(|(a, b)| a - b)
             .collect();
-        let mut g = m.tr.synthesis(&d);
-        if with {
-            let e = m.energy_term_grid(&m.tr.grad(&m.curr.lnps), &d);
-            g.iter_mut().zip(&e).for_each(|(a, b)| *a += b);
-        }
-        for (x, l) in g.iter_mut().zip(m.tr.synthesis(&m.curr.lnps)) {
-            *x *= l.exp();
-        }
-        let size: Vec<Real> = g.iter().map(|x| x.abs()).collect();
-        (m.tr.integrate(&g) / m.tr.integrate(&size)).abs()
-    };
-    let worst = |with: bool| {
-        (0..m.nlev())
-            .map(|k| ratio(&m, with, k))
-            .fold(0.0, f64::max)
-    };
-    let (old, new) = (worst(false), worst(true));
-    eprintln!("mean of p_s dT over the mean of its size, worst level: today {old:.1e}, flux form {new:.1e}");
-    assert!(new <= 1e-9 && old > 1e-4, "{old} {new}");
+        let old = m.tr.synthesis(&d);
+        let e = m.energy_term_grid(&grad, &d);
+        let new: Vec<Real> = old.iter().zip(&e).map(|(a, b)| a + b).collect();
+        let ratio = |x: &[Real]| {
+            let g: Vec<Real> = x.iter().zip(&ps).map(|(x, p)| x * p).collect();
+            let size: Vec<Real> = g.iter().map(|x| x.abs()).collect();
+            (m.tr.integrate(&g) / m.tr.integrate(&size)).abs()
+        };
+        worst = (worst.0.max(ratio(&old)), worst.1.max(ratio(&new)));
+    }
+    worst
+}
 
+/// The identity ⟨p_s (dT + ∇ln p_s · ∇G)⟩ = 0, ∇²G = dT (docs/plans/energy-smoothing-repair.md).
+/// On the model's grid it is only printed: that was row A0, missed on 2026-12-28 (2.3e-8 against
+/// 1e-9), because p_s = exp(ln p_s) has finer waves than that grid can sum exactly. Row A0b, on a
+/// grid twice as fine, has the limit.
+#[test]
+fn smoothing_flux_identity() {
+    let own = Transform::new(21, Planet::earth().radius);
+    let (nlat, nlon) = (own.nlat(), own.nlon());
+    let fine = crate::grid::GaussianGrid::new(2 * nlat, 2 * nlon);
+    let (old, new) = flux_identity(own);
+    eprintln!("mean of p_s dT over the mean of its size, worst level, model's grid (A0, no limit here): today {old:.1e}, flux form {new:.1e}");
+    let (old, new) = flux_identity(Transform::with_grid(21, fine, Planet::earth().radius));
+    eprintln!("the same on a grid twice as fine (A0b): today {old:.1e}, flux form {new:.1e}");
+    assert!(new <= 1e-9 && old > 1e-4, "{old} {new}");
+}
+
+/// With an even surface pressure the energy-keeping term is zero (row A3).
+#[test]
+fn smoothing_term_zero_for_even_pressure() {
+    let mut m = smoothing_state(Planet::earth(), 1.0, 1.0, 2.4, false);
     for c in m.curr.lnps.iter_mut().skip(1) {
         *c = Complex::new(0.0, 0.0);
     }
@@ -506,6 +526,52 @@ fn smoothing_flux_identity() {
         .fold(0.0, |w: f64, x| w.max(x.abs() as f64));
     eprintln!("even surface pressure, flux form less today's form: largest cell {far:.1e} K");
     assert!(far <= 1e-10, "{far}");
+}
+
+/// Row A6: with the energy-keeping form a run continued from its restart state, and a run on
+/// three threads, are bit for bit the run without a break on one thread; and the form does
+/// change the run.
+#[test]
+fn smoothing_flux_restart_and_threads() {
+    let start = |on: bool| {
+        let mut m = smoothing_state(Planet::earth(), 1.0, 1.0, 2.4, on);
+        m.prev = m.curr.clone();
+        m
+    };
+    let bits = |m: &Primitive| -> Vec<u64> {
+        let s = &m.curr;
+        s.tmp
+            .as_slice()
+            .iter()
+            .chain(s.vor.as_slice())
+            .chain(s.div.as_slice())
+            .chain(s.lnps.iter())
+            .flat_map(|c| [c.re.to_bits() as u64, c.im.to_bits() as u64])
+            .collect()
+    };
+    let run = |threads: usize, on: bool, break_at: Option<usize>| {
+        let pool = rayon::ThreadPoolBuilder::new()
+            .num_threads(threads)
+            .build()
+            .unwrap();
+        pool.install(|| {
+            let mut m = start(on);
+            for i in 0..8 {
+                if break_at == Some(i) {
+                    let (arr, sc) = m.restart_state();
+                    m = start(on);
+                    m.load_restart_state(&arr, &sc).unwrap();
+                }
+                m.step();
+            }
+            bits(&m)
+        })
+    };
+    let one = run(1, true, None);
+    assert!(one.iter().all(|b| f64::from_bits(*b).is_finite()));
+    assert_eq!(one, run(3, true, None), "threads");
+    assert_eq!(one, run(1, true, Some(4)), "restart");
+    assert_ne!(one, run(1, false, None), "the key has no effect");
 }
 
 /// Rows A1 and A2 of docs/plans/energy-smoothing-repair.md: the flux form leaves at most 1 % of

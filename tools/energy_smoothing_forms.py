@@ -7,7 +7,8 @@
     python tools/energy_smoothing_forms.py noise RUN ...       Courant numbers, winds and grid-scale noise near the steepest land, one line per run
     python tools/energy_smoothing_forms.py growth RUN ...      does the smoothing alone ever grow? steeper relief, other smoothing times
 
-The step is undone as in made_energy_restart.py and repeated with
+The step is undone as in made_energy_restart.py (for a run with the flux form too: its extra term, about 1 % of the step, is then left in the
+state before the step, which changes the numbers by about that share) and repeated with
 - today:  dT = (D - 1)(T - R), R the fixed profile at sigma p_s (primitive/tdiff.rs)
 - CAM:    dT = (D - 1) T - sigma dT/dsigma (D - 1) ln p_s, NCAR/TN-464, eqs 3.84 and 3.193-3.196, local gradient on our levels
 - flux:   dT = today + grad(ln p_s).grad(G), laplace(G) = today, so p_s dT = div(p_s grad G): Becker and Burkhardt 2007, eqs 38 and 50,

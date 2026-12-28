@@ -52,8 +52,8 @@ The order named "the better pressure-surface correction". CAM 3.0 (NCAR/TN-464, 
 
 ## 4. Pass rule (written before the build)
 **FROZEN 2026-12-28, before any build, with the coordinator's decisions on 350 and 351** (flux form; stability rows B10; B7 decides; one false word).
-**PASSED = every row of A, B and C holds. Otherwise NOT PASSED, with the numbers** (one exception, "UNDECIDED", in C2). A missed row is reported at once and nothing is adjusted.
-**Since A0 was missed, the final word can never be a bare "PASSED".** If all else holds it reads: **"all rows hold except A0 as first written; A0b holds"** (coordinator, question 353, 2026-12-28). Passed switches nothing on; that is the owner's. Each stage starts only when the one before holds. No limit is changed later.
+**Every row of A, B and C must hold. Otherwise NOT PASSED, with the numbers** (one exception, "UNDECIDED", in C2). A missed row is reported at once and nothing is adjusted.
+**Since A0 was missed, the final word can never be a bare "PASSED".** If all else holds it reads: **"all rows hold except A0 as first written; A0b holds"** (coordinator, question 353, 2026-12-28). Even that switches nothing on; that is the owner's. Each stage starts only when the one before holds. No limit is changed later.
 "Today" = the trial of the row on the unchanged model.
 
 ### A. Tests of the scheme, before any 3-D run
@@ -83,7 +83,6 @@ The smoothing has no column; the layer on the sphere takes the place of the colu
 | B7 **decides:** the smoothing's own share, at the end state of B3 to B6. A miss is NOT PASSED whatever the total says | ≤ 0.01 each | 0.09 to 0.38, **fails** |
 | B8 water of the air, B3 to B6 | ≤ 1e-3 mm/day (SPEC.md) | about 1e-6, holds |
 | B9 B3 to B6 finish; largest Courant number | ≤ 0.8 | 0.34 in the pieces of B3, holds |
-
 | B11 what the flux form leaves in the end state of B3 to B6 (and of C), sum of the sizes over the levels, as a share of today's form (`energy_smoothing_forms.py share`); **high land also with relief × 3** (ln p_s less its mean, times 3; offline, no run). *Added on 28 December with A0b* | ≤ 1 % each (A1's limit) | 100 % by construction. *The flux form on saved states, known when this was written:* high land 0.04 to 0.07 %, **with relief × 3 0.66 to 0.73 %, near the limit**; × 0.15 0.002 %; no land 0.001 %; Earth T21 0.23 %; Earth T42 0.19 % |
 | B10 stability of the high-land world (B3, 9 pieces, days 90–180; `energy_smoothing_forms.py noise`) | the table below, every line | holds |
 
