@@ -65,15 +65,19 @@ def side_means(f, lat, lon):
 
 
 def albedo(m, d):
-    lat, lon = d.variables["latitude"][:], d.variables["longitude"][:]
-    g = lambda n: side_means(field(d, n), lat, lon)[0]  # noqa: E731
-    if m == "ExoCAM":
-        return 1 - g("FSNT") / g("FDSTOA")
-    if m == "LMDG":
-        return 1 - g("ASR") / g("ISR")
-    if m == "ROCKE3D":
-        return 1 - g("srnf_toa") / g("incsw_toa")
-    return g("STASH_m01s01i205") / g("STASH_m01s01i207")
+    """(as printed in Table 4: the area mean of every lit point's own albedo; reflected over incoming light)."""
+    lat, lon = np.asarray(d.variables["latitude"][:], float), d.variables["longitude"][:]
+    if m == "UM":
+        inc = field(d, "STASH_m01s01i207")
+        refl = field(d, "STASH_m01s01i205")
+    else:
+        net, inc = {"ExoCAM": ("FSNT", "FDSTOA"), "LMDG": ("ASR", "ISR"), "ROCKE3D": ("srnf_toa", "incsw_toa")}[m]
+        inc = field(d, inc)
+        refl = inc - field(d, net)
+    lit = inc > 0
+    w = np.cos(np.radians(lat))[:, None] * lit  # the authors' weights (calc.py, spatial_mean)
+    local = np.where(lit, refl / np.where(lit, inc, 1.0), 0.0)
+    return float((local * w).sum() / w.sum()), side_means(refl, lat, lon)[0] / side_means(inc, lat, lon)[0]
 
 
 def p2(values):
@@ -96,16 +100,16 @@ def main():
         lat, lon = d.variables["latitude"][:], d.variables["longitude"][:]
         ts = [x + off for x in side_means(field(d, t), lat, lon)]
         cl = [x * fac for x in side_means(field(d, c), lat, lon)]
-        rows[m] = ts + cl + [albedo(m, d)]
+        rows[m] = ts + cl + list(albedo(m, d))
         p = PRINTED[m]
         print(f"{m:8} T_s {ts[0]:6.1f} {ts[1]:6.1f} {ts[2]:6.1f} (printed {p[0]} {p[1]} {p[2]})  cover {cl[0]:.3f} {cl[1]:.3f} "
-              f"{cl[2]:.3f}  albedo {rows[m][6]:.3f} (printed {p[3]})")
-    names = ["ts_global", "ts_day", "ts_night", "clt_global", "clt_day", "clt_night", "albedo"]
+              f"{cl[2]:.3f}  albedo {rows[m][6]:.3f} (printed {p[3]}), reflected/incoming {rows[m][7]:.3f}")
+    names = ["ts_global", "ts_day", "ts_night", "clt_global", "clt_day", "clt_night", "albedo_paper", "albedo_flux"]
     res = {}
     for i, n in enumerate(names):
         v = [r[i] for r in rows.values()]
         res[n] = {"models": dict(zip(rows, v)), "min": min(v), "max": max(v), "p2": p2(v)}
-        print(f"{n:11} models {min(v):7.3f} to {max(v):7.3f}   widened {p2(v)[0]:7.3f} to {p2(v)[1]:7.3f}")
+        print(f"{n:12} models {min(v):7.3f} to {max(v):7.3f}   widened {p2(v)[0]:7.3f} to {p2(v)[1]:7.3f}")
     if out:
         pathlib.Path(out).write_text(json.dumps(res, indent=1) + "\n")
 

@@ -63,19 +63,25 @@ class Grid:
         return float((a * ww).sum() / ww.sum())
 
 
+def widen(e):
+    """Factor on a standard error for the lag-1 correlation of the residuals e (never below 1)."""
+    if len(e) < 3 or not (e @ e) > 1e-20:
+        return 1.0
+    r = min(max(float((e[1:] @ e[:-1]) / (e @ e)), 0.0), 0.9)
+    return math.sqrt((1 + r) / (1 - r))
+
+
 def summary(x):
     """Mean, 95 % half-width, slope per block and its 95 % half-width of a series of block means."""
     x = np.asarray(x, float)
     n = len(x)
     e = x - x.mean()
-    r = 0.0 if n < 3 or not (e @ e) > 0 else min(max(float((e[1:] @ e[:-1]) / (e @ e)), 0.0), 0.9)
-    wide = math.sqrt((1 + r) / (1 - r))
-    half = t975(n - 1) * x.std(ddof=1) / math.sqrt(n) * wide
+    half = t975(n - 1) * x.std(ddof=1) / math.sqrt(n) * widen(e)
     k = np.arange(n) - (n - 1) / 2
     slope = float(k @ x / (k @ k))
     res = e - slope * k
     se = math.sqrt(float(res @ res) / (n - 2) / float(k @ k)) if n > 2 else math.inf
-    return x.mean(), half, slope, t975(max(n - 2, 1)) * se
+    return x.mean(), half, slope, t975(max(n - 2, 1)) * se * widen(res)
 
 
 def place(m, h, lo, hi, shift=0.0):
@@ -102,7 +108,11 @@ def main():
     ap.add_argument("run")
     ap.add_argument("--blocks", type=int, default=10)
     ap.add_argument("--info", action="store_true")
+    ap.add_argument("--own-check", action="store_true", help="accept the proposed check for growing ice as settled; only "
+                    "after the owner has agreed (question 366)")
     a = ap.parse_args()
+    if a.blocks < 3:
+        raise SystemExit("--blocks: at least 3")
     self_test()
     run = pathlib.Path(a.run)
     meta = json.loads((run / "meta.json").read_text())
@@ -187,7 +197,9 @@ def main():
         print(f"{label:38} {m:8.3f} {h:7.3f}  printed, not judged")
     if a.info:
         print("INFORMATION RUN: no verdict")
-    elif not (literal or own):
+    elif a.blocks != 10:
+        print("Hab 1: no word, the rule asks for ten blocks")
+    elif not (literal or (a.own_check and own)):
         print("Hab 1: UNDECIDED (not settled)")
     else:
         print("Hab 1:", "NOT MET" if "outside" in words else "UNDECIDED" if "undecided" in words else "MET")
