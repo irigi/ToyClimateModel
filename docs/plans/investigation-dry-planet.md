@@ -255,6 +255,21 @@ Question: smoothing of pressure-weighted temperature, a correction back to press
 
 **Code review before the start (medium), two findings, both repaired:** the tool read the restart's coefficients wrongly (it gave the judged run 0.004 % of cold air; it has none); and a mean that falls through the range and out below it would have been called "a share" without a remark: the word stays as fixed by the coordinator, the tool now adds the remark. The first commit (57a70d8) holds the wrong reading of the restart; no number of it was used.
 
+### J2. Result (read once, 2026-12-28, after the end at 05:10; rc 0, checksums unchanged, first 61 days bitwise as judged)
+**By the limits fixed before the start: "not shown".** The mean surface temperature is 228.13 K against 228.27 K, a change of -0.14 K; significance 0.48 K (two errors), needed more than 2 K. The planet stays 4.6 K above the range (209.5 to 223.5 K).
+
+| | mean T_s, days 366 to 1098 [K] | day / night [K] | coldest cell [K] | last 366 days: trend [K], OLR - ASR [W m-2] | made energy, whole run [W m-2] | air below 150 K, day 1098 |
+|---|---|---|---|---|---|---|
+| 12 h | **228.13** | 262.28 / 193.99 | 177.24 | -0.37, +0.34: settled | -0.066 (a loss) | none (coldest layer 165.7 K) |
+| judged, 2.4 h | 228.27 | 262.36 / 194.19 | 176.32 | -0.41, -0.20: settled | -0.046 (a loss) | none (165.3 K) |
+| 54-term longwave, 2.4 h | 215.18 | 261.14 / 169.23 | 156.28 | -1.03, +0.29: not settled | -0.024 (a loss) | 1.02 % (137.1 K) |
+
+*Fixed before the start:* the word, its limits, the significance, the settled rule, the columns. In all 19 snapshots of the 12 h run no air is below 150 K. The smoothing itself makes +0.005 W m-2 in the last state (+0.010 as judged), so the loss has another cause, not known. The reading is in `out/ben1tau12/read.txt`.
+
+*Added after the numbers:* a cooling by smoothing of more than about 0.6 K is not compatible with this pair (change plus two errors); 4.8 K are missing. Largest Courant number 0.507 (0.511 as judged).
+
+**For the owner's choice:** on this planet, going from 2.4 to 12 h smoothing does not reduce the miss, while the 54-term longwave moves the mean by -13 K into the range, so smoothing is no substitute for a new longwave here. **It does not say** that the 54-term form is right or ready (its run was not settled at the judged length and stays "undecided"), nor what other smoothing times, a finer grid or both changes together would do, nor anything about the other planets.
+
 ## K. The made energy: costs and choices for the owner (question 327; reading only, 2026-12-28; no design, no code, nothing proposed)
 **How large it is.** Limit 0.5 W m-2. Recorded: Earth T42 -0.01 to -0.03 (T21 +0.05 to +0.11), tilted planets +0.05 to +0.13, item 9 up to +0.22, one world with high land +0.30, 4 times Earth's rotation 0.38. Older height maps gave up to 1.34, not repeated since. *Estimated:* with the model's own sensitivity (about 0.75 W m-2 per K, from 4.9 K for doubled CO2) 0.1 W m-2 moves the mean temperature by about 0.1 K, 0.3 by about 0.4 K. That is small beside the misses of the failed tests (4.8 K in Ben 1, 9 K in item 1). The test for a settled planet already takes the recorded residual off, so it is not spoiled.
 

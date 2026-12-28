@@ -13161,6 +13161,17 @@ Code, records and saved restarts only; no run, no build, no default changed. All
 
 **In plain words.** To keep the model calm we blur the temperature a little at every step. We blur it so that the average temperature stays the same. But heavy air counts more than light air, and that was not respected. So each blurring adds a trace of heat: harmless on most planets. Whether it is also what goes wrong on worlds with high mountains, five short runs must show.
 
+## 2026-12-28 (ben1-smoothing-read) — Ben 1 with 12 h smoothing: "not shown", the planet stays as warm (question 328; branch `investigation-dry-planet`)
+
+Read once by the limits written before the start; plan section J2. Information only, item 3 stays as judged.
+
+- **Mean T_s 228.13 K against 228.27 K: -0.14 K, significance 0.48 K, needed more than 2 K.** Range 209.5 to 223.5 K. Settled (trend -0.37 K, OLR - ASR +0.34 W m-2).
+- Day / night 262.28 / 193.99 K (judged 262.36 / 194.19); coldest cell 177.24 K (176.32); no air below 150 K; made energy -0.066 W m-2 (-0.046), a loss of unknown cause.
+- Beside it the 54-term longwave: 215.18 K, 1.02 % of the air below 150 K, not settled at that length.
+- *Added after the numbers:* more than about 0.6 K of cooling by this change is not compatible with the pair.
+
+**In plain words.** Gentler smoothing does nothing for the dry planet: it stays about 5 degrees too warm. A new treatment of heat radiation moves it by 13 degrees. That does not prove the new treatment right, but smoothing cannot replace it here.
+
 ## 2026-12-28 (ben1-smoothing) — Ben 1 with 12 h smoothing prepared and started; costs and choices for the made energy written (questions 328, 327; branch `investigation-dry-planet`)
 
 Plan: `docs/plans/investigation-dry-planet.md`, sections J and K. Information only; no default, no verdict.
