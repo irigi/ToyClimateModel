@@ -13568,6 +13568,13 @@ run, passed ones too, in one list with question 329. Whether a corrected case re
 - Never judged: items 4, 5, 6 and THAI Hab 1.
 **Question 331 (OPEN, sent to the advisor):** item 2's status line, and whether the reading of item 7's heat budget by latitude may start.
 
+**Question 331 DECIDED (owner's decision given through the advisor, 28 Dec 10:30).** Item 2 stays MET with the line "judged with sunlight, phases and smoothing that differ
+from the paper; effect not measured"; no run now, corrected runs are the owner's question in the report. Item 7: no change of criterion. The reading of
+item 7's yearly heat budget by latitude starts now, reading only, questions written first; this departs from the plan's "no search for a cause this week" (the
+runs ended early, no machine time). The meaning of "year" in 9.5.2 for planets with a year of 1 or 6 days goes into the owner's question on
+short runs. **Items 4, 5, 6 and Hab 1 were never judged: near the top of the end report,** each with what it asks, whether a case exists, its cost and what stands in the way.
+SPEC.md lets at most two items fail, so "four failed" is not the whole count; whether unjudged counts as failed is the owner's question.
+
 ## 2026-12-24 (vegetation-tuning-reading) — Vegetation, land evaporation and the tuning: plants have no resistance in plan or code; vegetation makes the land evaporate more (question 290; branch `vegetation-tuning-reading`)
 
 A reading: code, records, saved output, papers. Nothing built or run; steps 8–10 stay paused. All of it: `docs/plans/vegetation-tuning-reading.md`; tool `tools/vegetation_evaporation.py`.
