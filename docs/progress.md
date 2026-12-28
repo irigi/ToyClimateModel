@@ -13744,6 +13744,8 @@ Questions 340 (P3 criterion 2, missed by line by line itself), 341 (the 104 desi
 - **E2:** at most 15 % of the redraws may break an owner's row (proposed 25). Between 15 and 25 %: "stop, tune without it".
 - **The opening of the unseen columns is asked of the owner again on 8 January,** since entry rows have changed since the owner's word. If the form fails, ozone alone stays off. Open road, whatever the outcome: Hogan and Matricardi (2022, doi 10.1029/2022MS003033).
 
+**Missing inputs of cases, 28 Dec 19:14** (advisor's question; `planet-item-rules` 89c5911, GitHub green). `scripts/check` now names every case with a missing input file at its end (a notice, no failure; GitHub does not run `scripts/check`, so it is not shown there); a gate whose input is missing reads "not run". Ben 1's case needs `out/scout/thai_all_land.npy`: to be in place before its judged run.
+
 ## 2026-12-24 (vegetation-tuning-reading) — Vegetation, land evaporation and the tuning: plants have no resistance in plan or code; vegetation makes the land evaporate more (question 290; branch `vegetation-tuning-reading`)
 
 A reading: code, records, saved output, papers. Nothing built or run; steps 8–10 stay paused. All of it: `docs/plans/vegetation-tuning-reading.md`; tool `tools/vegetation_evaporation.py`.
