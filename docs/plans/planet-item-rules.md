@@ -157,7 +157,7 @@ The paper names regimes with two lengths. One is nearly fixed by the period alon
 - **Met** = all three planets get the paper's name. **Not met** = settled and at least one gets another name or none, with every mark that decides it clear of its limit by more than its error. Otherwise undecided.
 - *Tried once* on the old 3000 K run (1800 days, not settled; mark 1 can't be computed from what was saved): wind of mark 2 **70 m/s**, mark 3 yes by a little (58.7 against 56.4), eastward at the equator (64). **So our intermediate planet blows about five times as hard as the paper's and would not get its name.** I leave the limit where the figures put it; no limit between 14 and 40 would change this.
 
-**SPEC.md's words don't fit this paper.** It gives mid-latitude jets to the *intermediate* planets, and to the fast ones "very strong superrotation at all latitudes" (p. 15). SPEC.md's order (gyres, then mid-latitude jets) seems to follow Noda et al. (2017) [guess]: that paper could not be had, **doi 10.1016/j.icarus.2016.09.004**. The rule follows "the regime the paper assigns". Stationary gyres are drawn and described, not judged, since the paper gives no number for them (question 370).
+**SPEC.md's words don't fit this paper.** It gives mid-latitude jets to the *intermediate* planets, and to the fast ones "very strong superrotation at all latitudes" (p. 15). SPEC.md's order (gyres, then mid-latitude jets) is that of Noda et al. (2017), types I, II and IV (looked up 28 Dec, see "Information runs"). The rule follows "the regime the paper assigns". Stationary gyres are drawn and described, not judged, since the paper gives no number for them (question 370).
 
 ### Set-up against the paper (Kopparapu §2, pp. 6 and 7)
 | | paper | ours | difference |
