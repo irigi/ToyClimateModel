@@ -13630,6 +13630,19 @@ Going to the 54 terms would let out about 13 (poles) and 10 W/m2 (equator) more 
 
 **End report of the investigation week finished** (`docs/plans/investigation-week-report.md`), after the advisor's criticism of the first draft. The choices in its section 8 are the owner's.
 
+**OWNER'S DECISIONS after the investigation week (in the coordinator's window, 28 Dec 16:17; verbatim).**
+> 1. Way B. One more attempt at the heat-radiation formula, with the ozone heating repaired alongside it and a pass rule fixed beforehand. End date: 25 January 2027. The other repairs are built and judged beside it; only the tuning waits. If the formula has not passed by that date, the tuning starts without it. The unseen columns may be opened once for the judging, only if all practice rows are met first.
+> 2. Weaker smoothing (12 h) on the finer grid: yes in principle. It becomes the default only after a long Earth test has held, by a stop rule written before the run. Also run an Earth test with it on the coarse grid and bring me the result before changing anything there.
+> 3. Repair the made energy before the tuning, by correcting the smoothing itself. Earth tests again afterwards.
+>
+> While the machine is free, as information only, with limits written beforehand:
+> 4. The low-cloud run for item 7 at 54 degrees.
+> 5. Write the pass rules for items 4, 5 and 6 and Hab 1 now, and give Hab 1 an information run. The judged runs come after the repairs.
+>
+> The remaining questions of the report can wait; ask Fable for those that are not reserved to me. Bring me anything that changes a default, a criterion, or cannot be undone.
+
+**The investigation week is closed by this.** Kept from before: at most 12 threads for all our work (nothing newer was said), no single run over 24 h without the owner, no two repairs in one run, no tuning yet.
+
 ## 2026-12-24 (vegetation-tuning-reading) — Vegetation, land evaporation and the tuning: plants have no resistance in plan or code; vegetation makes the land evaporate more (question 290; branch `vegetation-tuning-reading`)
 
 A reading: code, records, saved output, papers. Nothing built or run; steps 8–10 stay paused. All of it: `docs/plans/vegetation-tuning-reading.md`; tool `tools/vegetation_evaporation.py`.
