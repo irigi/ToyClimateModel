@@ -527,7 +527,7 @@ Tried on a known answer: 4 Omega_E at T42 gives -0.018 W m-2 and -0.014 K/yr, as
 
 (a) The error of the slope is larger than the limit: four single days say little about 0.02 K/yr. The top-of-atmosphere balance is met with wide margin in every run of items 1, 2 and 9; their ground is 1 m of water, which follows quickly.
 (b) **This corrects the impression section B and N1 may leave.** "Settled" there was by my own limits, 1 K and 1 W m-2 over the last 366 days. By 9.5.2's limits Ben 1 misses both, the balance by a factor of 2: from day 366 to 1098 the planet cools by about 2 K. In the last 366 days it is slower (-0.41 K, -0.20 W m-2). The judged mean contains the cooling, so a longer run would give a colder mean if the cooling went on; how much is not measured.
-(c) L (2015) does not say it. The PlaSim manual of 2011 lets the latent heat change to that of sublimation with temperature, so it has ice in the air as ours.
+(c) L (2015) does not say it. The PlaSim manual of 2011 (p. 32, 34) lets the latent heat change to that of sublimation with temperature, so it has ice in the air as ours.
 
 **Never judged, so not in the list:** Hab 1 (scouting only), items 4, 5, 6 and 8 (no acceptance run). Broken off, "outside the tested range": 0.3 bar, g = 4, S0 = 2000. Replaced: the T21 runs of item 1 of 2026-12-18 (`ms10_*_z0`, `ms10_*_lwms`: 4 or 5 rows, not tested) and the T21 rotation points (1/8, 1/4, 1/2, 2, 4 Omega_E; 7 rows, not tested), which the T42 runs took over.
 
@@ -550,5 +550,5 @@ Tried on a known answer: 4 Omega_E at T42 gives -0.018 W m-2 and -0.014 K/yr, as
 | 9, 1 bar | 16 048 s | 1 | 7.7 | 5.4 |
 | 9, 3 bar | 35 755 s | 1 | 17 | 12 |
 
-Together about 169 h new or 102 h continued, one after another. A continued run keeps the differing sunlight and freezing of items 2 and 9; a corrected case would have to start new.
+Together about 169 h new or 101 h continued, one after another. A continued run keeps the differing sunlight and freezing of items 2 and 9; a corrected case would have to start new.
 **One gap in the rule:** the test tool counts the planet's own year. For Ben 1 that is 6.1 days, so ten "years" would be 61 days and 0.02 K per 6.1 days a very loose limit; for item 1 fast it refuses. Earth years are used here. What 9.5.2 means on such planets is not written down.
