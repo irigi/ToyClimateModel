@@ -13727,6 +13727,9 @@ switching anything on for good, starting the tuning, #65, deletions and whatever
    and phases, only the smoothing that is that grid's default on that day. **Item 2 is judged anew by the same rule at the same time and loses its pass if it misses.** Runs over 24 h need the owner's word. All after the repairs.
 SPEC.md is changed in a docs PR (branch `spec-planet-gates`), opened when the advisor has seen the text and **not merged before 29 Dec 10:00**, so that the owner can stop it.
 
+**PR #188 opened, 28 Dec 17:21** (head b710a392; SPEC.md and one progress entry with the three records; advisor read the text). **Merge order not before 29 Dec 10:00** and only if the owner has not objected and the checks are green. One reason in the grid sentence differs from the advisor's words: Ben 1 at T42 would take about 9 h, so "exceeds the limit" holds only
+for the runs with an ocean; the papers' grids lie nearer to T21.
+
 ## 2026-12-24 (vegetation-tuning-reading) — Vegetation, land evaporation and the tuning: plants have no resistance in plan or code; vegetation makes the land evaporate more (question 290; branch `vegetation-tuning-reading`)
 
 A reading: code, records, saved output, papers. Nothing built or run; steps 8–10 stay paused. All of it: `docs/plans/vegetation-tuning-reading.md`; tool `tools/vegetation_evaporation.py`.
