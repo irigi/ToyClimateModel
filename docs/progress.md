@@ -13783,6 +13783,8 @@ The start of the tuning is the owner's and waits for the energy repair (owner's 
 - **379:** item 5 (Sun and AD Leo at 1122 W/m2) without the paper's ice albedo, read one way only, written down before the run: our cold snow is brighter under the Sun than the paper's, which helps the expected sign. A wrong sign points to a fault; a right sign says little; both frozen or both open: no sign, stop and ask.
 - **380:** order: item 4 (3000 K), item 6 (1200, 2000, 1600 W/m2), item 4 (2600, 3700 K), item 5.
 
+**Item 4, a second source for the winds, information only (advisor on the owner's question, 28 Dec 21:48, recorded 21:49).** The rule rests on one model (Haqq-Misra et al. 2018). Beside our winds are printed those of the four THAI Hab 1 models (Sergeev et al. 2022, doi 10.3847/PSJ/ac6cf2) and, if it can be had, Noda et al. (2017, doi 10.1016/j.icarus.2016.09.004); our Hab 1 run is read with the item 4 tool too. "Above 24 m/s but inside the spread of published models for a like planet" is reported as such, not as a fault shown. The pass rule (question 370) stays; if the sources disagree the rule goes to the owner.
+
 ## 2026-12-24 (vegetation-tuning-reading) — Vegetation, land evaporation and the tuning: plants have no resistance in plan or code; vegetation makes the land evaporate more (question 290; branch `vegetation-tuning-reading`)
 
 A reading: code, records, saved output, papers. Nothing built or run; steps 8–10 stay paused. All of it: `docs/plans/vegetation-tuning-reading.md`; tool `tools/vegetation_evaporation.py`.
