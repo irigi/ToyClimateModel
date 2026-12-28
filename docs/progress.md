@@ -13737,6 +13737,13 @@ for the runs with an ocean; the papers' grids lie nearer to T21.
 Stops 4, 12, 22 January; chance about one in three (the worker's guess); 2.5 to 2.8 times today's time (estimate). Findings of the worker on seen columns, not repeated by the coordinator: the 54 terms owe part of their good dry rows to two errors that cancel; the missing ozone explains most of the 19 K cold at 20 hPa (rough).
 Questions 340 (P3 criterion 2, missed by line by line itself), 341 (the 104 design columns without counting), 342, 343, 344 to the advisor. 345 is answered by the settling rule: Ben 1 needs ten "years". Meanwhile only: ozone lines, cuts from spectra, scripts into the repository.
 
+**Questions 340 to 345 DECIDED for the last longwave attempt (by the advisor in the owner's place, 28 Dec 17:43, recorded 17:43).** Way B is the attempt; the rule is frozen by 30 December after the advisor's last look.
+- **340:** for this attempt P3 criterion 2 is read against line by line on the same 378 columns, limit 8; RRTMG and the twelve hot wet columns printed. **The change of SPEC.md goes to the owner** (today's default would miss it at 8.73; advice: known fault, P3 not reopened); wanted by 12 January, nothing waits for it.
+- **341:** the 104 design columns are no entry rows, but on every measure there the candidate may be no worse than today's scheme; the two misses without a known cause stand in the final word as a known weakness. **342:** counted: 100 hPa, and 20 and 50 hPa together (mean absolute error at most today's 8.0 K); set with the estimate known. **343:** at most 3.0 times
+  today's step. **344:** ozone from the case, default none. **345:** Ben 1 for ten "years".
+- **E2:** at most 15 % of the redraws may break an owner's row (proposed 25). Between 15 and 25 %: "stop, tune without it".
+- **The opening of the unseen columns is asked of the owner again on 8 January,** since entry rows have changed since the owner's word. If the form fails, ozone alone stays off. Open road, whatever the outcome: Hogan and Matricardi (2022, doi 10.1029/2022MS003033).
+
 ## 2026-12-24 (vegetation-tuning-reading) — Vegetation, land evaporation and the tuning: plants have no resistance in plan or code; vegetation makes the land evaporate more (question 290; branch `vegetation-tuning-reading`)
 
 A reading: code, records, saved output, papers. Nothing built or run; steps 8–10 stay paused. All of it: `docs/plans/vegetation-tuning-reading.md`; tool `tools/vegetation_evaporation.py`.
