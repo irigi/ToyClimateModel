@@ -13730,6 +13730,9 @@ SPEC.md is changed in a docs PR (branch `spec-planet-gates`), opened when the ad
 **PR #188 opened, 28 Dec 17:21** (head b710a392; SPEC.md and one progress entry with the three records; advisor read the text). **Merge order not before 29 Dec 10:00** and only if the owner has not objected and the checks are green. One reason in the grid sentence differs from the advisor's words: Ben 1 at T42 would take about 9 h, so "exceeds the limit" holds only
 for the runs with an ocean; the papers' grids lie nearer to T21.
 
+**Failed checks on GitHub, looked at on the owner's question, 28 Dec 17:25.** 37 of the last 200 runs since 26 Dec failed, all on five working branches; main is green (last four runs). `investigation-polar-air` (18): cases with the key `ri_crit_depth`, which that branch's code does not know. `planet-item-rules` (5): the Hab 1 case needs a star spectrum that is not in git.
+`stable-column` (7): a style rule in `gabls1.rs`. `plant-resistance` (5): own time-step test, green since. `energy-smoothing-repair` (2): row A0 left failing on purpose, green since. The coordinator had not watched the branches' checks. Now in the workers' rules. Before anything of the first three goes to main it must be green.
+
 ## 2026-12-24 (vegetation-tuning-reading) — Vegetation, land evaporation and the tuning: plants have no resistance in plan or code; vegetation makes the land evaporate more (question 290; branch `vegetation-tuning-reading`)
 
 A reading: code, records, saved output, papers. Nothing built or run; steps 8–10 stay paused. All of it: `docs/plans/vegetation-tuning-reading.md`; tool `tools/vegetation_evaporation.py`.
