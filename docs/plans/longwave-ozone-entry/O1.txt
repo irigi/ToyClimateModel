@@ -1,0 +1,6 @@
+O1. Sunlight heating by ozone, eight bands, less RRTMG's, at 7, 20, 50 hPa [K/day], 2048 saved T21 columns
+  O1  globe    -0.076 +0.004 +0.023, limit 0.15                                                  met
+  O1  20S-20N  -0.105 -0.000 +0.024, limit 0.15                                                  met
+  O1  65-90N   -0.016 +0.010 +0.017, limit 0.15                                                  met
+  O1  90-65S   -0.025 +0.010 +0.021, limit 0.15                                                  met
+COUNTED ROWS OF THIS TOOL, no candidate : O1 met
