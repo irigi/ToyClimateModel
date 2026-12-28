@@ -13682,6 +13682,12 @@ clouds are the largest open point" without saying so. The control will measure t
 - **The count:** with items 1 and 7 failed, a miss on item 4 or an "undecided" on item 6 already closes the door to two failures. An old, unsettled run suggests a clear miss on item 4 (70 m/s where the paper has at most about 14).
 - The coordinator checked the THAI ranges (Table 4, P-2), the thresholds of item 5 (92 and 73 %), the regimes of item 4 and the text of Yang et al. (2013) in the papers; the wind speeds read off the paper's figures are the worker's.
 
+**Earth with 12 h smoothing on the coarse grid (T21), pair started 28 Dec 16:35:48** (branch `earth-smoothing`; plan, limits and tool adb8d47 pushed before; record ed300ca; checked by the coordinator). 12 years each from a cold start, prescribed sea,
+today's defaults, 1 thread each, years 3 to 12 read; the 2.4 h run is read first and its allowances pushed, then the 12 h run once. Expected end about 09:30 on 29 Dec.
+**Correction to question 332 (a):** the result goes to the owner in any case, as ordered ("bring me the result before changing anything there"); a clear gain or harm only decides how fast.
+**Clarified in (c):** "repaired code" means with the energy repair switched on in both runs. If the repair does not pass, the long test does not start; what then goes to the owner. **Open (question 355, to the advisor):** the spectrum rule at 200 hPa is already missed by the three 12 h
+years known (1.07); SPEC.md 9.8 asks for a shorter step above a Courant number of 0.8, and 12 h reached 0.799; no word yet on made energy at 12 h and on false alarms.
+
 ## 2026-12-24 (vegetation-tuning-reading) — Vegetation, land evaporation and the tuning: plants have no resistance in plan or code; vegetation makes the land evaporate more (question 290; branch `vegetation-tuning-reading`)
 
 A reading: code, records, saved output, papers. Nothing built or run; steps 8–10 stay paused. All of it: `docs/plans/vegetation-tuning-reading.md`; tool `tools/vegetation_evaporation.py`.
