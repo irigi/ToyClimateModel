@@ -13718,6 +13718,15 @@ In THAI, two of four models let ice grow, LMD-G stops it at 1000 kg/m2, the UM o
 **The owner passed the four questions on to the advisor, 28 Dec 17:17** (coordinator's window, verbatim): "Please ask any decisions from Fable advisor". The advisor's answers to these four count as the owner's, criteria included. Read by the coordinator for later: questions go to the advisor first;
 switching anything on for good, starting the tuning, #65, deletions and whatever can't be undone are still shown to the owner before.
 
+**Questions 366, 168 b, 370, 372 and the grid of the planet gates DECIDED (by the advisor in the owner's place, on the owner's word of 28 Dec; 17:19, recorded 17:19).**
+1. **Settling, one rule for all planets:** trend below 0.02 K/yr as in 9.5.2, its error printed and judged for nothing; balance within 0.3 W/m2 after counting the heat that goes into growing ice, snow and ice removed above a cap; "year" = whole orbits nearest to 365 days, ten of them. Ice removed at more than 0.3 W/m2
+   stands in the verdict's own line. Withdrawn first form: the trend with its error under 0.02; withdrawn after its numbers were seen (5 of 6 gates undecided), because ten years of ordinary weather leave an error larger than the limit. Statuses stay as in question 329. **Gates judged anew run to the full length; too short is not judged, no weaker check.** Hours are said before each run.
+2. **Item 4:** Haqq-Misra's patterns; SPEC.md's sentence corrected. An old run suggests a miss under either sentence, so the correction does not help us.
+3. **Item 6:** the cloud-cover row stays, sign only, second source Yang and Abbot (2014), p. 4.
+4. **Grid:** T42 for 2 and 9, T21 for 7, items 3 to 6 at T21 and T42 only if undecided, item 1 at T42 with the paper's T85 named as a limit. **Said plainly: item 9's judged grid was changed after an information run on that grid had been seen at -3.1 K against an edge of -3.0.** It is judged by a new, longer run, error fixed beforehand, the paper's sunlight
+   and phases, only the smoothing that is that grid's default on that day. **Item 2 is judged anew by the same rule at the same time and loses its pass if it misses.** Runs over 24 h need the owner's word. All after the repairs.
+SPEC.md is changed in a docs PR (branch `spec-planet-gates`), opened when the advisor has seen the text and **not merged before 29 Dec 10:00**, so that the owner can stop it.
+
 ## 2026-12-24 (vegetation-tuning-reading) — Vegetation, land evaporation and the tuning: plants have no resistance in plan or code; vegetation makes the land evaporate more (question 290; branch `vegetation-tuning-reading`)
 
 A reading: code, records, saved output, papers. Nothing built or run; steps 8–10 stay paused. All of it: `docs/plans/vegetation-tuning-reading.md`; tool `tools/vegetation_evaporation.py`.
