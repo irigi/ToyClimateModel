@@ -13809,6 +13809,8 @@ Four rules, each tried on every published model; the worker and the coordinator 
 
 **#189 merged, 28 Dec, recorded 22:43** (fde052c, main's check green). The merger asked first about ozone's eight sunlight strengths in the readings: allowed by the coordinator, since they come from a published NASA table (Chou and Suarez 1999) and cited measurements, not from AER or HITRAN; the PR text says so.
 
+**Question 386 DECIDED BY THE OWNER, 28 Dec 22:57:** "Yes, record it that way. Please add to the roadmap to ping me about it at the very end." The longwave tables stay on the six public branches with the notice; nothing of them to main; any new table uses openly licensed sources wherever possible; asked again after the last milestone (SPEC.md, after P11). PR #190, head ff07dab; merge order given for when the checks are green. #184 stays a draft.
+
 ## 2026-12-24 (vegetation-tuning-reading) — Vegetation, land evaporation and the tuning: plants have no resistance in plan or code; vegetation makes the land evaporate more (question 290; branch `vegetation-tuning-reading`)
 
 A reading: code, records, saved output, papers. Nothing built or run; steps 8–10 stay paused. All of it: `docs/plans/vegetation-tuning-reading.md`; tool `tools/vegetation_evaporation.py`.
