@@ -13662,6 +13662,11 @@ the hot dry CO2 corner inside the rule; P3 criterion 2 to the owner before the f
 - Beside it, reading only: does the smoothing of the vapour keep the mass of water?
 - The coordinator checked eq. 38 in the paper, the identity with an own program (0.0067 to 6e-13) and four states with the worker's tool. Switching on is the owner's.
 
+**THAI Hab 1, information run started 28 Dec 16:29** (branch `planet-item-rules`; rule and case 874f793 pushed 16:26, tool mended after review fcb0fd3; main aa0e175, T21, 4 threads, expected end about 22:00; checked 16:30). No verdict.
+The rule is a proposal and was not written blind: its rows were tried once on the old scouting run. Reported by the worker, not yet checked by the coordinator: (366, the owner's) by 9.5.2 as written Hab 1 can't be judged, since sea ice keeps growing on the
+dark side and 2 to 3 W/m2 leave at the top (0.3 allowed); the papers' planetary albedo is the mean of each lit point's albedo, so our earlier 0.197 compared two different quantities (same way 0.220, range 0.19 to 0.31); the
+cloud-cover range 0.03 to 1.02 can't fail in practice. 367: star spectrum of the paper instead of a blackbody; 368: T21 or T42; 369: meaning of "year".
+
 ## 2026-12-24 (vegetation-tuning-reading) — Vegetation, land evaporation and the tuning: plants have no resistance in plan or code; vegetation makes the land evaporate more (question 290; branch `vegetation-tuning-reading`)
 
 A reading: code, records, saved output, papers. Nothing built or run; steps 8–10 stay paused. All of it: `docs/plans/vegetation-tuning-reading.md`; tool `tools/vegetation_evaporation.py`.
