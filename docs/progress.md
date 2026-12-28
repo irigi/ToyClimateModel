@@ -13449,6 +13449,18 @@ more, not the sum. Energy made in the air at T42: +0.010 and +0.016 at 2.4 h, -0
 +0.03 there, so a loss of 0.06 to 0.08 has another, unknown cause. It is far too small to explain the 0.9 K colder planet at T21.
 The coordinator recomputed equator minus pole, T_s and the made energy from the saved blocks: the same.
 
+**Question 326, three Earth years with 12 h smoothing read by the frozen plan, 28 Dec 04:25.** Branch `earth-smoothing` 9dd2364, plan section 6;
+information only, no total verdict, no proposal of a default. Of 13 rows 12 "no change seen", one "worse beyond the allowance": rain of the driest
+land class 303 to 375 mm/yr (observed 116; +0.210 +- 0.095, allowance 0.191), only just, and the gate's own years range from 315 to 396. Beside
+it 6 of 18 rows change: smoothed energy 1.71 to 1.31 W/m2, clouds 0.560 to 0.572 (observed 0.674), high cloud 0.364 to 0.385, low 0.357 to
+0.347, middle 0.191 to 0.183, cloud water 55.1 to 53.5 g/m2. Net at the top 3.08 to 3.50 W/m2 (CERES 1.02), within the allowance. Spectra: 200 hPa
+"energy piles up" (1.07 of the power law, no hook), 850 hPa "neither". Mean rain not spottier (added afterwards).
+*Stability:* largest Courant number 0.799 against 0.732 with 2.4 h; days above 0.7: 9.3 a year against 3.7. Vertical number 0.861, 11 steps above
+0.8 on one day (3219), none above 1; 0.709 and none with 2.4 h. **Reading of SPEC.md 9.8:** its trigger for a shorter step names the horizontal
+spectral number only, so it was not reached; the vertical number stays a point to watch if 12 h is ever proposed.
+*Energy made (question 327):* -0.055 W/m2 against -0.016 to -0.020 with 2.4 h; a steady loss, cause unknown, a tenth of the limit.
+The coordinator checked the stability numbers and the closure in `run_health.json`.
+
 ## 2026-12-24 (vegetation-tuning-reading) — Vegetation, land evaporation and the tuning: plants have no resistance in plan or code; vegetation makes the land evaporate more (question 290; branch `vegetation-tuning-reading`)
 
 A reading: code, records, saved output, papers. Nothing built or run; steps 8–10 stay paused. All of it: `docs/plans/vegetation-tuning-reading.md`; tool `tools/vegetation_evaporation.py`.
