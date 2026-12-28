@@ -13652,6 +13652,16 @@ rule before the run: largest Courant number against the model's own limit (not t
 adjustments and a cap on terms fixed beforehand; speed as a measured row; ozone rows offline (7, 20, 50 hPa) and in the Earth year (20, 50, 100 hPa); tables below 135 K; Ben 1, the 54 degree columns and
 the hot dry CO2 corner inside the rule; P3 criterion 2 to the owner before the freeze; every date a written point where "stop, tune without it" is possible.
 
+**Questions 350 and 351 DECIDED (owner's decision given through the advisor, 28 Dec 16:28): repair of the made energy.** Plan `docs/plans/energy-smoothing-repair.md`, branch `energy-smoothing-repair` 17eb2ad.
+- **350, the form: a flux weighted with p_s** after Becker and Burkhardt (2007, doi 10.1175/MWR3348.1, eqs 36, 38, 50): laplace(G) = dT, extra term grad(ln p_s).grad(G), so p_s dT = div(p_s grad G). **Correction:** the coordinator's
+  report had CAM's pressure-surface correction in mind; measured offline on saved states it does not keep the energy (high land 0.320 today, 0.598 with CAM's, -0.0001 with the flux form; Earth T42 0.016 and 0.028, 0.130 and
+  0.200, 0.0000). It is within the owner's "by correcting the smoothing itself"; the owner was told on 28 Dec. Our own step, not the paper's: del-8 and the reference profile inside it.
+- Conditions: identity as a test in the code; conservation tests before any 3-D run; stability rows for the high-land world; off and bitwise neutral; expected Earth closure (-0.03 to -0.05, two faults partly cancel today) written
+  before the run. The smoothing's own share (at most 0.01 W/m2) decides; the total's limit is +-0.10, chosen with the offline numbers known.
+- **351:** exactly one Earth row "worse" by at most 1.5 allowances = UNDECIDED, years 10 and 11 decide that row alone, once; more or larger = NOT PASSED; "better" counts for nothing.
+- Beside it, reading only: does the smoothing of the vapour keep the mass of water?
+- The coordinator checked eq. 38 in the paper, the identity with an own program (0.0067 to 6e-13) and four states with the worker's tool. Switching on is the owner's.
+
 ## 2026-12-24 (vegetation-tuning-reading) — Vegetation, land evaporation and the tuning: plants have no resistance in plan or code; vegetation makes the land evaporate more (question 290; branch `vegetation-tuning-reading`)
 
 A reading: code, records, saved output, papers. Nothing built or run; steps 8–10 stay paused. All of it: `docs/plans/vegetation-tuning-reading.md`; tool `tools/vegetation_evaporation.py`.
