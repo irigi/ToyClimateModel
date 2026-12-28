@@ -3,7 +3,8 @@
 #   tools/tilt_low_cloud.sh copy   labelled copy of the settled state of day 10800, the one changed key in its settings record
 #   tools/tilt_low_cloud.sh test   five days from the copy in out/tilt_low/test, nothing in done.txt
 #   tools/tilt_low_cloud.sh run    2 to 4 pieces of 3600 days until tools/equilibrium.py passes, then the control (years 21-30 again);
-#                                  after an interruption the same command goes on behind the finished pieces
+#                                  after an interruption the same command goes on behind the finished pieces; the unfinished one
+#                                  is moved aside (*.unfinished_TIME), its time counts
 # 4 threads, nice 10. Checksums (tools/tilt_low_cloud.sha256), free disk and time budget before every piece, stop rules after it.
 W=$(cd "$(dirname "$0")/.." && pwd); O=$W/out/tilt_low; K=$W/cases/bench/linsenmeier2015; cd "$W" || exit 1
 OLD=/home/blue-whale/Projects/tcm-wt-physfix/out
@@ -13,6 +14,7 @@ CTL=$O/ctl/lin15_def_o54_t21_c2
 LIMIT=28800    # seconds per piece, counted only while the computer is awake
 TOTAL=86400    # the same for all pieces and the control together
 LONGEST=14800  # longest piece so far (the old _c1 took 14751 s)
+KEEP=14800     # always kept for the control
 USED=0
 say() { echo "$*" | tee -a "$O/done.txt"; }
 fail() { say "tilt low cloud: $* - STOPPED $(date '+%F %T')"; exit 1; }
@@ -65,30 +67,38 @@ repeats() {
   done
   [ $n -gt 100 ] && echo "control repeats _c2 byte for byte: diagnostics.csv and $n arrays"
 }
-# model CASE RESTART END_DAY OUT: one run under the time limit; sleep does not advance while the computer is suspended. Sets AWAKE
+# model CASE RESTART END_DAY OUT [LIMIT]: one run under the time limit; sleep does not advance while the computer is suspended. Sets AWAKE
 model() {
-  local p rc
+  local p rc limit=${5:-$LIMIT}
   AWAKE=0
   RAYON_NUM_THREADS=4 nice -n 10 "$BIN" run --config "$1" --restart "$2" --length "${3}day" --out "$4" > "$4.log" 2>&1 &
   p=$!; trap 'kill $p 2> /dev/null; say "tilt low cloud: ended by a signal, program stopped $(date "+%F %T")"; exit 143' TERM INT HUP
   while kill -0 $p 2> /dev/null; do
-    sleep 5; AWAKE=$((AWAKE + 5))
-    [ $AWAKE -lt $LIMIT ] || { echo "time limit of $LIMIT s awake" >> "$4.log"; kill $p; break; }
+    sleep 5; AWAKE=$((AWAKE + 5)); echo $AWAKE > "$4.awake"
+    [ $AWAKE -lt "$limit" ] || { echo "time limit of $limit s awake" >> "$4.log"; kill $p; break; }
   done
   wait $p; rc=$?; trap - TERM INT HUP; return $rc
 }
-# piece NAME CASE RESTART END_DAY OUT PIECES_TO_COME: one piece with all checks; returns 2 if the time budget does not allow it
+# piece NAME CASE RESTART END_DAY OUT KEPT_TIME: one piece with all checks; returns 2 if the time budget does not allow it
 piece() {
-  local rc x
-  if [ -e "$5" ]; then  # started again after an interruption: a finished, sound piece is kept, anything else stops
+  local rc x lim t
+  if [ -e "$5" ] && ! grep -q "^$1 rc=" "$O/done.txt"; then  # interrupted: moved aside, nothing deleted
+    t=$(date +%m%d_%H%M%S)
+    mv "$5" "$5.unfinished_$t" && mv "$5.log" "$5.unfinished_$t.log" && mv "$5.awake" "$5.unfinished_$t.awake" || fail "$5 could not be moved aside"
+    say "$1: an unfinished folder is moved to $5.unfinished_$t"
+  fi
+  for x in "$5".unfinished_*.awake; do [ ! -e "$x" ] || USED=$((USED + $(cat "$x"))); done
+  if [ -e "$5" ]; then  # a finished, sound piece is kept, anything else stops
     x=$(grep "^$1 rc=0 " "$O/done.txt" | tail -1 | sed 's/.* awake=\([0-9]*\)s .*/\1/')
     [ -n "$x" ] && health "$5" > /dev/null || fail "$5 exists and is not a finished piece"
     say "$1: finished before, kept"
   else
-    [ $((USED + $6 * LONGEST)) -le $TOTAL ] || return 2
+    lim=$((TOTAL - USED - $6)); x=$LONGEST; [ "$6" != 0 ] || x=$KEEP
+    [ $lim -ge "$x" ] || return 2
+    [ $lim -le $LIMIT ] || lim=$LIMIT
     sums || fail "$1: checksum of the program, a case or the start state"
     disk || fail "$1: less than 10 GB free"
-    model "$2" "$3" "$4" "$5"; rc=$?; x=$AWAKE
+    model "$2" "$3" "$4" "$5" $lim; rc=$?; x=$AWAKE
     say "$1 rc=$rc awake=${x}s end $(date '+%F %T')"
     [ $rc = 0 ] || fail "$1: the program ended with $rc"
   fi
@@ -110,7 +120,7 @@ case $1 in
     copy check || fail "the copy is not in order"
     r=$COPY/restart; settled=no
     for n in 1 2 3 4; do
-      piece "${N}_c$n" "$K/$N.toml" "$r" $((10800 + 3600 * n)) "$O/${N}_c$n" 2 ||
+      piece "${N}_c$n" "$K/$N.toml" "$r" $((10800 + 3600 * n)) "$O/${N}_c$n" $KEEP ||
         { say "tilt low cloud: no time left for piece $n beside the control"; break; }
       r=$O/${N}_c$n/restart
       x=$(python3 tools/equilibrium.py "$O/${N}_c$n" 2>&1); say "$x"
@@ -121,7 +131,7 @@ case $1 in
       esac
     done
     say "tilt low cloud: settled $settled"
-    piece control "$K/lin15_def_o54_t21_more.toml" "${C}_c1/restart" 10800 "$CTL" 1 || fail "no time left for the control"
+    piece control "$K/lin15_def_o54_t21_more.toml" "${C}_c1/restart" 10800 "$CTL" 0 || fail "no time left for the control"
     x=$(repeats "${C}_c2" "$CTL" 2>&1); rc=$?; say "$x"
     [ $rc = 0 ] || fail "the control does not repeat _c2"
     say "tilt low cloud: all done, $USED s awake, $(date '+%F %T')" ;;

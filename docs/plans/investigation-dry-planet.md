@@ -730,7 +730,7 @@ Ordered by the owner on 28 December as information only, with limits written bef
 **Runs** (program abfcd17, T21, 50 m slab, 4 threads, `tools/tilt_low_cloud.sh`)
 - *Run:* `lin15_rhlow_o54_t21.toml`, from a labelled copy of the settled state (`_c2`, day 10800), in pieces of 10 years. **At least two pieces, at most four.** It ends after the first piece from the second on that passes SPEC.md 9.5.2 (`tools/equilibrium.py`); two at least, because the test sees only the mean temperature and the ground needs about 5 years to answer. The last piece is read.
 - *Control:* `lin15_def_o54_t21_more.toml`, years 21 to 30 once more with more output (clouds by level, clear-sky fluxes, fields every 30 h). It must repeat `_c2` byte for byte, else stop. It runs last. Tried over 5 days: state and daily rows equal with and without the extra output.
-- *Time:* 2.4 h per piece from 5 days on the free machine, 4.1 h from the old runs beside others. Five pieces: 12 to 21 h. A piece starts only if it and the control still fit in 24 h, counted while the computer is awake; each has a limit of 8 h.
+- *Time:* 2.4 h per piece from 5 days on the free machine, 4.1 h from the old runs beside others. Five pieces: 12 to 21 h. A piece starts only if it and the control still fit in 24 h, counted while the computer is awake; each has a limit of 8 h and may not use the 4.1 h kept for the control. An interrupted piece is run again from its start, its time counts.
 - *Stop at once:* program ends with an error; Courant number above 0.8 (control 0.60); energy closure beyond 0.3 W m-2 (control 0.05); checksum of program, case or start state differs; less than 10 GB free.
 
 **Reading** (`tools/tilt_low_cloud.py`, once). Means from the saved maps; spread from the ten yearly means of the last piece, taken as five blocks of two years, se = standard deviation / √5, for a difference the two se added in squares. *Significant* = more than 2.8 se.
@@ -749,7 +749,7 @@ Ordered by the owner on 28 December as information only, with limits written bef
 
 - The quarter is the coordinator's example and is taken; P5 had named 6 K. Whether |Δ| passes 6 K is said beside it.
 - *If the mean T_s moves by 2 K or more,* the word carries "on a planet x K colder (warmer)", and the share is not called the clouds' alone: we have no run with the same clouds and another mean temperature, so that part cannot be separated.
-- *If ice forms* (yearly cover above 0.01 in any row) the word is "cannot be told, ice", because white ice moves the contrast by itself.
+- *If ice forms* (yearly cover above 0.01 in any row) the word is "cannot be told, ice", because white ice moves the contrast by itself. Yearly means of every year read; the same for year 1 in question 362.
 - "A share" would mean: the contrast hangs on this low-cloud rule. It would not mean that the rule is wrong.
 
 *362, from where?* Only if Δ is significant. The push: net sunlight less longwave at the top in **year 1 of the run**, before the ground has fully answered, less the control's ten-year mean; D_p at 80 to 90°, D_e at 0 to 10°, D_g for the globe. u = 2.8 √1.1 times the year-to-year standard deviation of poles less equator in the control, and at least 2 W m-2.

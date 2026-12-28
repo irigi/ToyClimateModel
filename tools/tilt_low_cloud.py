@@ -171,8 +171,8 @@ def main():
         print(f"  {k:<22}{c.pe(tc[k]):+8.2f} {r.pe(tr[k]):+8.2f} {r.pe(q):+8.2f}   {tb.band(q, r.lat, r.w, *EQ):+8.2f} {tb.band(q, r.lat, r.w, *POLE):+8.2f}")
     print(f"  sums {sum(c.pe(v) for v in tc.values()):+.3f} {sum(r.pe(v) for v in tr.values()):+.3f}; closure {c.closure:+.3f} {r.closure:+.3f}")
 
-    ice = r.ann["sic"].max()
-    print(f"\n361: change of the contrast {d:+.2f} K, se {se:.2f}, largest ice cover of a row {ice:.3f}, beyond 6 K: {'yes' if abs(d) > 6 else 'no'}")
+    ice = r.y["sic"].max()  # any row in any year
+    print(f"\n361: change of the contrast {d:+.2f} K, se {se:.2f}, largest yearly ice cover of a row {ice:.3f}, beyond 6 K: {'yes' if abs(d) > 6 else 'no'}")
     print("WORD:", word(d, se, dtg, ice, a.settled == "yes"))
 
     if a.first:
@@ -183,7 +183,8 @@ def main():
         u = max(PUSH, FACTOR * 1.1 ** 0.5 * s)
         rows = {"net [W m-2]": net, "  sunlight, clear sky": lambda y: y["asr_cs"], "  longwave, clear sky": lambda y: -y["olr_cs"],
                 "  clouds, sunlight": lambda y: y["asr"] - y["asr_cs"], "  clouds, longwave": lambda y: y["olr_cs"] - y["olr"],
-                "low cloud": lambda y: y["cll"], "cloud cover": lambda y: y["clt"], "T_s [K]": lambda y: y["ts"]}
+                "low cloud": lambda y: y["cll"], "middle cloud": lambda y: y["clm"],
+                "high cloud": lambda y: y["clh"], "cloud cover": lambda y: y["clt"], "T_s [K]": lambda y: y["ts"]}
         for k, g in rows.items():
             q = g(f.y)[0] - g(c.y).mean(0)
             v = r.gm(q), tb.band(q, r.lat, r.w, *EQ), tb.band(q, r.lat, r.w, *POLE)
@@ -192,8 +193,10 @@ def main():
                 dg, de, dp = v
         print(f"  poles less equator {dp - de:+.2f}, u {u:.2f} (year to year {s:.2f})")
         ok = a.settled == "yes" and significant(d, se)
-        print("WORD:", place(dp, de, dg, u, d) if ok else "none, the contrast has not changed significantly or the run is not settled")
-        print(f"  by year, contrast: " + " ".join(f"{x:.2f}" for x in contrast(f.y["ts"])) + " | last piece " + " ".join(f"{x:.2f}" for x in contrast(r.y["ts"])))
+        ice1 = f.y["sic"][0].max()
+        print(f"  largest ice cover of a row in year 1: {ice1:.3f}")
+        print("WORD:", "cannot be told, ice" if max(ice, ice1) > ICE else place(dp, de, dg, u, d) if ok else "none, the contrast has not changed significantly or the run is not settled")
+        print("  by year, contrast: " + " ".join(f"{x:.2f}" for x in contrast(f.y["ts"])) + " | last piece " + " ".join(f"{x:.2f}" for x in contrast(r.y["ts"])))
     if a.fig:
         figure(c, r, a.fig)
 

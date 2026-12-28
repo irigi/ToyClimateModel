@@ -16,7 +16,7 @@ initial_condition = { case = "jw06", perturbed = true }
 [weather]
 every = "30h"
 chunk_days = 360.0
-fields = ["ts", "olr", "asr", "olr_cs", "asr_cs", "clt", "cll", "sic"]
+fields = ["ts", "olr", "asr", "olr_cs", "asr_cs", "clt", "cll", "clm", "clh", "sic"]
 
 [star]
 t_eff = 5772.0
