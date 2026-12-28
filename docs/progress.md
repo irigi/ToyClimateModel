@@ -13526,6 +13526,18 @@ Reading only: no run, no build, no case, criterion or verdict changed. Tables wi
 ### In plain words
 We laid our two failed planet tests beside the papers they copy. The heat radiation is the simple kind the papers use, in both, so improving our own would not help here. Several things still differ, and most were never tried. In the second test our air catches about twice as much sunlight as the paper's; whether that matters we do not know.
 
+## 2026-12-28 (investigation-polar-air, 11) — Question 330: item 9 with the paper's sunlight, two pairs started, nothing read yet (branch `investigation-polar-air`; investigation week, part b)
+
+Plan, limits and words: [investigation-polar-air.md](plans/investigation-polar-air.md), section 14, pushed before the start. Information only: no status, no re-judging.
+- **R1:** 1 and 3 bar, T21, 2.4 h, `sw_path = "vertical"` only. **R2:** 1 and 3 bar, T42, 12 h, `sw_path = "vertical"` and `phases = "vapour_liquid"`. Days 3000–4500 in five blocks, program 8f1fd430…, from labelled copies of the controls' own start states of day 3000.
+- **Measured before the start** (three days from each copy, `out/polar_air/sunlight_test`): rc 0, only the named keys differ from the controls, absorbed sunlight 230.15 W m⁻² (control 238.6), no snowfall in R2, energy closure 0.14 / 0.20 and 0.05 / 0.06 W m⁻². The start states hold no ice or snow, so nothing had to be converted.
+- Runner `tools/polar_air_sunlight.sh`; reading tool `tools/polar_air_sunlight.py` with test. Code review of both before the start: two findings, both fixed (the runner could not go on after an interruption; the tool did not print the ring at each pressure, north and south apart). The runner was then tried with a stand-in program: order, signal, going on, a broken stop rule. No second review.
+- Tried on the controls: the settling rule leaves out their second block too, though they are settled, so it also fires by chance. The rule was not changed.
+- **All differences found this week for item 9 hold as differences;** the distance to the paper is known only after R2.
+
+### In plain words
+In our copy of the paper's planet the sunlight took a slanted path and lost too much in the air. We now run the planet again with the light falling straight down, as in the paper, first on the coarse grid and then on the fine one. What comes out is not known yet.
+
 ## 2026-12-24 (vegetation-tuning-reading) — Vegetation, land evaporation and the tuning: plants have no resistance in plan or code; vegetation makes the land evaporate more (question 290; branch `vegetation-tuning-reading`)
 
 A reading: code, records, saved output, papers. Nothing built or run; steps 8–10 stay paused. All of it: `docs/plans/vegetation-tuning-reading.md`; tool `tools/vegetation_evaporation.py`.

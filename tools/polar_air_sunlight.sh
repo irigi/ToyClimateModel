@@ -2,7 +2,8 @@
 # Item 9 with the paper's sunlight: docs/plans/investigation-polar-air.md, section 14 (question 330). Starts nothing without a word:
 #   tools/polar_air_sunlight.sh copies   labelled copies of the four start states of day 3000, the changed keys in the settings record
 #   tools/polar_air_sunlight.sh test     three days from each copy, 4 threads, own folder, nothing in done.txt
-#   tools/polar_air_sunlight.sh run      pair R1 (T21, 1 and 3 bar side by side), then pair R2 (T42), 5 blocks of 300 days each
+#   tools/polar_air_sunlight.sh run      pair R1 (T21, 1 and 3 bar side by side), then pair R2 (T42), 5 blocks of 300 days each;
+#                                        after an interruption the same command goes on behind the finished blocks
 # At most 8 threads (4 per run), nice 10. Checksums of program and cases (tools/polar_air_sunlight.sha256) and free disk (10 GB)
 # before every block, stop rules after it, codes in out/polar_air/done.txt. A run that stops lets its partner end; the next pair is not started.
 W=$(cd "$(dirname "$0")/.." && pwd); O=$W/out/polar_air; K=$W/cases/bench/kaspi_showman2015; cd "$W" || exit 1
@@ -90,7 +91,10 @@ chain() {
     d=$O/runs/$n/b$e
     sums || fail "$n $e: checksum of the program or a case"
     disk || fail "$n $e: less than 10 GB free"
-    [ ! -e "$d" ] || fail "$d exists"
+    if [ -e "$d" ]; then  # started again after an interruption: a finished, sound block is kept, anything else stops
+      grep -q "^$n to day $e rc=0 " "$O/done.txt" && health "$d" > /dev/null || fail "$d exists and is not a finished block"
+      say "$n to day $e: finished before, kept"; r=$d/restart; continue
+    fi
     t0=$(date +%s)
     model "$c" "$r" $e "$d"; rc=$?
     say "$n to day $e rc=$rc wall=$(($(date +%s) - t0))s end $(date '+%F %T')"
@@ -126,5 +130,5 @@ case $1 in
       say "sunlight pair $q done $(date '+%F %T')"
     done
     say "sunlight done $(date '+%F %T')" ;;
-  *) sed -n '2,7p' "$0"; exit 2 ;;
+  *) sed -n '2,8p' "$0"; exit 2 ;;
 esac

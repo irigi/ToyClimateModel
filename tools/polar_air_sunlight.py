@@ -73,6 +73,17 @@ def check(pair, new, old, bar):
     print(f"{bar} bar, changed keys (control, changed): {d}")
 
 
+def polar(lo, hi, h):
+    """Temperature of the ring's air between two sigma values, or of its ground (lo None), one hemisphere (+1 north, -1 south) or both (0)."""
+    if lo is None:
+        return lambda m: float(m.ring(m.ts3.mean(-1), *pac.RING, h))
+
+    def f(m):
+        s = (m.sig >= lo) & (m.sig < hi)
+        return float((m.ring(m.t, *pac.RING, h)[s] * m.dsig[s]).sum() / m.dsig[s].sum())
+    return f
+
+
 def globe(r, name):
     """Global mean of a saved map, one value per block."""
     return np.array([float((np.load(d / f"climatology/mean_{name}.npy").astype(float).mean(-1) * r.all.w).sum() / 2) for d in r.dirs])
@@ -133,6 +144,9 @@ def main(pair, new3, old3, new1, old1):
               f"and sunlight at the ground {g['rsds'][0]:.1f} ({g['rsds'][0] - g['rsds'][1]:+.1f}) W/m2, evaporation {100 * (g['evap'][0] / g['evap'][1] - 1):+.1f} %")
         print("         equator minus pole rows: " + ", ".join(f"{t} {r.stat(d_rows)[0]:.2f} ({r.stat(d_rows)[1]:.2f})" for t, r in (("new", n), ("control", o)))
               + " K - not judged")
+        for name, lo, hi in (("ground, T_s", None, None), ("air, sigma 0.65-1", 0.65, 1.01), ("air, sigma 0.2-0.4", 0.2, 0.4)):
+            (v, se), (n_, _), (s_, _) = (pac.combine(polar(lo, hi, h), [(1, n), (-1, o)]) for h in (0, 1, -1))
+            pac.line(f"  ring, {name}, {bar} bar", v, se, ("" if abs(v) > 2.8 * se else "not shown") + f"   north {n_:+.2f}, south {s_:+.2f}")
     print('"not shown" does not mean "no effect"' + ("; two keys at once: which of them did it is not said" if pair == "R2" else ""))
 
 
