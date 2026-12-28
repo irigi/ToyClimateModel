@@ -13772,6 +13772,12 @@ The start of the tuning is the owner's and waits for the energy repair (owner's 
 (limits move with each draw, two rows the reference cannot carry left out). Known weakness for the register: thin, hot, very wet air above 50 hPa, 0.66 K/day rms, cause unknown. Open road: Hogan and Matricardi (2022).
 **To the advisor: 375** confirm the stop; **376** the planet items, since Ben 1 stays failed beside items 1 and 7 (more than two block P8): which planet work is still worth its hours before the tuning; **377** order of work: energy repair, long 12 h test, then the tuning on the owner's word; what else first.
 
+**Questions 375 to 377 DECIDED by the advisor in the owner's place (28 Dec 21:20, recorded 21:21).**
+- **375:** stop confirmed; no third try, no re-reading of E2, unseen columns closed. Ozone off, its code kept on the branch; the branch is not deleted. To main go only the document, the readings and the reviewed tools, by PR.
+- **376:** the two information runs are finished; no judged planet run before the tuning. **Other than the coordinator proposed, items 4, 5 and 6 are run once at T21 as INFORMATION on today's model before the tuning,** so that a fault is not found after it. Lowest priority; no new physics; at most about two worker days a case; each under 24 h; the pass rule's number beside the result, no verdict word. Whether P7 is judged at all, a new search for items 1 and 7, and choice D are the owner's.
+- **377:** energy repair offline, its Earth run, then the long T42 12 h test on the repaired code; the tuning waits for that test and for the owner's word. The advisor wants ONE list for the owner by the time the energy repair's Earth run is read: energy repair; smoothing T42 and T21; rain form 3a; question 264; mixing; showers; plant resistance; 168 b and #65; P3 criterion 2 (new advice: leave the text, register 8.73 as a known fault);
+  choice D's cost and speed from the paper; the tuning's plan, targets and frozen rule; the information results.
+
 ## 2026-12-24 (vegetation-tuning-reading) — Vegetation, land evaporation and the tuning: plants have no resistance in plan or code; vegetation makes the land evaporate more (question 290; branch `vegetation-tuning-reading`)
 
 A reading: code, records, saved output, papers. Nothing built or run; steps 8–10 stay paused. All of it: `docs/plans/vegetation-tuning-reading.md`; tool `tools/vegetation_evaporation.py`.
