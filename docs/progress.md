@@ -13673,6 +13673,15 @@ falls by 4.05 K or more and significantly. **What it can't tell, known before th
 at the ground; the clouds over the poles sit mostly higher (sigma 0.2 to 0.7) and are not touched. A null result does not clear the clouds. The coordinator's report to the owner had recommended this run "because the
 clouds are the largest open point" without saying so. The control will measure the cloud term (+28 W/m2, an offline estimate so far) for the first time.
 
+**Questions 365, 367, 368, 369, 371, 373, 374 DECIDED (owner's decision given through the advisor, 28 Dec 16:36): pass rules of items 4, 5, 6 and Hab 1.** Rules: `docs/plans/planet-item-rules.md`, branch `planet-item-rules` b08025b. No judged run before the repairs.
+- 365 albedo of Hab 1 measured the paper's way. 367 the paper's star spectrum, not P-5's blackbody (P-3). 369 "year" = whole orbits nearest to 365 days. 371 item 4 with the coolest planet of each star.
+- **368** judged at T21, every verdict names the grid; T42 only if undecided and with the owner's word. On which grid a planet gate is judged when its paper used a finer one goes to the owner once for all items; until then no T21 verdict of these four is final.
+- **373** item 5: sign first, size runs only after a right sign, "met" only when the size is known. **374** the judged pair uses the paper's ice albedo (small key, not built yet); ours is printed beside it.
+- **For the owner in person, facts being looked up:** 366 (one settling check for all planets with growing ice, together with 168 b and question 8 of the report), 370 (item 4: SPEC.md gives mid-latitude jets to the fast planets, the paper to the intermediate ones; advice: follow the paper), 372 (item 6:
+  SPEC.md asks for rising cloud cover, the paper's text shows only rising albedo; advice: keep the row).
+- **The count:** with items 1 and 7 failed, a miss on item 4 or an "undecided" on item 6 already closes the door to two failures. An old, unsettled run suggests a clear miss on item 4 (70 m/s where the paper has at most about 14).
+- The coordinator checked the THAI ranges (Table 4, P-2), the thresholds of item 5 (92 and 73 %), the regimes of item 4 and the text of Yang et al. (2013) in the papers; the wind speeds read off the paper's figures are the worker's.
+
 ## 2026-12-24 (vegetation-tuning-reading) — Vegetation, land evaporation and the tuning: plants have no resistance in plan or code; vegetation makes the land evaporate more (question 290; branch `vegetation-tuning-reading`)
 
 A reading: code, records, saved output, papers. Nothing built or run; steps 8–10 stay paused. All of it: `docs/plans/vegetation-tuning-reading.md`; tool `tools/vegetation_evaporation.py`.
