@@ -13205,7 +13205,7 @@ Plan, limits and the first line of the report were pushed before the start: `doc
 - **Two runs on today's defaults, 12 years each, years 3 to 12 are read;** no T21 Earth with today's defaults existed. Started 16:35:48, side by side, 1 thread each.
 - **Timing:** one thread each side by side 8.9 s per model day, two threads one after the other 4.4 s: equal. With the other lines at work 13.8 s, so 17 h in place of the 11 h of the plan.
 - **Checked:** 5 + 5 days end bit for bit as 10 days, on 1 and on 2 threads. The code review found three faults, all mended before the start.
-- **Long T42 test (question 332):** draft in section 5 there, not started. Two years left out and six judged, 17 to 20 h a run on 4 threads. **Question 355:** the present rule for the spectrum already says "energy piles up" for the 12 h years we have, so taken over unchanged the long test would fail on a known result.
+- **Long T42 test (questions 332 and 355, decided):** draft in section 5 there, not started; it waits for the energy repair. Both runs with a step of 10 min in place of 15, probably two years left out and four judged, 20 to 23 h a run (estimate). Taking 12 h at T42 would thus bring a second new default, the shorter step.
 
 *In plain words:* two copies of our Earth now run on the coarse grid. They differ only in how fast the smallest swirls are rubbed out. Tomorrow we compare ten years with ten years.
 

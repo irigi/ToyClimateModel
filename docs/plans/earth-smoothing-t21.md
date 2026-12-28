@@ -37,20 +37,40 @@ Not to be seen: an answer of the ocean (it is prescribed), rare events, and whet
 
 **Code review (medium) before the start:** three findings, mended: a killed program would have counted as the model's own stop; a stopped 12 h run would have printed no result; one P4/P5 row near its limit could have made a "clear harm" by chance.
 
-## 5. DRAFT: the long T42 Earth test for 12 h (question 332, decided 2026-12-28; NOT to be started)
-It waits for the repair of the made energy, which changes the same smoothing.
-- **Pair:** 12 h against a 2.4 h control of equal length, both with the repaired program, today's defaults, same start, no other repair.
-- **Length:** ten judged years after two left out would be 26 to 30 h per run (2.2 to 2.5 h a year on 4 threads, measured on step 1 and on the 12 h years), over 24 h. So by the decision as many as fit into 20 h: **two left out and six judged, 8 years, 17 to 20 h each on 4 threads.** To be timed again with the repaired program, and the number said before the start. On 2 threads a run would take twice as long, over 24 h.
-- **Pieces of one year** (2.2 to 2.5 h), as at T21, so that a break costs little.
-- **Held / not held (stop rule), each checked after every year. The 12 h run stops and has "not held" at the first of these:**
+## 5. DRAFT: the long T42 Earth test for 12 h (questions 332 and 355, decided 2026-12-28; NOT to be started)
+**It waits for the repair of the made energy. If that repair does not pass, this test does not start and the owner is asked.**
+
+**The pair.** 12 h against a 2.4 h control of equal length: same repaired program with **the energy repair switched on in both**, today's defaults (or stage C's case, question 356), same start, no other repair, yearly pieces.
+
+**Shorter step in both, from the start.** SPEC.md 9.8 (line 1900) asks for a shorter step when the horizontal Courant number passes 0.8; the 12 h years reached 0.799 at 15 min. Asked: the largest usual step for which 0.799 × step/15 stays below 0.75, so below 14.1 min.
+- **10 min** (0.533). "Usual" = a step that a case file of the project uses: 30, 20, 15, 10, 8, 7.5 and 5 min; 10 min was used at T42 in `ms10_fast_paper_t42.toml`. 12 min would also satisfy the number (0.639) and cost less, but no case uses it.
+- **Taking 12 h as the default at T42 would therefore mean taking the shorter step too: a second default, with its price in speed and its own effect on the climate.** At 7.5 min the balance at the top did not matter by its rule (−0.35 ± 0.46 W m⁻²), but the convective rain fell by 20 % (`time-step-convergence.md`, the ordered year). 10 min was never run on the Earth.
+
+**Length.** A year at 15 min took 2.2 to 2.5 h on 4 threads (measured). At 10 min at most 1.5 times that, 3.3 to 3.8 h (estimate; the minutes per year are measured before the start and printed for both runs).
+- Six judged years after two left out: 26 to 30 h, over 24 h. **So probably four judged, 6 years, 20 to 23 h a run.** The number is fixed after the timing and said before the start. If fewer than four fit, the owner is asked.
+
+**Stop rule, checked after every year. The 12 h run has "not held" at the first of these:**
 
 | | not held if |
 |---|---|
-| Courant number, horizontal | a step above the model's own limit of 1. Steps above the warning mark of 0.8 are listed |
+| Courant number, horizontal | a step above the model's own limit of 1. Above 0.8: SPEC.md 9.8 asks for a still shorter step, so the test stops there too and is reported (my reading of "9.8 holds") |
+| Courant number, vertical | a step above 1; steps above 0.8 are listed |
 | the run | the model stops itself, or a value is not finite |
-| Courant number, vertical | *proposal:* a step above 1; steps above 0.8 are listed (11 in the three years read) |
-| energy near the cut-off, 200 hPa | see question 355 |
-| temperature of skin and air | *proposal:* beyond the control's smallest or largest by more than 5 K (a guess, no source) |
+| energy near the cut-off, 200 hPa | **a hook:** the last three waves carry more energy than the three before them, beyond 2.8 standard errors; **or growth:** their ratio to the power law rises from year to year beyond 2.8 standard errors of the slope |
+| temperature of skin and air | more than 5 K beyond the control's smallest or largest. This catches runaway values only; the 5 K are a guess |
 
-- **Reading after the last year:** the frozen sheet of the T42 years. Allowances are those of two against two times √(2/n), so × 0.58 for six years. **Rain on the driest land** is also set beside the gate's own range, 315 to 396 mm a year (from snapshots). Rows whose scatter comes from two pairs of years only stay weak evidence.
-- **Question 355 (open):** the rule for the spectrum says "energy piles up" already for the three 12 h years that were read (1.07 of the power law; 0.78 of the three waves before, still falling to the end). **Taken over unchanged, the long test would fail on a result we know.** Proposal, to be decided before the start: not held if the last three waves carry more energy than the three before them (a hook), or if their ratio to the power law grows from year to year beyond 2.8 standard errors; the word of rule (A) is printed beside it.
+With four years the slope rests on four points and its error is itself uncertain; monthly values are used for it. The control must therefore be run first or beside.
+
+**Reading, after the last year:**
+1. **The frozen sheet of the T42 years.** Allowances are those of two years against two times √(2/n): × 0.71 for four years, × 0.58 for six. Rows whose scatter comes from two pairs of years only stay weak evidence.
+2. **One false word (rule of question 351):** exactly one Earth row "worse" by at most 1.5 allowances is **undecided**; two more years of both runs then decide that row alone, once. More rows or a larger miss: **not passed**. "Better" counts for nothing. If these years take a run past 24 h in sum, the owner is asked first; pieces do not get round that. (With four judged years they would.)
+3. **The old spectrum rule, unchanged, with its old word.** "Energy piles up" counts as "worse" and goes to the owner as an **open harm**; the same number is printed for the control. We know that the three 12 h years already had this word (1.07 of the power law, no hook). It stands apart from the count in point 2 (my reading, to be confirmed: otherwise the known word would use up the one row that may be wrong).
+4. **Made energy:** within ±0.10 W m⁻², the smoothing's own share at most 0.01, both runs.
+5. **Rain on the driest land** beside the gate's own range, 315 to 396 mm a year (from snapshots).
+6. **Speed:** minutes per year of both runs, and of 2.4 h at 15 min.
+
+**The step's own effect, a comparison beside it:** the new control (2.4 h, 10 min) against years 8 and 9 of the energy repair's own Earth (2.4 h, 15 min, branch `energy-smoothing-repair`, stage C), both on the repaired program. The older years are without the repair and would mix two changes.
+- **It does not hold as written (question 356, open):** stage C runs on step 1 of the ladder, which has the repaired sea roughness; this pair is planned on today's defaults, without it. Step and sea would both differ. Either this pair uses stage C's case (my proposal: the three 12 h years and the scatter behind the allowances come from it too, and the sea key is the same in all runs compared), or two or more extra years on today's defaults at 15 min are run, about 5 to 10 h more with the years left out.
+- *It is weak:* four years against two have 0.87 of the chance error of two against two, so hardly less than the T42 reading had. A change of the balance at the top below about 0.5 W m⁻² or of the driest land's rain below about a sixth would not be seen. "No change seen" is then no proof that the step does nothing.
+
+**Decided:** question 355 in all points; the vertical limit and the 5 K are accepted as written.
