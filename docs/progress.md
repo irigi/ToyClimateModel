@@ -13778,6 +13778,11 @@ The start of the tuning is the owner's and waits for the energy repair (owner's 
 - **377:** energy repair offline, its Earth run, then the long T42 12 h test on the repaired code; the tuning waits for that test and for the owner's word. The advisor wants ONE list for the owner by the time the energy repair's Earth run is read: energy repair; smoothing T42 and T21; rain form 3a; question 264; mixing; showers; plant resistance; 168 b and #65; P3 criterion 2 (new advice: leave the text, register 8.73 as a known fault);
   choice D's cost and speed from the paper; the tuning's plan, targets and frozen rule; the information results.
 
+**Items 4, 5 and 6 as information (questions 378 to 380, ruled by the coordinator, 28 Dec 21:22).** Eight runs at T21 on today's model (binary of aa0e175), about 40 to 75 h on 4 threads one after another (worker's estimate), last in the queue.
+- **378:** items 4 and 6 ten "years", last five read; drift and balance beside every number; restart files kept. A run whose drift could change what it says is named as such and offered for continuation, not read as settled.
+- **379:** item 5 (Sun and AD Leo at 1122 W/m2) without the paper's ice albedo, read one way only, written down before the run: our cold snow is brighter under the Sun than the paper's, which helps the expected sign. A wrong sign points to a fault; a right sign says little; both frozen or both open: no sign, stop and ask.
+- **380:** order: item 4 (3000 K), item 6 (1200, 2000, 1600 W/m2), item 4 (2600, 3700 K), item 5.
+
 ## 2026-12-24 (vegetation-tuning-reading) — Vegetation, land evaporation and the tuning: plants have no resistance in plan or code; vegetation makes the land evaporate more (question 290; branch `vegetation-tuning-reading`)
 
 A reading: code, records, saved output, papers. Nothing built or run; steps 8–10 stay paused. All of it: `docs/plans/vegetation-tuning-reading.md`; tool `tools/vegetation_evaporation.py`.
