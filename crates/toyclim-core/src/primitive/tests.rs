@@ -3,14 +3,19 @@ use super::*;
 use crate::config::Config;
 
 /// The dry core as the M4 tests were accepted with (the numerics defaults of 2026-12-12 off).
+/// With TOYCLIM_TEST_CONSERVE_ENERGY=1 in the environment the same tests run with the
+/// energy-keeping smoothing (row B1 of docs/plans/energy-smoothing-repair.md).
 pub(crate) fn pe(t: usize, lev: &str, dt: &str, case: &str, planet: &str) -> Primitive {
+    let keep = std::env::var("TOYCLIM_TEST_CONSERVE_ENERGY").is_ok_and(|v| v == "1");
     let toml = format!(
         "model = \"primitive\"\ntruncation = {t}\n{lev}\ndt = \"{dt}\"\nlength = \"1day\"\n\
          output_every = \"{dt}\"\ninitial_condition = {case}\n[planet]\n{planet}\n\
-         [diffusion]\ntemperature = \"sigma\"\n\
+         [diffusion]\ntemperature = \"sigma\"\nconserve_energy = {keep}\n\
          [dynamics]\nenergy_fixer = false\ntracer_transport = \"spectral\"\n"
     );
-    from_config(&Config::parse(&toml).unwrap()).unwrap()
+    let m = from_config(&Config::parse(&toml).unwrap()).unwrap();
+    assert_eq!(m.settings.diffusion_t_energy, keep);
+    m
 }
 
 pub(crate) fn run_days(m: &mut Primitive, days: f64) {
