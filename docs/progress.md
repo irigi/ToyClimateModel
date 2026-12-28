@@ -13211,6 +13211,18 @@ Reading only; tables with page numbers in `docs/plans/investigation-dry-planet.m
 
 **In plain words.** We laid our set-ups beside those of the papers. The dry planet follows its recipe closely; the big difference, heat radiation, is known. For the tilted planets the papers differ from us in many parts nobody has tried. And the target number itself comes from our own plan. One paper supports it roughly: at that tilt its poles and equator are about equally warm, while our poles are far warmer.
 
+## 2026-12-28 (tilt-low-cloud) — Item 7 at 54° with `low_cloud = "rh"` is running; limits written before the first step (questions 360–362; branch `tilt-low-cloud`)
+
+Ordered by the owner as information only. Plan with limits and words: `docs/plans/investigation-dry-planet.md`, section R. No status, no verdict, no proposal for a default. **No result yet.**
+
+- **Run:** T21, one key changed, from a labelled copy of the settled state (day 10800), 2 to 4 pieces of 10 years, then the control (years 21–30) once more with more output. Program abfcd17 as before, no code change. 4 threads.
+- **What the key does here:** the stable deck of the present rule covers only 0.007 of this planet, so hardly anything is taken away. `"rh"` mainly *allows* low cloud also in sinking air and in the lowest layer. The polar cloud sits mostly higher (σ 0.2–0.7) and is not touched by the key itself.
+- **Limits:** a share = contrast falls by 4.05 K (a quarter of 16.2) or more, and by more than 2.8 se.
+- **Checked:** extra output leaves state and daily rows of 5 days equal byte for byte; copy equal by checksum; 5-day start test, exit code 0, Courant 0.40. Code review: four findings, all fixed before the start. `tilt_budget.py`: its shared parts were in the review, nothing found.
+- **Time (measured, 5 days):** 11 to 13 s, so 2.3 to 2.6 h a piece alone; 4.1 h beside other work.
+
+**In plain words.** We let the tilted planet run on with another rule for low clouds, to see if its too warm poles depend on that rule. The new rule gives more low cloud, not less. So "no change" would not clear the higher clouds, which are the ones over the poles.
+
 ## 2026-12-28 (tilt-00-year-50) — 0° is not settled after 50 years; it now warms slowly while its northern ice retreats (question 297; branch `investigation-dry-planet`)
 
 Windows and rules written before the two pieces were opened, with `equilibrium.txt` already seen: plan section M; result M2. Extended by the owner's order after the first results were seen; the 20 years are used up, no further run.
