@@ -52,7 +52,8 @@ The order named "the better pressure-surface correction". CAM 3.0 (NCAR/TN-464, 
 
 ## 4. Pass rule (written before the build)
 **FROZEN 2026-12-28, before any build, with the coordinator's decisions on 350 and 351** (flux form; stability rows B10; B7 decides; one false word).
-**PASSED = every row of A, B and C holds. Otherwise NOT PASSED, with the numbers** (one exception, "UNDECIDED", in C2). A missed row is reported at once and nothing is adjusted. Passed switches nothing on; that is the owner's. Each stage starts only when the one before holds. No limit is changed later.
+**PASSED = every row of A, B and C holds. Otherwise NOT PASSED, with the numbers** (one exception, "UNDECIDED", in C2). A missed row is reported at once and nothing is adjusted.
+**Since A0 was missed, the final word can never be a bare "PASSED".** If all else holds it reads: **"all rows hold except A0 as first written; A0b holds"** (coordinator, question 353, 2026-12-28). Passed switches nothing on; that is the owner's. Each stage starts only when the one before holds. No limit is changed later.
 "Today" = the trial of the row on the unchanged model.
 
 ### A. Tests of the scheme, before any 3-D run
@@ -60,12 +61,13 @@ The smoothing has no column; the layer on the sphere takes the place of the colu
 
 | row | limit | today |
 |---|---|---|
+| A0 the identity as a test in the Rust code: on the grid, before the product is cut at the truncation, the mean of p_s · dT_new, over the mean of its size | ≤ 1e-9 | about 0.0067 with today's form, **fails** (own check of the coordinator: 6e-13 with the new one). **MISSED on 2026-12-28: 2.3e-8 (section 6a); stays as written and stays missed** |
+| **A0b** the same identity on a grid twice as fine. *Added on 28 December after A0 was missed; A0 asked the model's grid for an exactness it cannot give* | ≤ 1e-9 | about 9e-3, **fails**; the flux form was known to give 2.1e-16 when this row was written |
 | A1 energy per σ level in one smoothing step, land state with weather: sum of the sizes over the levels | ≤ 1 % of today's form in the same state, which must make ≥ 0.1 W m⁻² | 100 %, **fails** (offline, new form at most 0.3 %) |
 | A2 the same with a CO₂ atmosphere of 3 bar, gravity 20 m s⁻² and relief × 3; and with 12 h and 10 min smoothing | the same | **fails** by construction, not computed |
 | A3 even surface pressure: new form less today's form, largest cell | ≤ 1e-10 K | 0, holds |
 | A4 resting air over a 2500 m mountain (existing test, key on) | its own limits: wind < 0.25 of the σ form and < 1.5 of no smoothing | holds |
 | A5 key off | every file bit for bit (`scripts/regress` against main) | – |
-| A0 the identity as a test in the Rust code: on the grid, before the product is cut at the truncation, the mean of p_s · dT_new, over the mean of its size | ≤ 1e-9 | about 0.0067 with today's form, **fails** (own check of the coordinator: 6e-13 with the new one) |
 | A6 key on: restart and thread count | bit for bit; a restart with the other setting is refused | holds |
 
 ### B. Short 3-D runs, key on
@@ -82,6 +84,7 @@ The smoothing has no column; the layer on the sphere takes the place of the colu
 | B8 water of the air, B3 to B6 | ≤ 1e-3 mm/day (SPEC.md) | about 1e-6, holds |
 | B9 B3 to B6 finish; largest Courant number | ≤ 0.8 | 0.34 in the pieces of B3, holds |
 
+| B11 what the flux form leaves in the end state of B3 to B6 (and of C), sum of the sizes over the levels, as a share of today's form (`energy_smoothing_forms.py share`); **high land also with relief × 3** (ln p_s less its mean, times 3; offline, no run). *Added on 28 December with A0b* | ≤ 1 % each (A1's limit) | 100 % by construction. *The flux form on saved states, known when this was written:* high land 0.04 to 0.07 %, **with relief × 3 0.66 to 0.73 %, near the limit**; × 0.15 0.002 %; no land 0.001 %; Earth T21 0.23 %; Earth T42 0.19 % |
 | B10 stability of the high-land world (B3, 9 pieces, days 90–180; `energy_smoothing_forms.py noise`) | the table below, every line | holds |
 
 | B10, high land | limit | today, 9 pieces |
@@ -155,7 +158,8 @@ Code: `primitive/tdiff.rs`, key `[diffusion] conserve_energy`, off by default. T
 | Earth T42 | 9.2e-8 | 5.1e-12 | 2.1e-14 |
 
 So the identity and the code are right, and **the limit was wrong for the model's grid: none of these states meets 1e-9 there.** I had set it without trying the new form on that grid. In the model the remainder is part of what A1 measures (0.015 %).
-**Question 353 (coordinator):** judge A0 on a grid twice as fine, limit 1e-9 unchanged? Or keep the model's grid with another limit?
+**Question 353, decided by the coordinator on 2026-12-28:** A0 stays as written and stays missed. A0b is added: the same identity on a grid twice as fine, limit 1e-9 unchanged. The test on the model's grid stays in the code as a printed number without a limit.
+**Two faults behind it, named:** the limit was set without a trial on the model's grid (mine), and the 6e-13 of the coordinator's own check, on which it leaned, came from a grid twice as fine without saying so.
 
 ## 6b. Beside it: does the smoothing of the vapour keep the water? (reading, no repair)
 **There is no such smoothing on Earth or on the high-land world: made water 0 mm/day by construction.** Their humidity is carried on the grid (`tracer_transport = "semi_lagrangian"`, the default) and never smoothed (`primitive/qbudget.rs`); their restarts hold no spectral humidity. No fault to register there.

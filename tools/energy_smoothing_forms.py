@@ -2,6 +2,7 @@
 """Forms of the temperature smoothing, tried on saved restarts (docs/plans/energy-smoothing-repair.md). Reads only, changes nothing.
 
     python tools/energy_smoothing_forms.py made RUN ...        energy each form makes in the last smoothing step, W m-2 (+ = made)
+    python tools/energy_smoothing_forms.py share RUN ...       what the flux form leaves, sum of the sizes over the levels, in % of today's form; relief x1 and x3
     python tools/energy_smoothing_forms.py record DAYS RUN ... energy made in the air in pieces of DAYS, from the run's own diagnostics.csv
     python tools/energy_smoothing_forms.py noise RUN ...       Courant numbers, winds and grid-scale noise near the steepest land, one line per run
     python tools/energy_smoothing_forms.py growth RUN ...      does the smoothing alone ever grow? steeper relief, other smoothing times
@@ -72,12 +73,16 @@ def cam(s, T, D):
     return -t.ana(G * t.syn((D - 1) * s["lnps"]))
 
 
-def forms(run):
+def forms(run, relief=1):
+    """`relief`: ln p_s less its mean times this number, after the step has been undone with the state's own p_s."""
     s = load(run)
     t, ps = s["tr"], np.exp(s["tr"].syn(s["lnps"]))
     D = factor(s)
     R = profile(s, ps) if s["d"]["temperature"] == "pressure" else 0 * s["T"]
     T0 = (s["T"] - (1 - D) * R) / D
+    if relief != 1:
+        s["lnps"] = np.where(t.l > 0, relief, 1) * s["lnps"]
+        ps = np.exp(t.syn(s["lnps"]))
     today = (D - 1) * (T0 - profile(s, ps))
     out = dict(today=today, CAM=(D - 1) * T0 + cam(s, T0, D), flux=today + flux(s, today))
     f = s["p"]["cp"] / s["p"]["gravity"] / (2 * s["dt"])
@@ -172,6 +177,11 @@ if __name__ == "__main__":
             print(f"{'/'.join(pathlib.Path(r).parts[-3:])[-44:]:44s} | {f['today'][0]:+17.4f} {f['CAM'][0]:+.4f} {f['flux'][0]:+.5f} | {f['flux'][1]:.5f} | {f['today'][2]:.4f} {f['extra'][0]:.5f} | {f['today'][3]:.1f} {f['extra'][1]:.2f}", flush=True)
         if len(A) > 1:
             print("mean", np.round(np.mean(A, 0), 4))
+    elif what == "share":
+        for r in runs:
+            for k in (1, 3):
+                f = forms(r, k)
+                print(f"{'/'.join(pathlib.Path(r).parts[-3:])[-44:]:44s} relief x{k}: today {f['today'][1]:.4f} W m-2, flux form {f['flux'][1]:.6f}, share {100 * f['flux'][1] / f['today'][1]:.3f} %", flush=True)
     elif what == "record":
         for r in runs[1:]:
             x = record(r, float(runs[0]))
