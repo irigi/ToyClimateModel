@@ -64,9 +64,9 @@ class Winds:
 
     def __init__(self, a):
         self.a, self.mu = a, np.sin(np.radians(ls.LAT))
-        x, w = np.polynomial.legendre.leggauss(64)
+        x, w = np.polynomial.legendre.leggauss(len(self.mu))
         if abs(np.sort(self.mu) - x).max() > 1e-6:
-            raise SystemExit("not the Gaussian grid of T42")
+            raise SystemExit("not a Gaussian grid")
         self.w = w[np.argsort(np.argsort(self.mu))]
         self.P, self.H = legendre(self.mu)
 
