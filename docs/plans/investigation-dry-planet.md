@@ -356,3 +356,44 @@ The surface closes to 0.000 in every piece. **Rule F over years 11 to 80: no sig
 4. *Balance limit and the ice flow:* exactly, net top less residual = S - I. The change from `_c3` to `_c4` is split into the part of S and the part of I. **"Met only because the ice flow became smaller"** if S of `_c4` with I of `_c3` would miss the limit of 0.3 **and** S of `_c3` with I of `_c4` would meet it; otherwise the two parts are given.
 5. *Why the ice flow became smaller:* yearly flow from `cum_ice_cap` (function `exact`), and from the restart at the end of every piece the share of the globe with ice at least 2.99 m thick (cap 3 m) and the mean ice. Flow = share at the cap times the growth there, so: share fell in proportion, "less ice at the cap"; share kept, "slower growth at the cap"; else both, with the numbers. The share is one moment per ten years. What lies behind it (air, clouds, transport) is read from the bands as company, not as a cause.
 6. *Item 7:* `tools/obliquity_item7.py` with 0° `_c4`, the rest as in section L. 0° is marked unsettled if it is. The crossing stays 42.1°.
+
+### M2. Result (read once, 2026-12-28; no tool changed after a number was seen)
+**1. Not settled, in both pieces.** `_c3` misses **both** limits (trend +0.0290 K/yr, limit 0.02; balance -0.323 W m-2, limit 0.3). `_c4` misses **the trend only** (+0.0516); its balance passes (-0.233). The 20 years are used up: 0° is recorded "not settled after 50 years".
+
+**2. Trend: the two windows differ.**
+
+| years | trend [K/yr] | trendless series as strong | by the rule | two errors |
+|---|---|---|---|---|
+| 11 to 50 | +0.0124 +/- 0.0052 | 12.6 % | not told apart from wandering | +0.002 to +0.023 |
+| 31 to 50 | +0.0337 +/- 0.0063 | 0.7 % | **drifts** (warming) | +0.021 to +0.046 |
+
+T_s by piece: 286.10, 286.05, 286.14, 286.45 K. So no trend for 20 years, then a warming of about 0.3 K, most of it in years 47 and 48. *Limits:* the window 31 to 50 was fixed after the annual means had been seen; it starts just after a low stretch. Neither window shows where it will end.
+
+**3. Budget, W m-2** (+ = into the planet, or made; no verdict, rule F was written for 23.5°)
+
+| years | 11-20 | 21-30 | 31-40 | 41-50 | all |
+|---|---|---|---|---|---|
+| N, net at the top | -0.799 | -0.598 | -0.449 | -0.356 | -0.550 |
+| I, ice above the cap | +0.487 | +0.429 | +0.377 | +0.342 | +0.409 |
+| C, made in the air | +0.128 | +0.127 | +0.126 | +0.122 | +0.126 |
+| S, all stores | -0.184 | -0.041 | +0.054 | +0.108 | -0.016 |
+
+The surface closes to 0.000. C is steady. In years 41 to 50 it is as large as the whole gain of the stores: N + I alone is -0.014. *Arithmetic, no cause:* without the made energy, and with all else the same, the planet would not be gaining heat. The heat going into the stores rises with T_s (+0.56 +/- 0.28 W m-2 per K; 5 % by chance): nothing seen that would end the warming, so its end cannot be estimated.
+
+**4. Is the balance limit met only because the ice flow became smaller? No, by the rule.** The balance is S - I. From `_c3` to `_c4` it moved by +0.090: **+0.054 because the stores gain more heat, +0.035 because less ice is thrown away.** Either alone would just have met the limit (-0.269; -0.288). So `_c4` passes this test in larger part **because the planet has begun to warm**, which is no sign of rest. Over all four pieces the change is +0.437: +0.292 from the stores, +0.145 from the ice.
+
+**5. Why the ice flow became smaller:** from `_c3` to `_c4`, **"less ice at the cap"**: flow -9 %, share of the globe at 3 m 0.105 to 0.097, -8 %.
+
+| end of year | 10 | 20 | 30 | 40 | 50 |
+|---|---|---|---|---|---|
+| share at the cap, north / south | .055 / .053 | .062 / .050 | .054 / .059 | .051 / .054 | .045 / .051 |
+| mean ice [m] | 0.428 | 0.427 | 0.434 | 0.410 | 0.397 |
+
+Before that the flow fell from 0.487 to 0.377 while the share fell by 6 % only: mostly slower growth at the cap. (Share: one moment per ten years.) Yearly flow: 0.45 to 0.58 up to year 22, then 0.27 to 0.46.
+*Company, not a cause:* the ice retreats in the north. Between 30 and 60° N its cover halves (0.102 to 0.053) and the surface warms by 0.75 K, poleward of 60° N by 1.16 K; the south stays (0.111 to 0.113; +0.00 and +0.04 K).
+
+**6. Item 7, 0° from `_c4`:** global 286.44 K, equator 302.99, poles 241.48 (241.74 / 241.21), **pole less equator -61.52 K; sign asked < 0: yes. UNSETTLED.** Other rows as in L2; the crossing stays 42.1°. No status changed.
+
+**Added after the numbers:** a planet without tilt has the same sunlight in both halves, but here the halves grow apart: from years 11 to 20 to years 41 to 50 the belt 30 to 60° N warms by 1.25 K, 30 to 60° S by -0.13 K. Whether this is a swing between the halves or the start of an ice retreat as at 23.5° cannot be told from 50 years.
+
+**Beside every use of this result:** the run was extended after the first results were seen, by the owner's order; the stopping rule was written before the start. Full output `out/item7_o00_c4_read.txt`. The ice table comes from `tools/item7_icecap.py`: as defined in M 5, written before the reading, no code review.
