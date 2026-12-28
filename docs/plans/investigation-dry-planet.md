@@ -583,3 +583,78 @@ Together about 169 h new or 101 h continued, one after another. A continued run 
 
 **Stop** if a needed field was not saved (name it, go on), or if a tool must change after a number is seen.
 **Tools, changed before the reading:** `tilt_budget.py` found the start state only for `_c1`; now for every `_cN` (radiation on 1 thread). Test: the table of 22 December must come back byte for byte. New `tools/tilt_compare.py` reads only the table; test on the old table with the known +16.2 K (bands).
+
+### P1. Budget by latitude (read once; table of every row, band and month: `docs/figures/P7/q168_heat_budget_settled.csv`)
+W m-2, both hemispheres together. "Brought in" = by the air, after storage and residual. No ice in any of the four planets.
+
+| tilt, band | T_s [K] | sunlight in | absorbed | longwave out | brought in | cloud cover | vapour [kg m-2] |
+|---|---|---|---|---|---|---|---|
+| **23.5°** 0-10 | 302.5 | 414.5 | 292.5 | 256.6 | -35.8 | 0.67 | 46.3 |
+| 10-30 | 299.0 | 394.4 | 305.5 | 262.9 | -42.7 | 0.52 | 31.3 |
+| 30-60 | 288.8 | 314.9 | 191.1 | 213.0 | +22.1 | 0.74 | 21.2 |
+| 60-80 | 281.0 | 205.1 | 132.4 | 204.7 | +72.1 | 0.64 | 12.2 |
+| 80-90 | 278.2 | 177.4 | 112.1 | 200.4 | +88.5 | 0.61 | 10.2 |
+| **54°** 0-10 | 288.1 | 350.0 | 233.8 | 226.2 | -7.7 | 0.85 | 15.1 |
+| 10-30 | 289.0 | 343.0 | 218.1 | 223.4 | +5.2 | 0.82 | 17.5 |
+| 30-60 | 295.7 | 334.4 | 207.8 | 211.6 | +4.2 | 0.79 | 31.5 |
+| 60-80 | 302.5 | 345.7 | 220.5 | 208.2 | -11.3 | 0.78 | 49.5 |
+| 80-90 | 304.4 | 350.6 | 230.7 | 209.7 | -20.1 | 0.77 | 53.0 |
+| **60°** 0-10 / 80-90 | 285.6 / 306.8 | 334.6 / 374.9 | 216.2 / 251.2 | 217.7 / 218.4 | +1.4 / -32.6 | 0.85 / 0.78 | 12.8 / 72.1 |
+| **90°** 0-10 / 80-90 | 280.1 / 311.7 | 281.3 / 432.1 | 187.1 / 293.6 | 204.4 / 228.3 | +17.4 / -65.8 | 0.83 / 0.79 | 8.1 / 125.0 |
+| **42.1°, interpolated, not run** 0-10 / 80-90 | 293.7 / 294.2 | 375.1 / 283.0 | 256.7 / 184.4 | 238.1 / 206.1 | -18.7 / +22.3 | 0.78 / 0.71 | 27.3 / 36.3 |
+
+- *Transport:* 23.5° up to 4.9 PW toward the poles, at 33°. 54°: +0.34 PW toward the poles at 10°, but 0.41 PW **away** from them at 45 and 60°.
+- *Residual, with the made energy:* -0.105 (23.5°), -0.050 (54°), -0.044, -0.012 W m-2. Largest false transport 0.05 and 0.02 PW at 23.5 and 54°: far below the transports read.
+- *Ten years against the ten before, 54°:* every band within 0.4 K and 1.3 W m-2.
+- *At the turn (interpolated):* poles less equator absorb -72 and are given +41 by the air; they send out 32 less at the same temperature. That is what lets them be as warm.
+
+### P2. Is the pole too warm or the equator too cold?
+F14, Fig. 14: potential temperature carried on to 950 hPa by eye, ± 5 K; this is air. Ours: ground, and (added afterwards, not in the plan) air at 2 m.
+
+| | paper, equator / pole | ours | dE / dP | word by the rule | less the global mean, dE / dP | word |
+|---|---|---|---|---|---|---|
+| 54°, F14 | 302 / 296.5 | 288.5 / 304.7 (air 287.5 / 303.6) | -13.5 / +8 | **both** | -7 / +15 | pole too warm, just (2.1 times) |
+| 60°, L Fig. 3, ± 2 K | 300.5 / 308.7 | 285.7 / 307.1 | -15 / -2 | **equator too cold** | -5 / +8 | both |
+| 90°, L Fig. 3 | 296 / 316.5 | 280.0 / 312.1 | -16 / -4 | **equator too cold** | -4 / +8 | both |
+
+- **In all three the equator is 13 to 16 K colder than in the paper.** Our planets are colder as a whole: 293.3 K against about 300 (F14), 292.8 and 291.2 against about 302.5 and 303 (L; means weighted from my readings). The sunlight constant differs by at most 1 W m-2; F14's CO2 is only called "present-day". So the colder globe must come from other parts of the set-up or the physics. If the whole planet is brought to the same mean, the misfit is shared by both ends.
+- **The contrast is what can be compared.** Poles less equator, 54°: ours +16, F14 about -5 (their text: tropics slightly warmer). 60°: +21 against +8. 90°: +32 against +21.
+- **Season at 54°, "January" (Fig. 14), air:** summer pole 310 against 312 K, the same. **Winter pole 300 against 291 K** (between their lines 290 and 300), equator 287 against 303 K. So the poles are too warm **in the dark half**, not in summer. The coldest and warmest month at our poles are 297 and 312 K.
+- L, yearly range at the poles: 60° 300 to 318 K, ours 299 to 316; 90° 306 to 328, ours 303 to 322.
+
+### P3. Set-up against Ferreira et al. (further column of N2)
+
+| part | F14 | what stands for it in ours | acts on |
+|---|---|---|---|
+| ocean currents | full ocean, moved by the wind (p. 6, 7) | nothing: no ocean heat flux at all | **mostly the season** at 54°: in January up to 7 PW across the tropics, in the yearly mean at most 0.3 PW and near zero beyond 50° (Fig. 14; p. 30 "only a small residual") |
+| ocean depth and storage | 3000 m; summer warms the upper 200 m (p. 11), winter mixing brings the heat up again (p. 18, 19) | 50 m slab, the same everywhere and always; no heat exchange with below | **season** directly; the yearly mean through ice, cloud, vapour and longwave, which do not answer evenly to warm and cold |
+| both together, F14's own test at 90° | coupled ocean | 50 m slab: their polar cap (55 to 90°) is warmer in every month, 5 K in January, 12 in July; **yearly mean 29 against 20 °C** (Fig. 11, read ± 1 °C) | **both, shown by the paper**, but at 90°, not at 54° |
+| sea ice | 3 layers, snow, thickness free | zero-layer; **none forms** at 23.5 to 90° | no part here |
+| ice cap 3 m | none | present | no part here: no ice (it matters at 0° only) |
+| air | 5 levels, own rain, cloud and radiation scheme, no daily cycle | 26 levels, own schemes | both; F14 prints no cloud, longwave or reflected sunlight for 54° |
+
+F14 p. 21 explains the warmer slab winters: "probably because a slab ocean is more efficient at storing heat in the summer because it has no compensating OHT toward the Equator". They conclude all the same that the slab runs "closely reproduce" the surface climate, for habitability.
+
+### P4. Transport, absorbed sunlight or longwave?
+Poles less equator at 54°, W m-2, + favours warm poles; years 11-20 in brackets. Clouds and humidity are estimates.
+
+| sunlight, clear sky | clouds, sunlight | transport | humidity | clouds, longwave | sum |
+|---|---|---|---|---|---|
+| +1.5 (+1.4) | -4.7 (-5.6) | -13.4 (-12.2) | +11.7 (+11.3) | **+28.2 (+26.5)** | +23.3 (+21.5) |
+
+- **Longwave: consistent with** the warm poles. Clouds pass the rule clearly, humidity exactly at its edge. Polar cloud holds back 83 to 95 W m-2 in the five dark months, 13 in the sunny ones; cover 0.88 to 0.95 against 0.39 to 0.56.
+- **Absorbed sunlight, yearly:** speaks against. **Transport, yearly:** speaks against; it cools the poles.
+- **The season is not excluded, and the yearly sums cannot see it.** The dark-month cloud and the too warm winter pole fall in the same half-year, over a slab that gives back 146 to 211 W m-2 from summer.
+- *From 23.5 to 54°* the sum changes from -47 to +23: sunlight +220, transport -138, clouds in sunlight -43, clouds in longwave +26, humidity +5.
+- **Compared with F14:** there the yearly transport is poleward up to 0.48 PW at 15 to 20° and about zero at 60° (read). Ours is much like it at 10° (+0.34) but carries 0.41 PW, 12 W m-2, out of the caps beyond 60°. So a missing yearly transport **cannot by itself** be what makes our poles warmer; the difference must sit in the local gain or loss. Sunlight or longwave: **cannot be told**, F14 prints neither at 54°.
+- **Compared with L,** who has the same slab without currents: the contrast is still 11 to 13 K smaller there. So the ocean alone does not explain our misfit with **both** papers; at least that part lies in the physics of the air (or in L's shorter list of settings, section N2).
+
+**Summary, as strong as the numbers:** two differences are seen. (1) Against F14 a too warm winter pole, consistent with the slab ocean without currents. (2) Against both papers a cold equator under 0.85 cloud cover, consistent with our cloud, vapour and longwave physics. Neither is shown to be the cause.
+
+### P5. At most two runs that would separate them (named for the owner; nothing started, no case written)
+Both at 54°, one change each, hours from 3.7 to 4.9 h per ten years on 4 threads.
+1. **Ocean:** `[surface.ocean] model = "wind_driven"` (currents and a second layer below the 50 m; in the model since P6, never run on this planet). New start, 30 years: about 11 to 15 h, plus the ocean's own cost, not measured; a short test first. *Contrast falls by more than 6 K, by a colder winter pole:* the ocean carries that part, and the F14 number is no fair target for a slab. *Hardly any change:* the ocean is out, the air's physics remains.
+2. **Cloud:** `[clouds] low_cloud = "rh"` in place of the present low-cloud rule. From the saved state, 20 to 30 years: about 7 to 15 h. *Contrast moves by more than 6 K:* it hangs on the cloud rule. *No change:* this rule is out, but not cloud as such. The clean test of question 235, the same cloud for the longwave at every latitude, needs a key that does not exist.
+The limit of 6 K is P-2's for temperature. Run 1 first: it is backed by a printed test of the paper itself.
+
+**Limits of this reading.** `tilt_compare.py` and the change to `tilt_budget.py` had no code review. F14's near-surface values are carried on by eye. Clear-sky fluxes, surface fluxes and humidity by month and latitude were not saved, so the cloud share is an estimate and there is no surface budget. The turn is interpolated.

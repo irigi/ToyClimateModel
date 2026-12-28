@@ -13161,6 +13161,19 @@ Code, records and saved restarts only; no run, no build, no default changed. All
 
 **In plain words.** To keep the model calm we blur the temperature a little at every step. We blur it so that the average temperature stays the same. But heavy air counts more than light air, and that was not respected. So each blurring adds a trace of heat: harmless on most planets. Whether it is also what goes wrong on worlds with high mountains, five short runs must show.
 
+## 2026-12-28 (tilt-budget-settled) — Item 7: at 54° our winter poles are too warm and our equator too cold; yearly transport is not what warms the poles (question 235 stays open; branch `investigation-dry-planet`)
+
+Reading of saved output only (the radiation code was evaluated offline for the clear-sky estimate). It departs from the week's "no search for a cause": decided through the advisor, 28 December 10:30, because the runs ended early and the reading costs no machine time.
+Plan committed first (ecb4c91); results in `docs/plans/investigation-dry-planet.md`, section P; table `docs/figures/P7/q168_heat_budget_settled.csv`. No status, criterion or case changed.
+
+- **Against the papers:** equator 13 to 16 K colder at 54, 60 and 90°. Poles at 54° about 8 K warmer than in Ferreira et al., at 60 and 90° 2 to 4 K colder than in Linsenmeier et al. In "January" at 54° our summer pole agrees (310 against 312 K), our winter pole does not (300 against 291 K). Read from figures, ± 5 and ± 2 K.
+- **Terms at 54°, poles less equator (W m⁻²):** clouds in the longwave +28, humidity +12, clear-sky sunlight +1.5, clouds in sunlight −5, transport −13. The same as in years 11 to 20 within 2. So: longwave consistent with the warm poles; yearly transport and yearly sunlight speak against.
+- **Set-up:** Ferreira's own test at 90° swaps their ocean for a 50 m slab like ours: the polar cap gets about 9 K warmer in the yearly mean (their Fig. 11). Linsenmeier has our kind of slab and still a contrast 11 to 13 K smaller. So the ocean may explain a part, not all.
+- **Cannot be told:** whether sunlight or longwave makes the difference to Ferreira (no such numbers printed at 54°); whether clouds cause the warm poles or follow them.
+- **Two runs named for the owner, none started:** the wind-driven ocean at 54° (about 11 to 15 h plus the ocean's cost) and the other low-cloud rule (about 7 to 15 h).
+
+**In plain words.** We asked why our strongly tilted planet has poles warmer than its equator, when one paper finds them about equal. Winds do not do it: they carry heat away from our poles. Our poles stay too warm in their dark winter, under thick cloud and above a sea that keeps the summer's heat, while our equator is too cold. That paper has a real ocean with currents, and its own test shows that a simple sea like ours makes the poles warmer. But the other paper has a simple sea too and also differs from us, so something in our air plays a part as well.
+
 ## 2026-12-28 (settling-list) — Only item 7 took the settling test of SPEC.md §9.5.2; the passed item 2 runs with sunlight and freezing its paper does not have (question 329; branch `investigation-dry-planet`)
 
 Reading only: no run, no status, criterion or case changed. List, definition (committed before any number) and hours: `docs/plans/investigation-dry-planet.md`, section O; tool `tools/weaker_settling.py` (no code review; gives the recorded −0.018 W m⁻² and −0.014 K/yr of 4 Ω_E again).
