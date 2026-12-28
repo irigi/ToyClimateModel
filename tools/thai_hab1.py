@@ -108,8 +108,6 @@ def main():
     ap.add_argument("run")
     ap.add_argument("--blocks", type=int, default=10)
     ap.add_argument("--info", action="store_true")
-    ap.add_argument("--own-check", action="store_true", help="accept the proposed check for growing ice as settled; only "
-                    "after the owner has agreed (question 366)")
     a = ap.parse_args()
     if a.blocks < 3:
         raise SystemExit("--blocks: at least 3")
@@ -180,9 +178,14 @@ def main():
     print(f"          net flux at the top {toa:+.3f} W/m2, not accounted for {closure:+.4f}; 9.5.2 asks for a difference below 0.3")
     print(f"          heat from growing ice {grow:+.3f}, snow on it {snow:+.3f}, thrown away above the caps {cap:+.3f}; top flux plus these {rest:+.3f}")
     literal = abs(slope * k) < 0.02 and abs(toa - closure) <= 0.3
+    # SPEC.md 9.5.2 as amended on 28 Dec 2026 (question 366): heat that only goes into ice counts, the trend's error does not
+    decided = abs(slope * k) < 0.02 and abs(rest - closure) <= 0.3
+    cap_note = f", with ice removed at {cap:.2f} W/m2" if cap > 0.3 else ""
     trend_ok = abs(slope * k) + eslope * k < 0.02
     own = trend_ok and abs(rest) <= 0.3
-    print(f"          settled by 9.5.2 as written: {'yes' if literal else 'no'}; by the proposed check for growing ice: "
+    print(f"          settled by the DECIDED rule (9.5.2 as amended 28 Dec 2026): {'yes' if decided else 'no'}"
+          f"{'' if abs(slope * k) < 0.02 else ' (trend)'}{'' if abs(rest - closure) <= 0.3 else ' (balance)'}")
+    print(f"          for the record: 9.5.2 before that, without the ice: {'yes' if literal else 'no'}; withdrawn own check: "
           f"{'yes' if own else 'no'}{'' if trend_ok else ' (the trend cannot be shown to be below the limit)'}")
     shift = max(ice, 0.0) / 1.0  # K, at a weak 1 W/m2/K: the most the heat of the ice can have warmed the planet (guess)
     print(f"{'row':28} {'mean':>8} {'+/-':>7} {'range':>18}  place" )
@@ -199,10 +202,10 @@ def main():
         print("INFORMATION RUN: no verdict")
     elif a.blocks != 10:
         print("Hab 1: no word, the rule asks for ten blocks")
-    elif not (literal or (a.own_check and own)):
-        print("Hab 1: UNDECIDED (not settled)")
+    elif not decided:
+        print(f"Hab 1: UNDECIDED (not settled{cap_note})")
     else:
-        print("Hab 1:", "NOT MET" if "outside" in words else "UNDECIDED" if "undecided" in words else "MET")
+        print("Hab 1:", "NOT MET" if "outside" in words else "UNDECIDED" if "undecided" in words else "MET", "at T21" + cap_note)
 
 
 if __name__ == "__main__":

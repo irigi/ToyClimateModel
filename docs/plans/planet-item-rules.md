@@ -26,7 +26,7 @@
 - **370, item 4: the patterns of Haqq-Misra et al. (2018).** *Replaced the same evening by the owner's rule, see item 4.*
 - **372, item 6: the cloud-cover row stays, sign only.** Second source: Yang & Abbot 2014 (arXiv 1403.0905), p. 4, "producing more clouds and increasing their optical depth".
 - **Grid:** items 1, 2 and 9 are judged at T42, item 7 at T21. Items 3, 4, 5 and 6 are judged at T21, with T42 only where undecided and with the owner's word above 24 h. **Item 2 is judged anew at T42 together with item 9, after the repairs.** Every verdict still names its grid.
-- **Tool:** `tools/thai_hab1.py` keeps its old own-check line until the information run has been read as written beforehand. Then the line gets the decided rule and both are printed. `tools/own_settling.py` prints the decided rule under that name and says "NOT JUDGED" for runs under ten "years".
+- **Tool:** `tools/thai_hab1.py` prints the decided rule since 29 Dec, after the information run was read with the old line; the older two readings stand below it for the record. `tools/own_settling.py` prints the decided rule under that name and says "NOT JUDGED" for runs under ten "years".
 
 ## Hab 1 (second case of item 3)
 
@@ -82,6 +82,27 @@ Case `cases/bench/thai/hab1_info_t21.toml`, today's defaults (main aa0e175), T21
 
 *Rows tried once on an older run* (q46, blackbody star, days 4392 to 7320), as the rules ask: T_s 248.5 / 267.1 / 229.8 K, cover 0.57, albedo 0.220 (other definition 0.205). All five inside. So these limits were **not** written blind; they follow from SPEC.md and the published numbers alone.
 *Expected* [guess]: much the same, T_s 245 to 251 K, the night side nearest to its warm edge.
+
+### The information run: what came out (read once, 29 Dec 2026)
+**INFORMATION, today's model, not the gate; no verdict word.** `out/hab1/info`, rc 0, 7320 days, 7.6 h on 4 threads. Last ten "years" (days 3660 to 7320). Figure: `docs/figures/hab1_info.png`.
+
+| row | our run | accepted (P-2) | place | four models themselves | against them |
+|---|---|---|---|---|---|
+| global T_s [K] | 248.6 ± 0.4 | 224.6 to 252.6 | inside, 4.0 from the warm edge | 231.6 to 245.6 | **3.0 warmer than the warmest** |
+| day-side T_s [K] | 267.1 ± 0.1 | 257.6 to 270.0 | inside, 2.9 from the warm edge | 260.7 to 266.9 | 0.2 above the warmest |
+| night-side T_s [K] | 230.1 ± 0.6 | 191.6 to 235.1 | inside, 5.0 from the warm edge | 202.4 to 224.2 | **5.9 warmer than the warmest** |
+| cloud cover | 0.528 ± 0.003 | 0.028 to 1.017 | inside (can't fail in practice) | 0.28 to 0.77 | inside |
+| planetary albedo | 0.231 ± 0.001 | 0.19 to 0.31 | inside | 0.22 to 0.28 | inside, low end |
+
+The four readings written beforehand:
+1. **Settled? No.** The temperature still falls by 0.073 ± 0.051 K/yr (limit 0.02). The balance passes: −0.02 W/m² with the ice counted (limit 0.3). By 9.5.2 without the ice it would fail by far (−2.83). Ten more "years" cost about 3.8 h. Whether they settle it can't be promised: the last five years read +0.026 ± 0.049, and the error of ten years is larger than the limit itself, so weather can decide.
+2. **Is the loss the heat of freezing? Yes.** Lost 2.83 W/m²; set free by growing ice 2.42, snow 0.34, ice removed above the cap 0.05. They agree within 0.02. The ice is 8.7 m thick on average and still growing by 0.2 m a year.
+3. **Rows at risk:** none is near an edge compared with its error. All three temperatures lie on the warm side.
+4. **Is the error small enough? Yes** for every row.
+
+**Beside it stand:** the star (2600 K) lies outside our shortwave fit; T21 only; made energy, 2.4 h smoothing and the dim low cloud deck not repaired; the dark side is far colder than the longwave fit (260 to 300 K), which made dry Ben 1 about 13 K too warm. That our dark side is the warmest of all fits this last point, but the run doesn't show the cause. Nearly the same as the older run with a blackbody star (248.5 / 267.1 / 229.8 K).
+
+No row of this rule is a wind, and no mark of item 4 was read. The run's health record, which was printed to check the run, holds one peak wind of the first year and one of the top layer; neither is used.
 
 ### Questions
 - **365. Which albedo?** *Recommended:* the paper's way, against Table 4 (narrower). Reflected over incoming light would be 0.143 to 0.340.
