@@ -13757,6 +13757,17 @@ Changed by the worker's code review: three CO2 strengths alone now miss "down 20
 - K1 counts 71 measures. Three are printed only because the judging marks them "not judged": the advisor had named one (down, vapour 5-10); the worker treated two more with the same mark alike (dry down mean; down, vapour 3-5). The advisor is told. The 54 terms miss K1 in 2 measures.
 - Stops: 4 January (entry), 12 January (judging, after the owner's word asked on 8 January), 22 January (model). A counted row missed: "stop, tune without it". End 25 January.
 
+**LAST LONGWAVE ATTEMPT MISSED AT THE ENTRY, 28 Dec 21:05. By the frozen rule: "stop, tune without it".** Both candidates miss counted rows (`longwave-ozone` 67daef6, `docs/plans/longwave-ozone-entry/`; read once each, tools committed before in 7457dc3; the coordinator read the outputs, did not repeat them). The unseen columns were not opened. Nothing is adjusted, no third candidate.
+
+| row | limit | B1 (75 terms) | B2 (69) | 54 terms |
+|---|---|---|---|---|
+| E2, draws that break an owner's row | 15 % | **46.1 %** | **42.5 %** | 32.9 % |
+| its main row | | down, vapour above 40: 43.9 % | down, vapour 20-40: 33.1 % | down, 20-40: 20.8 % |
+| O2, longwave by ozone at 7 hPa, globe / tropics, K/day | 0.15 | **0.169 / 0.192** | **0.170 / 0.193** | - |
+
+Met by both: every row of the judging on the seen columns (E1), K1 (0 of 71 missed), E4, E5, T; O1 met. E2 would also be missed at the 25 % first proposed. So the form is right on the known columns and has too little room in moist air to expect it on others. The form stays "NOT PASSED", off by default; ozone stays off (the rule: ozone alone is not switched on).
+The start of the tuning is the owner's and waits for the energy repair (owner's decision 3).
+
 ## 2026-12-24 (vegetation-tuning-reading) — Vegetation, land evaporation and the tuning: plants have no resistance in plan or code; vegetation makes the land evaporate more (question 290; branch `vegetation-tuning-reading`)
 
 A reading: code, records, saved output, papers. Nothing built or run; steps 8–10 stay paused. All of it: `docs/plans/vegetation-tuning-reading.md`; tool `tools/vegetation_evaporation.py`.
