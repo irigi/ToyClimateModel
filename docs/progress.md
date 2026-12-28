@@ -13794,6 +13794,10 @@ The start of the tuning is the owner's and waits for the energy repair (owner's 
 **Questions 385 to 387 (advisor in the owner's place, 28 Dec 22:00, recorded 22:00).** **385 DECIDED:** no reading of the published 32-term table now; work goes on towards the tuning with today's scheme; our own table for all planets goes to the owner as a project of its own (advice: tune first).
 **386 is the owner's** (sent tonight). Until then: nothing of the tables to main, no new ones pushed on any branch, #184 stays a draft, nothing deleted or rewritten, no contact with AER or HITRAN; a notice file (sources, AER's notice word for word, not under our MIT licence, research use) is added on the six branches. **387 DECIDED:** documents and readings only go to main; the tools stay on `longwave-ozone`. The advisor's line 375 (a) is struck.
 
+**Item 4: the published models disagree, 28 Dec 22:04** (`planet-item-rules` d061c28; worker's reading of the published fields, tool not reviewed). Wind at 200 to 300 hPa, 60 S to 60 N: ExoCAM 43.8, LMD-G 42.8, ROCKE-3D 39.6, UM 35.1 m/s for THAI Hab 1, a like planet; Haqq-Misra et al. at most about 14; our old unsettled run 69.6. All four lie above the rule's 24 m/s, and three of four fail its second mark. Reading of the information run fixed before any new wind of ours was read:
+24 to 44 m/s no fault shown, above 44 above all five models. SPEC.md's old sentence follows Noda et al. (2017), likely written from it.
+**Question 388** to the advisor: take item 4's lines out of #188 before the merge? The rule itself goes to the owner. The queue of eight information runs (`tools/info46_queue.sh`) is ready; start when Hab 1 has ended.
+
 ## 2026-12-24 (vegetation-tuning-reading) — Vegetation, land evaporation and the tuning: plants have no resistance in plan or code; vegetation makes the land evaporate more (question 290; branch `vegetation-tuning-reading`)
 
 A reading: code, records, saved output, papers. Nothing built or run; steps 8–10 stay paused. All of it: `docs/plans/vegetation-tuning-reading.md`; tool `tools/vegetation_evaporation.py`.
