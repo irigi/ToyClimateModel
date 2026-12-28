@@ -13504,6 +13504,16 @@ alone the made energy is 67 % of what is still stored. Final state about 0.14 K 
 54 +- 6), now between two settled cases, so 0 degrees cannot change it. **Item 7 stays NOT MET, further from the band than before.** The signs are right
 at every tilt that has a sign test (0 degrees unsettled). The extension and its stopping rule were the owner's, ordered after the first results.
 
+**Question 328, item 1 (fast, T42) with 12 h smoothing read once by section 12, 28 Dec 06:55: "not shown", in the air and at the ground.** Branch
+`investigation-polar-air` e77761c, limits and tool as committed before the start (20a8c25); no stop rule broken (largest Courant 0.511, closure
+0.073 W/m2). Ring 80 to 90 degrees, changed less control: air (sigma 0.65 to 0.9) 230.12 against 229.35 K, **+0.77 +- 0.95**; ground 233.19 against
+233.54 K, **-0.35 +- 0.99** (limit +2 K and significant). **"Not shown" does not mean "no share":** up to +3.4 K in the air and +2.4 K at the ground are
+not excluded; a change as large as the missing 9 K is. 12 h is not the paper's filter, so this says nothing about that filter. Planet's mean T_s -0.30 K,
+evaporation 0.0 %; none of the ring's heat terms that the tool reads changes significantly (the branch's words "no term in any layer" are too broad).
+Air loses energy in both runs (-0.048 and -0.070 W/m2), not by the smoothing; cause unknown. Spectra "neither", at 12 h just on the line (1.02).
+No verdict on item 1, no setting; its cause stays unknown. The coordinator repeated both rows with their errors from the saved mean fields, by an
+own script. **All runs approved for question 328 are read.** Still running: 0 degrees of tilt.
+
 ## 2026-12-24 (vegetation-tuning-reading) — Vegetation, land evaporation and the tuning: plants have no resistance in plan or code; vegetation makes the land evaporate more (question 290; branch `vegetation-tuning-reading`)
 
 A reading: code, records, saved output, papers. Nothing built or run; steps 8–10 stay paused. All of it: `docs/plans/vegetation-tuning-reading.md`; tool `tools/vegetation_evaporation.py`.
