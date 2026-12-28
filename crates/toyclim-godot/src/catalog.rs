@@ -532,7 +532,8 @@ mod tests {
         let earth = dir.join("../reference/derived/earth_heightmap.npy");
         let m = &get("bench/humid/t21_mixed_snow_trig080").missing;
         if earth.is_file() {
-            assert!(m.is_empty(), "{m:?}");
+            // a worktree may hold the heightmap without the prescribed sea
+            assert!(m.iter().all(|x| !x.starts_with("geography")), "{m:?}");
         } else {
             assert!(
                 m.iter()
@@ -552,5 +553,12 @@ mod tests {
             .map(|c| format!("{}: {}", c.name, c.error))
             .collect();
         assert!(errors.is_empty(), "cases that do not parse: {errors:#?}");
+        // only files of the git-ignored folders may be missing; anything else is a wrong path
+        let wrong: Vec<String> = cases
+            .iter()
+            .flat_map(|c| c.missing.iter().map(move |m| format!("{}: {m}", c.name)))
+            .filter(|m| !m.contains(": reference/") && !m.contains(": out/"))
+            .collect();
+        assert!(wrong.is_empty(), "committed inputs not found: {wrong:#?}");
     }
 }

@@ -96,6 +96,7 @@ Case `cases/bench/thai/hab1_info_t21.toml`, today's defaults (main aa0e175), T21
 - **Years:** blocks of whole orbits, or of days for item 5, nearest to 365 days (question 369). Means are over the last ten blocks, errors are 95 % from their spread, widened for correlation, as in Hab 1.
 - **Settled:** 9.5.2 as written is computed and printed first. Where sea ice grows on a side that never sees the star, the decided check (366) is printed beside it, and it is the one that counts. Old runs show the need: the Yang planet lost 5.9 W/m² and stored 6.2, the 3000 K planet lost 1.3 and stored 1.3.
 - **Undecided** is a word of its own; it is neither a pass nor a failure. A run over 24 h needs the owner.
+- **Not run:** a gate whose input file is missing reads "not run", never "met" or "undecided". `scripts/check` names such cases at its end. The two star spectra (BT-Settl 2600 K for Hab 1, AD Leo for item 5) are not in git: `tools/star_spectra.py` says where each comes from and turns the downloaded files into `reference/spectra/`.
 - **Not blind:** every measure that saved output allows was tried once on old scouting runs. The values are given.
 
 ## Item 6: clouds under the star

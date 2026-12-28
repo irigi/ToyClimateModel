@@ -13113,6 +13113,8 @@ All of it: `docs/plans/planet-item-rules.md`. **Proposals, no verdict.** No mode
 - **Decided later on 28 Dec (passed on by the coordinator):** 366, 370, 372 and the grid, as last recommended. The trend's error is printed only; a cap flow above 0.3 W/m² stands in the verdict's line; a run too short for ten "years" is not judged; item 2 is judged anew at T42 with item 9 after the repairs.
 - **Grid:** T42 costs about 11 h for item 9, about 17 h for the rest of item 2, 90 to 250 h for each of items 4 to 7 [estimates]. The paper of item 7 itself used T21.
 
+- **Missing input files:** a case whose star spectrum is not there is listed as "missing input", not as a case that does not parse (815a868; the GitHub check had failed on it). `scripts/check` now names every such case at its end, as a notice: 26 in this folder, `thai/ben1_t21` among them (`out/scout/thai_all_land.npy`). A gate without its input reads "not run". The review found one fault, mended: a mistyped path to a committed file would have passed; the test now accepts only files under `reference/` and `out/` as missing.
+
 **In plain words.** We wrote down what each of the four planet tests must show before we run them. Two of them look hard already: one planet blows five times harder than in the study, and in another the clouds have almost no room left to grow. Planets with a dark side also freeze so slowly there that our own rule for "settled" can never be met, so someone must decide how to judge them.
 
 ## 2026-12-28 (planet-items-unjudged) — P7 items 4, 5, 6 and THAI Hab 1 were never judged: what each needs (reading; branch `planet-items-unjudged`)

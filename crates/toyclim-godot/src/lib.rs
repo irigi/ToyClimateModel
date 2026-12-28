@@ -19,7 +19,7 @@ use toyclim_core::runtime::{Command, ModelRunner, Snapshot};
 use toyclim_core::system::orbit::Orbit;
 
 mod archive;
-mod catalog;
+pub mod catalog;
 mod disk_cache;
 mod idle;
 mod inputs;
