@@ -1,6 +1,0 @@
-lines by isotopologue: [53163, 10910, 3079]
-lines without a width in air, and their share of all strength: 892 5.5e-05
-sum of the strengths at 296 K: {(950, 980): '4.691e-20 (0.31 %)', (980, 1080): '1.497e-17 (97.64 %)', (1080, 1200): '3.148e-19 (2.05 %)'}
-  unit: the 9.6 um band is known as about 1.4e-17 cm per molecule, 1000 to 1070 cm-1
-  integral of the spectrum at 1 bar over 980-1080 less the lines' sum: -0.20 %
-  integral of the spectrum at 1 bar over 1080-1250 less the lines' sum: +0.06 %

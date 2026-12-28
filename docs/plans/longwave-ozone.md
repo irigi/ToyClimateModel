@@ -15,7 +15,7 @@
 | **Net at the top** | not known: the single runs that would show it were never due |
 | **Open road: choice D** | the published method with few terms: [`longwave-choice-d.md`](longwave-choice-d.md). A new form, the owner's decision |
 
-**Where things are:** the tool `lw_ozone_why.py` and its output stay on the branch `longwave-ozone` (review: findings, not repaired), as does the three-line switch `co2_frozen` in `tools/lw_practice.py` (69acc02) that `lw_entry.py` needs. Outputs as they came in `longwave-ozone-entry/`. The tables of B1, B2, the 54 terms down to 116 K and ozone (`tools/lw_strengths_full54x.json`, `..._fullB1`, `..._fullB2`, `lw_strengths_ozone.json`, `lw_vapour_full54x`, `...B1`, `...B2`) are on the branch `longwave-ozone`, commit 7457dc3. The tools need the longwave tools of PR #184 and data that are not in the repository.
+**Where things are:** here only the documents, the readings and the outputs that hold no absorption strengths (`longwave-ozone-entry/`, as they came). The tools, the cuts, the tables of strengths and four outputs (`tables.txt`, `ozone_table.txt`, `ozone_where.txt`, `ozone_7hPa_why.txt`) stay on the branch `longwave-ozone`: tools and tables of the reading at commit 7457dc3, the tables' sources and AER's terms of use in `tools/LONGWAVE_TABLES_NOTICE.md` there. Files under `tools/` named below are meant on that branch.
 
 ---
 
