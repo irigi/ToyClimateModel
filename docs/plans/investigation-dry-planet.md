@@ -432,3 +432,58 @@ Values: the papers, our case files, `meta.json` of the judged runs, the code of 
 7. Smoothing: 12 h, "not shown", entry "2026-12-28 (ben1-smoothing-read)". The damping at the top: never tested.
 8. The rule: not tested; question 329, the coordinator's. As information, the 54-term run was carried on to day 1830.
 9. Mean over 61 days instead of 732: never tested. The 13 rows of the judged mean lie between 227.2 and 229.9 K.
+
+### N2. Tilted planets (item 7). L = Linsenmeier et al. 2015, arXiv v4; F14 = Ferreira et al. 2014, Icarus 243, 236, doi 10.1016/j.icarus.2014.09.015, accepted manuscript (its printed pages); M = PlaSim Reference Manual, version 16, 8 June 2011
+L cites the manual of 2011 for details; ours is of that year. Settings read from M are defaults; L does not say that it kept them. "Differs" is against L.
+
+| what | L (PlaSim) | F14 (MITgcm, SPEEDY physics) | ours (`lin15_def_o*_t21`) | |
+|---|---|---|---|---|
+| tilts run | 0, 60, 90° (Table 1) | 23.5, 54, 90° (p. 9) | 0, 23.5, 54, 60, 90° | **differs (1)** |
+| planet, orbit | 6300 km, 7.29e-5 s-1, 9.81, 360 days, circular, 1365 W m-2 (Table 1, p. 10) | radius 6370 km (Fig. 13); 1366 W m-2, circular (p. 8); rest not stated | as L | same |
+| daily cycle | zenith angle from latitude and time (p. 5); daily cycle not stated for these runs | none (p. 8) | yes | not stated |
+| CO2, ozone | 380 ppm; ozone absorbs in both parts (p. 5), amount not stated | present-day CO2 (p. 8); ozone not stated | 380 ppm; **no ozone** | **differs (2)** |
+| longwave | broad-band emissivity, Sasamori 1968: vapour, CO2, ozone (p. 5) | four bands, long and short together (p. 8) | `semigray`: window and rest, fitted to RRTMG | **differs (3)** |
+| shortwave | Lacis and Hansen 1974, two ranges (p. 5) | see above | 12 fitted terms (`star_bands`) | **differs (4)** |
+| convection | Kuo 1965, 1974 (p. 6) | mass flux (p. 8) | simplified Betts-Miller | **differs (5)** |
+| clouds | diagnostic, from humidity and convective rain (p. 6) | diagnostic (p. 8) | diagnostic, same idea, other formulas; tuned on Earth | **differs (6)** |
+| surface exchange | bulk, Louis 1979 and 1981 (p. 6); roughness "fixed and uniform" (p. 9), value not stated | not stated | Louis 1979; Charnock over water, 0.001 m on ice; K-profile above | **differs (7)** |
+| ocean | 50 m slab, no heat transport, albedo 0.069 (Table 1) | 3000 m, currents (p. 6, 7); at 90° also slabs (p. 20) | 50 m slab, no transport, 0.069 | same as L |
+| ice, basics | zero-layer (Semtner), albedo 0.7, no drift (p. 6, Table 1); M p. 41 has 0.5 to 0.7 by temperature | 3 layers, albedo by temperature and snow (p. 9) | zero-layer, 0.7 fixed, no drift | same as L |
+| ice cover of a cell | all or nothing, from 0.1 m (M p. 66; 0.1 m also L Table 1) | a fraction (p. 9) | fraction, full at 0.5 m | **differs (8)** |
+| ice cap | 3 m (p. 7, Table 2); above it no heat flows through the ice, **nothing is thrown away** (M p. 66) | none, thickness "not artificially limited" (p. 23) | 3 m; the ice goes on growing and **the surplus is thrown away** (0.34 to 0.49 W m-2 at 0°) | **differs (9)** |
+| grid | T21, 10 levels (p. 8) | about 3.75°, 5 levels (p. 7, 8) | T21, 26 levels | **differs (10)** |
+| smoothing | "del^8" of vorticity, divergence, temperature (p. 5), time not stated; M p. 20, default T21: 15.6 days for temperature, 0.2 and 1.1 days for the winds | not stated | del^8, 2.4 h for all | **differs (11)** |
+| length, settling | 50 years per step of sunlight, last 30 averaged (p. 17); no test stated | "to statistical equilibrium" (p. 9), no length | up to 80 years; 9.5.2 tested; 0° not settled | **differs (12)** |
+| start | sunlight lowered step by step from about 1 (p. 17); first state not stated | not stated; slabs at 15 °C (p. 20) | mid-latitude wave start, no ice | **differs (13)** |
+| judged number | gives no sign change of temperature | gives none either; see below | pole rows less equator rows, last 10 years, straight line between tilts | **differs (14)** |
+
+**Tested?**
+1. Not a test: 23.5 and 54° have no value in L.
+3. Dry-air fault offline at 54°: "not its cause", entry "2026-12-23 (17)". Another longwave in a run: never.
+4. Only an older form of our own against the present one at 90° (the abort went away; question 43). Against L's: never.
+6. No run. Read from saved output: at 60° our equator is dark under 0.89 cloud (question 45); at 54° the greenhouse term makes the warm poles (entry "2026-12-22 (4)"). L gives no cloud numbers to compare.
+12. Years added twice; the sign change went from 45.7 to 42.1° (section L2).
+2, 5, 7, 8, 9, 10, 11, 13, 14: **never tested in this case.** (The smoothing was tested in items 1, 3, 9 and on Earth, not here.)
+
+### N3. Item 7: the three questions
+**Which longwave?** Ours: `semigray`. L's: a broad-band emissivity method. Not the same kind.
+**Which differences concern ice (question 168 b)?** Row 9, how the cap works, and row 8, how much of a cell is ice. The cap height (3 m) and the albedo (0.7) are the same. In PlaSim, by the manual, no heat leaves through the cap, so the loss that keeps our 0° planet from passing the balance test would not arise there. Whether L used this default is not stated.
+**Where do 54 and +/- 6 come from (rule P-3)?** *54° is SPEC.md's number* (P7 item 7: "meridional temperature gradient changes sign near 54°"). *+/- 6° is rule P-2* (one model with other physics). Neither paper gives a tilt at which the **temperature** gradient changes sign:
+- **L:** about 55° is where the yearly **sunlight** gradient turns (p. 7). Around 55° the temperature is "most homogeneous" (p. 26). No run between 0 and 60°.
+- **F14 ran 54°** and says 54° for the **sunlight** (p. 3). There the temperature gradient is "nearly vanishing, but the tropics are slightly warmer than the poles" (p. 24). No number in K. Read from Fig. 14 (yearly mean, lowest level): pole and equator differ by less than one contour step, 10 K. So in F14 the sign change lies **above** 54° and below 90°. Ours at 54°: poles **16.2 K warmer**.
+- F14 contradicts itself on one point: the yearly heat transport at 54° is "poleward" on p. 24 and "equatorward" on p. 30. Its Fig. 14 shows poleward.
+- Further values of F14, yearly pole less equator: about 30 K colder at 23.5° (no sea ice there), about 20 K warmer at 90° (p. 10, 25). Ours: -25.2 (ice-free) and +32.1 K.
+
+The criterion is not changed. It is SPEC.md's reading; F14 supports a number near 54° for temperature, L does not test it.
+
+**Sunlight at 42°.** From the orbit alone (circular, 1365 W m-2) at our outermost and equatorial rows:
+
+| tilt | equator | pole | pole less equator, W m-2 |
+|---|---|---|---|
+| 42.1° (our sign change of temperature) | 380.2 | 291.4 | **-88.8** |
+| 53.9° | | | 0 (sign change of sunlight) |
+| 54° | 350.6 | 351.3 | +0.7 |
+
+At the five tilts we ran, the saved `rsdt` gives the same numbers within 0.01 W m-2. **So on our planet the poles become warmer than the equator at a tilt where they still get 89 W m-2 less sunlight than the equator over the year**; the two sign changes lie 11.8° apart. A fact, no cause. (42.1° is a straight line between 23.5 and 54°, no run.)
+
+**For the owner, not begun:** a budget by latitude of why. For five tilts it exists for years 11 to 20 (entry "2026-12-22 (4)", `tools/tilt_budget.py`). Repeating it on the new last pieces: about 15 to 30 minutes of an agent's work, no run (estimate).

@@ -13161,6 +13161,18 @@ Code, records and saved restarts only; no run, no build, no default changed. All
 
 **In plain words.** To keep the model calm we blur the temperature a little at every step. We blur it so that the average temperature stays the same. But heavy air counts more than light air, and that was not respected. So each blurring adds a trace of heat: harmless on most planets. Whether it is also what goes wrong on worlds with high mountains, five short runs must show.
 
+## 2026-12-28 (papers-set-up) — How our cases of Ben 1 and item 7 differ from the papers; 54° is SPEC.md's number, not a result of Linsenmeier (questions 297, 329; branch `investigation-dry-planet`)
+
+Reading only; tables with page numbers in `docs/plans/investigation-dry-planet.md`, section N. No run, case, status or criterion changed.
+
+- **Ben 1 was judged without the test of SPEC.md §9.5.2** ("climatologies for gates come from equilibrated runs only"): 3 years, 19 rows; the test needs 10 annual means. A weaker check says "settled" (last 366 days −0.41 K, −0.20 W m⁻²). Question 329, with the coordinator.
+- **As rule P-3 asks:** in item 7 the 54° is SPEC.md's, the ± 6° is rule P-2. Linsenmeier et al. (2015) give about 55° for the *sunlight* and ran only 0, 60 and 90°. Ferreira et al. (2014, now read) ran 54°: the temperature gradient nearly vanishes, "the tropics are slightly warmer than the poles" (p. 24). Neither names a tilt for the sign change of temperature. Ours at 54°: poles 16.2 K warmer.
+- **Sunlight:** at 42.1°, where our temperature gradient turns, the poles still get 89 W m⁻² less than the equator over the year; the sunlight turns at 53.9°.
+- **Ice (question 168 b):** the cap is 3 m in both, but PlaSim by its manual stops the heat flow there, while ours throws the surplus away (0.34 to 0.49 W m⁻² at 0°). Never tested.
+- **Never tested in item 7:** ozone, convection scheme, surface exchange, ice cover and cap, levels, smoothing, start. **In Ben 1:** boundary layer, grid and height of the top, damping at the top, length of the mean.
+
+**In plain words.** We laid our set-ups beside those of the papers. The dry planet follows its recipe closely; the big difference, heat radiation, is known. For the tilted planets the papers differ from us in many parts nobody has tried. And the target number itself comes from our own plan. One paper supports it roughly: at that tilt its poles and equator are about equally warm, while our poles are far warmer.
+
 ## 2026-12-28 (tilt-00-year-50) — 0° is not settled after 50 years; it now warms slowly while its northern ice retreats (question 297; branch `investigation-dry-planet`)
 
 Windows and rules written before the two pieces were opened, with `equilibrium.txt` already seen: plan section M; result M2. Extended by the owner's order after the first results were seen; the 20 years are used up, no further run.
