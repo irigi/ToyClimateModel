@@ -13198,6 +13198,17 @@ Information only, no proposal. Tables: `docs/plans/earth-smoothing.md`, section 
 
 **In plain words.** Our smoothing time is that of a well-known dry test. The full Earth models mostly smooth the smallest swirls more slowly on our grids, but with other formulas, so the times alone do not say who smooths more.
 
+## 2026-12-28 (3) (earth-smoothing) — Earth at T21, smoothing time 12 h against 2.4 h: started, nothing read yet (owner's order; branch `earth-smoothing`)
+
+Plan, limits and the first line of the report were pushed before the start: `docs/plans/earth-smoothing-t21.md`. Tool `tools/earth_smoothing_t21.py`, cases and script in `cases/bench/smooth_t21/`.
+
+- **Two runs on today's defaults, 12 years each, years 3 to 12 are read;** no T21 Earth with today's defaults existed. Started 16:35:48, side by side, 1 thread each.
+- **Timing:** one thread each side by side 8.9 s per model day, two threads one after the other 4.4 s: equal. With the other lines at work 13.8 s, so 17 h in place of the 11 h of the plan.
+- **Checked:** 5 + 5 days end bit for bit as 10 days, on 1 and on 2 threads. The code review found three faults, all mended before the start.
+- **Long T42 test (question 332):** draft in section 5 there, not started. Two years left out and six judged, 17 to 20 h a run on 4 threads. **Question 355:** the present rule for the spectrum already says "energy piles up" for the 12 h years we have, so taken over unchanged the long test would fail on a known result.
+
+*In plain words:* two copies of our Earth now run on the coarse grid. They differ only in how fast the smallest swirls are rubbed out. Tomorrow we compare ten years with ten years.
+
 ## 2026-12-24 (vegetation-tuning-reading) — Vegetation, land evaporation and the tuning: plants have no resistance in plan or code; vegetation makes the land evaporate more (question 290; branch `vegetation-tuning-reading`)
 
 A reading: code, records, saved output, papers. Nothing built or run; steps 8–10 stay paused. All of it: `docs/plans/vegetation-tuning-reading.md`; tool `tools/vegetation_evaporation.py`.

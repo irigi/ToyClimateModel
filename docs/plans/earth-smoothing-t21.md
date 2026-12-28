@@ -9,7 +9,7 @@ Sections 1 to 4 were written and pushed before the runs were started.
 - **Program:** the one of the T42 years (commit 2f0b206c6131, sha256 7762c585…). The changes in the code since then that I found are options, off by default. No build.
 - **Start:** both cold, from the same state. A changed copy of a restart is not needed.
 - **12 years; 1 and 2 are left out, 3 to 12 are read.** Each year is a piece with its own folder, continued from the restart of the one before (tried: 5 + 5 days end bit for bit as 10 days, on 1 and on 2 threads).
-- **Speed (timed over 10 days):** 1 thread each side by side 8.9 s per day, 2 threads one after the other 4.4 s: equal. I run them **side by side, 1 thread each**: 0.9 h a year, about **11 h**, no piece over 1 h if the machine stays as free as in the timing.
+- **Speed (timed over 10 days):** 1 thread each side by side 8.9 s per day, 2 threads one after the other 4.4 s: equal. I run them **side by side, 1 thread each**: 0.9 h a year, about **11 h**, no piece over 1 h if the machine stays as free as in the timing. *(After the start: with the other lines at work 13.8 s per day, so 1.4 h a year and about 17 h.)*
 - **If a run stops, that is the result.** No second value and no shorter step is tried. "Stops" means that the model ended itself. After a break of the computer, a kill or a full disk the script goes on with the unfinished year.
 
 ## 2. What ten years can show
