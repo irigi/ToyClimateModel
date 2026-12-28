@@ -13602,6 +13602,20 @@ the paper: 2.0 K and 2.3 K. So the wrong sunlight does not explain the 5 K at th
 item 2's planet, but without its convection scheme, so it says nothing certain about item 2's trends. Energy closure 0.02 W/m2 larger than in the control,
 cause not settled. The coordinator repeated the rows, their errors, the settling rule and mean T_s from the saved maps. Item 9 stays NOT MET. R2 runs.
 
+**Question 330, pair R2 read once by section 14, 28 Dec 13:57: the paper's sunlight, no freezing, T42, 12 h: equator less pole -3.1 K, "at the edge of the paper's range"** (-5 +- 2; branch
+`investigation-polar-air` 5f56497, section 14.6; ended 13:55, rc 0, no stop rule broken, settled by the frozen rule, second block kept). 3 less 1 bar:
+- **Equator less pole:** rows -3.08 +- 0.18 K (control -3.56 +- 0.23), change +0.48 +- 0.29; equal areas -3.13 +- 0.11 (control -3.50 +- 0.15), change +0.37 +- 0.18: **"not shown"**.
+  Not excluded: -0.3 to +1.3 K (rows), -0.1 to +0.9 K (equal areas). So this correction does not bring us nearer to the paper by more than about 0.3 K.
+- **Excess heat aloft X:** 1.13 to 2.32 K, change +1.19 +- 0.24: **"the wrong way"**; still far below the 9 K of T21. The high polar air cools by 2.5 K at 1 bar and only 1.6 K at 3 bar; why was not looked for.
+- **At each pressure the correction does act:** equator less pole -1.72 +- 0.24 K at 1 bar, -1.24 +- 0.16 K at 3 bar. Nearly alike at both, so little is left in the difference.
+  The 1 bar number is significant here, unlike in R1; it still says nothing certain about item 2 (its convection scheme is missing here).
+- Mean T_s -0.73 K (1 bar), -0.90 K (3 bar); energy closure -0.051 and -0.053 W/m2 (limit 0.3).
+- **Limits:** sunlight and phases were changed together, so the parts can't be told apart, and R1 (sunlight only, T21, 2.4 h) can't separate them. Still not the paper's full set-up: 26 levels
+  instead of 30, no weight of water vapour, our own sponge. The control's words by the same place rule: rows "at the edge", equal areas "inside", so "undecided"; "inside its range" said earlier of -3.6 K was by the older rule and in the wrong set-up.
+- **Checked by the coordinator from the saved maps:** rows, equal areas, X by block, mean T_s, the settling rule, all equal. With the scatter of the difference itself instead of
+  the four runs in quadrature the errors are 0.23 and 0.14 K; no word changes.
+- **Item 9 stays NOT MET, nothing is re-judged.** Which case is the judged one is the owner's question for the end report. All runs of the week are finished; none is running.
+
 ## 2026-12-24 (vegetation-tuning-reading) — Vegetation, land evaporation and the tuning: plants have no resistance in plan or code; vegetation makes the land evaporate more (question 290; branch `vegetation-tuning-reading`)
 
 A reading: code, records, saved output, papers. Nothing built or run; steps 8–10 stay paused. All of it: `docs/plans/vegetation-tuning-reading.md`; tool `tools/vegetation_evaporation.py`.
