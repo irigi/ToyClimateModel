@@ -552,3 +552,34 @@ Tried on a known answer: 4 Omega_E at T42 gives -0.018 W m-2 and -0.014 K/yr, as
 
 Together about 169 h new or 101 h continued, one after another. A continued run keeps the differing sunlight and freezing of items 2 and 9; a corrected case would have to start new.
 **One gap in the rule:** the test tool counts the planet's own year. For Ben 1 that is 6.1 days, so ten "years" would be 61 days and 0.02 K per 6.1 days a very loose limit; for item 1 fast it refuses. Earth years are used here. What 9.5.2 means on such planets is not written down.
+
+## P. Item 7: the yearly heat budget by latitude, and what differs from Ferreira et al. (written 2026-12-28, committed before anything new was read)
+**This departs from the plan of the week** ("no search for a cause this week"). Decided through the advisor, 28 December 10:30, passed on by the coordinator. Reason: the runs ended early and the reading costs no machine time. It is a reading: no run of the model, no build, no verdict, criterion, case, default or tuning touched. A cause is not expected from it; the words are "consistent with", "speaks against", "cannot be told".
+
+**Already known when this was written (so not a blind reading):** the whole budget of years 11 to 20 (entry "2026-12-22 (4)", when 0, 23.5 and 54 deg were unsettled): at 54 deg insolation +0, albedo -5, transport -12, humidity +11, clouds in the longwave +27 W m-2 between poles and equator; against Linsenmeier (L) the equator 14 to 16 K colder, the poles within 5 K. Also poles less equator -25.2 (23.5 deg) and +16.2 K (54 deg) of the last pieces, and Ferreira's (F14) sentences of section N. **Not known:** any band, month, cloud or transport value of 23.5 deg `_c7` and 54 deg `_c2`; January values of any run beside F14.
+
+**Runs:** 23.5 deg `_c7` (years 71-80), 54 deg `_c2` (21-30), 60 and 90 deg `_c1` (11-20); all settled by 9.5.2 and without ice. 0 deg is left out (not settled).
+
+**Terms and how each is computed** (`tools/tilt_budget.py`, definitions in its head; bands 0-10, 10-30, 30-60, 60-80, 80-90 deg, both hemispheres together):
+- *Saved directly:* sunlight in and absorbed, longwave out, T_s, vapour, cloud cover, ice cover.
+- *Implied transport:* absorbed less emitted less storage (two saved states) less residual, summed from the south pole. The ocean of our model carries nothing, so all of it is the air's.
+- *Energy residual, with the made energy in it:* known only for the globe. The tool takes it away evenly. It is printed beside the transport; its largest possible false transport is |residual| x area of the planet, and a transport smaller than that is not read.
+- *Clouds' effect:* an estimate. Clear-sky fluxes were not saved by latitude; the tool computes them from saved columns with the radiation code of the runs' own program (no model step). Error on record: monthly global rms up to 1 W m-2, poles within 5 to 7 W m-2.
+- *The turn, 42.1 deg:* **not run.** Straight lines between 23.5 and 54 deg for every term, always marked "interpolated".
+- *Spread:* 54 deg `_c1` against `_c2` shows how much a ten-year mean moves (it also holds the drift).
+
+**Questions, and what each answer would point to**
+1. *Budget by latitude* at 23.5, 54, 60, 90 deg, and interpolated at the turn. No limit; numbers.
+2. *Pole too warm or equator too cold?* Ours less paper at the equator (dE) and the poles (dP), each with the reading error u of the figure.
+   - "Equator too cold" if dE < -u and |dE| > 2 |dP|; "pole too warm" if dP > u and |dP| > 2 |dE|; "both" if both exceed u in these directions and neither is twice the other; else "cannot be told".
+   - F14 at 54 deg: Fig. 14, potential temperature near the ground, lines every 10 K: u = 5 K. L at 60 and 90 deg: Fig. 3, u = 2 K. L ran no 54 deg.
+   - Sunlight (1366 against 1365), CO2 ("present-day" against 380 ppm) and other physics move the whole planet. So the difference pole less equator can be compared, the single temperatures only with that reserve. If a global mean can be had, the same rule is applied to temperatures less the global mean.
+   - Season: F14 shows January. Ours: mean of the local months centred 15 days before and after, weighted to a day 25 days after the solstice (2/3 of month 4 and 1/3 of month 5 on the summer side, months 10 and 11 on the winter side). L: yearly range at the poles.
+3. *Set-up against F14:* one row per part (ocean currents, ocean depth and storage, sea ice, ice cap, atmosphere). For each: acts on the yearly mean or the season, by physics and with the paper's own statement. No size is guessed.
+4. *Transport, absorbed sunlight or longwave?* From the account of pole less equator at 54 deg: a term is "consistent with" warm poles if it favours them and is at least half of the sum of all terms, and stays so in `_c1` and `_c2`. A term that works against warm poles "speaks against" itself. The season is named separately, because the yearly sums cannot see it.
+   - *Compared with F14:* only what F14 prints (transport, temperature). If both planets carry little heat and ours carries it away from the poles, then too little transport away from the poles cannot be what makes our poles warmer, and the difference must sit in local gain or loss (sunlight absorbed, longwave sent out). Which of the two: "cannot be told", F14 prints neither for 54 deg.
+   - Clouds and humidity answer to temperature. A large term holds the pattern up; it does not say what began it.
+5. *At most two one-change runs,* existing keys only, with hours from the recorded wall times (3.7 to 4.9 h per ten years on 4 threads at 54 deg) and what each result would mean. Named for the owner; nothing starts.
+
+**Stop** if a needed field was not saved (name it, go on), or if a tool must change after a number is seen.
+**Tools, changed before the reading:** `tilt_budget.py` found the start state only for `_c1`; now for every `_cN` (radiation on 1 thread). Test: the table of 22 December must come back byte for byte. New `tools/tilt_compare.py` reads only the table; test on the old table with the known +16.2 K (bands).

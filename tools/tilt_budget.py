@@ -5,7 +5,7 @@
   tools/tilt_budget.py --self-test
 
 Reads a run's climatology/, meta.json, diagnostics.csv and restart/ (never writes there). `restart0`, the state at the
-start of the window, is taken from the folder without the suffix `_c1`. With --bin the radiation is evaluated offline
+start of the window, is taken from the piece before (`_cN` -> `_cN-1`, `_c1` -> no suffix). With --bin the radiation is evaluated offline
 (`toyclim radiation`, the binary the runs used). Definitions, the same for every run:
 - N = ASR - OLR; bands take both hemispheres together, Gaussian weights;
 - storage, annual, per row: change of slab, ice, air and vapour energy between the two restarts over the window;
@@ -73,6 +73,14 @@ def synth(c, M, mu, nlon):
     return np.fft.irfft(F, n=nlon, axis=1) * nlon
 
 
+def before(path):
+    """Folder of the piece before: X_c3 -> X_c2, X_c1 -> X, X -> X."""
+    stem, _, n = path.name.rpartition("_c")
+    if not (stem and n.isdigit()):
+        return path
+    return path.with_name(stem if n == "1" else f"{stem}_c{int(n) - 1}")
+
+
 class Restart:
     def __init__(self, path, M, mu, nlon, nlev, t_ref):
         r = Path(path) / "restart"
@@ -128,13 +136,13 @@ class Run:
     def load_restarts(self):
         M, nl, tr = self.meta["truncation"], self.dsig.size, self.meta["planet"]["t_ref"]
         self.r1 = Restart(self.path, M, self.mu, self.nlon, nl, tr)
-        first = self.path.with_name(self.path.name.removesuffix("_c1"))
+        first = before(self.path)
         self.r0 = Restart(first, M, self.mu, self.nlon, nl, tr) if first != self.path else None
 
     def residual(self):
         """Global mean over the window [W m-2]: net TOA, closure residual (as tools/equilibrium.py), ice cap, storage."""
         d, x = self.diag, {}
-        r0 = json.loads((self.path.with_name(self.path.name.removesuffix("_c1")) / "restart/restart.json").read_text())["scalars"]
+        r0 = json.loads((before(self.path) / "restart/restart.json").read_text())["scalars"]
         t0 = r0["steps"] * self.meta["config"]["dt"]
         T = d["time_s"][-1] - t0
         x["toa"] = (d["cum_toa_net"][-1] - r0["budget_toa_net"]) / T / self.area
@@ -181,7 +189,7 @@ def radiation(binary, cols):
         k.write_text("")
         c.write_text(json.dumps(cols))
         r = subprocess.run([str(binary), "radiation", "--knobs", str(k), "--columns", str(c)], capture_output=True,
-                           text=True, check=True, env={"RUST_LOG": "error", "RAYON_NUM_THREADS": "2"})
+                           text=True, check=True, env={"RUST_LOG": "error", "RAYON_NUM_THREADS": "1"})
     j = json.loads(r.stdout)
     return np.array([x["olr"] for x in j]), np.array([x["sw_up_top"] for x in j])
 
@@ -343,6 +351,7 @@ def self_test():
     s.update(n=s["asr"] - s["olr"], g=s["b"] - s["olr"])
     a = account(r, s)
     assert abs(a["dB"] - a["insolation"] - a["albedo"] - a["C"] - a["G"]) < 1e-9
+    assert [before(Path("a") / x).name for x in ("X", "X_c1", "X_c7", "X_c10")] == ["X", "X", "X_c6", "X_c9"]
     print("self-test passed")
 
 

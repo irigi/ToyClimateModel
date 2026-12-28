@@ -56,7 +56,7 @@ The instellation sweep cases (`ks15_s600/s1000/s2000_p2_t21`) declared `instella
 
 **Settling test of SPEC.md §9.5.2 (2026-12-28, question 329; no status changed).** Of all judged runs only item 7's (no row above; NOT MET, entry "2026-12-22 (3)") took it: 23.5°, 54°, 60°, 90° passed, 0° failed.
 The notes "9.5.2 not tested" stand at the other gates. Full list, hours and the check's definition: `docs/plans/investigation-dry-planet.md`, section O. **Items 2 and 9 ran with slanted sunlight and with freezing;
-Kaspi & Showman print sunlight straight down (eq. 10) and "only the vapor-liquid phase change" (p. 4).** Item 2 stands as MET with this difference; the effect is not measured.
+Kaspi & Showman print sunlight straight down (eq. 10) and "only the vapor-liquid phase change" (p. 4).** Item 2 stays MET (coordinator, 2026-12-28): **judged with sunlight, phases and smoothing that differ from the paper; effect not measured.**
 
 ## Question 165: item 2 at T42, 4 Ω_E (2026-12-21; analysis of the finished run, no new run)
 
