@@ -13688,6 +13688,11 @@ today's defaults, 1 thread each, years 3 to 12 read; the 2.4 h run is read first
 **Clarified in (c):** "repaired code" means with the energy repair switched on in both runs. If the repair does not pass, the long test does not start; what then goes to the owner. **Open (question 355, to the advisor):** the spectrum rule at 200 hPa is already missed by the three 12 h
 years known (1.07); SPEC.md 9.8 asks for a shorter step above a Courant number of 0.8, and 12 h reached 0.799; no word yet on made energy at 12 h and on false alarms.
 
+**Energy repair: row A0 of the frozen rule MISSED, work stopped, 28 Dec 16:40** (`energy-smoothing-repair` 8619fcd; rule frozen 10ef249 before the build). The identity on the model's grid gives 2.3e-8, limit 1e-9. Nothing adjusted; stage B not started.
+Cause, measured: the sum over the model's grid is not exact for exp(ln p_s); on a grid twice as fine 2.1e-16 (high land 5.3e-7 to 2.9e-15). The coordinator's own program shows the same (7.1e-7, 5.7e-13). **Own share:** the coordinator's 6e-13 in questions 350 and 351 was
+computed on the finer grid without saying so, and the limit was set without a trial on the model's grid. A1, A2 and A4 hold (energy per level 0.014 to 0.098 % of today's form, limit 1 %; resting air 0.553 m/s, limits 0.61 and 1.02); A3, A5, A6 open.
+Reading beside it: Earth T42 and the high-land world do not smooth the vapour, so no water is made there; `moist_held_suarez*` do, 0.0005 and 0.0007 mm/day (limit 1e-3). **Question 353 (OPEN, to the advisor):** may A0 be judged on a grid twice as fine with the limit unchanged? The owner was told at once.
+
 ## 2026-12-24 (vegetation-tuning-reading) — Vegetation, land evaporation and the tuning: plants have no resistance in plan or code; vegetation makes the land evaporate more (question 290; branch `vegetation-tuning-reading`)
 
 A reading: code, records, saved output, papers. Nothing built or run; steps 8–10 stay paused. All of it: `docs/plans/vegetation-tuning-reading.md`; tool `tools/vegetation_evaporation.py`.
