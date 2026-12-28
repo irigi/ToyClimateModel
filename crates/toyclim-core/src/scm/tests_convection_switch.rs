@@ -211,3 +211,204 @@ fn columns_of_the_convection_switch() {
         std::fs::write(p.with_extension("names"), text).unwrap();
     });
 }
+
+/// Not a test: on the unchanged model, which of the trigger's two layers is too dry, step by step, and how
+/// fast the scheme dries the lowest layer against eq. 12 of the trigger's source
+/// (docs/plans/convection-trigger.md). Prints the last 200 of 300 days.
+#[test]
+#[ignore = "a reading for docs/plans/convection-trigger.md"]
+fn which_layer_closes_the_trigger() {
+    for clouds in [false, true] {
+        for dt in ["15min", "7.5min"] {
+            let text = sea(clouds).replace("dt = \"15min\"", &format!("dt = \"{dt}\""));
+            let (mut m, mut before) = (build(&text), build(&text));
+            let conv = m
+                .schemes
+                .iter()
+                .position(|s| s.name() == "simplified_betts_miller")
+                .unwrap();
+            let first: Vec<usize> = (0..conv).collect();
+            let dts = m.settings.dt;
+            let (steps, skip) = (
+                (300.0 * 86400.0 / dts) as usize,
+                (100.0 * 86400.0 / dts) as usize,
+            );
+            let mut dry = [0usize; 4];
+            let mut lag = vec![[0.0f64; 3]; 24];
+            let (mut since, mut wet, mut own, mut src) = (usize::MAX, 0usize, 0.0, 0.0);
+            for n in 0..steps {
+                before.state = m.state.clone();
+                before.surface = m.surface.clone();
+                before.time = m.time;
+                before.sfc = m.sfc.clone();
+                before.step_with(&first);
+                let layer = |s: &Scm| {
+                    let (mut q, mut qs) = ([0.0; 2], [0.0; 2]);
+                    for k in 0..s.sigma.len() {
+                        let i = match s.sigma[k] {
+                            x if x >= 0.9 => 0,
+                            x if x >= 0.77 => 1,
+                            _ => continue,
+                        };
+                        q[i] += s.state.q[k] * s.dp[k];
+                        let c = s.cond.as_ref().unwrap();
+                        qs[i] += c.qsat(&s.planet, s.state.t[k], s.p[k]) * s.dp[k];
+                    }
+                    (q, qs)
+                };
+                let (q, qs) = layer(&before);
+                let rh = [q[0] / qs[0], q[1] / qs[1]];
+                before.step_with(&[conv]);
+                let (after, _) = layer(&before);
+                let r = m.step();
+                let on = r.diag[m.diag_index("conv_active").unwrap()] > 0.0;
+                if n < skip {
+                    continue;
+                }
+                if on {
+                    since = 0;
+                    wet += 1;
+                    own += (q[0] - after[0]) / qs[0] / dts;
+                    src += (rh[0] - 0.85) / 21600.0;
+                } else {
+                    since = since.saturating_add(1);
+                    dry[usize::from(rh[0] <= 0.85) + 2 * usize::from(rh[1] <= 0.85)] += 1;
+                }
+                if since < lag.len() {
+                    lag[since][0] += 1.0;
+                    lag[since][1] += rh[0];
+                    lag[since][2] += rh[1];
+                }
+            }
+            println!("clouds {clouds} {dt}: rain in {wet} of {} steps; dry steps: neither/lowest/upper/both layers at or below 0.85: {dry:?}", steps - skip);
+            println!("  drying of the lowest layer in a rain step [1/day of saturation]: ours {:.2}, eq. 12 with 0.85 {:.3}", own / wet as f64 * 86400.0, src / wet as f64 * 86400.0);
+            for (i, x) in lag.iter().enumerate().filter(|x| x.1[0] > 0.0) {
+                println!(
+                    "  {i:2} steps after rain: RH lowest {:.4}, upper {:.4}",
+                    x[1] / x[0],
+                    x[2] / x[0]
+                );
+            }
+        }
+    }
+}
+
+/// Not a test: on the unchanged model, by existing keys, what carries the sunlight that column S2 loses
+/// with the trigger off (docs/plans/convection-trigger.md, section 7). Means of the last 200 of 300 days
+/// over four starts 0.01 K apart, and profiles of the first start.
+#[test]
+#[ignore = "a reading for docs/plans/convection-trigger.md"]
+fn what_carries_the_lost_sunlight() {
+    let names = [
+        "asr",
+        "asr_cs",
+        "asr_noconv",
+        "olr",
+        "olr_cs",
+        "olr_noconv",
+        "clt",
+        "clt_noconv",
+        "clwvi",
+        "precip_conv",
+        "precip_ls",
+        "conv_active",
+    ];
+    let sigma = build(&sea(true)).sigma.clone();
+    println!("{:44} {}", "", names.map(|n| format!("{n:>11}")).concat());
+    for dt in ["15min", "7.5min"] {
+        for (what, trigger, coef) in [
+            ("as is", "", ""),
+            ("T: trigger off", "bl_trigger_rh = 0.0", ""),
+            ("as is, no convective cloud", "", "conv_coef = 0.0"),
+            (
+                "T, no convective cloud",
+                "bl_trigger_rh = 0.0",
+                "conv_coef = 0.0",
+            ),
+        ] {
+            let runs: Vec<(Vec<f64>, Vec<[f64; 6]>)> = (0..4)
+                .into_par_iter()
+                .map(|i| {
+                    let keys = format!("cre_split = true\nconv_probe = \"2h\"\n{coef}\n");
+                    let text = with_keys(&sea(true), trigger)
+                        .replace("dt = \"15min\"", &format!("dt = \"{dt}\""))
+                        .replace(
+                            "t_air = 290.0",
+                            &format!("t_air = {}", 290.0 + 0.01 * i as f64),
+                        )
+                        .replace(
+                            "scheme = \"diagnostic\"\n",
+                            &format!("scheme = \"diagnostic\"\n{keys}"),
+                        );
+                    let mut m = build(&text);
+                    let at = names.map(|n| m.diag_index(n).unwrap_or_else(|| panic!("{n}")));
+                    let l = m.sigma.len();
+                    let steps = (300.0 * 86400.0 / m.settings.dt) as usize;
+                    let (mut sum, mut prof) = (vec![0.0; names.len()], vec![[0.0; 6]; l]);
+                    for n in 0..steps {
+                        let r = m.step();
+                        if 3 * n < steps {
+                            continue;
+                        }
+                        for (s, &j) in sum.iter_mut().zip(&at) {
+                            *s += r.diag[j];
+                        }
+                        let c = &m.sfc.cloud;
+                        let none = 4 * l + 2;
+                        for (k, p) in prof.iter_mut().enumerate() {
+                            let qs = m
+                                .cond
+                                .as_ref()
+                                .unwrap()
+                                .qsat(&m.planet, m.state.t[k], m.p[k]);
+                            let x = [
+                                m.state.t[k],
+                                m.state.q[k] / qs,
+                                c[k],
+                                c[none + k],
+                                1e3 * c[k] * (c[l + k] + c[2 * l + k]),
+                                1e3 * c[none + k] * (c[none + l + k] + c[none + 2 * l + k]),
+                            ];
+                            for (a, b) in p.iter_mut().zip(x) {
+                                *a += b;
+                            }
+                        }
+                    }
+                    let n = (steps - steps.div_ceil(3)) as f64;
+                    sum.iter_mut().for_each(|x| *x /= n);
+                    prof.iter_mut().flatten().for_each(|x| *x /= n);
+                    (sum, prof)
+                })
+                .collect();
+            let col = |j: usize| runs.iter().map(move |r| r.0[j]);
+            let scale = |n: &str| match n {
+                "clwvi" => 1e3,
+                n if n.starts_with("precip") => 86400.0,
+                _ => 1.0,
+            };
+            let mean = |j: usize| scale(names[j]) * col(j).sum::<f64>() / 4.0;
+            let half = |j: usize| {
+                let (lo, hi) = col(j).fold((f64::MAX, f64::MIN), |a, x| (a.0.min(x), a.1.max(x)));
+                scale(names[j]) * (hi - lo) / 2.0
+            };
+            let row = |f: &dyn Fn(usize) -> f64| {
+                (0..names.len())
+                    .map(|j| format!("{:11.3}", f(j)))
+                    .collect::<String>()
+            };
+            println!("{:44} {}", format!("{dt} {what}"), row(&mean));
+            println!("{:44} {}", "   half range of the four starts", row(&half));
+            if dt == "15min" {
+                println!(
+                    "   sigma      T     RH  cloud  without conv.  water [g/m2]  without conv."
+                );
+                for (k, p) in runs[0].1.iter().enumerate().filter(|x| sigma[x.0] > 0.1) {
+                    println!(
+                        "   {:.3} {:6.1} {:6.3} {:6.3} {:9.3} {:12.2} {:12.2}",
+                        sigma[k], p[0], p[1], p[2], p[3], p[4], p[5]
+                    );
+                }
+            }
+        }
+    }
+}
