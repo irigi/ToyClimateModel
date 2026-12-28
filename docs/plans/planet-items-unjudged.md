@@ -30,6 +30,7 @@
 ## Hours: how estimated
 - *Base:* the five tilted planets of item 7 (full physics of the present defaults, T21, 50 m ocean, 4 threads): 8038 to 17 461 s for 3600 days (`tcm-wt-physfix/out/bench/done.txt`), so **2.3 to 4.9 h per 10 years**.
 - *Length:* SPEC.md 9.5.2 asks for ten yearly means with a trend below 0.02 K/yr and the top balance within 0.3 W/m2 of the residual. The tilted planets show the spread: 60 and 90 degrees settled at year 20, 54 at year 30, 23.5 only at year 80, 0 degrees not in 50. The first range in the table is 20 years per run, "slow" is 80.
+- *Check against the items' own scouting runs:* Yang took 12 690 s for 1800 days on a shared machine, or 7.2 h per 10 years. On a busy machine the hours are therefore about half as much again, and 24 h is reached at about 34 years.
 - *Hab 1:* 223 min for 7320 days (4 threads, old shortwave) times 1.31 for the present shortwave, up to 28 806 s measured on a shared machine.
 - *T42 is not included.* SPEC.md P-5 calls T21 a preview and T42 production; P7 names no grid for these items. T42 Earth years took about 2.2 to 2.5 h each on 4 threads, so 20 years are 43 to 51 h: **every 50 m ocean run at T42 would pass 24 h.**
 - The earlier figures (22 h and 52 h for item 5) were guesses, and are replaced by this table.
