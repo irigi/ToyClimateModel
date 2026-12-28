@@ -12,7 +12,10 @@ adleo      quiescent AD Leo, Segura et al. (2005), Astrobiology 5, 706, the file
            http://vpl.astro.washington.edu/spectra/stellar/adleo_dat.txt . "Please refer to the above paper when making
            use of any of these data"; no licence is stated; not committed.
 
-Usage: python3 -I tools/star_spectra.py trappist1|adleo [--in file] [--out file]
+bt3000, bt3700  the same BT-Settl grid and service at 3000 K (fid=165) and 3700 K (fid=214), [M/H] 0, log g 5.0, for the
+           planets of Kopparapu et al. (2017), who name BT-Settl and no log g (§2).
+
+Usage: python3 -I tools/star_spectra.py trappist1|adleo|bt3000|bt3700 [--in file] [--out file]
 """
 import argparse
 import pathlib
@@ -22,7 +25,8 @@ import numpy as np
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 REF = ROOT / "reference/spectra"
-FILES = {"trappist1": ("btsettl_fid137.xml", "trappist1_btsettl_2600.txt"), "adleo": ("adleo_dat.txt", "adleo.txt")}
+FILES = {"trappist1": ("btsettl_fid137.xml", "trappist1_btsettl_2600.txt"), "adleo": ("adleo_dat.txt", "adleo.txt"),
+         "bt3000": ("btsettl_fid165.xml", "btsettl_3000.txt"), "bt3700": ("btsettl_fid214.xml", "btsettl_3700.txt")}
 # bin edges written [um]: 5 nm to 4 um, 20 nm to 13 um, 1 um to 100 um
 EDGES = np.unique(np.round(np.concatenate([np.arange(0.12, 4.0001, 0.005), np.arange(4.0, 13.0001, 0.02),
                                            np.arange(13.0, 100.001, 1.0)]), 6))
@@ -86,14 +90,14 @@ def main():
     a = ap.parse_args()
     src = pathlib.Path(a.inp) if a.inp else REF / FILES[a.star][0]
     out = pathlib.Path(a.out) if a.out else REF / FILES[a.star][1]
-    x, y = (read_svo if a.star == "trappist1" else read_adleo)(src)
+    x, y = (read_adleo if a.star == "adleo" else read_svo)(src)
     m = bin_mean(x, y, EDGES)
     assert (m >= 0).all()
     m = m / (m * np.diff(EDGES)).sum()
     head = f"# {a.star}: written by tools/star_spectra.py from {src.name}; source and terms in the tool. Shape only (sum 1).\n"
     head += "# columns: lower edge [um], upper edge [um], mean spectral irradiance [1/um]\n"
     out.write_text(head + "".join(f"{l:.4f} {h:.4f} {v:.8e}\n" for l, h, v in zip(EDGES[:-1], EDGES[1:], m)))
-    t = {"trappist1": 2600, "adleo": 3400}[a.star]
+    t = {"trappist1": 2600, "adleo": 3400, "bt3000": 3000, "bt3700": 3700}[a.star]
     print(f"{out}: {len(x)} points -> {len(m)} bins; share of the light below a wavelength, star / blackbody {t} K:")
     for lam in (0.4, 0.7, 1.0, 1.5, 2.0, 2.5, 4.0):
         print(f"  {lam:4.1f} um  {fraction_below(EDGES, m, lam):.4f}  {planck_below(lam, t):.4f}")

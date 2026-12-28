@@ -26,7 +26,7 @@
 - **370, item 4: the patterns of Haqq-Misra et al. (2018)**, as in the rule below. Gyres are described, not judged.
 - **372, item 6: the cloud-cover row stays, sign only.** Second source: Yang & Abbot 2014 (arXiv 1403.0905), p. 4, "producing more clouds and increasing their optical depth".
 - **Grid:** items 1, 2 and 9 are judged at T42, item 7 at T21. Items 3, 4, 5 and 6 are judged at T21, with T42 only where undecided and with the owner's word above 24 h. **Item 2 is judged anew at T42 together with item 9, after the repairs.** Every verdict still names its grid.
-- **Tool:** `tools/thai_hab1.py` keeps its old own-check line until the information run has been read as written beforehand. Then the line gets the decided rule and both are printed. `tools/own_settling.py` prints the decided rule as "own check without the error of the trend"; it doesn't yet refuse short runs.
+- **Tool:** `tools/thai_hab1.py` keeps its old own-check line until the information run has been read as written beforehand. Then the line gets the decided rule and both are printed. `tools/own_settling.py` prints the decided rule under that name and says "NOT JUDGED" for runs under ten "years".
 
 ## Hab 1 (second case of item 3)
 
@@ -214,6 +214,41 @@ AD Leo's measured quiet spectrum, the file the paper names (p. 12; Segura et al.
 - **372. Item 6:** keep the cloud-cover row although the paper doesn't state it? *Recommended:* judge it as SPEC.md has it unless the owner changes SPEC.md. By my guess it decides the item.
 - **373. Item 5:** sign first, size later? *Recommended:* yes, and no "met" before the size is known.
 - **374. Item 5:** which albedo of ice and snow? Ours helps the expected sign. *Recommended:* judge with ours, and if the sign is met, repeat the deciding pair with the paper's values. That needs a small new key.
+
+## Information runs of items 4, 5 and 6 (questions 376, 378 to 380; written 28 Dec before the first start)
+**Label: "information, today's model, not the gate".** No verdict word. They are to find a fault before the tuning. All at T21, program aa0e175 (sha256 2ba95882…), cases `cases/bench/info46/`, queue `tools/info46_queue.sh`, reading `tools/planet_items.py`.
+
+- **Order (380):** 4 (3000 K), 6 (1200, 2000, 1600 W/m²), 4 (2600 K, 3700 K), 5 (Sun, AD Leo).
+- **Length (378):** items 4 and 6 ten "years" (355 to 366 days), the last five read. **Too short for the settling rule, so nothing here is settled.** Drift and balance stand beside every number. If five-year mean and mean plus ten more years of the same drift lie on different sides of a limit, the tool says "drift could change it" and gives the hours for ten more years. Item 5: until the rule's "frozen" or "open", at most 40 years.
+- **Known beforehand:** the old 3000 K run (69.6 m/s) and the old 1600 W/m² run (albedo 0.40, day-side cover 0.94). So these are not blind.
+- **For all:** the program is the one with the made energy, the 2.4 h smoothing and the dim cloud deck not repaired. A number here can't say which of them is behind it, and the gate runs may come out differently.
+
+**What each result would and would not mean**
+
+| run | result | would mean | would not mean |
+|---|---|---|---|
+| **4, 3000 K** | mark 2 again far above 24 m/s (say over 40) | the strong wind of the old run was no accident of its blackbody star or old settings; a fault to look for before the tuning, first in smoothing and friction | which cause it is; nor that the gate must fail after the repairs |
+| | mark 2 below 24 m/s | star or settings since then made the difference | that item 4 is met: the other two planets and marks 1 and 3 belong to it |
+| **4, 2600 K** | mark 2 above 24 m/s | as the paper's fast planet, but **says little if 3000 K is above too**: then our model blows hard everywhere | that the regime is right |
+| | mark 1 "yes" (both cells at least 90°) | our circulation doesn't change with the period as the paper's does | a fault by itself if its smaller cell lies near 90° |
+| **4, 3700 K** | mark 2 above 24 m/s | the fault reaches the slow planets, where the paper has about 3 m/s; the strongest warning of the three | – |
+| | all three marks as in the paper | the slow regime works today | anything for the faster ones |
+| **6, albedo** | both steps up and larger than their error | the cloud answer has the paper's sign | that its size or the clouds are right; the paper's steps are only 0.04 and 0.02 |
+| | a step down and larger than its error | a fault in how clouds answer to sunlight; it would bear on warming in general | that the known dim deck is the cause |
+| | a step within its error | nothing | "no change" |
+| **6, cover** | anything, if cover is above 0.9 everywhere | **nothing: no room to rise** | agreement or disagreement with the paper |
+| **5, pair** | see the sentence below | | |
+| **a run that breaks off** (too much water vapour) | | the planet lies outside what the model can do today | a wrong regime or trend; it is reported, not worked around |
+
+**Item 5 is read one way only (379), because our cold ice and snow are brighter in visible light than the paper's and so help the expected sign:**
+- *AD Leo's planet frozen and the Sun's open:* the reverse of the paper despite that help. **A real fault to look for.**
+- *The Sun's planet frozen and AD Leo's open:* the expected sign. **It says little**, and is not written down as support for the model.
+- *Both frozen or both open, or neither after 40 years:* no sign. No further pair is started; I ask.
+- The year in which a planet freezes is not compared between the two: a start from the same warm ocean says nothing on thresholds.
+
+**The old 70 m/s and the new number.** Old: `climatology/zonal_u.npy` of the run `hm18_fix` (time and zonal mean on the model's own levels, days 900 to 1800), mass mean of the levels with sigma 0.2 to 0.3 (about 200 to 300 hPa), area mean from 60° S to 60° N: 69.6 m/s. The new tool repeats it (`planet_items.py old`: 69.6). The paper's quantity is the same kind, the zonal-mean wind of its Fig. 9 (p. 31), on pressure levels and also for the halves east and west of the star. The tool prints both ways for every planet. Two differences stay: the paper's "at most about 14" is read off a colour scale, and its figure shows the warmer planet of the star (7.65 days, 1575 W/m²), not ours (8.83 days, 1299 W/m²).
+
+**Set-up against the rule's tables:** as listed there. Stars of item 4: BT-Settl 3700, 3000 and 2600 K with log g 5.0 (the paper names none). Each case file lists what differs from the Hab 1 case.
 
 ## For the owner
 **Answered on 28 Dec, see "Decided later on 28 Dec".** Kept as written before the answer.

@@ -40,6 +40,12 @@ def main():
         spinup = ((cfg.get("climatology") or {}).get("start") or 0.0) / DAY
         # pieces of a continued run start one row after the end of the previous one: allow for that row
         t0 = t[-1] - 10 * block if t[-1] - 10 * block >= t[0] - 1.01 else spinup
+        have = t[-1] - max(t0, t[0] - 1.0)  # what the saved rows cover
+        if have < 10 * block - 1.01:
+            # decided 28 Dec 2026: a run too short for ten years is not judged; there is no weaker check
+            print(f"{run.name}: {have / block:.1f} years of saved rows after the spin-up, ten are needed: NOT JUDGED (numbers only)")
+        elif t0 < spinup - 1.01:
+            print(f"{run.name}: the last ten years reach into the spin-up: NOT JUDGED (numbers only)")
         i0 = int(np.argmin(abs(t - t0)))
         n = len(t) - i0
         if n < 4:
@@ -90,7 +96,7 @@ def main():
         yes = {True: "yes", False: "NO"}
         print(f"{run.name}: days {t[i0]:.0f}-{t[-1]:.0f}, {how}; trend {slope:+.4f} +/- {err:.4f} K/yr; top less residual "
               f"{gap:+.3f}; ice {grow:+.3f}, snow {snow:+.3f}, above the cap {cap:+.3f}; rest {rest:+.3f} W/m2{note}\n"
-              f"    9.5.2: {yes[lit]}; own check: {yes[own]}; own check without the error of the trend: {yes[mild]}")
+              f"    9.5.2: {yes[lit]}; own check: {yes[own]}; DECIDED rule (own check without the error of the trend): {yes[mild]}")
 
 
 if __name__ == "__main__":
