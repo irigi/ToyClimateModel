@@ -13768,6 +13768,10 @@ Changed by the worker's code review: three CO2 strengths alone now miss "down 20
 Met by both: every row of the judging on the seen columns (E1), K1 (0 of 71 missed), E4, E5, T; O1 met. E2 would also be missed at the 25 % first proposed. So the form is right on the known columns and has too little room in moist air to expect it on others. The form stays "NOT PASSED", off by default; ozone stays off (the rule: ozone alone is not switched on).
 The start of the tuning is the owner's and waits for the energy repair (owner's decision 3).
 
+**Closing report of the longwave attempt, 28 Dec 21:19** (f8a89fe, section 11; K1 list and rule unchanged after the freeze; GitHub green). The numbers agree with the table above. Beside the verdict, not against it: the ozone row at 7 hPa looks like a difference of RRTMG (one mean profile: form -0.065 K/day, ozone's own lines -0.069; tool not reviewed); details of E2 not in the frozen text were set before a candidate was read
+(limits move with each draw, two rows the reference cannot carry left out). Known weakness for the register: thin, hot, very wet air above 50 hPa, 0.66 K/day rms, cause unknown. Open road: Hogan and Matricardi (2022).
+**To the advisor: 375** confirm the stop; **376** the planet items, since Ben 1 stays failed beside items 1 and 7 (more than two block P8): which planet work is still worth its hours before the tuning; **377** order of work: energy repair, long 12 h test, then the tuning on the owner's word; what else first.
+
 ## 2026-12-24 (vegetation-tuning-reading) — Vegetation, land evaporation and the tuning: plants have no resistance in plan or code; vegetation makes the land evaporate more (question 290; branch `vegetation-tuning-reading`)
 
 A reading: code, records, saved output, papers. Nothing built or run; steps 8–10 stay paused. All of it: `docs/plans/vegetation-tuning-reading.md`; tool `tools/vegetation_evaporation.py`.
