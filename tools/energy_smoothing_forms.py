@@ -7,9 +7,8 @@
     python tools/energy_smoothing_forms.py noise RUN ...       Courant numbers, winds and grid-scale noise near the steepest land, one line per run
     python tools/energy_smoothing_forms.py growth RUN ...      does the smoothing alone ever grow? steeper relief, other smoothing times
 
-The step is undone as in made_energy_restart.py (for a run with the flux form too: its extra term, about 1 % of the step, is then left in the
-state before the step, which changes the numbers by about that share) and repeated with
-- today:  dT = (D - 1)(T - R), R the fixed profile at sigma p_s (primitive/tdiff.rs)
+The step is undone as in made_energy_restart.py, for a run with `conserve_energy` with its extra term (by iteration), and repeated with
+- today:  dT = (D - 1)(T - R), R the fixed profile at sigma p_s (primitive/tdiff.rs), or 0 for a run with `temperature = "sigma"`
 - CAM:    dT = (D - 1) T - sigma dT/dsigma (D - 1) ln p_s, NCAR/TN-464, eqs 3.84 and 3.193-3.196, local gradient on our levels
 - flux:   dT = today + grad(ln p_s).grad(G), laplace(G) = today, so p_s dT = div(p_s grad G): Becker and Burkhardt 2007, eqs 38 and 50,
           with the hyperdiffusive flux grad G in place of K grad T; the product is taken on the grid and analysed once per level."""
@@ -49,6 +48,24 @@ def profile(s, ps):
     return s["tr"].ana(np.maximum(t0 * (s["sig"][:, None, None] * ps / pr) ** ex, tt))
 
 
+def reference(s, ps):
+    """R of the run's own smoothing."""
+    return profile(s, ps) if s["d"]["temperature"] == "pressure" else 0 * s["T"]
+
+
+def before_step(s, D, R):
+    """T before the smoothing step that ended in the saved state."""
+    T0 = (s["T"] - (1 - D) * R) / D
+    if s["d"].get("conserve_energy"):
+        for _ in range(50):
+            new = (s["T"] - flux(s, (D - 1) * (T0 - R)) - (1 - D) * R) / D
+            far, T0 = np.abs(new - T0).max(), new
+            if far < 1e-11:
+                return T0
+        sys.exit(f"the step could not be undone: {far}")
+    return T0
+
+
 def dot(s, A, B):
     """grad A . grad B on the unit sphere (spectral in, grid out)."""
     t = s["tr"]
@@ -79,12 +96,11 @@ def forms(run, relief=1):
     s = load(run)
     t, ps = s["tr"], np.exp(s["tr"].syn(s["lnps"]))
     D = factor(s)
-    R = profile(s, ps) if s["d"]["temperature"] == "pressure" else 0 * s["T"]
-    T0 = (s["T"] - (1 - D) * R) / D
+    T0 = before_step(s, D, reference(s, ps))
     if relief != 1:
         s["lnps"] = np.where(t.l > 0, relief, 1) * s["lnps"]
         ps = np.exp(t.syn(s["lnps"]))
-    today = (D - 1) * (T0 - profile(s, ps))
+    today = (D - 1) * (T0 - reference(s, ps))
     out = dict(today=today, CAM=(D - 1) * T0 + cam(s, T0, D), flux=today + flux(s, today))
     f = s["p"]["cp"] / s["p"]["gravity"] / (2 * s["dt"])
     res = {}
@@ -125,11 +141,12 @@ def record(run, days):
     area = 4 * np.pi * json.loads((run / "meta.json").read_text())["planet"]["radius"] ** 2
     made = c("energy") + c("latent_energy") - c("cum_toa_net") + c("cum_sfc_net")
     t, i, out = c("time_s"), 0, []
+    half = np.median(np.diff(t)) / 2  # a piece ends at the row nearest to its length
     for j in range(1, len(t)):
-        if t[j] - t[i] >= (days - 1) * 86400:  # output comes once a day or more seldom
+        if t[j] - t[i] >= days * 86400 - half:
             out.append((made[j] - made[i]) / (t[j] - t[i]) / area)
             i = j
-    return np.array(out)
+    return np.array(out), (made[-1] - made[0]) / (t[-1] - t[0]) / area, (t[-1] - t[0]) / 86400
 
 
 LAYERS = (0.25, 0.5, 0.85)  # sigma: nearest full level
@@ -185,7 +202,10 @@ if __name__ == "__main__":
                 print(f"{'/'.join(pathlib.Path(r).parts[-3:])[-44:]:44s} relief x{k}: today {f['today'][1]:.4f} W m-2, flux form {f['flux'][1]:.6f}, share {100 * f['flux'][1] / f['today'][1]:.3f} %", flush=True)
     elif what == "record":
         for r in runs[1:]:
-            x = record(r, float(runs[0]))
+            x, whole, span = record(r, float(runs[0]))
+            if not len(x):
+                print(f"{'/'.join(pathlib.Path(r).parts[-3:])[-44:]:44s} no piece of {runs[0]} days; all rows, {span:.1f} days: {whole:+.4f}")
+                continue
             print(f"{'/'.join(pathlib.Path(r).parts[-3:])[-44:]:44s} {len(x)} pieces of {runs[0]} days: mean {x.mean():+.4f}, smallest {x.min():+.4f}, largest {x.max():+.4f}")
     elif what == "noise":
         A = np.array([noise(r) for r in runs])

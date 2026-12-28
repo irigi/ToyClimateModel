@@ -47,7 +47,8 @@ case $1 in
     piece "$O/old_key_off.toml" $M/run1/d170/restart "$O/old/d180" 180
     n=0; for f in $M/run1/d180/restart/*.npy $M/run1/d180/fields/*.npy; do cmp -s "$f" "$O/old/d180/${f#$M/run1/d180/}" || { n=$((n + 1)); echo "differs: $f"; }; done
     cmp $M/run1/d180/diagnostics.csv "$O/old/d180/diagnostics.csv" || n=$((n + 1))
-    say "older restart accepted with the key off; files that differ from the old program's day 170 to 180: $n" ;;
+    say "older restart accepted with the key off; files that differ from the old program's day 170 to 180: $n"
+    [ $n = 0 ] || halt "$n files differ with the key off" ;;
   run)
     for c in 3 4; do
       copy $M/run$((c - 2))/d090/restart "$(label B$c)"; r=$(label B$c)

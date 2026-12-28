@@ -4,7 +4,7 @@ import numpy as np, energy_smoothing_forms as f, made_energy_restart as mr
 def worst(s,T,lnps,nlat,nlon,relief=1):
     if nlat: 
         mu,w=np.polynomial.legendre.leggauss(nlat); s=dict(s,mu=mu,tr=mr.Trans(s['M'],mu,w,nlon))
-    t=s['tr']; s=dict(s,lnps=lnps); D=f.factor(s); R=f.profile(s,np.exp(t.syn(lnps)))
+    t=s['tr']; s=dict(s,lnps=lnps); D=f.factor(s); R=f.reference(s,np.exp(t.syn(lnps)))
     dT=(D-1)*(T-R); ps=np.exp(t.syn(lnps)); ll=np.where(t.l>0,t.l*(t.l+1),1)
     a=t.syn(dT); b=a+f.dot(s,lnps,-dT/ll*(t.l>0))
     r=lambda g:np.abs(t.mean(ps*g)/t.mean(np.abs(ps*g))).max()

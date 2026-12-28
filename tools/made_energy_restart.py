@@ -76,6 +76,8 @@ def one(run):
         from_half.append(2 * x - from_half[-1])
     ds = np.diff(from_half)
     d = cfg["diffusion"]
+    if d.get("conserve_energy"):
+        sys.exit(f"{run}: smoothed with the energy-keeping form, which this tool does not undo; use tools/energy_smoothing_forms.py made")
     n = d["order"]
     D = np.where(T.l > 0, 1 / (1 + 2 * dt / d["tau"] * (T.l * (T.l + 1) / (M * (M + 1))) ** n), 1.0)
     R = 0
