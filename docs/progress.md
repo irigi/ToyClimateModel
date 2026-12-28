@@ -13844,6 +13844,8 @@ C2 humidity beyond its width counts as "worse" either way; C3 a row that cannot 
 
 **Energy repair, stage C, 28 Dec 23:28:** the two tools reviewed before the reading (9b9f146). Reading tool: no finding; it now works out row B11 itself; the three known readings repeat. Start script: three faults, only after a crash; **a second start uses `bash tools/energy_smoothing_earth_again.sh test`** in `tcm-wt-physfix`, not the first script.
 
+**#191 merged** (e0a44c4, main's check green; recorded 28 Dec 23:39): one repetition of the settling test for every planet is in SPEC.md 9.5.2. No merge order open.
+
 ## 2026-12-24 (vegetation-tuning-reading) — Vegetation, land evaporation and the tuning: plants have no resistance in plan or code; vegetation makes the land evaporate more (question 290; branch `vegetation-tuning-reading`)
 
 A reading: code, records, saved output, papers. Nothing built or run; steps 8–10 stay paused. All of it: `docs/plans/vegetation-tuning-reading.md`; tool `tools/vegetation_evaporation.py`.
