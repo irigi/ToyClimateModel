@@ -13749,6 +13749,10 @@ Questions 340 (P3 criterion 2, missed by line by line itself), 341 (the 104 desi
 **Longwave rule, text ready, NOT frozen, 28 Dec 19:21** (`longwave-ozone` db53af4, sections 6 to 8). Cuts of B1 (75 terms) and B2 (69) made from spectra alone at 17:48; by the worker's report no column read with them. Three open points to the advisor: K1 "or within the judging's own limit"; net at the top printed because ozone may add up to about +7 W/m2; one repetition of ten "years" if a run is not settled (then for all planets).
 Changed by the worker's code review: three CO2 strengths alone now miss "down 20-40" (-1.526 of 1.515; before -1.494). Today's scheme against line by line repeated: 8.73 of 8 out, 6.83 down.
 
+**Last look at the longwave rule, DECIDED by the advisor in the owner's place (28 Dec 19:22, recorded 19:22); the freeze follows when the text holds it.**
+- **K1:** no worse than today's scheme, or within the judging's own limit; measures the reference cannot carry are printed, not counted. **Net at the top:** printed; outside 8 W/m2 the pair is not switched on before the tuning has brought it back; the Earth gate's row is unchanged. **Ben 1:** one repetition of ten "years", never a third, for this attempt only.
+- **For the owner:** may every planet have that one repetition (9.5.2)? Own small PR after #188, merged only on the owner's word; until then no other planet uses it. The chance of a miss without any trend: 7 % at a yearly scatter of 0.1 K, 36 % at 0.2 K.
+
 ## 2026-12-24 (vegetation-tuning-reading) — Vegetation, land evaporation and the tuning: plants have no resistance in plan or code; vegetation makes the land evaporate more (question 290; branch `vegetation-tuning-reading`)
 
 A reading: code, records, saved output, papers. Nothing built or run; steps 8–10 stay paused. All of it: `docs/plans/vegetation-tuning-reading.md`; tool `tools/vegetation_evaporation.py`.
