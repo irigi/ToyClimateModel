@@ -13103,6 +13103,14 @@ A reading: code, records, saved output, papers. Nothing built or run; steps 8–
 
 **In plain words.** In our model plants drink from a deeper store but never close their pores. So a green Earth evaporates even more than our bare one, and the bare one already evaporates too much. A simple published brake exists. How much it would help over a whole year, we do not know yet.
 
+## 2026-12-28 (licences-of-the-longwave-tables) — question 386 decided by the owner
+
+The owner, on the coordinator's proposal: "Yes, record it that way. Please add to the roadmap to ping me about it at the very end." Docs only.
+- The tables of longwave strengths computed from AER's and HITRAN's data stay where they are, on six public working branches (`lw-few-band`, `lw-dry-repair`, `lw-info-year`, `longwave-ozone`, `tilt-low-cloud`, `investigation-dry-planet`), with `LONGWAVE_TABLES_NOTICE.md` beside them. None is on `main`; the default longwave does not use them.
+- Any new table uses openly licensed sources wherever possible (SPEC.md P11).
+- **To be asked again at the very end of the plan** (SPEC.md, after P11).
+- *Known so far, not checked in depth:* lines of CO2, methane and N2O could come from HITRAN (free, asks to be cited, no statement on commercial use found) or ExoMol (CC BY-SA 4.0); the vapour continuum is the hard part, since the usual model, MT_CKD, is AER's.
+
 ## 2026-12-24 (plant-resistance-year) — A resistance of plants would lower the year's evaporation of land, by 5 to 14 of an excess of 24 W m⁻²: by the rule "undecided" (question 292; branch `vegetation-tuning-reading`)
 
 Offline bucket on the saved gate year; no model run, no model code. Plan with limits committed before the first number (f779fb1), tool reviewed: `docs/plans/plant-resistance-year.md`, `tools/plant_resistance_year.py`, `tools/europe_spring.py`.
