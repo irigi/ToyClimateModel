@@ -13667,6 +13667,12 @@ The rule is a proposal and was not written blind: its rows were tried once on th
 dark side and 2 to 3 W/m2 leave at the top (0.3 allowed); the papers' planetary albedo is the mean of each lit point's albedo, so our earlier 0.197 compared two different quantities (same way 0.220, range 0.19 to 0.31); the
 cloud-cover range 0.03 to 1.02 can't fail in practice. 367: star spectrum of the paper instead of a blackbody; 368: T21 or T42; 369: meaning of "year".
 
+**Item 7 at 54 degrees with `low_cloud = "rh"`, information run started 28 Dec 16:29:59** (branch `tilt-low-cloud` 6febf1d; section R pushed 16:22 before it, two additions after the code review also before the start;
+checked by the coordinator). One key changed, from a copy of the settled state; 2 to 4 pieces of 10 years, then the control once more with more output; expected end 29 Dec 01:30 to 13:00. "A share" = the contrast
+falls by 4.05 K or more and significantly. **What it can't tell, known before the start:** the key does not take low cloud away here (the stable deck covers 0.007 of this planet), it mainly allows more, in sinking air and
+at the ground; the clouds over the poles sit mostly higher (sigma 0.2 to 0.7) and are not touched. A null result does not clear the clouds. The coordinator's report to the owner had recommended this run "because the
+clouds are the largest open point" without saying so. The control will measure the cloud term (+28 W/m2, an offline estimate so far) for the first time.
+
 ## 2026-12-24 (vegetation-tuning-reading) — Vegetation, land evaporation and the tuning: plants have no resistance in plan or code; vegetation makes the land evaporate more (question 290; branch `vegetation-tuning-reading`)
 
 A reading: code, records, saved output, papers. Nothing built or run; steps 8–10 stay paused. All of it: `docs/plans/vegetation-tuning-reading.md`; tool `tools/vegetation_evaporation.py`.
