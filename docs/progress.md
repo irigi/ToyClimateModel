@@ -13753,6 +13753,10 @@ Changed by the worker's code review: three CO2 strengths alone now miss "down 20
 - **K1:** no worse than today's scheme, or within the judging's own limit; measures the reference cannot carry are printed, not counted. **Net at the top:** printed; outside 8 W/m2 the pair is not switched on before the tuning has brought it back; the Earth gate's row is unchanged. **Ben 1:** one repetition of ten "years", never a third, for this attempt only.
 - **For the owner:** may every planet have that one repetition (9.5.2)? Own small PR after #188, merged only on the owner's word; until then no other planet uses it. The chance of a miss without any trend: 7 % at a yearly scatter of 0.1 K, 36 % at 0.2 K.
 
+**RULE OF THE LAST LONGWAVE ATTEMPT FROZEN, 28 Dec 19:26: commit 6fdcb37 of `longwave-ozone`, `docs/plans/longwave-ozone.md` sections 6 to 8 and the list `docs/plans/longwave-ozone-k1.txt`.** The coordinator compared the text with the advisor's decisions of 17:43 and 19:22; no row is changed after this. Candidates B1 and B2 with the cuts of de83339; from now on they may be read on the seen columns, once each, in the order of the rule. The unseen columns stay closed.
+- K1 counts 71 measures. Three are printed only because the judging marks them "not judged": the advisor had named one (down, vapour 5-10); the worker treated two more with the same mark alike (dry down mean; down, vapour 3-5). The advisor is told. The 54 terms miss K1 in 2 measures.
+- Stops: 4 January (entry), 12 January (judging, after the owner's word asked on 8 January), 22 January (model). A counted row missed: "stop, tune without it". End 25 January.
+
 ## 2026-12-24 (vegetation-tuning-reading) — Vegetation, land evaporation and the tuning: plants have no resistance in plan or code; vegetation makes the land evaporate more (question 290; branch `vegetation-tuning-reading`)
 
 A reading: code, records, saved output, papers. Nothing built or run; steps 8–10 stay paused. All of it: `docs/plans/vegetation-tuning-reading.md`; tool `tools/vegetation_evaporation.py`.
