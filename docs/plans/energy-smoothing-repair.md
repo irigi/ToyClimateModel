@@ -131,5 +131,37 @@ No single run reaches 24 h. The long T42 test of 12 h runs on the repaired code 
 - **350, 351:** decided by the coordinator on 2026-12-28: the flux form; the rule of section 4, C.
 - **352** *(owner, later)*: if passed, which of the longer Earth runs come before a change of the default? A default would also need a line in SPEC.md (§9.8 names only the pressure-surface correction). Neither is needed for the build.
 
+## 6a. Stage A, first part (2026-12-28, after the freeze): **row A0 is MISSED, work stopped there**
+Code: `primitive/tdiff.rs`, key `[diffusion] conserve_energy`, off by default. Tests in `primitive/tests.rs`. No limit, test state or code was changed after the miss. **The test of A0 fails on this branch and is left failing.**
+
+| row | limit | today's form | flux form | |
+|---|---|---|---|---|
+| **A0 identity on the grid** | ≤ 1e-9 | 8.9e-3 | **2.3e-8** | **missed** |
+| A1 energy per level, Earth 2.4 h | ≤ 1 % of today's | 15.1 W m⁻² | 0.015 % | holds |
+| A2 12 h; 10 min; CO₂ 3 bar, 20 m s⁻², relief × 3 | ≤ 1 % | 3.5; 81; 17.6 W m⁻² | 0.016; 0.014; 0.098 % | holds |
+| A3 even surface pressure | ≤ 1e-10 K | – | not reached: it stands behind A0 in the same test | **open** |
+| A4 resting air over a mountain, m/s | < 0.25 of the σ form (2.438), < 1.5 of none (0.678) | 0.555 | 0.553 | holds |
+| A5 key off bit for bit; A6 restart, threads | | | not run | open |
+
+*The test state is far rougher than real weather:* it makes 15 W m⁻² with today's form, real states 0.1 to 0.4.
+
+**Why A0 is missed (diagnosis, measured).** The mean is a sum over the grid, and p_s = exp(ln p_s) has finer waves than the model's grid can sum exactly. On a finer grid the remainder disappears:
+
+| state (`tools/energy_smoothing_identity.py`; first line the Rust code, temporary test) | model's grid | 1.5 × finer | 2 × finer |
+|---|---|---|---|
+| test state, Rust | 2.3e-8 | 1.8e-13 | 2.1e-16 |
+| high land T21, day 180 | 5.3e-7 | 1.6e-11 | 2.9e-15 |
+| the same, heights × 0.15 | 1.4e-9 | 3.5e-15 | 1.1e-15 |
+| Earth T42 | 9.2e-8 | 5.1e-12 | 2.1e-14 |
+
+So the identity and the code are right, and **the limit was wrong for the model's grid: none of these states meets 1e-9 there.** I had set it without trying the new form on that grid. In the model the remainder is part of what A1 measures (0.015 %).
+**Question 353 (coordinator):** judge A0 on a grid twice as fine, limit 1e-9 unchanged? Or keep the model's grid with another limit?
+
+## 6b. Beside it: does the smoothing of the vapour keep the water? (reading, no repair)
+**There is no such smoothing on Earth or on the high-land world: made water 0 mm/day by construction.** Their humidity is carried on the grid (`tracer_transport = "semi_lagrangian"`, the default) and never smoothed (`primitive/qbudget.rs`); their restarts hold no spectral humidity. No fault to register there.
+- The time filter restores the water; its share in the gate's budget, Earth T42, is −0.000002 mm/day.
+- **Cases that still carry humidity as waves** (`moist_held_suarez*`, test cases) do smooth it: +0.0005 and +0.0007 mm/day (one state each, T21), below 1e-3.
+- *If humidity were ever smoothed like T:* −0.0002 and −0.0005 on Earth T42, but −0.001 to −0.010, mean −0.005 mm/day, on high land, above 1e-3. Then it would need the flux form too.
+
 ## 7. In plain words
-We blur the temperature a little at each step, to keep the model calm. Today's blurring treats thick and thin air alike, so it makes a little heat from nothing. The repair moves heat from place to place instead: what one place loses, its neighbour gains, counted by the weight of the air. A published paper shows that this keeps the energy; we carry it over to our stronger kind of blurring. On saved weather it works on all our worlds, and the correction CAM uses would have made mountains worse. It has not run inside the model yet. On Earth we expect to see no difference in the climate.
+We blur the temperature a little at each step, to keep the model calm. Today's blurring treats thick and thin air alike, so it makes a little heat from nothing. The repair moves heat from place to place instead: what one place loses, its neighbour gains, counted by the weight of the air. A published paper shows that this keeps the energy; we carry it over to our stronger kind of blurring. On saved weather it works on all our worlds, and the correction CAM uses would have made mountains worse. The new code passes its energy test; one check of mine was set too strictly for the model's grid, and that must be decided before any run. On Earth we expect to see no difference in the climate.

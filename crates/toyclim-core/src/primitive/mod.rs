@@ -59,6 +59,9 @@ pub struct PeSettings {
     /// Diffuse T minus `reference_temperature(σ p_s)` instead of T on σ surfaces (SPEC.md
     /// §9.8 pressure-surface correction; `[diffusion] temperature = "pressure"`).
     pub diffusion_t_pressure: bool,
+    /// Add the term that makes the smoothing of T keep ∫ p_s T on every level
+    /// (`tdiff.rs`; `[diffusion] conserve_energy`).
+    pub diffusion_t_energy: bool,
     pub filter: RawFilter,
     /// Restore the global dry mass after every step (shift of the ℓ = 0 coefficient of
     /// ln p_s). ln p_s models conserve ∫ ln p_s, not ∫ p_s, without it.
@@ -452,21 +455,11 @@ impl Model for Primitive {
         for k in 0..self.nlev() {
             scale_by(&mut next.vor[k], diff);
             scale_by(&mut next.div[k], diff);
-            scale_by(&mut next.tmp[k], diff);
             for tq in next.tracers.iter_mut() {
                 scale_by(&mut tq[k], diff);
             }
         }
-        if self.settings.diffusion_t_pressure {
-            // T ← R + D (T − R) = D T + (1 − D) R with R the reference profile at σ p_s
-            // (implicit diffusion of T − R; ℓ = 0 untouched since D = 1 there)
-            let r = self.reference_temperature_spec(&next.lnps);
-            for (k, rk) in r.iter().enumerate() {
-                for ((c, x), d) in next.tmp[k].iter_mut().zip(rk).zip(diff) {
-                    *c += x * (1.0 - d);
-                }
-            }
-        }
+        self.diffuse_temperature(&next.lnps, diff, &mut next.tmp);
         self.heat_add(heat_budget::Spectral::Hyperdiffusion, &next.tmp);
         if self.track_diffusion() {
             let removed = ke_before - self.spectral_ke(&next);

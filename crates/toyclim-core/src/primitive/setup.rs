@@ -618,6 +618,7 @@ pub fn from_config(cfg: &Config) -> Result<Primitive, String> {
         diffusion_order: cfg.diffusion.order,
         diffusion_tau: cfg.diffusion.tau.seconds(),
         diffusion_t_pressure,
+        diffusion_t_energy: cfg.diffusion.conserve_energy,
         filter: RawFilter {
             nu: cfg.time_filter.nu as Real,
             alpha: cfg.time_filter.alpha as Real,

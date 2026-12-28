@@ -14311,3 +14311,14 @@ Owner's decision 3 of 28 December. Papers and saved states only; no build, no ru
 - **Open:** 350 (this form in place of CAM's), 351 (one false word on the Earth sheet), 352 (owner, later: longer Earth runs and SPEC.md line before a default).
 
 **In plain words.** Blurring the temperature made a little heat, because thin air was counted like thick air. In the new way the heat only moves from one place to its neighbour, so none can appear. On saved weather of all our worlds it works. Now it has to be built and tried inside the model.
+
+## 2026-12-28 (energy-smoothing-repair, 2) — The flux form is built, switched off; stage A stopped at its first missed row, A0 (questions 350, 351, 353; branch `energy-smoothing-repair`)
+
+Plan frozen first (10ef249). Numbers: `docs/plans/energy-smoothing-repair.md`, sections 6a and 6b. No 3-D run except the 5-day resting test. No code review, no `scripts/regress` yet.
+
+- **Built:** `[diffusion] conserve_energy` (default off) in `primitive/tdiff.rs`.
+- **Energy per level holds clearly:** 0.014 to 0.016 % of what today's form makes (12 h, 2.4 h, 10 min), 0.098 % on a CO₂ planet of 3 bar with steep relief; limit 1 %. Resting air over a mountain 0.553 m/s (today 0.555).
+- **A0 missed: 2.3e-8 against 1e-9.** Measured reason: the sum over the model's grid is not exact for p_s. On a grid twice as fine it is 2e-16. The limit was mine and was wrong for this grid. Nothing was adjusted; the test is left failing. Question 353 to the coordinator.
+- **Vapour:** Earth and the high-land world do not smooth it at all, so no water is made there. Test cases with humidity in waves make 0.0005 to 0.0007 mm/day (limit 1e-3).
+
+**In plain words.** The new blurring is in the program, switched off, and in its energy test it does what it should. One of my checks asked for more digits than the coarse grid can give, so it failed. The rule says stop and ask, not change the check myself.
