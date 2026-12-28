@@ -13746,6 +13746,9 @@ Questions 340 (P3 criterion 2, missed by line by line itself), 341 (the 104 desi
 
 **Missing inputs of cases, 28 Dec 19:14** (advisor's question; `planet-item-rules` 89c5911, GitHub green). `scripts/check` now names every case with a missing input file at its end (a notice, no failure; GitHub does not run `scripts/check`, so it is not shown there); a gate whose input is missing reads "not run". Ben 1's case needs `out/scout/thai_all_land.npy`: to be in place before its judged run.
 
+**Longwave rule, text ready, NOT frozen, 28 Dec 19:21** (`longwave-ozone` db53af4, sections 6 to 8). Cuts of B1 (75 terms) and B2 (69) made from spectra alone at 17:48; by the worker's report no column read with them. Three open points to the advisor: K1 "or within the judging's own limit"; net at the top printed because ozone may add up to about +7 W/m2; one repetition of ten "years" if a run is not settled (then for all planets).
+Changed by the worker's code review: three CO2 strengths alone now miss "down 20-40" (-1.526 of 1.515; before -1.494). Today's scheme against line by line repeated: 8.73 of 8 out, 6.83 down.
+
 ## 2026-12-24 (vegetation-tuning-reading) — Vegetation, land evaporation and the tuning: plants have no resistance in plan or code; vegetation makes the land evaporate more (question 290; branch `vegetation-tuning-reading`)
 
 A reading: code, records, saved output, papers. Nothing built or run; steps 8–10 stay paused. All of it: `docs/plans/vegetation-tuning-reading.md`; tool `tools/vegetation_evaporation.py`.
