@@ -1,0 +1,121 @@
+# The made energy: a temperature smoothing that keeps it (owner's decision 3 of 2026-12-28; questions 332, 350–354)
+
+Branch `energy-smoothing-repair`, 2026-12-28. **Plan and pass rule only; nothing is built.** Built and judged at today's 2.4 h, apart from the 12 h question (332).
+Kinds of numbers: *measured* = from saved states or records; *estimated*; *guessed*. All offline numbers: `tools/energy_smoothing_forms.py` (no code review yet; it is due before it scores a run).
+
+## 1. What is wrong today
+The smoothing keeps the mean of T on every σ level. Energy is the mean of p_s · T. Where the smoothed-away part of T goes together with p_s, heat appears or is lost, and nothing gives it back (found on 2026-12-27; branch `investigation-dry-planet`, plan section H).
+In formulas: per σ level the step adds dT = (D − 1)(T − R), R the fixed profile at σ p_s, D the damping factor. The energy made is c_p/g · Δσ · ⟨p_s dT⟩, and only ⟨dT⟩ is zero.
+
+## 2. The form
+**Source: Becker and Burkhardt (2007), Nonlinear Horizontal Diffusion for GCMs, Mon. Wea. Rev. 135, 1439–1454, doi 10.1175/MWR3348.1** (copy of the DLR repository, elib.dlr.de/48319; read; eqs. 36 and 38 checked on the page image).
+- p. 1443, eq. (36): what must hold on every model layer, ∫ df Δp_l q_l = 0.
+- p. 1443, eq. (38): it holds if the heat diffusion is written as **q_l = c_p Pr⁻¹ (Δp_l)⁻¹ ∇_η · (Δp_l K ∇_η T_l)**.
+- p. 1444, eqs. (50), (51): against the usual form this adds one term, q₃ = c_p Pr⁻¹ (Δp_l)⁻¹ K Δb_l ∇T_l · ∇p_s. On σ levels Δb_l / Δp_l = 1/p_s, so it is K ∇T · ∇ln p_s.
+- p. 1444: they call it similar to Gordon and Stern (1982, eqs. 49 and 56) for σ coordinates (not read; doi unknown to us). **And they warn:** it is "questionable whether application of any horizontal diffusion is reasonable in regions of steep orography".
+- p. 1450: their runs without hyperdiffusion made about a hundredth of 2 W m⁻²; **with an ordinary hyperdiffusion added or in its place, 0.19 and 0.38 W m⁻²**, the size of ours.
+
+**For our ∇⁸, written as a flux.** Every smoothing step is the divergence of some flux. Solve ∇²G = dT for G (a division by −l(l+1)/a², exact), then
+
+  **dT_new = dT + ∇ln p_s · ∇G**, so p_s dT_new = ∇ · (p_s ∇G), and its global mean is zero on every level.
+
+- **What is the paper's and what is ours.** The paper's: the weighting with Δp and the proof. **Ours: putting the flux ∇G of the hyperdiffusion in the place of K∇T, and keeping the reference profile R inside dT.** The paper has only the ordinary ∇² and lets it fade out between η = 0.5 and 0.75 because of mountains (section 4b); we smooth down to the ground, as today, and R takes care of the mountains. No model we read combines the two. The proof does not depend on what G is.
+- **Any gas, gravity, relief, smoothing time and order:** the term contains only p_s and the step itself; no constant and nothing of Earth. It uses the damping factor as it is. *Limit:* σ levels (ours are; hybrid levels would need Δb/Δp).
+- **Where:** after today's smoothing of T in `primitive/mod.rs`, with p_s of the same time level, before the wind's heat is returned.
+- **Key:** `[diffusion] conserve_energy = true`, default `false`. It works with `temperature = "pressure"` and `"sigma"`.
+
+**What it does not do**
+- It does not touch the wind part: heat returned with p₀ in place of p_s (−0.005 to +0.04 W m⁻², largest at fast rotation). That is another repair.
+- It does not explain the rest of −0.06 to +0.03 (land worlds to −0.12).
+- A global fixer is not part of it.
+
+## 3. The other form, CAM's, does not keep energy
+The order named "the better pressure-surface correction". CAM 3.0 (NCAR/TN-464, p. 25, eqs. 3.80–3.84; p. 39–40, eqs. 3.193–3.196) takes the local dT/dp in place of a fixed profile. The text calls it "partial", names the neglected terms (eq. 3.79) and claims no conservation; CAM closes the sum with a fixer. Those neglected terms are as large as our made energy.
+**Measured** by repeating the last smoothing step of saved states with each form, W m⁻², + = made:
+
+| state | today | CAM's | **flux form** |
+|---|---|---|---|
+| high land, T21, 10 states (days 90–180) | +0.320 | **+0.598** | **−0.0001** |
+| the same land × 0.15, 8 states | +0.102 | −0.055 | 0.0000 |
+| no land, KS15 rotation 1, T21 | +0.103 | +0.003 | 0.0000 |
+| no land, 3 bar, T21 | +0.267 | −0.063 | 0.0000 |
+| no land, rotation 4, T21 / T42 | +0.365 / +0.366 | +0.324 / +0.222 | 0.0000 |
+| Earth T42, prescribed sea, 2 states | +0.016, +0.028 | +0.130, +0.200 | 0.0000 |
+| Earth slab T21, 2 runs | +0.107, +0.030 | +0.210, −0.011 | −0.0001, 0.0000 |
+| Earth T42 with 12 h | +0.012 | +0.022 | 0.0000 |
+
+- The flux form is not exactly zero because the product is cut at the model's truncation. The sum of the sizes over all levels is at most 0.0004.
+- **The added term is small:** 0.2 to 2 % of today's smoothing (rms), at most 0.6 K per day in any cell, against 4 to 17.
+- **Stability of the smoothing alone** (full matrix, p_s held; high land T21 and Earth T42): no growing mode at 12 h, 2.4 h, 10 min or 1 s, also with relief three times steeper (p_s ratio 8.5). Largest gain within one step 1.0002 at 2.4 h or 12 h and 1.04 at 1 s. The model as a whole is not tested by this.
+
+**Expected in the model** (*estimated:* recorded closure less today's part): high land +0.30 → −0.03; no land +0.12 → +0.02; Earth T21 +0.11 → about 0; **Earth T42 −0.018 → −0.03 to −0.05.** So on Earth T42 the number gets a little *larger*: today two small faults partly cancel there.
+
+## 4. Pass rule (written before the build)
+**PASSED = every row of A, B and C holds. Otherwise NOT PASSED, with the numbers.** Passed switches nothing on; that is the owner's. Each stage starts only when the one before holds. No limit is changed later.
+"Today" = the trial of the row on the unchanged model.
+
+### A. Tests of the scheme, before any 3-D run
+The smoothing has no column; the layer on the sphere takes the place of the column test.
+
+| row | limit | today |
+|---|---|---|
+| A1 energy per σ level in one smoothing step, land state with weather: sum of the sizes over the levels | ≤ 1 % of today's form in the same state, which must make ≥ 0.1 W m⁻² | 100 %, **fails** (offline, new form at most 0.3 %) |
+| A2 the same with a CO₂ atmosphere of 3 bar, gravity 20 m s⁻² and relief × 3; and with 12 h and 10 min smoothing | the same | **fails** by construction, not computed |
+| A3 even surface pressure: new form less today's form, largest cell | ≤ 1e-10 K | 0, holds |
+| A4 resting air over a 2500 m mountain (existing test, key on) | its own limits: wind < 0.25 of the σ form and < 1.5 of no smoothing | holds |
+| A5 key off | every file bit for bit (`scripts/regress` against main) | – |
+| A6 key on: restart and thread count | bit for bit; a restart with the other setting is refused | holds |
+
+### B. Short 3-D runs, key on
+
+| row | limit | today |
+|---|---|---|
+| B1 dry core, SPEC.md M4: resting air; gravity waves; mass over 30 days; JW06 T85 steady | SPEC.md's: < 1e-10 m/s; 1 %; < 1e-10; < 0.5 m/s | holds (JW06 0.141 m/s; mass 9.8e-16) |
+| B2 Held–Suarez T42 L20, 1200 days, SPEC.md M5 | SPEC.md's: jets 26–34 m/s at 38–50°, σ 0.15–0.35; asymmetry < 3 m/s; easterlies and westerlies; trend < 5 % | holds (33.7 and 32.2 at 43.3°, σ 0.225; 2.13; −1.5 %) |
+| B3 made energy, high land T21, days 90–180, mean of 9 pieces | within ±0.10 W m⁻² | +0.299, **fails** |
+| B4 the same, heights × 0.15 | ±0.10 | +0.087, holds |
+| B5 no land, KS15 rotation 1, 1 bar, T21, 500 days from day 3000 | ±0.10 | +0.120 to +0.123 in 6 pieces, **fails** |
+| B6 Earth T21, slab sea, 1 year | ±0.10 | +0.101 to +0.116 in 9 years, **fails** |
+| B7 the smoothing's own share, at the end state of B3 to B6 | ≤ 0.01 each | 0.09 to 0.38, **fails** |
+| B8 water of the air, B3 to B6 | ≤ 1e-3 mm/day (SPEC.md) | about 1e-6, holds |
+| B9 B3 to B6 finish; largest Courant number | ≤ 0.8 | 0.34 in the pieces of B3, holds |
+
+*Why 0.10:* a fifth of the model's own limit (0.5), and just above the known rest that this repair does not touch (−0.06 to +0.03). It is my choice, made with the offline numbers known. B5 and B6 fail today by little (0.12 and 0.11), so B7 is the sharper row.
+
+### C. The Earth, T42, prescribed sea (rule of the coordinator, question 332)
+Step 1 of the ladder plus the key; start from the gate's restart (labelled copy), year 7 dropped, years 8 and 9 against years 8 and 9 of step 1, once.
+*Before it:* key off, three days bit for bit step 1's program, or the control is made anew.
+
+| row | limit | today |
+|---|---|---|
+| C1 made energy, years 8 and 9 | ±0.10 W m⁻² | −0.019 and −0.020, holds |
+| C2 the 13 rows of the plant years with their allowances (`plant-resistance-limits.json`, `tools/earth_smoothing.py` on branch `earth-smoothing`) | none "worse". **Wanted word: "no change seen"**; a "better" is reported as unexpected, not as a gain | see below |
+| C3 section A of the ladder's sheet; rows of P4 and P5 | none missed or lost | holds |
+| C4 water of the air; closure | 1e-3 mm/day | 2.6e-6, holds |
+| C5 stability | finished; largest Courant number ≤ 0.8; no step above 1 | 0.732; 0 |
+| C6 last waves of the wind, 200 and 850 hPa (rule A of `earth-smoothing.md`, section 3) | the same words as today | "neither", "neither" |
+
+**False alarms.** With 13 rows at two chance errors, one or two false words must be expected (their estimate). Tried by the plant and smoothing lines on five pairs of unchanged years: two raised one false alarm each; four rows rest on two pairs of years only. **Proposed, for the coordinator to decide (question 351):** exactly one "worse" of at most 1.5 allowances gives "UNDECIDED", and two more years (10 and 11) of test and control decide that row alone. More, or larger: NOT PASSED.
+*Beside it, no weight:* the 18 values of jets, eddies, clouds and radiation (same tool); B5 at rotation 4 (today +0.36).
+
+## 5. Costs
+- **Time per step** (*estimated by counting transforms*): three more per level (gradient of G two, product back one) beside some 12 to 15 today; the gradient of ln p_s is taken once. Dry core about +20 %; Earth T42, where the physics is about 60 % of the step, about **+8 to 10 %**. My "a few %" of 28 December was too low. Measured after the build; above +15 % on Earth T42 I report before going on.
+- **Work:** 3 to 5 h by the coordinator's scale of section K (estimated).
+- **A and B:** about 4 h on 1 thread (estimated: Held–Suarez 1.2 h; high land 9 min each, measured; no land and Earth T21 about 1 h each).
+
+| Earth runs | hours | when |
+|---|---|---|
+| C: T42, prescribed sea, 3 years | 7 to 8.5 on 4 threads (6.5 to 7.6 measured for equal runs, plus the cost above) | in this rule |
+| T42 gate | 4.7 on 6 threads, measured | only before it becomes the default |
+| T42 slab pair | 5.6, measured | the same |
+| T42 coupled chain | 30 on 8 threads, in pieces of 11.1, 10.2 and 8.4, measured | the same |
+
+No single run reaches 24 h. The long T42 test of 12 h runs on the repaired code later (question 332).
+
+## 6. Open questions
+- **350** *(coordinator)*: the flux form in place of CAM's correction, which the order named? Section 3 speaks for it. The step from the paper's ∇² to our ∇⁸ is ours.
+- **351** *(coordinator)*: the rule for one false word in C2.
+- **352** *(owner, later)*: if passed, which of the longer Earth runs come before a change of the default? A default would also need a line in SPEC.md (§9.8 names only the pressure-surface correction). Neither is needed for the build.
+
+## 7. In plain words
+We blur the temperature a little at each step, to keep the model calm. Today's blurring treats thick and thin air alike, so it makes a little heat from nothing. The repair moves heat from place to place instead: what one place loses, its neighbour gains, counted by the weight of the air. A published paper shows that this keeps the energy; we carry it over to our stronger kind of blurring. On saved weather it works on all our worlds, and the correction CAM uses would have made mountains worse. It has not run inside the model yet. On Earth we expect to see no difference in the climate.

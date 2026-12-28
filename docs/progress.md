@@ -14297,3 +14297,17 @@ control gate (2026-12-04); both gates pass (2026-12-05). 16 P7 numerical safety 
 - **Step dependence:** as a share, convective rain hangs much less on the step (−23 % → −3 %); in amounts this is not shown (−0.11 ± 0.04 → −0.06 ± 0.06 mm/day). **The length of a shower still does:** 208 min at 15 min, 121 min at 7.5 min; two thirds of the showers still end after one or two steps, now by the other on/off tests. For the radiation 60 days cannot tell.
 - **Hadley cells:** all changes within the scatter; not shown by 60 days.
 - *In plain words:* We ran the whole globe for two months without the rule that cuts tropical showers short. The showers then make much more cloud, which keeps sunlight out. But the air gets drier, and the other clouds shrink by almost the same amount, so the heat balance of the globe hardly moves. Rain falls as much as before, only four times as much of it now comes from showers. Without the rule the amount of shower rain changes by a few per cent with the time step, not by a quarter. But showers still get shorter with a shorter step, so the rule is not the only reason for that.
+
+## 2026-12-28 (energy-smoothing-repair) — A temperature smoothing that keeps the energy: form found, pass rule written, nothing built (questions 332, 350–352; branch `energy-smoothing-repair`) — CHECKPOINT 1
+
+Owner's decision 3 of 28 December. Papers and saved states only; no build, no run, no default changed. Plan and rule: `docs/plans/energy-smoothing-repair.md`; tool `tools/energy_smoothing_forms.py` (no code review yet), with `made_energy_restart.py` and `made_energy_read.py` from branch `investigation-dry-planet`.
+
+- **Form:** the smoothing written as a flux weighted with surface pressure (Becker and Burkhardt 2007, eq. 38, p. 1443). Its extension from their ∇² to our ∇⁸ is ours. No constant, nothing of Earth, any smoothing time.
+- **Offline, last smoothing step of saved states, energy made in W m⁻² (today / CAM's correction / flux form):** high land +0.320 / +0.598 / −0.0001; no land +0.103 / +0.003 / 0; rotation 4 +0.365 / +0.324 / 0; Earth T42 +0.016 and +0.028 / +0.130 and +0.200 / 0.
+- **So CAM's pressure-surface correction, the one first named for this repair, does not keep energy** and would make high land worse.
+- **The added term is small** (0.2 to 2 % of the smoothing) and the smoothing alone has no growing mode, from 1 s to 12 h and with relief × 3.
+- **Expected on Earth T42:** −0.018 becomes −0.03 to −0.05 (estimated); two small faults partly cancel there today. The rest of the made energy stays unexplained.
+- **Cost:** about +8 to 10 % time per step on Earth T42, +20 % for the dry core (estimated by counting; my "a few %" was too low).
+- **Open:** 350 (this form in place of CAM's), 351 (one false word on the Earth sheet), 352 (owner, later: longer Earth runs and SPEC.md line before a default).
+
+**In plain words.** Blurring the temperature made a little heat, because thin air was counted like thick air. In the new way the heat only moves from one place to its neighbour, so none can appear. On saved weather of all our worlds it works. Now it has to be built and tried inside the model.
