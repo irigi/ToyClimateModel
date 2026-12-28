@@ -1,6 +1,6 @@
 # The made energy: a temperature smoothing that keeps it (owner's decision 3 of 2026-12-28; questions 332, 350–354)
 
-Branch `energy-smoothing-repair`, 2026-12-28. **Plan and pass rule only; nothing is built.** Built and judged at today's 2.4 h, apart from the 12 h question (332).
+Branch `energy-smoothing-repair`, 2026-12-28. **Built, off by default; stages A and B done (section 6c), the Earth not yet.** Built and judged at today's 2.4 h, apart from the 12 h question (332).
 Kinds of numbers: *measured* = from saved states or records; *estimated*; *guessed*. All offline numbers: `tools/energy_smoothing_forms.py` (no code review yet; it is due before it scores a run).
 
 ## 1. What is wrong today
@@ -134,16 +134,16 @@ No single run reaches 24 h. The long T42 test of 12 h runs on the repaired code 
 - **352** *(owner, later)*: if passed, which of the longer Earth runs come before a change of the default? A default would also need a line in SPEC.md (§9.8 names only the pressure-surface correction). Neither is needed for the build.
 
 ## 6a. Stage A, first part (2026-12-28, after the freeze): **row A0 is MISSED, work stopped there**
-Code: `primitive/tdiff.rs`, key `[diffusion] conserve_energy`, off by default. Tests in `primitive/tests.rs`. No limit, test state or code was changed after the miss. **The test of A0 fails on this branch and is left failing.**
+Code: `primitive/tdiff.rs`, key `[diffusion] conserve_energy`, off by default. Tests in `primitive/tests.rs`. No limit, test state or code was changed after the miss. The test of A0 was left failing until question 353 was decided.
 
 | row | limit | today's form | flux form | |
 |---|---|---|---|---|
 | **A0 identity on the grid** | ≤ 1e-9 | 8.9e-3 | **2.3e-8** | **missed** |
 | A1 energy per level, Earth 2.4 h | ≤ 1 % of today's | 15.1 W m⁻² | 0.015 % | holds |
 | A2 12 h; 10 min; CO₂ 3 bar, 20 m s⁻², relief × 3 | ≤ 1 % | 3.5; 81; 17.6 W m⁻² | 0.016; 0.014; 0.098 % | holds |
-| A3 even surface pressure | ≤ 1e-10 K | – | not reached: it stands behind A0 in the same test | **open** |
+| A3 even surface pressure | ≤ 1e-10 K | – | not reached: it stands behind A0 in the same test | open then; section 6c |
 | A4 resting air over a mountain, m/s | < 0.25 of the σ form (2.438), < 1.5 of none (0.678) | 0.555 | 0.553 | holds |
-| A5 key off bit for bit; A6 restart, threads | | | not run | open |
+| A5 key off bit for bit; A6 restart, threads | | | not run | open then; section 6c |
 
 *The test state is far rougher than real weather:* it makes 15 W m⁻² with today's form, real states 0.1 to 0.4.
 
@@ -166,5 +166,38 @@ So the identity and the code are right, and **the limit was wrong for the model'
 - **Cases that still carry humidity as waves** (`moist_held_suarez*`, test cases) do smooth it: +0.0005 and +0.0007 mm/day (one state each, T21), below 1e-3.
 - *If humidity were ever smoothed like T:* −0.0002 and −0.0005 on Earth T42, but −0.001 to −0.010, mean −0.005 mm/day, on high land, above 1e-3. Then it would need the flux form too.
 
+## 6c. Rest of stage A, and stage B (2026-12-28; read once against the frozen rows)
+**All rows of A and B hold except A0 as first written; A0b holds.** Stage C (the Earth) is not started. Program of B2 to B6: `out/energy_smoothing/bin/toyclim_1f372f342b52`, sha256 fa7ebb49…; all return codes 0; one thread.
+
+| row | limit | result |
+|---|---|---|
+| A0b identity, grid twice as fine | ≤ 1e-9 | 2.1e-16 |
+| A3 even surface pressure | ≤ 1e-10 K | 0 |
+| A5 key off | bit for bit | `scripts/regress`: 6 cases, 1727 files, and today's Earth T42 against its anchor, 498 files: identical. High land, 10 days continued from a restart older than the key: accepted, identical to the old program |
+| A6 key on | bit for bit | restart and 1 against 3 threads the same bits; switching the key at a restart is refused both ways |
+| B1 SPEC.md M4 | see section 4 | rest 0 m/s; gravity waves ≤ 5.7e-4; mass 7.9e-16; JW06 T85 0.141 m/s |
+| B2 Held–Suarez T42 | SPEC.md M5 | jets 32.4 and 33.0 m/s at ±43.3°, σ 0.225; asymmetry 1.77 m/s; lowest level −5.6 and +4.4 m/s; trend 0.12 %. All five pass |
+| **B3 high land** | ±0.10 W m⁻² | **−0.027** (pieces −0.020 to −0.035); before +0.299 |
+| **B4 heights × 0.15** | ±0.10 | **−0.022**; before +0.087 |
+| **B5 no land** | ±0.10 | **+0.005**; before +0.121 |
+| **B6 Earth T21** | ±0.10 | **+0.006**; before +0.110 |
+| **B7 the smoothing's own share (decides)** | ≤ 0.01 | −0.0001; 0.0000; 0.0000; −0.0001 |
+| B8 water of the air | ≤ 1e-3 mm/day | −5.7e-5; −2.8e-5; −4.2e-6; −2.4e-5 (largest single 10-day piece 5.6e-4, as before) |
+| B9 largest Courant number | ≤ 0.8 | 0.319; 0.304; 0.325; 0.429 |
+| B10 steps above 0.8; above 1 | 0; 0 | 0; 0 |
+| B10 vertical Courant number; largest wind | ≤ 0.8; ≤ 89 m/s | 0.151; 78.8 |
+| B10 noise near the steepest land, T, K | ≤ 0.87; 1.03; 1.67 | 0.769; 0.965; 1.410 |
+| B10 the same, divergence, 10⁻⁶ s⁻¹ | ≤ 3.01; 3.28; 3.76 | 2.757; 3.001; 3.331 |
+| B11 left over, share of today's form | ≤ 1 % | 0.05; 0.002; 0.001; 0.09 %. **High land, relief × 3: 0.67 %** |
+
+- **It came out as foreseen** (section 3): high land −0.03 expected, −0.027 found; no land +0.02 and +0.005; Earth T21 about 0 and +0.006. The drop of the record on high land, 0.326, is what the offline tool gave for today's form (0.32 to 0.33).
+- **B7 is reckoned by the tool, not by the model itself.** That the model does the same follows from the fall of the records.
+- **B5 and B6:** their controls ran on older programs, so other later changes of the model are in these two runs as well.
+- **Time per step, Earth T42, one thread:** 75.4 → 78.6 s of processor time per day (3 runs each), **+4 %**, with a scatter of about 2 %. My estimate was 8 to 10 %.
+- *Seen beside it, no row:* the drift of total energy in the 30-day dry test (recorded, no limit in SPEC.md) grows from −6.2e-5 to −7.3e-5: the energy that the smoothing made had covered a part of another loss. Held–Suarez reached a Courant number of 0.814 (the 0.8 of B9 is for B3 to B6; not compared with a run of today).
+- **Code review** (medium, tool and code, before stage B): four findings, all in the reading tools, none in the model code; all mended. The gravest: `made_energy_restart.py` would have reported the full old made energy for a run with the new form. It now refuses such runs.
+
+Figure `docs/figures/energy-smoothing/held_suarez_flux_form.png` (B2): one westerly jet in each hemisphere at 43° and σ 0.2, easterlies near the ground in the tropics, two Hadley cells to about 29°, storms' temperature variance at 40° in the lower air; north and south nearly alike.
+
 ## 7. In plain words
-We blur the temperature a little at each step, to keep the model calm. Today's blurring treats thick and thin air alike, so it makes a little heat from nothing. The repair moves heat from place to place instead: what one place loses, its neighbour gains, counted by the weight of the air. A published paper shows that this keeps the energy; we carry it over to our stronger kind of blurring. On saved weather it works on all our worlds, and the correction CAM uses would have made mountains worse. The new code passes its energy test; one check of mine was set too strictly for the model's grid, and that must be decided before any run. On Earth we expect to see no difference in the climate.
+We blur the temperature a little at each step, to keep the model calm. Today's blurring treats thick and thin air alike, so it makes a little heat from nothing. The repair moves heat from place to place instead: what one place loses, its neighbour gains, counted by the weight of the air. A published paper shows that this keeps the energy; we carry it over to our stronger kind of blurring. On saved weather it works on all our worlds, and the correction CAM uses would have made mountains worse. Built and run on four worlds, it does so: on high land +0.30 watt per square metre became −0.03. One check of mine was set too strictly for the model's grid and stays on record as missed. The real Earth is still to be tried. On Earth we expect to see no difference in the climate.

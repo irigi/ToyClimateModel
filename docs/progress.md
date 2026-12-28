@@ -14322,3 +14322,18 @@ Plan frozen first (10ef249). Numbers: `docs/plans/energy-smoothing-repair.md`, s
 - **Vapour:** Earth and the high-land world do not smooth it at all, so no water is made there. Test cases with humidity in waves make 0.0005 to 0.0007 mm/day (limit 1e-3).
 
 **In plain words.** The new blurring is in the program, switched off, and in its energy test it does what it should. One of my checks asked for more digits than the coarse grid can give, so it failed. The rule says stop and ask, not change the check myself.
+
+## 2026-12-28 (energy-smoothing-repair, 3) — The repair does what it should on four worlds: all rows of stages A and B hold except A0 as first written; A0b holds (questions 332, 353; branch `energy-smoothing-repair`) — CHECKPOINT 2
+
+Rule changed before any test was touched (bd0b792): A0 stays missed, A0b and B11 added, no bare "PASSED" possible. All numbers: `docs/plans/energy-smoothing-repair.md`, section 6c. The key stays off by default; the Earth run (stage C) is not started.
+
+- **Energy made in the air, W m⁻², before → with the repair (limit ±0.10):** high land +0.299 → −0.027; heights × 0.15 +0.087 → −0.022; no land +0.121 → +0.005; Earth T21 +0.110 → +0.006. As foreseen.
+- **The smoothing's own share:** at most 0.0001 (limit 0.01; this row decides).
+- **Dry core:** all SPEC.md M4 and M5 tests hold with the key on. Held–Suarez jets 32.4 and 33.0 m/s at 43°.
+- **Key off:** bit for bit main (2225 files, today's Earth included); an older restart continues bit for bit.
+- **High land stays calm:** no step above Courant 0.8 (largest 0.32), noise near steep land as before.
+- **Cost:** +4 % per step on Earth T42.
+- **Code review:** four findings in the reading tools, mended before the runs.
+- **Not explained:** the small loss that is now visible on land worlds (−0.02 to −0.03).
+
+**In plain words.** The air of our worlds no longer gets warm from the blurring. What is left is a loss about ten times smaller, whose reason we do not know. The usual tests of the bare air pass as before, and the program is hardly slower. The real Earth over three years comes next.
