@@ -234,3 +234,22 @@ Question: smoothing of pressure-weighted temperature, a correction back to press
 - **Closing the whole budget with one number for T** is what CAM does and the GFDL core offers.
 - *Not read:* Laursen and Eliasen 1989 and Simmons 1987 (cited by PlaSim and IFS), the ECHAM3 and ECHAM4 reports (not reachable), the code of any model.
 
+## J. Ben 1 with 12 h smoothing, today's longwave (question 328, decided through the advisor on 2026-12-28, 04:25). Written before the start
+**Information only,** no benchmark, no proposal, no further value. Reason: the owner will weigh the smoothing against a new longwave for the dry planet.
+
+**First check, no reason against the run:** the case has no smoothing of its own (it runs with the code's default, del^8 and 2.4 h). The THAI protocol prescribes none: Fauchez et al. 2020, sect. 3.3, leaves resolution and time steps to each model, and its text names no smoothing of this kind. The judged program is there (`out/physfix/bin/toyclim_main_9938585`, sha256 7013a2f0...) and takes `[diffusion] tau` from the case; no build.
+
+**The run:** `cases/bench/thai/TEST_ONLY_ben1_tau12_t21.toml` = the judged case with `tau = "12h"`, and `t` added to the output. Same start (300 K everywhere), 1098 days, mean of days 366 to 1098. First the program repeats the judged run's first 61 days, bitwise, else stop. Runner `tools/ben1_tau12_run.sh`, 3 threads, output `out/ben1tau12/`.
+
+**Limits (coordinator, 28 Dec):** the judged mean surface temperature today is 228.3 K, the range 209.5 to 223.5 K.
+- **"a share":** it moves toward the range by more than 2 K **and** by more than its significance;
+- **"the wrong way":** it moves away by more than its significance;
+- **"not shown":** everything else.
+
+*Significance (my reading, before the run):* two errors of the difference of the two means. The error of one mean comes from the 13 global rows of days 366 to 1098, scatter about their line, widened for the memory of neighbouring rows. For the judged run it is 0.16 K.
+*Settled* is judged by section B (trend at most 1.0 K, balance 1.0 W m-2 over the last 366 days). If the run is not settled, that is said beside the word; the word does not change.
+
+**Beside it, no limits:** day and night means, coldest cell, made energy with sign (record of the whole run, and the tool of section H on the last state), share of air below 150 K, and the 54-term run (215.2 K). The judged run saved no `t`, so its cold air is known at day 1098 only, from the restart; the same is printed for all three.
+
+**Tried on known answers:** with the 54-term run in the place of the new one the tool gives 215.18 against 228.27 K, not settled (-1.03 K), 1.08 % of the air below 150 K, as recorded; made energy -0.024 and -0.046 as recorded.
+
