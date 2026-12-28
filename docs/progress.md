@@ -13547,6 +13547,13 @@ only vapour and liquid. Item 1 was corrected for both on 22/23 December with exi
 both. Checked by the coordinator in the paper, `gray.rs` and the saved settings. Effect on the gate unknown. Item 9 stays NOT MET. **Question 330 (OPEN, sent to the
 advisor):** two pairs of information runs with the paper's sunlight (T21 one change; T42 with 12 h and both changes).
 
+**Question 330 DECIDED (owner's decision given through the advisor, 28 Dec 10:25): both pairs, information only, no status, no re-judging.** R1: 1 and 3 bar at T21, sunlight
+straight down only, 2.4 h. R2: 1 and 3 bar at T42, 12 h, sunlight straight down and no freezing. From labelled copies of day 3000, 1500 days in five
+blocks. Settling rule, before the start: the first block is always left out; the second too if its value of the judged difference lies more than two errors of the last
+three blocks from their mean; all five are printed. R2: a trend above 0.02 K/yr over the kept blocks = "not settled", no reading. No extension without
+asking. Limits as for the T42 12 h pair, frozen and pushed before the start. Beside it, reading only: the same two settings looked up for every judged P7
+run, passed ones too, in one list with question 329. Whether a corrected case replaces the judged one is the owner's, in the end report.
+
 ## 2026-12-24 (vegetation-tuning-reading) — Vegetation, land evaporation and the tuning: plants have no resistance in plan or code; vegetation makes the land evaporate more (question 290; branch `vegetation-tuning-reading`)
 
 A reading: code, records, saved output, papers. Nothing built or run; steps 8–10 stay paused. All of it: `docs/plans/vegetation-tuning-reading.md`; tool `tools/vegetation_evaporation.py`.
