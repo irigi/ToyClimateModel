@@ -1,4 +1,6 @@
 # Item 4: which wind rule? (for the owner, 28 December 2026)
+**Decided by the owner on 28 December 2026: rule (d).** Exact wording in `planet-item-rules.md`, item 4. The page below is as the owner saw it.
+
 **In short:** Item 4 asks whether our winds on three slowly turning planets look like the published ones. My rule used one paper, and other published models would fail it. I recommend rule (d): judge only what all sources share, and the speed by the plan's own spread rule. **Our old run fails (a), (c) and (d) on speed. Only (b), which names no speed, could let it pass.**
 
 ## 1. What the sources say

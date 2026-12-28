@@ -23,7 +23,7 @@
   - If the ice removed above a cap carries more than 0.3 W/m², that number stands **in the verdict's own line**.
   - **A run too short for ten "years" is not judged.** There is no weaker check.
   - *Withdrawn, kept on record:* my first form asked for the trend to be below the limit *with* its error. Ten years leave an error of 0.01 to 0.05 K/yr, more than the limit, so nearly nothing could ever be judged (5 of 6 gates would have read "undecided"). **It was withdrawn after its numbers had been seen.**
-- **370, item 4: the patterns of Haqq-Misra et al. (2018)**, as in the rule below. Gyres are described, not judged.
+- **370, item 4: the patterns of Haqq-Misra et al. (2018).** *Replaced the same evening by the owner's rule, see item 4.*
 - **372, item 6: the cloud-cover row stays, sign only.** Second source: Yang & Abbot 2014 (arXiv 1403.0905), p. 4, "producing more clouds and increasing their optical depth".
 - **Grid:** items 1, 2 and 9 are judged at T42, item 7 at T21. Items 3, 4, 5 and 6 are judged at T21, with T42 only where undecided and with the owner's word above 24 h. **Item 2 is judged anew at T42 together with item 9, after the repairs.** Every verdict still names its grid.
 - **Tool:** `tools/thai_hab1.py` keeps its old own-check line until the information run has been read as written beforehand. Then the line gets the decided rule and both are printed. `tools/own_settling.py` prints the decided rule under that name and says "NOT JUDGED" for runs under ten "years".
@@ -132,7 +132,33 @@ Anything else is undecided. *Item met* = both rows met and all three runs settle
 **Case to write:** `yang13_s1600_t21.toml` brought up to date, and copies at 1200 and 2000. The known dim cloud deck (`cloud-deck-diagnosis.md`) is not repaired; it lowers the albedo, not necessarily the trend.
 
 ## Item 4: wind patterns at three rotation periods
-**NO PASS RULE AT PRESENT (question 388, 28 Dec 2026).** The decision on question 370 ("the patterns of Haqq-Misra et al. are judged") is suspended, not replaced, until the owner has set a rule; options in `docs/plans/item4-options.md`. SPEC.md's own sentence stays as it is. What follows below is the suspended proposal. **No wind of the three item 4 runs, nor of our Hab 1 run, is read before that**; `tools/planet_items.py` refuses it.
+### The rule (owner, 28 Dec 2026: rule (d) of `item4-options.md`)
+Written with our old run's numbers known (speed 69.6, not settled; it fails row 2) and before any wind of a new run was read. It replaces the decision on question 370.
+
+**Three planets** as in "Which runs": slow (44.33 days), intermediate (8.83), fast (4.51). All numbers are the eastward wind on pressure levels, averaged over time and over all longitudes, then over pressure in the layer, then over area in the belt.
+
+| row | planet | measured | met | not met |
+|---|---|---|---|---|
+| **1. Eastward over the equator** | intermediate and fast | 100 to 250 hPa, 10° S to 10° N | above 0 by more than its error | below 0 by more than its error |
+| **2. Speed** | intermediate and fast | 200 to 300 hPa, 60° S to 60° N | at or below **59 m/s** by at least its error | above 59 m/s by more than its error |
+| **3. Grows from slow to fast** | all three | the number of row 2 | both steps up (slow to intermediate, intermediate to fast), each larger than its error | either step down by more than its error |
+
+- **59:** SPEC.md's spread rule P-2. Published range 14 (Haqq-Misra et al. 2018) to 43.8 (ExoCAM in Sergeev et al. 2022); 43.8 − 14 = 29.8; half of it 14.9; 43.8 + 14.9 = 58.7, rounded to 59. The lower end (−0.9) limits nothing.
+- **Time and error:** the last ten "years", error 95 % from their spread, as in "Common". The information runs read their last five.
+- **Weights:** pressure: straight lines between the saved levels (100, 150, 200, 250, 300 hPa). Area: the model's own latitude weights; a latitude row counts if its middle lies in the belt.
+- *Item met* = all rows met and all three runs settled. *Not met* = settled and a row not met. Anything else is undecided.
+- **The slow planet has no limit of its own**, only its place in row 3.
+- **Drawn and described, not judged:** jets, gyres, overturning, the halves east and west of the star.
+- **Weakness, known to the owner:** the rule is mild. It would not notice wrong jets, or a wind too weak on the intermediate planet.
+
+**Filled in by me, where the options page left it open** (plainest reading, not chosen by the old run):
+1. "Over the equator" = 10° S to 10° N, the belt behind the numbers of the options page. "Eastward" = above zero by more than the error.
+2. "Grows" = all three in order, by any amount beyond the error, as in item 6. No size is asked.
+3. Pressure levels, because the published range was computed on them. The old run had only model levels (sigma 0.2 to 0.3).
+4. The limit is 59.0, the owner's number, not 58.7.
+5. **Row 2 also holds for the fast planet**, because the owner exempted only the slow one. **A doubt:** the range 14 to 43.8 was put together for the intermediate planet. For the fast one Haqq-Misra has "over 40" with no upper end, so a fast planet as in that paper could fail row 2. To be confirmed before the 2600 K run is read.
+
+*What follows down to "Set-up against the paper", except "Which runs", is the withdrawn proposal of question 370, kept on record. Its marks are drawn, not judged.*
 
 **SPEC.md:** "three rotation periods spanning their slow, intermediate and fast regimes; the circulation pattern (day–night overturning vs. superrotation and stationary Rossby gyres vs. mid-latitude jets) matches the regime the paper assigns."
 
@@ -229,16 +255,20 @@ AD Leo's measured quiet spectrum, the file the paper names (p. 12; Segura et al.
 
 | run | result | would mean | would not mean |
 |---|---|---|---|
-| **4, 3000 K** | mark 2 again far above 24 m/s (say over 40) | the strong wind of the old run was no accident of its blackbody star or old settings; a fault to look for before the tuning, first in smoothing and friction | which cause it is; nor that the gate must fail after the repairs |
-| | mark 2 from 24 to 40 m/s | too strong for the paper's regime, but star or settings since then took away much of it | a fault of the same size as in the old run |
-| | mark 2 below 24 m/s | star or settings since then made the difference | that item 4 is met: the other two planets and marks 1 and 3 belong to it |
-| | mark 1 "no" or mark 3 "no" | the shape of the flow differs from the paper's; noted beside mark 2 | a separate fault: a too strong wind can cause both |
-| | mark 2 above 24 m/s but inside the spread of published models for a like planet (lowest to highest of the four THAI Hab 1 models, same quantity) | **reported as exactly that, not as a fault shown**; this goes before the two rows above on 24 and 40 m/s | that the wind is right; the rule's limit stays 24 m/s |
-| **4, 2600 K** | mark 2 above 24 m/s | as the paper's fast planet, but **says little if 3000 K is above too**: then our model blows hard everywhere | that the regime is right |
-| | mark 1 "yes" (both cells at least 90°) | our circulation doesn't change with the period as the paper's does | a fault by itself if its smaller cell lies near 90° |
-| **4, 3700 K** | mark 2 above 24 m/s | the fault reaches the slow planets, where the paper has about 3 m/s; the strongest warning of the three | – |
-| | mark 1 "no" or mark 3 "yes" with mark 2 below 24 m/s | the shape differs from the paper's slow planet although the wind is weak | which cause it has |
-| | all three marks as in the paper | the slow regime works today | anything for the faster ones |
+| **4, 3000 K** | row 2 above 59 m/s | too fast by the rule; a fault to look for before the tuning, first in smoothing and friction | which cause it is; nor that the gate must fail after the repairs |
+| | row 2 from 44 to 59 m/s | above all published models, but within the rule | a fault shown |
+| | row 2 from 35 to 44 m/s | inside the spread of the four THAI models | that the wind is right |
+| | row 2 from 14 to 35 m/s | between the two published answers | a fault shown |
+| | row 2 below 14 m/s | weaker than all published models; the rule doesn't notice it, so it is said | a failure |
+| | row 1 westward | against every source; a fault to look for | which cause it is |
+| | row 1 eastward | as every source | much: it is the mildest row |
+| **4, 2600 K** | row 1 | as for 3000 K | as for 3000 K |
+| | row 2 above 59 m/s | too fast by the rule as written; the published "over 40" has no upper end, so it is a weaker sign than at 3000 K | a fault as clear as at 3000 K |
+| **4, 3700 K** | any speed | counts only in row 3; the published values are about 3 (Haqq-Misra), about 4 to 5 for the whole air (Noda) | a failure by itself |
+| **4, all three** | both steps up, larger than their error | the wind answers to the period as in both papers with three planets | that its size is right |
+| | a step down, larger than its error | our wind doesn't follow the period as published; a fault to look for | which planet is wrong |
+| | a step within its error | nothing | "no change" |
+| **4, marks and maps** | jets, gyres, overturning | described beside the sources, which differ among themselves | anything for the rule |
 | **6, albedo** | both steps up and larger than their error | the cloud answer has the paper's sign | that its size or the clouds are right; the paper's steps are only 0.04 and 0.02 |
 | | a step down and larger than its error | a fault in how clouds answer to sunlight; it would bear on warming in general | that the known dim deck is the cause |
 | | a step within its error | nothing | "no change" |
@@ -254,7 +284,7 @@ AD Leo's measured quiet spectrum, the file the paper names (p. 12; Segura et al.
 
 **The old 70 m/s and the new number.** Old: `climatology/zonal_u.npy` of the run `hm18_fix` (time and zonal mean on the model's own levels, days 900 to 1800), mass mean of the levels with sigma 0.2 to 0.3 (about 200 to 300 hPa), area mean from 60° S to 60° N: 69.6 m/s. The new tool repeats it (`planet_items.py old`: 69.6). The paper's quantity is the same kind, the zonal-mean wind of its Fig. 9 (p. 31), on pressure levels and also for the halves east and west of the star. The tool prints both ways for every planet. Two differences stay: the paper's "at most about 14" is read off a colour scale, and its figure shows the warmer planet of the star (7.65 days, 1575 W/m²), not ours (8.83 days, 1299 W/m²).
 
-**Second source for the winds of the 3000 K planet (information; the rule and its limit of 24 m/s are unchanged; read 28 Dec before any wind of our Hab 1 run).** The four THAI Hab 1 models, Sergeev et al. (2022, Planet. Sci. J. 3, 212, doi 10.3847/PSJ/ac6cf2), Fig. 10 (p. 18 of arXiv:2109.11459), a contour picture with lines every 10 m/s, so good to about 5 m/s. Their published fields give the same quantity directly (`tools/thai_hab1_winds.py`; at 250 hPa it repeats the picture's contours):
+**Second source for the winds of the 3000 K planet (read 28 Dec before any wind of our Hab 1 run; the 24 m/s named here are the withdrawn limit).** The four THAI Hab 1 models, Sergeev et al. (2022, Planet. Sci. J. 3, 212, doi 10.3847/PSJ/ac6cf2), Fig. 10 (p. 18 of arXiv:2109.11459), a contour picture with lines every 10 m/s, so good to about 5 m/s. Their published fields give the same quantity directly (`tools/thai_hab1_winds.py`; at 250 hPa it repeats the picture's contours):
 
 | m/s | mark 2 (200–300 hPa, 60° S–60° N) | east / west half | mark 3: 45–75° less 0–20° | over the equator, 100–250 hPa |
 |---|---|---|---|---|
@@ -267,7 +297,7 @@ AD Leo's measured quiet spectrum, the file the paper names (p. 12; Segura et al.
 - **All four lie above item 4's limit of 24 m/s**, and three of four fail mark 3. The limit rests on one model.
 - **How far that goes:** Hab 1 turns in 6.1 days, between item 4's intermediate planet (8.83) and its fast one (4.51), and has the star of the fast one, for which Haqq-Misra has over 40 m/s. So the four models don't prove its "14" wrong. Noda's winds are about a quarter lower at 8.83 than at 6.1 days; the four models scaled that way would have about 27 to 34 m/s [estimate], still above 24.
 - A like planet, not the same: Hab 1 has a 2600 K star, 6.1 days, 900 W/m², 400 ppm CO₂, 0.91 Earth radii, 9.12 m/s²; item 4's has 3000 K, 8.83 days, 1299 W/m², no CO₂, Earth's size and gravity.
-- **Reading, fixed now that the spread is known:** 35 to 44 m/s is "inside the spread", no fault shown. 24 to 35 m/s lies between the two published answers, no fault shown either. Above 44 m/s is above all five models; the old 69.6 m/s is 1.6 times the highest. This goes before the rows on 24 and 40 m/s in the table.
+- **Reading, fixed now that the spread is known:** 35 to 44 m/s is "inside the spread", no fault shown. 24 to 35 m/s lies between the two published answers, no fault shown either. Above 44 m/s is above all five models; the old 69.6 m/s is 1.6 times the highest. Since the owner's rule this is description only; the rule's limit is 59 m/s.
 
 **Noda et al. (2017, Icarus 282, 1–18, doi 10.1016/j.icarus.2016.09.004).** Another quantity, so only for the size: wind over the equator at sigma 0.17 (Fig. 4c, p. 5, good to about 3 m/s; finer grids Fig. A.1, p. 16) and the mean of the whole air mass (Fig. 7, p. 9, about 1 m/s; finer grids Fig. A.2, p. 16). Ω* is Earth's day over the planet's; between its runs I drew a straight line.
 

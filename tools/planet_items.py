@@ -7,8 +7,9 @@ the rules' limits. Prints no verdict word: these are not the judged runs.
   python tools/planet_items.py old RUN                    the wind of an older run (climatology/zonal_u.npy), the old way
   python tools/planet_items.py test
 
-Question 388: item 4 has no pass rule until the owner sets one, and no wind of its runs, nor of our Hab 1 run, is read before
-that. So item4 prints only temperature and balance, and old refuses such a run, unless it is released by name:
+Item 4 prints the three rows of the owner's rule (28 Dec 2026) first, then the older marks, which are drawn, not judged. No
+wind of its runs, nor of our Hab 1 run, is read before the coordinator says so: item4 prints only temperature and balance, and
+old refuses such a run, unless it is released by name:
 --wind-released i4_3000k (several names with commas; hab1 for the Hab 1 run). The switch is used only on the coordinator's word.
 
 Every piece RUN/yNN is one "year". Items 4 and 6: means over the last five years; errors are 95 % from the spread of the
@@ -178,14 +179,13 @@ def extent(x, start, way, step):
     return end * step, strongest
 
 
-def line(label, x, limit=None, unit="", paper="", at_least=False):
-    """One number with error, drift and its limit; returns mean, error and drift. x: one value a year. at_least: a number
-    equal to the limit has reached it (mark 1), else it must be above."""
+def line(label, x, limit=None, unit="", paper=""):
+    """One number with error, drift and its limit; returns mean, error and drift. x: one value a year."""
     m, h, s, hs = summary(x)
     flag = ""
     if limit is not None:
         def over(v):
-            return "reached" if at_least and v >= limit - 1e-9 else "above" if v > limit else "below"
+            return "above" if v > limit else "below"
 
         flag = f"  limit {limit:g}: {over(m)}, {'clear of' if abs(m - limit) > h else 'WITHIN'} its error"
         if over(m) != over(m + 10 * s):
@@ -230,21 +230,60 @@ def held(name, released):
     return (name.startswith("i4_") or name == "hab1") and name not in released
 
 
+SPEED_LIMIT = 59.0  # P-2: 14 to 43.8 is 29.8 wide, half of it 14.9, 43.8 + 14.9 = 58.7; the owner's number is 59
+
+
+def judged(maps, lat, w):
+    """Item 4's two numbers of one year, from u at LEVELS (level, latitude, longitude): the zonal-mean eastward wind over the
+    equator (100-250 hPa, 10S-10N) and its speed (200-300 hPa, 60S-60N), means over pressure and area [m/s]."""
+    u = maps.mean(axis=2)
+    return belt(on_levels(u, None, 100, 250), lat, w, 0, 10), belt(on_levels(u, None, 200, 300), lat, w, 0, 60)
+
+
+def step(low, high):
+    """high less low, its error, and whether ten more years of drift would change the answer (up, down, within the error)."""
+    (m0, e0, s0), (m1, e1, s1) = low, high
+    d, e, s = m1 - m0, math.hypot(e0, e1), s1 - s0
+    now, later = [0 if abs(v) <= e else math.copysign(1, v) for v in (d, d + 10 * s)]
+    return d, e, now != later
+
+
+def item4_steps(speed):
+    """Row 3 of the rule: the speed grows from the slow over the intermediate to the fast planet."""
+    print("\nrow 3, speed grows from slow to fast (the rule asks: both steps up, each larger than its error)")
+    for lo, hi in (("i4_3700k", "i4_3000k"), ("i4_3000k", "i4_2600k")):
+        if lo in speed and hi in speed:
+            d, e, flip = step(speed[lo], speed[hi])
+            print(f"  {lo} to {hi}: {d:+.3f} +/- {e:.3f} m/s, {'larger' if abs(d) > e else 'NOT larger'} than its error"
+                  + ("; DRIFT COULD CHANGE IT" if flip else ""))
+        else:
+            print(f"  {lo} to {hi}: not read, a run is missing or held")
+
+
 def item4(out, released=()):
+    speed = {}
     for name, (regime, m1, m2, m3, p2, p3) in ITEM4.items():
         r = load(out / name, N + 1)
         if r is None:
             continue
         head(r, N)
         if held(name, released):
-            print("  WINDS NOT READ: held until item 4 has a pass rule (question 388)")
+            print("  WINDS NOT READ: held until released (question 388)")
             continue
         lat, w, lon = r.lat, r.w, r.grid.lon
         sub = r.meta["config"]["orbit"]["substellar_lon"]
-        print(f"  the paper calls this planet {regime}: mark 1 {m1}, mark 2 {m2}, mark 3 {m3} (its figures show a warmer planet of "
+        maps = {y: np.stack([r.map(y, f"u{p}") for p in LEVELS]) for y in r.years[-N:]}
+        rows = np.array([judged(maps[y], lat, w) for y in r.years[-N:]])
+        print("  THE RULE (owner, 28 Dec 2026):")
+        slow = name == "i4_3700k"
+        line("row 1: eastward over the equator, 100-250 hPa, 10S-10N [m/s]", rows[:, 0], None if slow else 0)
+        speed[name] = line("row 2: speed, 200-300 hPa, 60S-60N [m/s]", rows[:, 1], None if slow else SPEED_LIMIT)
+        if slow:
+            print("    the slow planet has no limit in rows 1 and 2; its speed counts in row 3")
+        print("  DRAWN, NOT JUDGED:")
+        print(f"  Haqq-Misra et al. call this planet {regime}: mark 1 {m1}, mark 2 {m2}, mark 3 {m3} (its figures show a warmer planet of "
               "the same star)")
         old = r.per_year(lambda y: old_marks(y, r.meta, lat, w), N)
-        maps = {y: np.stack([r.map(y, f"u{p}") for p in LEVELS]) for y in r.years[-N:]}
         k6 = LEVELS.index(600)
         res, east, west = [], [], []
         for y in r.years[-N:]:
@@ -255,23 +294,22 @@ def item4(out, released=()):
             west.append(c[2] if c else 0.0)
             print(f"    {y.name}: rising air at {c[0] - sub:+.0f} deg from the star, cells {c[1]:.0f} east, {c[2]:.0f} west, "
                   f"strength {c[3] / 2e11:.0f}e11 kg/s" if c else f"    {y.name}: no rising air within 90 deg of the star")
-        line("mark 1: shorter of the two cells at 600 hPa [deg]", np.minimum(east, west), 90, at_least=True)
+        line("mark 1: shorter of the two cells at 600 hPa [deg]", np.minimum(east, west), paper="at least 90, fast planet less")
         print(f"    mass flow left at 1000 hPa: {max(res):.2f} of the strongest (0 would be exact)")
-        line("mark 2, the OLD way: sigma 0.2-0.3, 60S-60N [m/s]", old[:, 0], 24, paper=p2)
+        line("mark 2, the OLD way: sigma 0.2-0.3, 60S-60N [m/s]", old[:, 0], paper=p2)
         if name == "i4_3000k":
-            m, (lo, hi) = old[:, 0].mean(), THAI_MARK2
+            m, (lo, hi) = rows[:, 1].mean(), THAI_MARK2
             print(f"    published models of a like planet (THAI Hab 1): {lo} to {hi} m/s; this run is "
                   + ("above them all" if m > hi else "inside their spread" if m >= lo else "below them all"))
-        side = {"whole planet": np.ones(len(lon), bool), "east of the star": ((lon - sub) % 360) < 180,
-                "west of the star": ((lon - sub) % 360) >= 180}
+        side = {"east of the star": ((lon - sub) % 360) < 180, "west of the star": ((lon - sub) % 360) >= 180}
         for label, k in side.items():
             x = [belt(on_levels(maps[y][:, :, k].mean(axis=2), None, 200, 300), lat, w, 0, 60) for y in r.years[-N:]]
-            line(f"mark 2, as the paper's Fig. 9 (hPa), {label} [m/s]", x, 24 if label == "whole planet" else None,
-                 paper=p2 if label == "whole planet" else "")
+            line(f"row 2's speed, {label} [m/s]", x)
         x = [maps[y].mean(axis=2)[LEVELS.index(100):].max() for y in r.years[-N:]]
         line("strongest zonal-mean wind at 100 hPa and below [m/s]", x, paper="colour scale ends at 40")
-        line("mark 3: 45-75 deg less 0-20 deg, sigma 0.3-0.4 [m/s]", old[:, 1], 0, paper=p3)
-        line("wind over the equator, sigma 0.1-0.25 [m/s]", old[:, 2], 0)
+        line("mark 3: 45-75 deg less 0-20 deg, sigma 0.3-0.4 [m/s]", old[:, 1], paper=p3)
+        line("wind over the equator, sigma 0.1-0.25 [m/s]", old[:, 2])
+    item4_steps(speed)
 
 
 # the same quantity in the four published models of THAI Hab 1, a like planet (tools/thai_hab1_winds.py): lowest, highest
@@ -299,11 +337,8 @@ def item6(out):
     for lo, hi in ((1200, 1600), (1600, 2000)):
         if lo in got and hi in got:
             for i, row in enumerate(("row A, albedo", "row B, day-side cover")):
-                (m0, e0, s0), (m1, e1, s1) = got[lo][i], got[hi][i]
-                d, e, s = m1 - m0, math.hypot(e0, e1), s1 - s0
-                # up, down or within the error: the three answers of the rule
-                now, later = [0 if abs(v) <= e else math.copysign(1, v) for v in (d, d + 10 * s)]
-                flip = "; DRIFT COULD CHANGE IT" if now != later else ""
+                d, e, changes = step(got[lo][i], got[hi][i])
+                flip = "; DRIFT COULD CHANGE IT" if changes else ""
                 print(f"  {row:22} {lo} to {hi}: {d:+.4f} +/- {e:.4f}, {'larger' if abs(d) > e else 'NOT larger'} than its error{flip}"
                       + (f"; paper {ITEM6[hi][0] - ITEM6[lo][0]:+.2f}" if i == 0 else ""))
 
@@ -386,6 +421,16 @@ def self_test():
     psi = walker(u, lat, 1.0e6, 10.0)
     assert abs(psi[-1].max() / (math.pi * 1e6 * 1e5 / 10.0) - 1) < 0.01, psi[-1].max()
     assert abs(belt(on_levels(u[:, :, :1].mean(axis=2) * 0 + 7.0, None, 200, 300), lat, np.ones(32), 0, 60) - 7) < 1e-12
+    # item 4's rows: the right layer, belt and weight, and the three answers of a step
+    p = np.array(LEVELS, float)
+    ones = np.ones((len(LEVELS), 32, 64))
+    a, b = judged(ones * p[:, None, None], lat, np.ones(32))
+    assert abs(a - 175) < 1e-9 and abs(b - 250) < 1e-9, (a, b)
+    a, b = judged(ones * (abs(lat) <= 10)[None, :, None], lat, np.ones(32))
+    assert a == 1 and abs(b - (abs(lat) <= 10).sum() / (abs(lat) <= 60).sum()) < 1e-12
+    assert judged(-ones, lat, np.ones(32)) == (-1.0, -1.0)
+    assert step((3, 1, 0), (14, 1, 0))[2] is False and step((14, 1, 0), (15, 1, 0.3))[2] is True
+    assert step((3, 0, 0.0), (4, 0, -0.2))[2] is True
     half = np.linspace(0, 1, 11)
     v = np.arange(10.0)[:, None] * np.ones((1, 32))
     assert abs(layer(v, half, 0.2, 0.4)[0] - 2.5) < 1e-12
@@ -412,7 +457,7 @@ def main():
     if a.what == "old":
         for part in p.resolve().parts:
             if held(part.removesuffix("_t21"), released):
-                print(f"{p}: WINDS NOT READ: held until item 4 has a pass rule (question 388)")
+                print(f"{p}: WINDS NOT READ: held until released (question 388)")
                 return 1
         meta = json.loads((p / "meta.json").read_text())
         lat, w = np.degrees(np.array(meta["grid"]["lat"], float)), np.array(meta["grid"]["weights"], float)
