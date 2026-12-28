@@ -1353,6 +1353,15 @@ Metrics every world suite includes:
   *(Owner, 2026-11-21, open question 12: was a 5-year trend below 0.02 K/yr and ±1 W m⁻²
   over 5 years; the 5-year trend of annual means is below the noise of a 20 m slab with sea
   ice, and ±1 W m⁻² allows ~3 K of drift at the P4 sensitivity.)*
+  *(Advisor in the owner's place, 2026-12-28, questions 366 and 168 b, one rule for all
+  planets; the two numbers are unchanged:)*
+  - the balance is taken **after counting the heat that only goes into ice**: growing sea
+    ice, snow piling up on it, and ice or snow removed above a thickness cap;
+  - if the ice removed above a cap amounts to more than 0.3 W m⁻², the verdict itself says
+    so: "met, with ice removed at N W m⁻²" or "not met, with …";
+  - a "year" is the whole number of orbits nearest to 365 days;
+  - the 95 % error of the trend is printed beside it and does not enter the test;
+  - a run too short for ten such years is not judged; no weaker check takes its place.
 
 #### 9.5.3 Reference data
 
@@ -1641,11 +1650,20 @@ figure that mirrors the paper's key figure. Minimum set:
    Noda et al. (2017): three rotation periods spanning their slow, intermediate and fast
    regimes; the circulation pattern (day–night overturning vs. superrotation and
    stationary Rossby gyres vs. mid-latitude jets) matches the regime the paper assigns.
+   *Corrected 2026-12-28 (question 370, P-3):* the bracket was written from memory and does
+   not fit Haqq-Misra et al. (arXiv 1710.00435), whose patterns are judged: slow, a
+   "thermally-direct circulation" with rising air on the day side (p. 11); intermediate,
+   "strong upper-atmosphere superrotation" and "asymmetric zonal jets at midlatitudes"
+   (p. 12); fast, "weak convective motion beneath the substellar point" (p. 12) and "very
+   strong superrotation at all latitudes" (p. 15). Gyres are described, not judged.
 5. **Stellar type and ice**, Shields et al. (2013): the instellation at which an aquaplanet
    freezes over is lower for an M-dwarf spectrum than for a G star (sign required;
    magnitude by the spread rule).
 6. **Substellar clouds**, Yang, Cowan & Abbot (2013): for a slowly rotating synchronous
    planet the day-side cloud cover and the planetary albedo increase with instellation.
+   *Source of the cloud-cover part (question 372, 2026-12-28):* Yang & Abbot (2014, arXiv
+   1403.0905, p. 4), same planet: higher insolation "drives stronger convection, producing
+   more clouds"; the 2013 paper shows the albedo only. Sign only, no number is published.
 7. **Obliquity**: aquaplanets at 0°, 23.5°, 54°, 90° (e.g. Ferreira et al. 2014;
    Linsenmeier et al. 2015): at 90° the annual-mean equator is colder than the poles and
    the seasonal cycle is extreme; meridional temperature gradient changes sign near 54°.
@@ -1658,6 +1676,12 @@ figure that mirrors the paper's key figure. Minimum set:
 
 **Accept:** items 1–7 and 9 pass their criteria; item 8 recorded. A benchmark that fails
 goes to "Open questions" with the evidence; more than two failures block P8.
+
+**Grid of the judged runs** (advisor in the owner's place, 2026-12-28). A planet gate is
+judged on its paper's own grid, or the nearest one of ours, where a run on it stays within
+the owner's limits on run length; otherwise on T21. The verdict names the grid as a limit
+where it is coarser than the paper's. So: items 1 (its paper ran T85), 2 and 9 at T42;
+item 7 at T21, as its paper; items 3 to 6 at T21, and at T42 only if undecided there.
 
 #### PV — Vegetation–climate feedback (after P7, before P8; owner, 2026-12-07)
 
