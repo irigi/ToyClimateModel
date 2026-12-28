@@ -13702,6 +13702,10 @@ change of the advisor's "existing years", which are without the repair and would
 on a grid twice as fine, limit 1e-9 unchanged, labelled as added after the miss. **The final word can't be a bare "PASSED":** "all rows hold except A0 as first written; A0b holds"; the owner decides on switching it on with that sentence in view. Stage B also prints the remainder of A1 for
 every world, limit 1 % as written. No criterion of the owner's is touched; the owner was told of the miss and is told of this ruling.
 
+**Question 356 decided (coordinator, 28 Dec 16:43): the long T42 pair runs on the case of the energy repair's Earth years** (ladder step 1 with the sea roughness key, repair on), not on today's defaults. Else the comparison for the step's own effect would mix step and sea.
+Limit to be said with the result: the sea roughness key is off by default. The shorter step is 10 min; probably four judged years after two, 20 to 23 h a run (estimate, `earth-smoothing` 0a239db). Above a Courant number of 0.8 at that step: "not held" (SPEC.md 9.8).
+"Energy piles up" is not counted as the one false word of question 351, but the final word always carries it.
+
 ## 2026-12-24 (vegetation-tuning-reading) — Vegetation, land evaporation and the tuning: plants have no resistance in plan or code; vegetation makes the land evaporate more (question 290; branch `vegetation-tuning-reading`)
 
 A reading: code, records, saved output, papers. Nothing built or run; steps 8–10 stay paused. All of it: `docs/plans/vegetation-tuning-reading.md`; tool `tools/vegetation_evaporation.py`.
