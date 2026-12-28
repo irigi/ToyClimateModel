@@ -13472,6 +13472,16 @@ Plan and tool committed before each start; stop rules as before; at most 12 thre
 published smoothing values; costs and choices of a repair of the made energy, no design; one page per failed gate; the stability of the Earth
 with 12 h in plain numbers; the driest-land row with the gate's own range; one sentence on the unknown small loss, no search this week.
 
+**Question 328, both runs started; two pages for the owner's report ready, 28 Dec 04:40.** Item 1 (fast, T42, 12 h) runs since 04:31 (limits 20a8c25,
+before the start). Ben 1 (12 h, today's longwave) runs since 04:33 (fe32b21); its first 61 days as judged were repeated bitwise.
+*Costs of a repair of the made energy* (`investigation-dry-planet` section K): whole-budget fixer 2 to 4 h of work by an agent; better
+pressure-surface correction 3 to 8 h; both need Earth's gates again (about 40 machine hours), all judged planet runs about 190; none makes a
+failed test pass by itself. Estimates are the worker's.
+*Published smoothing values* (`earth-smoothing` e7fa164, section 7): at the smallest wave ours (2.4 h, the Held-Suarez value) is shorter than in
+every full Earth model listed at T21 and T42 but PlaSim's divergence at T42 (1.4 h). **But the order matters:** at T42 and wavenumber 28 it is 59 h for ours,
+69 h for CAM 3, 290 h for del-8 with 12 h, 490 h for ECHAM (calculated; repeated by the coordinator). CAM and ECHAM shorten the time on
+finer grids from about T30, ours does not change. None of the four THAI models has a spectral core.
+
 ## 2026-12-24 (vegetation-tuning-reading) — Vegetation, land evaporation and the tuning: plants have no resistance in plan or code; vegetation makes the land evaporate more (question 290; branch `vegetation-tuning-reading`)
 
 A reading: code, records, saved output, papers. Nothing built or run; steps 8–10 stay paused. All of it: `docs/plans/vegetation-tuning-reading.md`; tool `tools/vegetation_evaporation.py`.
