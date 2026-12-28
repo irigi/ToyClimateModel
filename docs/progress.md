@@ -13819,6 +13819,8 @@ Four rules, each tried on every published model; the worker and the coordinator 
 4. **One repetition of the settling test for every planet** (9.5.2): fixed beforehand, read alone, the range judged on the piece that settled, both pieces reported, never a third. Earlier verdicts stay.
 Points 1 and 4 go into SPEC.md by one small PR after #188.
 
+**#188: the owner's word, 28 Dec 23:03:** "no objection to #188, you can merge it." Order given to the merger at once (head aa91b3e). **Old branches on GitHub (owner's order to delete the obsolete ones):** of the 12 branches last touched on 24 Dec or before, only `coord-rulings-2026-12-24c` (513a782) is wholly in main; deleted on GitHub. The other 11 hold work that is not in main and stay.
+
 ## 2026-12-24 (vegetation-tuning-reading) — Vegetation, land evaporation and the tuning: plants have no resistance in plan or code; vegetation makes the land evaporate more (question 290; branch `vegetation-tuning-reading`)
 
 A reading: code, records, saved output, papers. Nothing built or run; steps 8–10 stay paused. All of it: `docs/plans/vegetation-tuning-reading.md`; tool `tools/vegetation_evaporation.py`.
