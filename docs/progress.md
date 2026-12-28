@@ -13514,6 +13514,19 @@ Air loses energy in both runs (-0.048 and -0.070 W/m2), not by the smoothing; ca
 No verdict on item 1, no setting; its cause stays unknown. The coordinator repeated both rows with their errors from the saved mean fields, by an
 own script. **All runs approved for question 328 are read.** Still running: 0 degrees of tilt.
 
+**0 degrees of tilt: NOT SETTLED after 50 model years, 28 Dec 10:17; the owner's 20 extra years are used up, the run is not extended.** Branch
+`investigation-dry-planet` 30c3e55, plan sections M (windows and rules, a13e340, before the maps were opened) and M2. Limits unchanged; extended after the
+first results were seen, by the owner's order. Years 31 to 40: +0.0290 K/yr and -0.323 W/m2, both limits missed. Years 41 to 50: **+0.0516 K/yr missed**
+(limit 0.02), balance -0.233 W/m2 met (limit 0.3). By the rule "drifts" over years 31 to 50 (+0.034 K/yr), "not told apart from wandering" over 11 to 50
+(+0.012). The balance is met in larger part because the stores began to gain heat (+0.054 of +0.090 W/m2), the rest because less ice is thrown away
+(0.377 to 0.342; less ice at the 3 m cap). **Correction: the coordinator had told the owner that this planet almost certainly could not meet the balance
+limit; it did.** The warming is in the north: 30 to 60 N ice cover 0.102 to 0.053, +0.75 K from years 31-40 to 41-50, the south unchanged, although both halves
+get the same sunlight. A swing or the start of an ice retreat as at 23.5 degrees: cannot be told from 50 years. Made energy +0.122 W/m2, as large as
+the whole gain of the stores (0.108); arithmetic, no cause, no verdict of the leak rule. **Item 7, row for 0 degrees:** pole less equator -61.52 K, sign
+right, unsettled. **Sign change stays 42.1 degrees, item 7 stays NOT MET.** The coordinator repeated trends, net at the top, ice flow, belts and the item 7
+row from the saved output by an own script; the split of the balance, the ice at the cap and the chances are the worker's (`item7_icecap.py` has no
+code review). **All runs approved for the investigation week are finished; nothing runs.**
+
 ## 2026-12-24 (vegetation-tuning-reading) — Vegetation, land evaporation and the tuning: plants have no resistance in plan or code; vegetation makes the land evaporate more (question 290; branch `vegetation-tuning-reading`)
 
 A reading: code, records, saved output, papers. Nothing built or run; steps 8–10 stay paused. All of it: `docs/plans/vegetation-tuning-reading.md`; tool `tools/vegetation_evaporation.py`.
