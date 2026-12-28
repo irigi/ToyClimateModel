@@ -1,5 +1,24 @@
 # One more attempt at the longwave formula, with the ozone heating: a design
 
+## FINAL WORD (28 December 2026)
+**Verdict: NOT PASSED, stopped at the entry. The tuning starts without this formula.** Rule frozen as 6fdcb37, both candidates read once, stop confirmed by the advisor. No third try; the unseen columns stay closed. Sections 1 to 10 are the design and the rule as they stood before the reading; section 11 is the result.
+
+| | |
+|---|---|
+| **Missed, counted** | **E2:** with another draw of the practice columns one of the owner's rows would break in 46.1 % (B1, 75 terms) and 42.5 % (B2, 69 terms) of the cases; limit 15 %. It is the heat sent to the ground by moist air. **O2:** longwave heating by ozone at 7 hPa, +0.17 K/day globe, +0.19 tropics against RRTMG; limit 0.15 |
+| **Cured** | The doubling of CO2 at high amounts: +0.71 to -0.29 W/m2 of 0.70. Both steps back on the 104 design columns. All 110 rows of the judging are met on the seen columns, for the first time |
+| **What it cost** | More terms: 2.5 to 2.8 times today's step (estimate; the 54 terms measured 2.2), more still with ozone. The largest dry error grew inside its limit: out 4.3 to 7.1 of 8, down 6.3 to 7.0 of 12 W/m2, because errors that had cancelled no longer do |
+| **Known weakness (K2)** | Thin, hot, very wet air above 50 hPa: 0.66 K/day rms, -0.65 at 0 to 5 hPa. Not touched by the attempt; cause unknown |
+| **Changed rows, by name** | **K1:** the 104 design columns were no entry rows any more; "no worse than today's scheme, **or within the judging's own limit**" decided instead. **E2:** the 15 % is new. **P3 criterion 2 (M4):** same limit, 8 W/m2, but measured against line by line instead of RRTMG, for this attempt only, because line by line itself misses it against RRTMG (8.35). Never reached. None of them helped: the attempt fell on E2 and O2 |
+| **Not tested** | O3 (a planet without ozone stays bit for bit): no ozone is in the program. No 3-D run, no Rust |
+| **Worth keeping** | Ozone in sunlight: eight published bands at the real height agree with RRTMG within 0.11 K/day in all twelve rows of O1, nothing fitted (section 3). Offline only |
+| **Net at the top** | not known: the single runs that would show it were never due |
+| **Open road: choice D** | the published method with few terms: [`longwave-choice-d.md`](longwave-choice-d.md). A new form, the owner's decision |
+
+**Where things are:** outputs as they came in `longwave-ozone-entry/`. The tables of B1, B2, the 54 terms down to 116 K and ozone (`tools/lw_strengths_full54x.json`, `..._fullB1`, `..._fullB2`, `lw_strengths_ozone.json`, `lw_vapour_full54x`, `...B1`, `...B2`) are on the branch `longwave-ozone`, commit 7457dc3. The tools need the longwave tools of PR #184 and data that are not in the repository.
+
+---
+
 Owner's decision of 2026-12-28 (branch `coord-rulings-2026-12-26`, "OWNER'S DECISIONS after the investigation week", point 1): one more attempt at `lw_form = "few_band"`, the ozone heating repaired alongside it, a pass rule fixed beforehand, **end 25 January 2027**; not passed by then = the tuning starts without it. The unseen columns may be opened once for the judging, only if all practice rows are met first.
 **This text is a design. No physics code, no 3-D run, no unseen column opened, no default, criterion, SPEC.md or `docs/tuning.md` changed.** The form is NOT PASSED. The rule in section 6 is a proposal; the coordinator freezes it. Question numbers 340-349.
 
