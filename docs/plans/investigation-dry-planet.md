@@ -266,7 +266,7 @@ Question: smoothing of pressure-weighted temperature, a correction back to press
 
 *Fixed before the start:* the word, its limits, the significance, the settled rule, the columns. In all 19 snapshots of the 12 h run no air is below 150 K. The smoothing itself makes +0.005 W m-2 in the last state (+0.010 as judged), so the loss has another cause, not known. The reading is in `out/ben1tau12/read.txt`.
 
-*Added after the numbers:* a cooling by smoothing of more than about 0.6 K is not compatible with this pair (change plus two errors); 4.8 K are missing. Largest Courant number 0.507 (0.511 as judged).
+*Added after the numbers:* a cooling by smoothing of more than about 0.6 K is not compatible with this pair (change plus two errors); 4.8 K are missing. The 13 single moments give +0.17 K instead of -0.14 K; both are inside the significance of 0.48 K, so the sign is not known. (Found by the coordinator. The bound of 0.6 K is rechecked: from the 13 moments it would be 0.3 K, so 0.6 K is the more careful of the two and stays.) Largest Courant number 0.507 (0.511 as judged).
 
 **For the owner's choice:** on this planet, going from 2.4 to 12 h smoothing does not reduce the miss, while the 54-term longwave moves the mean by -13 K into the range, so smoothing is no substitute for a new longwave here. **It does not say** that the 54-term form is right or ready (its run was not settled at the judged length and stays "undecided"), nor what other smoothing times, a finer grid or both changes together would do, nor anything about the other planets.
 
@@ -290,3 +290,16 @@ Question: smoothing of pressure-weighted temperature, a correction back to press
 
 **In plain words.** Our air makes a little heat from nothing, or loses a little: on Earth almost none, on some planets a tenth to a third of a watt per square metre. We can close the books by force each step (cheap to build, but Earth must be run again), smooth more carefully (dearer, result uncertain), or leave it and always say how large it is (free). None of the three would make a failed test pass by itself: the effect is far too small.
 
+## L. 23.5° settled at year 80: reading of `_c6` and `_c7` (written 2026-12-28, before any map or term of the two pieces was opened by me)
+**Already seen, from the coordinator:** `_c6` not equilibrated (+0.0627 K/yr, +0.459 W m-2); `_c7` equilibrated (+0.0144, +0.159; T_s 293.2 K); net at the top 0.350 and 0.054, stores 0.459 and 0.159, made 0.109 and 0.105 W m-2; ice cover poleward of 60° 0.00 in both halves in `_c7`.
+**History, for the record:** the run was extended by the owner's order of 27 Dec ("up to 40 more model years"; it stops at the unchanged settling limit or at the stated years, whichever comes first), after the first results had been seen. Pieces were tested in turn; `_c7` is the seventh tested, so a chance pass is possible (section C). Pass limits unchanged.
+
+1. *Budget and drift:* `tools/item7_drift.py budget`, `trend`, `bands`, `ahead`, rows of section F, for `_c1` to `_c7`. Rule F's words are printed for years 11 to 80; F's result for years 11 to 60 stays as it is.
+2. *The expectation* ("When there is none left this feedback ends, and the gap could then close", progress entry of 27 Dec):
+   - **"borne out"** if the ice is gone (cover below 0.001 of the globe in `_c7`) **and** the yearly net at the top with the ice-cap heat falls from `_c6` to `_c7` by more than two errors of the difference of the two means;
+   - **"not borne out"** if the ice is gone and the net does not fall by that much; **"not tested"** if ice is left.
+   - Even "borne out" shows an order in time, no cause. A cause would need a run with the ice held; none is planned. A sign for or against it: absorbed sunlight under clear sky must stop rising.
+3. *Robust?* For `_c7`: trend with its simulated chance; first five years against the last five. **"Robust"** if the chance is above 5 %, the halves differ by less than two errors **and** the trend plus two errors stays below 0.02 K/yr; **"settled by the rule, further drift not excluded"** if only the last fails; else **"still drifting within the limit"**.
+4. *Warming by the made energy (estimate):* C of `_c7` divided by the fall of the net per kelvin. Slope from `ahead` on `_c7` if below zero by two errors; otherwise 0.75 W m-2 per K (the model's slab, 4.9 K for doubled CO2), marked as borrowed.
+5. *Item 7:* `tools/obliquity_item7.py` with 23.5° `_c7`, 54° `_c2`, 60° and 90° `_c1` and 0° `_c2` (unsettled). Judged rule of 2026-12-21: MET only if all five cases are settled, all sign tests pass and the crossing lies within 48 to 60°. The crossing is fixed by 23.5° and 54° alone. The status stays the coordinator's; 0° `_c3` is not read.
+6. *Figure:* annual T_s, and ice cover (yearly snapshot at the year's end, and ten-year means; the yearly mean was not saved).
