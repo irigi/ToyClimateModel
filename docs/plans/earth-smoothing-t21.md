@@ -10,7 +10,7 @@ Sections 1 to 4 were written and pushed before the runs were started.
 - **Start:** both cold, from the same state. A changed copy of a restart is not needed.
 - **12 years; 1 and 2 are left out, 3 to 12 are read.** Each year is a piece with its own folder, continued from the restart of the one before (tried: 5 + 5 days end bit for bit as 10 days, on 1 and on 2 threads).
 - **Speed (timed over 10 days):** 1 thread each side by side 8.9 s per day, 2 threads one after the other 4.4 s: equal. I run them **side by side, 1 thread each**: 0.9 h a year, about **11 h**, no piece over 1 h if the machine stays as free as in the timing.
-- **If a run stops, that is the result.** No second value and no shorter step is tried. After a break of the computer the script goes on with the unfinished year.
+- **If a run stops, that is the result.** No second value and no shorter step is tried. "Stops" means that the model ended itself. After a break of the computer, a kill or a full disk the script goes on with the unfinished year.
 
 ## 2. What ten years can show
 One year against another differs by chance. Ten years against ten halve the chance error of the T42 reading (two against two): 0.45 of it if the scatter is the same. The scatter at T21 is not known before the control has run.
@@ -29,10 +29,13 @@ Not to be seen: an answer of the ocean (it is prescribed), rare events, and whet
 ## 4. First line of the report, fixed before the start
 - **Clear harm:** an error row worse by more than *twice* its allowance, or more than three error rows worse beyond it, or a P4/P5 row lost, or more steps above Courant 1 than the control.
 - **Clear gain:** an error row better by more than twice its allowance, or more than three better, or a P4/P5 row gained.
+- A P4/P5 row that already passes in some halves of the 2.4 h run and not in others does not count; it is named as weak evidence. `control` finds these rows before the 12 h years are opened.
 - Else "no clear gain, no clear harm". Both can be true. "Too warm in local summer" is left out, because it can change its sign.
 - **A run that stops is a clear harm** if it is the 12 h run.
 
 **Expected** (before the start): 2.4 h is "too strong" at T21; the energy near the cut-off rises several times; the Courant number a little; more energy is lost in the air, as at T42 (there three times as much). *Guess:* clouds change as at T42 (more high, less low); for rain and temperature I expect no sign.
+
+**Code review (medium) before the start:** three findings, mended: a killed program would have counted as the model's own stop; a stopped 12 h run would have printed no result; one P4/P5 row near its limit could have made a "clear harm" by chance.
 
 ## 5. DRAFT: the long T42 Earth test for 12 h (question 332, decided 2026-12-28; NOT to be started)
 It waits for the repair of the made energy, which changes the same smoothing.

@@ -233,7 +233,7 @@ def stability(paths):
     d, dv = (np.concatenate([x[k] for x in h]) for k in ("daily_courant_max", "daily_vertical_courant_max"))
     t = [x["tested_range"] for x in h]
     air = [(float(x.min()), float(x.max())) for p in paths for x in (np.load(f) for f in sorted((p / "fields").glob("t_[0-9]*.npy")))]
-    wall = [float(re.findall(r"in ([0-9.]+) s wall", p.with_suffix(".log").read_text())[-1]) for p in paths]
+    wall = [float((re.findall(r"in ([0-9.]+) s wall", p.with_suffix(".log").read_text()) or ["nan"])[-1]) for p in paths]
     n = len(paths)
     return {"largest Courant number": c["value"], "its day": c["day"], "steps above 0.8": sum(x["steps_above_warn"] for x in h), "steps above 1": sum(x["steps_above_limit"] for x in h),
             "median day": float(np.median(d)), "days a year above 0.5": float((d > 0.5).sum() / n), "largest vertical number": v["value"], "vertical: its day": v["day"],
@@ -297,12 +297,27 @@ def planned(arm):
     paths = [RUNS / arm / f"y{y:02d}" for y in range(1, YEARS[-1] + 1)]
     for p in paths:
         done = p.with_suffix(".done")
-        if not done.exists() or done.read_text().split() != ["0"]:
-            raise SystemExit(f"{arm} NOT READ: {p.name}: return code not 0 or not known. If it stopped, that is the result: see {p.with_suffix('.log')} and its run_health.json")
+        if not done.exists():
+            raise SystemExit(f"{arm} NOT READ: {p.name} is not finished")
+        if done.read_text().split() != ["0"]:
+            stopped(arm, p)
         meta = json.loads((p / "meta.json").read_text())
         if meta["config"]["diffusion"]["tau"] != ARMS[arm] or meta["git_hash"] != PROGRAM or meta["truncation"] != 21:
             raise SystemExit(f"{arm} NOT READ: {p.name} is not the run of the plan")
     return paths[YEARS[0] - 1:]
+
+
+def stopped(arm, p):
+    """The model stopped itself in this year: that is the result. The health of the years there are, beside the other run's, no rows."""
+    print(f"{arm}, {p.name}: THE MODEL STOPPED ITSELF\n  " + "\n  ".join(p.with_suffix(".log").read_text().splitlines()[-3:]))
+    for n in ARMS:
+        there = [q for q in sorted((RUNS / n).glob("y[0-9][0-9]")) if (q / "run_health.json").exists() and q.name <= p.name]
+        for q in there:
+            h = stability([q])
+            print(f"  {n} {q.name}: Courant {h['largest Courant number']:.3f}, vertical {h['largest vertical number']:.3f}, steps above 1 {h['steps above 1']}, vertical {h['vertical steps above 1']}; "
+                  f"skin {h['skin, smallest']:.1f} to {h['skin, largest']:.1f} K, air {h['air, smallest (snapshots)']:.1f} to {h['air, largest (snapshots)']:.1f} K")
+    day = json.loads((p / "run_health.json").read_text())["model_day"] if (p / "run_health.json").exists() else "unknown"
+    raise SystemExit(f"\nFIRST LINE OF THE REPORT: {'CLEAR HARM: the 12 h' if arm == '12h' else 'NO COMPARISON: the 2.4 h'} run stopped itself on day {day}")
 
 
 def same_case():
@@ -321,7 +336,6 @@ def control():
     y = [load(p) for p in paths]
     s, e = scores(y), jackknife(y)
     lim = {k: {"2.4 h": s[k], "error": e[k], "allowance": T95 * 2 ** 0.5 * e[k]} for k in s}
-    LIMITS.write_text(json.dumps(lim, indent=1) + "\n")
     print("| row | 2.4 h, ten years | chance error | allowance of the difference |\n|---|---|---|---|")
     for k, w, u, n in ERRORS + VALUES:
         print(f"| {w}{', ' + u if u else ''} | {s[k]:.{n}f} | {e[k]:.{n + 1}f} | {lim[k]['allowance']:.{n + 1}f} |")
@@ -331,6 +345,10 @@ def control():
         bad = [f"{k} ({x[k] - z[k]:+.3g}, allowance {2 ** 0.5 * lim[k]['allowance']:.3g})" for k in s if abs(x[k] - z[k]) > 2 ** 0.5 * lim[k]["allowance"]]
         print(f"UNCHANGED MODEL, {name}: {len(bad)} of {len(s)} rows beyond: {'; '.join(bad) or 'none'}")
     g, air = gate_rows(paths)
+    half = [gate_rows(q)[0] for q in (paths[::2], paths[1::2], paths[:5], paths[5:])] if len(paths) > 5 else []
+    unsure = [k for k in g if any(q[k] != g[k] for q in half)]
+    LIMITS.write_text(json.dumps({"rows": lim, "P4/P5 rows that change within the 2.4 h run": unsure}, indent=1) + "\n")
+    print(f"P4/P5 rows that pass in some halves of the unchanged run and not in others (never a clear gain or harm): {'; '.join(unsure) or 'none'}")
     print(f"P4/P5: {sum(g.values())} of {len(g)} rows pass; not: {', '.join(k for k, ok in g.items() if not ok) or 'none'}\nclosures {air}")
     for k, v in stability(paths).items():
         print(f"  {k}: {v:.3f}")
@@ -363,7 +381,8 @@ def summary(change, lim, lost, won, health_bad):
 def read():
     if not LIMITS.exists():
         raise SystemExit("run `control` first and commit its limits")
-    lim = json.loads(LIMITS.read_text())
+    frozen = json.loads(LIMITS.read_text())
+    lim, unsure = frozen["rows"], frozen["P4/P5 rows that change within the 2.4 h run"]
     paths = {n: planned(n) for n in ARMS}
     same_case()
     (RUNS / "12h/READ").write_text("read\n")
@@ -388,7 +407,9 @@ def read():
     sp = print_spectra({"2.4 h": spectra(paths["2p4h"], LAT, 21), "12 h": spectra(paths["12h"], LAT, 21)})
     for q in (200, 850):
         print(f"  {q} hPa: the smoothing with 2.4 h is \"{strong(*sp['2.4 h', q], sp['12 h', q][0])}\"")
-    print("\nFIRST LINE OF THE REPORT: " + summary(change, lim, lost, won, bad))
+    weak = [x for x in lost + won if any(x.endswith(k) for k in unsure)]
+    lost, won = ([x for x in q if x not in weak] for q in (lost, won))
+    print("\nFIRST LINE OF THE REPORT: " + summary(change, lim, lost, won, bad) + (f" (weak evidence, not counted: {'; '.join(weak)})" if weak else ""))
 
 
 def main():
