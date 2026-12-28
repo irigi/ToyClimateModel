@@ -13821,6 +13821,18 @@ Points 1 and 4 go into SPEC.md by one small PR after #188.
 
 **#188: the owner's word, 28 Dec 23:03:** "no objection to #188, you can merge it." Order given to the merger at once (head aa91b3e). **Old branches on GitHub (owner's order to delete the obsolete ones):** of the 12 branches last touched on 24 Dec or before, only `coord-rulings-2026-12-24c` (513a782) is wholly in main; deleted on GitHub. The other 11 hold work that is not in main and stay.
 
+**Energy repair, stages A and B: all rows hold except A0 as first written; A0b holds. 28 Dec 23:06** (`energy-smoothing-repair` e7fa964, sections 4 and 6c; the coordinator repeated the smoothing's own share and the records with the worker's tool from the run folders). Not a verdict on the repair: stage C, the Earth, is still to come. Off by default.
+
+| world | made energy before, W/m2 | with the repair (limit 0.10) | smoothing's own share (limit 0.01) |
+|---|---|---|---|
+| high land | +0.299 | -0.027 | -0.0001 |
+| heights x 0.15 | +0.087 | -0.022 | 0.0000 |
+| no land | +0.121 | +0.005 | 0.0000 |
+| Earth T21 | +0.110 | +0.006 | -0.0001 |
+
+Time per step +4 % (T42). To be kept in sight: a small loss of 0.02 to 0.03 on the two land worlds, cause unknown; drift of the 30-day dry test -6.2e-5 to -7.3e-5; Held-Suarez reached Courant 0.814 (no limit on that row, today's model not compared); controls of the last two worlds ran on older programs.
+**Stage C ordered by the coordinator:** T42, 3 years, 4 threads, first in the queue when Hab 1 has ended. If three days with the key off do not repeat the old control bit for bit, the control years are made anew on the same program (about 7 h more); decided before the check is run, no limit changes.
+
 ## 2026-12-24 (vegetation-tuning-reading) — Vegetation, land evaporation and the tuning: plants have no resistance in plan or code; vegetation makes the land evaporate more (question 290; branch `vegetation-tuning-reading`)
 
 A reading: code, records, saved output, papers. Nothing built or run; steps 8–10 stay paused. All of it: `docs/plans/vegetation-tuning-reading.md`; tool `tools/vegetation_evaporation.py`.
