@@ -1,0 +1,248 @@
+Readings of 2026-12-28 for docs/plans/longwave-ozone.md. Seen columns only, throw-away scripts, no code review. No verdict.
+
+=== 54 terms as recorded
+PRACTICE LIMITS NOT MET: 5 rows missed, 4 near the line; 7 count neither way, 2 of them outside their limit (listed)
+  missed        seen: E doublings [added] | moist tropical (ground > 295 K, w > 30): 1600 to 3200, top, mean +0.711, limit 0.700
+  missed        of 104: 4 cooling above 50 hPa [owner] | rms over layers and columns +0.662, limit 0.500
+  missed        of 104: 4 cooling above 50 hPa [owner] | 0-5 hPa mean -0.649, limit 0.500
+  missed        of 104: E doublings [added] | moist tropical (ground > 295 K, w > 30): 1600 to 3200, top, mean +1.044, limit 0.700
+  missed        of 104: E doublings [added] | moist tropical (ground > 295 K, w > 30): 1600 to 3200, tropopause, mean +1.085, limit 0.700
+  near the line seen: 2 moist air no worse than  | earth down mean, vapour 20-40 -1.297, limit 1.515 (limit less spread 0.602)
+  near the line seen: 2 moist air no worse than  | earth down mean, vapour 40- +1.517, limit 2.083 (limit less spread 1.157)
+  near the line warm: down mean, vapour 20-40 -0.948, limit 1.515 (limit less spread 0.602)
+  near the line warm: down mean, vapour 40- +1.284, limit 2.083 (limit less spread 1.157)
+  counts neither way: seen: 1 dry air [owner] | dry down mean, CO2 0/400/1600 -0.647, limit 3.000: not judged
+  counts neither way: seen: 2 moist air no worse than  | earth down mean, vapour 10-20 -1.983, limit 1.280: not judged, OUTSIDE THE LIMIT
+  counts neither way: of 104: 1 dry air [owner] | dry down mean, CO2 0/400/1600 -0.076, limit 3.000: not judged
+  counts neither way: of 104: 1 dry air [owner] | dry down largest, CO2 0/400/1600 +30.850, limit 12.000: missed only without vapour, counts neither way, OUTSIDE THE LIMIT
+  counts neither way: of 104: 2 moist air no worse than today [owner] | fit down mean, vapour 3-5 -0.704, limit 1.979: not judged
+  counts neither way: of 104: 2 moist air no worse than today [owner] | fit down mean, vapour 5-10 -2.113, limit 2.388: not judged
+  counts neither way: of 104: 1 dry air [owner] | dry down mean, CO2 0/400/1600 (trace of vapour) -0.438, limit 3.000: not judged
+
+=== two angles
+PRACTICE LIMITS NOT MET: 6 rows missed, 2 near the line; 7 count neither way, 2 of them outside their limit (listed)
+  missed        seen: E doublings [added] | moist tropical (ground > 295 K, w > 30): 1600 to 3200, top, mean +0.717, limit 0.700
+  missed        of 104: 4 cooling above 50 hPa [owner] | rms over layers and columns +0.587, limit 0.500
+  missed        of 104: 4 cooling above 50 hPa [owner] | 0-5 hPa mean -0.562, limit 0.500
+  missed        of 104: E doublings [added] | moist tropical (ground > 295 K, w > 30): 1600 to 3200, top, mean +1.026, limit 0.700
+  missed        of 104: E doublings [added] | moist tropical (ground > 295 K, w > 30): 1600 to 3200, tropopause, mean +1.071, limit 0.700
+  missed        exact tests: (np.float64(0.006564231020490752), np.float64(0.03403254832042091))
+  near the line seen: 2 moist air no worse than  | earth down mean, vapour 20-40 -1.480, limit 1.515 (limit less spread 0.602)
+  near the line warm: down mean, vapour 20-40 -1.428, limit 1.515 (limit less spread 0.602)
+  counts neither way: seen: 1 dry air [owner] | dry down mean, CO2 0/400/1600 -0.289, limit 3.000: not judged
+  counts neither way: seen: 2 moist air no worse than  | earth down mean, vapour 10-20 -1.704, limit 1.280: not judged, OUTSIDE THE LIMIT
+  counts neither way: of 104: 1 dry air [owner] | dry down mean, CO2 0/400/1600 +0.208, limit 3.000: not judged
+  counts neither way: of 104: 1 dry air [owner] | dry down largest, CO2 0/400/1600 +29.197, limit 12.000: missed only without vapour, counts neither way, OUTSIDE THE LIMIT
+  counts neither way: of 104: 2 moist air no worse than today [owner] | fit down mean, vapour 3-5 -1.151, limit 1.979: not judged
+  counts neither way: of 104: 2 moist air no worse than today [owner] | fit down mean, vapour 5-10 -2.238, limit 2.388: not judged
+  counts neither way: of 104: 1 dry air [owner] | dry down mean, CO2 0/400/1600 (trace of vapour) -0.374, limit 3.000: not judged
+
+=== four angles
+PRACTICE LIMITS NOT MET: 7 rows missed, 1 near the line; 7 count neither way, 2 of them outside their limit (listed)
+  missed        seen: 2 moist air no worse than  | earth down mean, vapour 20-40 -1.526, limit 1.515 (limit less spread 0.602)
+  missed        seen: E doublings [added] | moist tropical (ground > 295 K, w > 30): 1600 to 3200, top, mean +0.723, limit 0.700
+  missed        of 104: 4 cooling above 50 hPa [owner] | rms over layers and columns +0.576, limit 0.500
+  missed        of 104: 4 cooling above 50 hPa [owner] | 0-5 hPa mean -0.548, limit 0.500
+  missed        of 104: E doublings [added] | moist tropical (ground > 295 K, w > 30): 1600 to 3200, top, mean +1.029, limit 0.700
+  missed        of 104: E doublings [added] | moist tropical (ground > 295 K, w > 30): 1600 to 3200, tropopause, mean +1.068, limit 0.700
+  missed        exact tests: (np.float64(0.005440630670079827), np.float64(0.03480889893497441))
+  near the line warm: down mean, vapour 20-40 -1.452, limit 1.515 (limit less spread 0.602)
+  counts neither way: seen: 1 dry air [owner] | dry down mean, CO2 0/400/1600 -0.222, limit 3.000: not judged
+  counts neither way: seen: 2 moist air no worse than  | earth down mean, vapour 10-20 -1.781, limit 1.280: not judged, OUTSIDE THE LIMIT
+  counts neither way: of 104: 1 dry air [owner] | dry down mean, CO2 0/400/1600 +0.291, limit 3.000: not judged
+  counts neither way: of 104: 1 dry air [owner] | dry down largest, CO2 0/400/1600 +29.345, limit 12.000: missed only without vapour, counts neither way, OUTSIDE THE LIMIT
+  counts neither way: of 104: 2 moist air no worse than today [owner] | fit down mean, vapour 3-5 -1.145, limit 1.979: not judged
+  counts neither way: of 104: 2 moist air no worse than today [owner] | fit down mean, vapour 5-10 -2.215, limit 2.388: not judged
+  counts neither way: of 104: 1 dry air [owner] | dry down mean, CO2 0/400/1600 (trace of vapour) -0.347, limit 3.000: not judged
+
+=== two CO2 strengths cut by hand, two angles, no CO2 continuum
+PRACTICE LIMITS NOT MET: 11 rows missed, 2 near the line; 7 count neither way, 3 of them outside their limit (listed)
+  missed        seen: 1 dry air [owner] | dry OLR largest, CO2 0/400/1600 +10.639, limit 8.000
+  missed        seen: 1 dry air [owner] | dry down largest, CO2 0/400/1600 +15.219, limit 12.000
+  missed        seen: 2 moist air no worse than  | earth down mean, vapour 20-40 -1.962, limit 1.515 (limit less spread 0.602)
+  missed        seen: E doublings [added] | moist tropical (ground > 295 K, w > 30): 1600 to 3200, top, mean -0.734, limit 0.700
+  missed        seen: E doublings [added] | moist tropical (ground > 295 K, w > 30): 1600 to 3200, tropopause, mean -0.770, limit 0.700
+  missed        of 104: 4 cooling above 50 hPa [owner] | rms over layers and columns +0.588, limit 0.500
+  missed        of 104: 4 cooling above 50 hPa [owner] | 0-5 hPa mean -0.564, limit 0.500
+  missed        of 104: E doublings [added] | moist tropical (ground > 295 K, w > 30): 1600 to 3200, top, mean -0.924, limit 0.700
+  missed        of 104: E doublings [added] | moist tropical (ground > 295 K, w > 30): 1600 to 3200, tropopause, mean -0.964, limit 0.700
+  missed        warm: down mean, vapour 20-40 -1.901, limit 1.515 (limit less spread 0.602)
+  missed        exact tests: (np.float64(0.01996357560713591), np.float64(0.033732828104335866))
+  near the line seen: 2 moist air no worse than  | earth down mean, vapour 5-10 -2.086, limit 2.300 (limit less spread 1.967)
+  near the line warm: OLR mean, vapour 20-40 +4.433, limit 5.258 (limit less spread 4.236)
+  counts neither way: seen: 1 dry air [owner] | dry down mean, CO2 0/400/1600 -0.907, limit 3.000: not judged
+  counts neither way: seen: 2 moist air no worse than  | earth down mean, vapour 10-20 -2.156, limit 1.280: not judged, OUTSIDE THE LIMIT
+  counts neither way: of 104: 1 dry air [owner] | dry down mean, CO2 0/400/1600 -0.991, limit 3.000: not judged
+  counts neither way: of 104: 1 dry air [owner] | dry down largest, CO2 0/400/1600 +21.492, limit 12.000: missed only without vapour, counts neither way, OUTSIDE THE LIMIT
+  counts neither way: of 104: 2 moist air no worse than today [owner] | fit down mean, vapour 3-5 -1.749, limit 1.979: not judged
+  counts neither way: of 104: 2 moist air no worse than today [owner] | fit down mean, vapour 5-10 -2.849, limit 2.388: not judged, OUTSIDE THE LIMIT
+  counts neither way: of 104: 1 dry air [owner] | dry down mean, CO2 0/400/1600 (trace of vapour) -0.417, limit 3.000: not judged
+
+=== two CO2 strengths cut by hand
+PRACTICE LIMITS NOT MET: 8 rows missed, 3 near the line; 7 count neither way, 3 of them outside their limit (listed)
+  missed        seen: 1 dry air [owner] | dry OLR largest, CO2 0/400/1600 +11.012, limit 8.000
+  missed        seen: 1 dry air [owner] | dry down largest, CO2 0/400/1600 +16.238, limit 12.000
+  missed        seen: 2 moist air no worse than  | earth down mean, vapour 20-40 -1.757, limit 1.515 (limit less spread 0.602)
+  missed        of 104: 4 cooling above 50 hPa [owner] | rms over layers and columns +0.663, limit 0.500
+  missed        of 104: 4 cooling above 50 hPa [owner] | 0-5 hPa mean -0.650, limit 0.500
+  missed        of 104: E doublings [added] | moist tropical (ground > 295 K, w > 30): 1600 to 3200, top, mean -0.772, limit 0.700
+  missed        of 104: E doublings [added] | moist tropical (ground > 295 K, w > 30): 1600 to 3200, tropopause, mean -0.814, limit 0.700
+  missed        exact tests: (np.float64(0.014190866664620216), np.float64(0.023409808278046285))
+  near the line seen: 2 moist air no worse than  | earth down mean, vapour 40- +1.195, limit 2.083 (limit less spread 1.151)
+  near the line warm: OLR mean, vapour 20-40 +4.480, limit 5.258 (limit less spread 4.236)
+  near the line warm: down mean, vapour 20-40 -1.405, limit 1.515 (limit less spread 0.602)
+  counts neither way: seen: 1 dry air [owner] | dry down mean, CO2 0/400/1600 -1.139, limit 3.000: not judged
+  counts neither way: seen: 2 moist air no worse than  | earth down mean, vapour 10-20 -2.383, limit 1.280: not judged, OUTSIDE THE LIMIT
+  counts neither way: of 104: 1 dry air [owner] | dry down mean, CO2 0/400/1600 -1.103, limit 3.000: not judged
+  counts neither way: of 104: 1 dry air [owner] | dry down largest, CO2 0/400/1600 +22.813, limit 12.000: missed only without vapour, counts neither way, OUTSIDE THE LIMIT
+  counts neither way: of 104: 2 moist air no worse than today [owner] | fit down mean, vapour 3-5 -1.148, limit 1.979: not judged
+  counts neither way: of 104: 2 moist air no worse than today [owner] | fit down mean, vapour 5-10 -2.596, limit 2.388: not judged, OUTSIDE THE LIMIT
+  counts neither way: of 104: 1 dry air [owner] | dry down mean, CO2 0/400/1600 (trace of vapour) -0.455, limit 3.000: not judged
+
+=== two CO2 strengths cut from spectra
+PRACTICE LIMITS NOT MET: 8 rows missed, 3 near the line; 7 count neither way, 3 of them outside their limit (listed)
+  missed        seen: 1 dry air [owner] | dry OLR largest, CO2 0/400/1600 +10.851, limit 8.000
+  missed        seen: 1 dry air [owner] | dry down largest, CO2 0/400/1600 +15.482, limit 12.000
+  missed        seen: 2 moist air no worse than  | earth down mean, vapour 20-40 -1.790, limit 1.515 (limit less spread 0.602)
+  missed        of 104: 4 cooling above 50 hPa [owner] | rms over layers and columns +0.663, limit 0.500
+  missed        of 104: 4 cooling above 50 hPa [owner] | 0-5 hPa mean -0.650, limit 0.500
+  missed        of 104: E doublings [added] | moist tropical (ground > 295 K, w > 30): 1600 to 3200, top, mean -0.725, limit 0.700
+  missed        of 104: E doublings [added] | moist tropical (ground > 295 K, w > 30): 1600 to 3200, tropopause, mean -0.758, limit 0.700
+  missed        exact tests: (np.float64(0.014468596708212544), np.float64(0.024244367216482487))
+  near the line seen: 2 moist air no worse than  | earth down mean, vapour 40- +1.169, limit 2.083 (limit less spread 1.151)
+  near the line warm: OLR mean, vapour 20-40 +4.500, limit 5.258 (limit less spread 4.236)
+  near the line warm: down mean, vapour 20-40 -1.439, limit 1.515 (limit less spread 0.602)
+  counts neither way: seen: 1 dry air [owner] | dry down mean, CO2 0/400/1600 -1.136, limit 3.000: not judged
+  counts neither way: seen: 2 moist air no worse than  | earth down mean, vapour 10-20 -2.410, limit 1.280: not judged, OUTSIDE THE LIMIT
+  counts neither way: of 104: 1 dry air [owner] | dry down mean, CO2 0/400/1600 -1.067, limit 3.000: not judged
+  counts neither way: of 104: 1 dry air [owner] | dry down largest, CO2 0/400/1600 +22.213, limit 12.000: missed only without vapour, counts neither way, OUTSIDE THE LIMIT
+  counts neither way: of 104: 2 moist air no worse than today [owner] | fit down mean, vapour 3-5 -1.138, limit 1.979: not judged
+  counts neither way: of 104: 2 moist air no worse than today [owner] | fit down mean, vapour 5-10 -2.574, limit 2.388: not judged, OUTSIDE THE LIMIT
+  counts neither way: of 104: 1 dry air [owner] | dry down mean, CO2 0/400/1600 (trace of vapour) -0.455, limit 3.000: not judged
+
+=== three CO2 strengths cut from spectra
+PRACTICE LIMITS NOT MET: 5 rows missed, 4 near the line; 7 count neither way, 3 of them outside their limit (listed)
+  missed        seen: 1 dry air [owner] | dry OLR largest, CO2 0/400/1600 +9.283, limit 8.000
+  missed        seen: 1 dry air [owner] | dry down largest, CO2 0/400/1600 +13.386, limit 12.000
+  missed        of 104: 4 cooling above 50 hPa [owner] | rms over layers and columns +0.663, limit 0.500
+  missed        of 104: 4 cooling above 50 hPa [owner] | 0-5 hPa mean -0.650, limit 0.500
+  missed        exact tests: (np.float64(0.01150736985565004), np.float64(0.016961302132759926))
+  near the line seen: 2 moist air no worse than  | earth down mean, vapour 20-40 -1.494, limit 1.515 (limit less spread 0.602)
+  near the line seen: 2 moist air no worse than  | earth down mean, vapour 40- +1.389, limit 2.083 (limit less spread 1.154)
+  near the line warm: OLR mean, vapour 20-40 +4.327, limit 5.258 (limit less spread 4.236)
+  near the line warm: down mean, vapour 20-40 -1.137, limit 1.515 (limit less spread 0.602)
+  counts neither way: seen: 1 dry air [owner] | dry down mean, CO2 0/400/1600 -0.983, limit 3.000: not judged
+  counts neither way: seen: 2 moist air no worse than  | earth down mean, vapour 10-20 -2.166, limit 1.280: not judged, OUTSIDE THE LIMIT
+  counts neither way: of 104: 1 dry air [owner] | dry down mean, CO2 0/400/1600 -0.839, limit 3.000: not judged
+  counts neither way: of 104: 1 dry air [owner] | dry down largest, CO2 0/400/1600 +19.727, limit 12.000: missed only without vapour, counts neither way, OUTSIDE THE LIMIT
+  counts neither way: of 104: 2 moist air no worse than today [owner] | fit down mean, vapour 3-5 -0.972, limit 1.979: not judged
+  counts neither way: of 104: 2 moist air no worse than today [owner] | fit down mean, vapour 5-10 -2.403, limit 2.388: not judged, OUTSIDE THE LIMIT
+  counts neither way: of 104: 1 dry air [owner] | dry down mean, CO2 0/400/1600 (trace of vapour) -0.450, limit 3.000: not judged
+
+=== CO2 cuts from spectra
+850 1 classes: rms 1.394 W/m2 cuts () error at 900 hPa by path (400 ppm x .25..16) [0.24 0.46 0.82 1.36 2.07 2.89 3.67]
+850 2 classes: rms 0.489 W/m2 cuts (0.2,) error at 900 hPa by path (400 ppm x .25..16) [0.13 0.24 0.4  0.58 0.71 0.79 1.07]
+850 3 classes: rms 0.179 W/m2 cuts (0.1, 0.5) error at 900 hPa by path (400 ppm x .25..16) [0.06 0.11 0.16 0.19 0.17 0.2  0.34]
+980 1 classes: rms 1.130 W/m2 cuts () error at 900 hPa by path (400 ppm x .25..16) [0.27 0.49 0.83 1.29 1.81 2.25 2.31]
+980 2 classes: rms 0.374 W/m2 cuts (0.3,) error at 900 hPa by path (400 ppm x .25..16) [0.15 0.25 0.38 0.48 0.48 0.47 0.69]
+980 3 classes: rms 0.162 W/m2 cuts (0.1, 0.5) error at 900 hPa by path (400 ppm x .25..16) [0.06 0.09 0.12 0.15 0.2  0.31 0.34]
+1080 1 classes: rms 0.522 W/m2 cuts () error at 900 hPa by path (400 ppm x .25..16) [0.07 0.14 0.25 0.43 0.7  1.07 1.54]
+1080 2 classes: rms 0.134 W/m2 cuts (0.1,) error at 900 hPa by path (400 ppm x .25..16) [0.04 0.07 0.11 0.17 0.21 0.22 0.22]
+1080 3 classes: rms 0.078 W/m2 cuts (0.05, 0.2) error at 900 hPa by path (400 ppm x .25..16) [0.03 0.05 0.08 0.1  0.11 0.12 0.16]
+
+=== errors by interval, seen moist columns, in this order: 54 terms; four angles; two CO2 strengths; three; plain mean vapour strength; the same with two CO2 strengths
+variant none [(10, 200), (200, 350), (350, 500), (500, 580), (580, 630), (630, 700), (700, 760), (760, 850), (850, 980), (980, 1080), (1080, 1250), (1250, 1450), (1450, 1700), (1700, 3000)]
+      3 down -0.92 [ 0.    0.01  1.58 -0.01 -0.12  0.01 -0.11 -0.95 -0.35 -0.15 -0.26 -0.22  0.02 -0.38]  OLR +1.96 [-0.    0.01  0.11  0.47  0.23  0.08  0.07  0.2   0.05  0.04  0.11  0.33 -0.07  0.33]
+      5 down -1.28 [ 0.    0.    0.89  0.65  0.07  0.01 -0.13 -1.15 -0.57 -0.27 -0.3   0.03  0.01 -0.53]  OLR +2.33 [-0.01  0.01  0.01  0.44  0.25  0.08  0.08  0.32  0.11  0.07  0.16  0.35 -0.05  0.49]
+     10 down -1.98 [ 0.    0.    0.15  0.51  0.14  0.01 -0.07 -0.99 -0.89 -0.52 -0.54  0.78  0.   -0.55]  OLR +3.06 [ 0.    0.04  0.06  0.44  0.31 -0.01  0.14  0.44  0.23  0.14  0.25  0.3  -0.04  0.75]
+     20 down -1.29 [ 0.    0.    0.05  0.13  0.05  0.01  0.05 -0.29 -0.7  -0.68 -0.73  0.94  0.   -0.13]  OLR +3.77 [ 0.02  0.08  0.11  0.51  0.39 -0.1   0.19  0.48  0.31  0.24  0.38  0.26 -0.02  0.89]
+     40 down +1.52 [ 0.   -0.    0.02  0.04  0.01  0.    0.08  0.62  0.35 -0.42 -0.41  0.55  0.    0.67]  OLR +3.30 [ 0.03  0.12  0.11  0.46  0.43 -0.15  0.23  0.39  0.27  0.3   0.44  0.14 -0.    0.52]
+  earth rms OLR 3.08 down 1.61; held 3.09 2.28
+  E 800 +0.241 [ 0.   -0.   -0.   -0.03  0.12 -0.07  0.11 -0.07  0.12  0.23  0.02 -0.04 -0.   -0.16]
+  E 1600 +0.711 [ 0.   -0.   -0.   -0.05  0.11 -0.03  0.09 -0.13  0.35  0.55  0.08 -0.06 -0.   -0.2 ]
+variant none [(10, 200), (200, 350), (350, 500), (500, 580), (580, 630), (630, 700), (700, 760), (760, 850), (850, 980), (980, 1080), (1080, 1250), (1250, 1450), (1450, 1700), (1700, 3000)]
+      3 down -1.69 [ 0.    0.01  0.93 -0.31 -0.37  0.   -0.27 -0.74 -0.18 -0.07 -0.18 -0.19  0.02 -0.36]  OLR +1.90 [ 0.02  0.05  0.1   0.42  0.28  0.02  0.12  0.16  0.02  0.01  0.09  0.32 -0.04  0.33]
+      5 down -1.73 [ 0.    0.    0.65  0.1  -0.2   0.   -0.31 -0.87 -0.28 -0.12 -0.18 -0.03  0.01 -0.5 ]  OLR +2.27 [ 0.01  0.05  0.04  0.43  0.32  0.03  0.15  0.25  0.05  0.03  0.12  0.34 -0.03  0.49]
+     10 down -1.78 [ 0.    0.    0.12  0.25 -0.02 -0.   -0.3  -0.82 -0.44 -0.25 -0.31  0.54  0.   -0.54]  OLR +2.95 [ 0.02  0.07  0.07  0.45  0.38 -0.02  0.21  0.35  0.11  0.07  0.18  0.34 -0.01  0.74]
+     20 down -1.52 [ 0.    0.    0.04  0.07 -0.01 -0.   -0.21 -0.59 -0.48 -0.38 -0.51  0.76  0.   -0.19]  OLR +3.65 [ 0.04  0.11  0.12  0.51  0.45 -0.08  0.27  0.42  0.17  0.12  0.28  0.32  0.01  0.9 ]
+     40 down -0.54 [ 0.   -0.    0.01  0.01 -0.01 -0.   -0.1  -0.22 -0.29 -0.42 -0.52  0.48  0.    0.52]  OLR +3.43 [ 0.04  0.14  0.12  0.47  0.48 -0.11  0.32  0.42  0.2   0.18  0.35  0.21  0.03  0.58]
+  earth rms OLR 3.04 down 1.53; held 3.10 1.86
+  E 800 +0.265 [ 0.   -0.   -0.   -0.03  0.11 -0.04  0.1  -0.08  0.13  0.24  0.02 -0.04 -0.   -0.16]
+  E 1600 +0.723 [ 0.   -0.   -0.   -0.05  0.1  -0.02  0.08 -0.13  0.36  0.55  0.09 -0.06 -0.   -0.2 ]
+variant none [(10, 200), (200, 350), (350, 500), (500, 580), (580, 630), (630, 700), (700, 760), (760, 850), (850, 980), (980, 1080), (1080, 1250), (1250, 1450), (1450, 1700), (1700, 3000)]
+      3 down -1.18 [ 0.    0.01  1.58 -0.01 -0.12  0.01 -0.11 -0.95 -0.46 -0.28 -0.28 -0.22  0.02 -0.38]  OLR +2.09 [-0.    0.01  0.11  0.47  0.23  0.08  0.07  0.2   0.1   0.1   0.13  0.33 -0.07  0.33]
+      5 down -1.60 [ 0.    0.    0.89  0.65  0.07  0.01 -0.13 -1.15 -0.72 -0.42 -0.33  0.03  0.01 -0.53]  OLR +2.51 [-0.01  0.01  0.01  0.44  0.25  0.08  0.08  0.32  0.19  0.16  0.18  0.35 -0.05  0.49]
+     10 down -2.41 [ 0.    0.    0.15  0.51  0.14  0.01 -0.07 -0.99 -1.08 -0.73 -0.58  0.78  0.   -0.55]  OLR +3.32 [ 0.    0.04  0.06  0.44  0.31 -0.01  0.14  0.44  0.33  0.27  0.28  0.3  -0.04  0.75]
+     20 down -1.79 [ 0.    0.    0.05  0.13  0.05  0.01  0.05 -0.29 -0.9  -0.93 -0.78  0.94  0.   -0.13]  OLR +4.12 [ 0.02  0.08  0.11  0.51  0.39 -0.1   0.19  0.48  0.45  0.42  0.42  0.26 -0.02  0.89]
+     40 down +1.17 [ 0.   -0.    0.02  0.04  0.01  0.    0.08  0.62  0.23 -0.61 -0.44  0.55  0.    0.67]  OLR +3.65 [ 0.03  0.12  0.11  0.46  0.43 -0.15  0.23  0.39  0.4   0.48  0.48  0.14 -0.    0.52]
+  earth rms OLR 3.36 down 1.86; held 3.41 2.60
+  E 800 -0.455 [ 0.   -0.   -0.   -0.03  0.12 -0.07  0.11 -0.07 -0.14 -0.12 -0.06 -0.04 -0.   -0.16]
+  E 1600 -0.623 [ 0.   -0.   -0.   -0.05  0.11 -0.03  0.09 -0.13 -0.16 -0.11 -0.08 -0.06 -0.   -0.2 ]
+variant none [(10, 200), (200, 350), (350, 500), (500, 580), (580, 630), (630, 700), (700, 760), (760, 850), (850, 980), (980, 1080), (1080, 1250), (1250, 1450), (1450, 1700), (1700, 3000)]
+      3 down -1.05 [ 0.    0.01  1.58 -0.01 -0.12  0.01 -0.11 -0.95 -0.41 -0.2  -0.28 -0.22  0.02 -0.38]  OLR +2.04 [-0.    0.01  0.11  0.47  0.23  0.08  0.07  0.2   0.09  0.07  0.12  0.33 -0.07  0.33]
+      5 down -1.43 [ 0.    0.    0.89  0.65  0.07  0.01 -0.13 -1.15 -0.65 -0.32 -0.32  0.03  0.01 -0.53]  OLR +2.43 [-0.01  0.01  0.01  0.44  0.25  0.08  0.08  0.32  0.16  0.11  0.18  0.35 -0.05  0.49]
+     10 down -2.16 [ 0.    0.    0.15  0.51  0.14  0.01 -0.07 -0.99 -0.99 -0.59 -0.56  0.78  0.   -0.55]  OLR +3.21 [ 0.    0.04  0.06  0.44  0.31 -0.01  0.14  0.44  0.29  0.2   0.27  0.3  -0.04  0.75]
+     20 down -1.49 [ 0.    0.    0.05  0.13  0.05  0.01  0.05 -0.29 -0.79 -0.75 -0.76  0.94  0.   -0.13]  OLR +3.96 [ 0.02  0.08  0.11  0.51  0.39 -0.1   0.19  0.48  0.4   0.32  0.41  0.26 -0.02  0.89]
+     40 down +1.39 [ 0.   -0.    0.02  0.04  0.01  0.    0.08  0.62  0.29 -0.47 -0.43  0.55  0.    0.67]  OLR +3.49 [ 0.03  0.12  0.11  0.46  0.43 -0.15  0.23  0.39  0.35  0.38  0.47  0.14 -0.    0.52]
+  earth rms OLR 3.23 down 1.72; held 3.27 2.43
+  E 800 -0.272 [ 0.   -0.   -0.   -0.03  0.12 -0.07  0.11 -0.07 -0.07 -0.03 -0.04 -0.04 -0.   -0.16]
+  E 1600 -0.401 [ 0.   -0.   -0.   -0.05  0.11 -0.03  0.09 -0.13 -0.06 -0.01 -0.05 -0.06 -0.   -0.2 ]
+variant none [(10, 200), (200, 350), (350, 500), (500, 580), (580, 630), (630, 700), (700, 760), (760, 850), (850, 980), (980, 1080), (1080, 1250), (1250, 1450), (1450, 1700), (1700, 3000)]
+      3 down +0.14 [ 0.    0.01  1.58 -0.01 -0.12  0.01 -0.11 -0.95 -0.08 -0.04  0.41 -0.22  0.02 -0.38]  OLR +1.69 [-0.    0.01  0.11  0.47  0.23  0.08  0.07  0.2   0.02  0.02 -0.11  0.33 -0.07  0.33]
+      5 down +0.11 [ 0.    0.    0.89  0.65  0.07  0.01 -0.13 -1.15 -0.08 -0.03  0.36  0.03  0.01 -0.53]  OLR +1.85 [-0.01  0.01  0.01  0.44  0.25  0.08  0.08  0.32  0.03  0.03 -0.19  0.35 -0.05  0.49]
+     10 down +0.28 [ 0.    0.    0.15  0.51  0.14  0.01 -0.07 -0.99  0.11  0.04  0.15  0.78  0.   -0.55]  OLR +2.24 [ 0.    0.04  0.06  0.44  0.31 -0.01  0.14  0.44  0.01  0.02 -0.23  0.3  -0.04  0.75]
+     20 down +1.84 [ 0.    0.    0.05  0.13  0.05  0.01  0.05 -0.29  0.55  0.19  0.29  0.94  0.   -0.13]  OLR +2.44 [ 0.02  0.08  0.11  0.51  0.39 -0.1   0.19  0.48 -0.07 -0.01 -0.31  0.26 -0.02  0.89]
+     40 down +4.52 [ 0.   -0.    0.02  0.04  0.01  0.    0.08  0.62  1.34  0.44  0.75  0.55  0.    0.67]  OLR +1.53 [ 0.03  0.12  0.11  0.46  0.43 -0.15  0.23  0.39 -0.26 -0.08 -0.42  0.14 -0.    0.52]
+  earth rms OLR 2.05 down 2.39; held 1.80 2.91
+  E 800 +0.193 [ 0.   -0.   -0.   -0.03  0.12 -0.07  0.11 -0.07  0.11  0.21  0.01 -0.04 -0.   -0.16]
+  E 1600 +0.624 [ 0.   -0.   -0.   -0.05  0.11 -0.03  0.09 -0.13  0.32  0.51  0.07 -0.06 -0.   -0.2 ]
+variant none [(10, 200), (200, 350), (350, 500), (500, 580), (580, 630), (630, 700), (700, 760), (760, 850), (850, 980), (980, 1080), (1080, 1250), (1250, 1450), (1450, 1700), (1700, 3000)]
+      3 down -0.12 [ 0.    0.01  1.58 -0.01 -0.12  0.01 -0.11 -0.95 -0.19 -0.16  0.39 -0.22  0.02 -0.38]  OLR +1.81 [-0.    0.01  0.11  0.47  0.23  0.08  0.07  0.2   0.07  0.08 -0.09  0.33 -0.07  0.33]
+      5 down -0.20 [ 0.    0.    0.89  0.65  0.07  0.01 -0.13 -1.15 -0.22 -0.19  0.34  0.03  0.01 -0.53]  OLR +2.02 [-0.01  0.01  0.01  0.44  0.25  0.08  0.08  0.32  0.1   0.11 -0.17  0.35 -0.05  0.49]
+     10 down -0.13 [ 0.    0.    0.15  0.51  0.14  0.01 -0.07 -0.99 -0.07 -0.17  0.12  0.78  0.   -0.55]  OLR +2.49 [ 0.    0.04  0.06  0.44  0.31 -0.01  0.14  0.44  0.11  0.15 -0.2   0.3  -0.04  0.75]
+     20 down +1.37 [ 0.    0.    0.05  0.13  0.05  0.01  0.05 -0.29  0.36 -0.05  0.25  0.94  0.   -0.13]  OLR +2.79 [ 0.02  0.08  0.11  0.51  0.39 -0.1   0.19  0.48  0.06  0.17 -0.27  0.26 -0.02  0.89]
+     40 down +4.19 [ 0.   -0.    0.02  0.04  0.01  0.    0.08  0.62  1.23  0.25  0.72  0.55  0.    0.67]  OLR +1.86 [ 0.03  0.12  0.11  0.46  0.43 -0.15  0.23  0.39 -0.13  0.09 -0.38  0.14 -0.    0.52]
+  earth rms OLR 2.31 down 2.18; held 2.06 2.68
+  E 800 -0.476 [ 0.   -0.   -0.   -0.03  0.12 -0.07  0.11 -0.07 -0.15 -0.14 -0.06 -0.04 -0.   -0.16]
+  E 1600 -0.659 [ 0.   -0.   -0.   -0.05  0.11 -0.03  0.09 -0.13 -0.17 -0.12 -0.09 -0.06 -0.   -0.2 ]
+
+=== dry seen columns by interval
+split 0 CO2 400 123 columns; mean by interval OLR [ 0.  -0.   0.   0.1  0.  -0.1  0.   0.1  0.   0.   0.   0.   0.   0.2] down [-0.1  0.2 -0.2 -0.3  0.1  0.  -0.  -0.2  0.  -0.  -0.  -0.  -0.  -0.2]
+  col held 39 ps 0.51 ts 316 OLR +3.4 [ 0.2  0.1  0.   0.3  0.  -0.1 -0.1  0.3  0.1  0.1  0.   0.1  0.   2.3] down -4.5 [-0.4 -0.5 -0.2 -0.8  0.4  0.   0.4 -0.7 -0.1 -0.2 -0.1 -0.1 -0.  -2.1]
+  col held 24 ps 0.32 ts 320 OLR +3.5 [ 0.2  0.1  0.   0.2  0.3 -0.4  0.2  0.2  0.1  0.1  0.   0.1  0.   2.5] down -4.3 [-0.6 -0.3 -0.1 -0.5  0.1  0.1  0.1 -0.5 -0.1 -0.2 -0.1 -0.  -0.  -2.2]
+  col held 30 ps 1.42 ts 314 OLR +3.2 [ 0.1 -0.2  0.2  0.7 -0.1 -0.  -0.1  0.8 -0.  -0.1  0.   0.4  0.   1.7] down -4.2 [ 0.3  1.4 -0.8 -2.2  0.3  0.   0.3 -2.2  0.2  0.1 -0.1 -0.2 -0.  -1.2]
+  col held 1 ps 0.30 ts 304 OLR +0.0 [ 0. -0. -0. -0. -0. -0. -0. -0. -0.  0.  0.  0.  0.  0.] down -3.6 [-0.5 -0.2 -0.1 -0.6  0.1  0.   0.1 -0.5 -0.1 -0.1 -0.1 -0.1 -0.  -1.6]
+split 0 CO2 1600 123 columns; mean by interval OLR [ 0.  -0.   0.   0.1 -0.  -0.  -0.   0.2 -0.1 -0.1 -0.   0.1  0.   0.3] down [-0.1  0.2 -0.2 -0.6  0.1  0.   0.1 -0.6  0.2  0.2  0.  -0.1 -0.  -0.3]
+  col held 39 ps 0.51 ts 316 OLR +3.9 [ 0.2  0.1  0.1  0.7 -0.2 -0.  -0.3  0.7 -0.4 -0.5 -0.1  0.5  0.   3.1] down -6.3 [-0.4 -0.5 -0.2 -2.1  0.4  0.   0.4 -1.9  0.7  0.6 -0.  -0.3 -0.  -2.9]
+  col held 43 ps 2.09 ts 305 OLR +4.3 [ 0.2  0.1  0.1  0.7 -0.1 -0.1 -0.1  0.9 -0.1 -0.2  0.   0.5  0.   2.3] down -5.6 [ 0.5 -0.1 -0.6 -2.1  0.2  0.   0.2 -2.2  0.3  0.3 -0.1 -0.2 -0.  -1.8]
+  col held 24 ps 0.32 ts 320 OLR +4.2 [ 0.2  0.1  0.   0.4  0.1 -0.2 -0.1  0.4 -0.1 -0.1  0.   0.3  0.   3.2] down -5.3 [-0.6 -0.3 -0.1 -1.2  0.4  0.   0.5 -1.2  0.2  0.1 -0.1 -0.2 -0.  -2.9]
+  col held 32 ps 1.53 ts 303 OLR +3.6 [ 0.3  0.1  0.1  0.5 -0.2 -0.1 -0.2  0.6 -0.  -0.   0.   0.3  0.   2.1] down -5.1 [ 0.2 -0.5 -0.4 -1.5  0.3  0.   0.3 -1.5  0.1  0.  -0.1 -0.2 -0.  -1.8]
+split 3 CO2 400 123 columns; mean by interval OLR [ 0.  -0.   0.   0.1  0.  -0.1  0.   0.1  0.   0.   0.   0.   0.   0.2] down [-0.1  0.2 -0.2 -0.3  0.1  0.  -0.  -0.2 -0.1 -0.1 -0.  -0.  -0.  -0.2]
+  col held 30 ps 1.42 ts 314 OLR +4.2 [ 0.1 -0.2  0.2  0.7 -0.1 -0.  -0.1  0.8  0.4  0.3  0.2  0.4  0.   1.7] down -5.5 [ 0.3  1.4 -0.8 -2.2  0.3  0.   0.3 -2.2 -0.5 -0.4 -0.3 -0.2 -0.  -1.2]
+  col held 39 ps 0.51 ts 316 OLR +3.9 [ 0.2  0.1  0.   0.3  0.  -0.1 -0.1  0.3  0.3  0.3  0.1  0.1  0.   2.3] down -5.0 [-0.4 -0.5 -0.2 -0.8  0.4  0.   0.4 -0.7 -0.4 -0.4 -0.2 -0.1 -0.  -2.1]
+  col held 24 ps 0.32 ts 320 OLR +3.8 [ 0.2  0.1  0.   0.2  0.3 -0.4  0.2  0.2  0.2  0.2  0.1  0.1  0.   2.5] down -4.7 [-0.6 -0.3 -0.1 -0.5  0.1  0.1  0.1 -0.5 -0.4 -0.3 -0.1 -0.  -0.  -2.2]
+  col held 1 ps 0.30 ts 304 OLR +0.0 [ 0. -0. -0. -0. -0. -0. -0. -0. -0.  0.  0.  0.  0.  0.] down -4.4 [-0.5 -0.2 -0.1 -0.6  0.1  0.   0.1 -0.5 -0.5 -0.4 -0.2 -0.1 -0.  -1.6]
+split 3 CO2 1600 123 columns; mean by interval OLR [ 0.  -0.   0.   0.1 -0.  -0.  -0.   0.2  0.1  0.1  0.   0.1  0.   0.3] down [-0.1  0.2 -0.2 -0.6  0.1  0.   0.1 -0.6 -0.1 -0.1 -0.1 -0.1 -0.  -0.3]
+  col held 30 ps 1.42 ts 314 OLR +9.3 [ 0.1 -0.2  0.2  1.7 -0.2 -0.  -0.1  2.   0.5  0.5  0.4  1.4  0.   3. ] down -13.4 [ 0.3  1.4 -0.9 -4.8  0.1  0.   0.1 -4.7 -0.5 -0.6 -0.6 -0.8 -0.  -2.4]
+  col held 37 ps 1.91 ts 306 OLR +7.1 [ 0.1 -0.4  0.2  1.4 -0.2 -0.  -0.1  1.7  0.4  0.4  0.3  1.2  0.   2. ] down -9.9 [ 0.2  1.9 -0.8 -3.9  0.1  0.   0.1 -3.9 -0.5 -0.5 -0.5 -0.7 -0.  -1.5]
+  col held 39 ps 0.51 ts 316 OLR +6.0 [ 0.2  0.1  0.1  0.7 -0.2 -0.  -0.3  0.7  0.5  0.4  0.2  0.5  0.   3.1] down -9.1 [-0.4 -0.5 -0.2 -2.1  0.4  0.   0.4 -1.9 -0.7 -0.4 -0.4 -0.3 -0.  -2.9]
+  col held 9 ps 0.73 ts 295 OLR +0.0 [ 0. -0. -0. -0. -0. -0. -0. -0. -0.  0.  0.  0.  0.  0.] down -8.0 [-0.4 -0.5 -0.2 -2.1  0.3 -0.   0.2 -2.  -0.6 -0.4 -0.4 -0.3 -0.  -1.7]
+
+=== ozone on the information year's own columns
+1536 columns
+p hPa                            2.4     7.2    13.6    23.4    36.3    51.8    68.3    83.3    98.0   115.3   135.7   159.6   187.8
+T [K]                          172.5   189.4   198.6   204.2   205.7   205.6   205.4   205.0   204.8   205.8   207.6   210.2   213.6
+RRTMG total                    7.288   2.580   1.364   0.513   0.155   0.021  -0.089  -0.080  -0.019  -0.057  -0.162  -0.315  -0.498
+  longwave, no ozone          -0.361  -0.696  -0.955  -1.097  -1.007  -0.831  -0.668  -0.510  -0.388  -0.374  -0.450  -0.600  -0.802
+  longwave by ozone            0.090   0.199   0.293   0.363   0.405   0.374   0.259   0.180   0.150   0.122   0.101   0.087   0.076
+  sunlight by ozone            7.105   2.734   1.731   1.008   0.559   0.305   0.161   0.099   0.070   0.050   0.035   0.026   0.019
+  sunlight, other gases        0.454   0.342   0.295   0.240   0.198   0.174   0.160   0.151   0.149   0.146   0.152   0.172   0.209
+form longwave, no ozone       -0.131  -0.593  -0.944  -1.072  -0.974  -0.771  -0.588  -0.432  -0.323  -0.302  -0.330  -0.413  -0.637
+form less RRTMG, no ozone      0.230   0.103   0.011   0.026   0.033   0.061   0.080   0.079   0.065   0.073   0.120   0.187   0.165
+ozone sunlight today           0.065   0.437   0.753   0.868   0.784   0.626   0.482   0.381   0.305   0.238   0.181   0.134   0.097
+ozone sunlight 8 bands         6.876   2.698   1.725   1.026   0.581   0.325   0.179   0.115   0.083   0.060   0.044   0.034   0.026
+damping, form [1/day]          0.010   0.021   0.027   0.028   0.027   0.026   0.028   0.058   0.003  -0.032  -0.009  -0.006  -0.003
+damping, RRTMG                 0.012   0.027   0.035   0.037   0.035   0.032   0.034   0.049   0.006  -0.023  -0.010  -0.007  -0.004
+change, sunlight only          6.812   2.261   0.972   0.158  -0.203  -0.301  -0.303  -0.266  -0.222  -0.178  -0.137  -0.101  -0.071
+change, with lw ozone          6.902   2.461   1.265   0.521   0.202   0.072  -0.044  -0.086  -0.072  -0.056  -0.036  -0.014   0.005
+  as K, layer by layer         578.7    90.7    36.7    14.0     5.8     2.2    -1.3    -1.8   -11.8     2.4     3.6     2.1    -1.3
