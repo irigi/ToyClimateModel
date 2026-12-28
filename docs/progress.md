@@ -13554,13 +13554,13 @@ three blocks from their mean; all five are printed. R2: a trend above 0.02 K/yr 
 asking. Limits as for the T42 12 h pair, frozen and pushed before the start. Beside it, reading only: the same two settings looked up for every judged P7
 run, passed ones too, in one list with question 329. Whether a corrected case replaces the judged one is the owner's, in the end report.
 
-**All judged P7 runs looked through (questions 329 and 330), 28 Dec 10:35.** Branch `investigation-dry-planet` 221a696, sections N and O, reading only.
+**All judged P7 runs looked through (questions 329 and 330), 28 Dec 10:30.** Branch `investigation-dry-planet` 221a696, sections N and O, reading only.
 - **Item 2, recorded MET, has the same fault as item 9:** all seven judged runs with slanted sunlight, freezing and 2.4 h smoothing; Kaspi & Showman print
   straight down, vapour and liquid only, 12 h. The programs did not have the keys yet. Effect not measured. Status unchanged; question 331.
 - **Settling:** no run failed 9.5.2 and stands as passed; only item 7 ever took the test. By a weaker check settled: item 1 (both), item 2 at T42 and at S0 600, item 9
   (both). "Not settled" by the trend only, from four single days: item 2 reference, g = 16, S0 1000 (balance met with wide margin). **Ben 1 "not settled"** over
   days 366 to 1098 (-1.02 K/yr, -0.68 W/m2); **this corrects "settled" in the entries above**, which used wider limits (1 K, 1 W/m2). The window holds the end of the
-  cool-down; over the last 366 days the net at the top is about -0.05 W/m2 (coordinator, from the rows). Item 3 stays NOT MET.
+  cool-down; over the last 366 days the net at the top is about -0.05 W/m2 (coordinator, from the rows), less residual -0.20 (worker; inside the limit of 0.3). Item 3 stays NOT MET.
 - Runs of 9.5.2's length for the whole list: about 170 machine hours new, 100 continued (estimate).
 - **Item 7, source of "near 54":** Ferreira et al. (2014, doi 10.1016/j.icarus.2014.09.015) ran 54 degrees: temperature gradient "nearly vanishing, but the tropics
   are slightly warmer than the poles" (p. 24). So SPEC.md's sentence is supported by a paper, the turn lying somewhat above 54. Ours at 54: poles 16.2 K
