@@ -13495,6 +13495,15 @@ is ready, nor on other planets. The coordinator repeated both means from the
 continuous mean `mean_ts.npy` (228.14 and 228.28 K; the tool has 228.13 and 228.27). (Correction: an earlier version of this entry said "from `diagnostics.csv`"; those 13 single
 moments give 228.29 and 228.13 K, a change of +0.17 instead of -0.14, both within the significance of 0.48.) Item 3 stays as judged.
 
+**23.5 degrees read as settled, item 7 updated, 28 Dec 05:25.** Branch `investigation-dry-planet` 833bb09, plan sections L and L2. T_s 293.2 K, no ice left.
+Ice first (none in the year-end snapshots from year 67), then the warming flattens (from about year 73): the expectation written before is "borne
+out", by a small margin; that the ice kept the gap open is consistent with this, not proven. "Settled by the rule, further drift not excluded"
+(+0.0144 +- 0.0054 K/yr; it passed at the seventh piece tested, so chance is possible). Over all years no leak by the rule; in years 71 to 80
+alone the made energy is 67 % of what is still stored. Final state about 0.14 K too warm from it (estimate, borrowed sensitivity).
+**Item 7:** pole less equator -25.20 K at 23.5 degrees (was -34.1), +16.22 at 54. **Sign change 42.1 degrees** (before 45.7 and 44.2; paper's band
+54 +- 6), now between two settled cases, so 0 degrees cannot change it. **Item 7 stays NOT MET, further from the band than before.** The signs are right
+at every tilt that has a sign test (0 degrees unsettled). The extension and its stopping rule were the owner's, ordered after the first results.
+
 ## 2026-12-24 (vegetation-tuning-reading) — Vegetation, land evaporation and the tuning: plants have no resistance in plan or code; vegetation makes the land evaporate more (question 290; branch `vegetation-tuning-reading`)
 
 A reading: code, records, saved output, papers. Nothing built or run; steps 8–10 stay paused. All of it: `docs/plans/vegetation-tuning-reading.md`; tool `tools/vegetation_evaporation.py`.
