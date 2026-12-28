@@ -13698,6 +13698,10 @@ Reading beside it: Earth T42 and the high-land world do not smooth the vapour, s
 least four, else the owner. **So 12 h on Earth at T42 would bring a shorter step with it, a second default with a cost in speed.** The step's own effect is read apart: new control against the repaired code's Earth years with today's step (coordinator's
 change of the advisor's "existing years", which are without the repair and would mix two changes). (3) Made energy within +-0.10 W/m2, own share at most 0.01. (4) Rule of 351; deciding years past 24 h in sum need the owner. (5) If the energy repair does not pass, the test does not start and the owner is asked.
 
+**Question 353 DECIDED (owner's decision given through the advisor, 28 Dec 16:42): the energy repair goes on.** A0 as written stays MISSED in the record; the test on the model's grid stays in the code as a printed number. New row A0b, frozen before the test is changed: the same identity
+on a grid twice as fine, limit 1e-9 unchanged, labelled as added after the miss. **The final word can't be a bare "PASSED":** "all rows hold except A0 as first written; A0b holds"; the owner decides on switching it on with that sentence in view. Stage B also prints the remainder of A1 for
+every world, limit 1 % as written. No criterion of the owner's is touched; the owner was told of the miss and is told of this ruling.
+
 ## 2026-12-24 (vegetation-tuning-reading) — Vegetation, land evaporation and the tuning: plants have no resistance in plan or code; vegetation makes the land evaporate more (question 290; branch `vegetation-tuning-reading`)
 
 A reading: code, records, saved output, papers. Nothing built or run; steps 8–10 stay paused. All of it: `docs/plans/vegetation-tuning-reading.md`; tool `tools/vegetation_evaporation.py`.
