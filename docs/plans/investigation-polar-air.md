@@ -273,3 +273,30 @@ What was changed is **a shallower layer everywhere on the planet**. No stop rule
 - Whole planet within the limits (T_s 1 K, evaporation 10 %): item 1 +0.04 K, −6.5 %; item 9 +0.58 K, −4.5 % at 1 bar and +0.44 K, −5.6 % at 3 bar.
 - **Expectations of section 7:** item 1's ground colder: yes; its air warmer: **no, colder**. Item 9: air at σ 0.65–0.9 warmer: yes; ground colder: **no, warmer** (+1.46 at 3 bar, significant); no share: none shown.
 - No verdict on items 1 or 9; 0.25 is not a repair and not a setting. Item 1 and item 9 at T21 stay "cause still unknown" by section 4.
+
+## 12. Item 1 with weaker smoothing (question 328; written 2026-12-28, before the run)
+
+Decided through the advisor (28 Dec 04:25). **Information only: one run, no further value, no verdict on item 1, no setting.** It is written after item 9's answers (sections 9 and 10.5) and the mixing run (section 11) were seen.
+
+**The change:** `[diffusion] tau` 2.4 h → 12 h at the smallest scale, order ∇⁸ as before; nothing else. Case `ms10_fast_tau12_t42.toml`, runner `tools/polar_air_smooth_item1.sh`, reading tool `tools/polar_air_smooth_item1.py`.
+**12 h is not the paper's filter.** Merlis & Schneider 2010 (arXiv version, p. 2) use an exponential cut-off that acts on wavenumbers above 40 only, with 1 h at the smallest scale, at T85. At T42 it would touch almost no wave. **So "not shown" says nothing about the paper's own filter**, and "a share" would not say that the paper's filter gives the same.
+
+**Run:** the frozen program of the control (sha256 8f1fd430…); start from a labelled copy of the control's restart of day 4000 (`out/polar_air/tau12_item1/TEST_ONLY_…`), 600 days in six blocks of 100, the first left out; 10 min step. **Control:** `ms10_fast_polar_t42`, days 4000–4500, five blocks.
+**Windows as in section 7** (4100–4600 against 4000–4500). I see no reason against them: the slab is 1 m deep and settles in about three weeks (estimate), and the shift of 100 days is the one used there.
+**Stop rules:** Courant number above 0.8, budget residual above 0.01 K/day, energy closure beyond 0.3 W m⁻², return code, checksum of program or case, less than 10 GB free. A run that breaks one is not read.
+
+**Limits, taken over from section 7** (ring poleward of 80°, both hemispheres, Δ = changed − control, se of both in quadrature, significant beyond 2.8 se):
+
+| rows: air σ 0.65–0.9; ground T_s | word |
+|---|---|
+| Δ ≥ +2 K and significant in the air **or** at the ground | **"a share"** |
+| a significant cooling | **"the wrong way"** |
+| else | **"not shown"** |
+
+- Air and ground are also said separately, in the words of section 7 (there also "acts, too small to count" for a significant change under 2 K; the common word is then "not shown").
+- *Mine, not in the order:* if one row is a share and the other the wrong way, both are named and no common word is chosen.
+- **What can be significant:** if the new run scatters like the control (0.89 K air, 0.78 K ground), changes from 3.5 K in the air and 3.1 K at the ground; the mixing run needed 5.2 and 3.2. So **"not shown" does not mean "no share"**.
+- If the planet's mean T_s moves by more than 1 K or evaporation by more than 10 %, that is written beside the word, as in section 7.
+
+**Beside the rows, as information, no limit:** night-side mean and minimum ("not judged"), planet's mean T_s, equator, the winds' share of the ring's heat by layer, spectra by rule (A) of 10.2 (T42, no finer run; instants: block ends of days 4200–4600 against 4100–4500, five each),
+energy made in the air with sign from the records and by `made_energy_restart.py` of branch `investigation-dry-planet`.
