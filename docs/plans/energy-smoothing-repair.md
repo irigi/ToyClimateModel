@@ -199,5 +199,33 @@ So the identity and the code are right, and **the limit was wrong for the model'
 
 Figure `docs/figures/energy-smoothing/held_suarez_flux_form.png` (B2): one westerly jet in each hemisphere at 43° and σ 0.2, easterlies near the ground in the tropics, two Hadley cells to about 29°, storms' temperature variance at 40° in the lower air; north and south nearly alike.
 
+## 6d. Stage C, prepared (2026-12-28, written before the run)
+**The rows C1 to C6 of section 4 stand unchanged.** Start allowed by the coordinator.
+
+- **Key off, the new program is step 1's, bit for bit.** Three days from the gate's restart, one thread, step 1's own case with its windows moved to the start: 615 files equal, `meta.json` differs in the commit alone (304 s and 284 s). So **step 1 stays the control**; no new control years.
+- **Case.** The only change against step 1 (`diff` without comment lines):
+  ```
+  gate_sea_t42.toml    -> TEST_ONLY_C_years.toml    [diffusion]  + conserve_energy = true      (and the text of `description`)
+  gate_sea_y9_t42.toml -> TEST_ONLY_C_year9.toml    [diffusion]  + conserve_energy = true      (and the text of `description`)
+  ```
+- **Start:** a labelled copy of the gate's restart, 224 files equal by checksum, the key added in its settings record.
+- **Three runs of one year**, each from the restart of the last (`tools/energy_smoothing_earth.sh test`). Tried on half a day: the state after a break is the same bit for bit; only the sample at the very start of a window is missing in the means, one of about 1461 in a year. Year 9 of step 1 was made the same way, year 8 not.
+- **Reading, once:** `tools/energy_smoothing_earth.py read`. It uses, unchanged, `tools/earth_smoothing.py` (a729e3e), `earth-smoothing-limits.json` (adb50f5), `tools/plant_resistance_rule.py` and `plant-resistance-limits.json` (3e509c7), all from branch `earth-smoothing`.
+- **Fixed now, because the rows leave it open:**
+  - *C2:* the 13 rows are the 11 errors, the humidity on rainless days and the evaporation of land. Humidity has no better side; beyond its width **either way counts as "worse"**, as in the rule of the plant years.
+  - *C3:* a row of section A that could not be measured counts as missed.
+  - *C5:* covers year 7 too.
+- **Tried on known runs:**
+
+| run against step 1 | what the tool says |
+|---|---|
+| step 1 itself | all changes 0, all rows hold |
+| year 9 against years 8 and 9 | all rows hold |
+| the 12 h run of question 326 | rain on the driest land +0.210, "worse", 1.10 allowances; C6 missed at 200 hPa ("energy piles up"). The same rain number as in that line's own record |
+
+**Open, no search now:** the small loss of 0.02 to 0.03 W m⁻² that is left on worlds with land.
+
+**Held–Suarez, Courant number 0.814:** the comparison run of today's form was **not made**. It would take over an hour on one thread (the run with the key took 1.47 h), and the order allowed it only below one hour. Saved runs help a little: at their rows every 10 days, the largest number was 0.733 and 0.709 with today's form (two older programs) and 0.765 with the key. Whether 0.814 between the rows is more than today's form reaches is **not known**.
+
 ## 7. In plain words
 We blur the temperature a little at each step, to keep the model calm. Today's blurring treats thick and thin air alike, so it makes a little heat from nothing. The repair moves heat from place to place instead: what one place loses, its neighbour gains, counted by the weight of the air. A published paper shows that this keeps the energy; we carry it over to our stronger kind of blurring. On saved weather it works on all our worlds, and the correction CAM uses would have made mountains worse. Built and run on four worlds, it does so: on high land +0.30 watt per square metre became −0.03. One check of mine was set too strictly for the model's grid and stays on record as missed. The real Earth is still to be tried. On Earth we expect to see no difference in the climate.
