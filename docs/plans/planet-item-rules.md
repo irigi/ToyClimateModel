@@ -228,10 +228,13 @@ AD Leo's measured quiet spectrum, the file the paper names (p. 12; Segura et al.
 | run | result | would mean | would not mean |
 |---|---|---|---|
 | **4, 3000 K** | mark 2 again far above 24 m/s (say over 40) | the strong wind of the old run was no accident of its blackbody star or old settings; a fault to look for before the tuning, first in smoothing and friction | which cause it is; nor that the gate must fail after the repairs |
+| | mark 2 from 24 to 40 m/s | too strong for the paper's regime, but star or settings since then took away much of it | a fault of the same size as in the old run |
 | | mark 2 below 24 m/s | star or settings since then made the difference | that item 4 is met: the other two planets and marks 1 and 3 belong to it |
+| | mark 1 "no" or mark 3 "no" | the shape of the flow differs from the paper's; noted beside mark 2 | a separate fault: a too strong wind can cause both |
 | **4, 2600 K** | mark 2 above 24 m/s | as the paper's fast planet, but **says little if 3000 K is above too**: then our model blows hard everywhere | that the regime is right |
 | | mark 1 "yes" (both cells at least 90°) | our circulation doesn't change with the period as the paper's does | a fault by itself if its smaller cell lies near 90° |
 | **4, 3700 K** | mark 2 above 24 m/s | the fault reaches the slow planets, where the paper has about 3 m/s; the strongest warning of the three | – |
+| | mark 1 "no" or mark 3 "yes" with mark 2 below 24 m/s | the shape differs from the paper's slow planet although the wind is weak | which cause it has |
 | | all three marks as in the paper | the slow regime works today | anything for the faster ones |
 | **6, albedo** | both steps up and larger than their error | the cloud answer has the paper's sign | that its size or the clouds are right; the paper's steps are only 0.04 and 0.02 |
 | | a step down and larger than its error | a fault in how clouds answer to sunlight; it would bear on warming in general | that the known dim deck is the cause |
