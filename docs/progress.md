@@ -13595,6 +13595,13 @@ runs can by itself bring P7 to accepted. For the owner: does unjudged count as f
 **Question 330, runs started 28 Dec 10:34** (faafd0b, section 14 pushed before): R1 now, R2 follows by itself; runner `tools/polar_air_sunlight.sh`, 8 threads, added to
 the pause tool. No frozen water in the start states. The absorbed sunlight is 230.15 W/m2 (control 238.6; the paper's formula 230.1). R1 can only see changes from about 2 K.
 
+**Question 330, pair R1 read once by section 14, 28 Dec 11:08: sunlight straight down, T21, "not shown"** (branch `investigation-polar-air` 04cbdc3; no stop rule broken). 3 less 1 bar, change by the
+correct sunlight: equator less pole +0.52 +- 0.91 K (new +0.58, control +0.06; paper about -5), excess heat aloft X +0.07 +- 0.85 (9.03 to 9.10). Not excluded towards
+the paper: 2.0 K and 2.3 K. So the wrong sunlight does not explain the 5 K at this grid and smoothing; a part is not excluded. Mean T_s falls by 0.81 K (1 bar) and
+0.94 K (3 bar), polar air at sigma 0.2 to 0.4 by 2.3 and 2.8 K (significant). At 1 bar alone equator less pole changes by -1.8 +- 0.7 K, just not significant: this is
+item 2's planet, but without its convection scheme, so it says nothing certain about item 2's trends. Energy closure 0.02 W/m2 larger than in the control,
+cause not settled. The coordinator repeated the rows, their errors, the settling rule and mean T_s from the saved maps. Item 9 stays NOT MET. R2 runs.
+
 ## 2026-12-24 (vegetation-tuning-reading) — Vegetation, land evaporation and the tuning: plants have no resistance in plan or code; vegetation makes the land evaporate more (question 290; branch `vegetation-tuning-reading`)
 
 A reading: code, records, saved output, papers. Nothing built or run; steps 8–10 stay paused. All of it: `docs/plans/vegetation-tuning-reading.md`; tool `tools/vegetation_evaporation.py`.
