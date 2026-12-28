@@ -43,7 +43,12 @@ def state(run):
     lat, n = np.array(j["grid"]["lat"]), len(j["grid"]["lon"])
     T = Trans(j["truncation"], np.sin(lat), np.array(j["grid"]["weights"]), n)
     z = np.array([np.load(run / f"restart/curr_tmp_{k:03d}.npy").ravel() for k in range(len(j["sigma"]))])
+    z = z if np.iscomplexobj(z) else z[:, ::2] + 1j * z[:, 1::2]
     t = T.syn(z) + j["planet"]["t_ref"]
+    saved = sorted((run / "fields").glob("t_[0-9]*.npy"))
+    if saved:  # the run saved its air temperature: the restart must give the same
+        d = np.abs(t - np.load(saved[-1])).max()
+        assert d < 0.01, f"restart and saved temperature differ by {d} K"
     w, _ = weights(np.degrees(lat), np.arange(n) * 360.0 / n, 180.0)
     return t.min(), 100 * ((t < LIMIT) * np.diff(j["config"]["sigma_half"])[:, None, None] * w).sum()
 
@@ -56,6 +61,8 @@ def read(run, judged, terms):
     sig = 2 * np.hypot(*e)
     print(f"judged mean T_s (days 366 to 1098): {new:.2f} K against {old:.2f} K, moved {new - old:+.2f} K; significance {sig:.2f} K (two errors; {e[0]:.2f} and {e[1]:.2f}); range {RANGE[0]} to {RANGE[1]} K")
     print(f"BY THE LIMITS: {word(new, old, sig)}")
+    if new < RANGE[0]:
+        print(f"NOTE: the mean lies {RANGE[0] - new:.2f} K below the range; the word speaks of the direction and size of the move only")
     print(f"\n{'':16s}{'globe':>8s}{'day':>8s}{'night':>8s}{'coldest':>9s}{'OLR':>8s}{'ASR':>8s} | made, whole run | smoothing, last state | last 366 days: trend K, OLR - ASR | day 1098: coldest air K, air < 150 K %")
     for n, p in R.items():
         q, s = Q[n], settled(p)

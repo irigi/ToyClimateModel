@@ -13161,6 +13161,16 @@ Code, records and saved restarts only; no run, no build, no default changed. All
 
 **In plain words.** To keep the model calm we blur the temperature a little at every step. We blur it so that the average temperature stays the same. But heavy air counts more than light air, and that was not respected. So each blurring adds a trace of heat: harmless on most planets. Whether it is also what goes wrong on worlds with high mountains, five short runs must show.
 
+## 2026-12-28 (ben1-smoothing) — Ben 1 with 12 h smoothing prepared and started; costs and choices for the made energy written (questions 328, 327; branch `investigation-dry-planet`)
+
+Plan: `docs/plans/investigation-dry-planet.md`, sections J and K. Information only; no default, no verdict.
+
+- **Ben 1:** neither the case nor the THAI protocol prescribes a smoothing, so nothing speaks against the run. One change, 2.4 h to 12 h; the judged program (sha256 7013a2f0...). Limits stand in section J, written before the start. Code review: two findings, repaired before the start.
+- **Order:** 61 days as judged (must repeat bitwise), then 1098 days. Runner `tools/ben1_tau12_run.sh`, output `out/ben1tau12/`, 3 threads. Not read yet.
+- **Made energy, three ways:** a fixer for the whole budget is cheap to build but needs Earth's gates again (gate 4.7 h, slab pair 5.6 h, coupled chain 30 h) and hides the cause; a better pressure-surface correction is dearer and uncertain; leaving it and declaring it costs nothing. The effect is estimated at 0.1 to 0.4 K, far too small to cure a failed test.
+
+**In plain words.** We try once whether gentler smoothing cools the dry planet, which is 5 degrees too warm. And we wrote down what it would cost to stop the air from making a little heat out of nothing.
+
 ## 2026-12-27 (made-energy-test-runs) — Over high land too, the energy is made by smoothing temperature; by the limits set before the runs (question 327; branch `investigation-dry-planet`) — CHECKPOINT
 
 **The height map is a copy of 18 December, so the recorded 0.555 W m⁻² cannot be checked with it.** Five test runs, T21, generated world seed 1, one thread, 71 minutes, unchanged program. Limits written and pushed before the start; tables: `docs/plans/investigation-dry-planet.md`, H2 and H3.

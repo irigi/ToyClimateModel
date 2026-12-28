@@ -251,5 +251,27 @@ Question: smoothing of pressure-weighted temperature, a correction back to press
 
 **Beside it, no limits:** day and night means, coldest cell, made energy with sign (record of the whole run, and the tool of section H on the last state), share of air below 150 K, and the 54-term run (215.2 K). The judged run saved no `t`, so its cold air is known at day 1098 only, from the restart; the same is printed for all three.
 
-**Tried on known answers:** with the 54-term run in the place of the new one the tool gives 215.18 against 228.27 K, not settled (-1.03 K), 1.08 % of the air below 150 K, as recorded; made energy -0.024 and -0.046 as recorded.
+**Tried on known answers:** with the 54-term run in the place of the new one the tool gives 215.18 against 228.27 K, not settled (-1.03 K), 1.08 % of the air below 150 K, as recorded; made energy -0.024 and -0.046 as recorded. The restart of day 1098 gives the saved air temperature of that day within 0.01 K (1.024 % below 150 K); the judged run has none (coldest layer 165.3 K).
+
+**Code review before the start (medium), two findings, both repaired:** the tool read the restart's coefficients wrongly (it gave the judged run 0.004 % of cold air; it has none); and a mean that falls through the range and out below it would have been called "a share" without a remark: the word stays as fixed by the coordinator, the tool now adds the remark. The first commit (57a70d8) holds the wrong reading of the restart; no number of it was used.
+
+## K. The made energy: costs and choices for the owner (question 327; reading only, 2026-12-28; no design, no code, nothing proposed)
+**How large it is.** Limit 0.5 W m-2. Recorded: Earth T42 -0.01 to -0.03 (T21 +0.05 to +0.11), tilted planets +0.05 to +0.13, item 9 up to +0.22, one world with high land +0.30, 4 times Earth's rotation 0.38. Older height maps gave up to 1.34, not repeated since. *Estimated:* with the model's own sensitivity (about 0.75 W m-2 per K, from 4.9 K for doubled CO2) 0.1 W m-2 moves the mean temperature by about 0.1 K, 0.3 by about 0.4 K. That is small beside the misses of the failed tests (4.8 K in Ben 1, 9 K in item 1). The test for a settled planet already takes the recorded residual off, so it is not spoiled.
+
+| | 1. Fixer for the whole budget, every step (CAM 3; option in the GFDL core) | 2. A better correction to pressure surfaces (CAM: the local dT/dp; ours uses a fixed profile) | 3. Leave it and declare it |
+|---|---|---|---|
+| What changes | one number is added to the temperature everywhere, each step; the sum closes for every planet | the smoothing itself, most over mountains and strong pressure systems; patterns can change, not only the mean | nothing; the number and its sign stand beside each result, above 0.5 is a fault |
+| Results of all planets | all change in the last digits at once; the means by about 0.1 to 0.4 K (estimated) | all change; size unknown | the same, bit for bit |
+| Earth's reference and gates again? | **yes** if it is the default (one model for all): gate, slab pair, coupled chain. Earth T42 should hardly move (0.02 W m-2) | **yes**, and with more doubt: the smoothing shapes Earth's weather | no |
+| Work, by an agent as in this project (estimated) | code and tests 2 to 4 hours, then reading the runs | 3 to 8 hours, with a real chance of a second round | under 1 hour |
+| Machine (from measured run times) | Earth gate 4.7 h on 6 threads; slab pair 5.6 h; coupled chain 30 h on 8 threads (three pieces, 11.1, 10.2 and 8.4 h); all judged exoplanet runs about 190 h of single runs on 2 to 4 threads, so about 3 days with three side by side | the same | none |
+| Speed of the model | under 1 % slower (estimated: one more sum over the globe per step) | a few % (guessed) | none |
+| What stays unsolved | **the cause.** The heat is still made in some places and is then taken away everywhere alike; a fixer also hides any new leak unless it reports what it corrects. Heating that is prescribed (Held-Suarez) must be counted in, or it would be "repaired" away | whether it cures planets without mountains (+0.10 to +0.19 there) is not known; no text says that this correction keeps energy; the sum would still not be exactly zero | planets with high land and fast rotation stay nearest the limit |
+
+- **1 and 2 do not exclude each other:** CAM 3 has both.
+- **Weaker smoothing is not a repair.** 12 h lowers the made energy at T21 (0.17 to 0.06 and 0.22 to 0.11), but at T42 and on Earth it ends in a small loss of about -0.05 W m-2: cause unknown, inside the limit, not searched this week. A fixer would hide this loss, not explain it.
+- **Not every run need be repeated.** A smaller order is Earth's gate and the tests near a limit; which ones is the owner's choice. If other repairs come (longwave, mixing, smoothing), one set of new Earth runs can serve them together, but then their effects cannot be told apart.
+- **Smoothing of p_s T** (keeps the sum by itself) is not in the table: no published model read here does it.
+
+**In plain words.** Our air makes a little heat from nothing, or loses a little: on Earth almost none, on some planets a tenth to a third of a watt per square metre. We can close the books by force each step (cheap to build, but Earth must be run again), smooth more carefully (dearer, result uncertain), or leave it and always say how large it is (free). None of the three would make a failed test pass by itself: the effect is far too small.
 
