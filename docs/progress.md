@@ -13461,6 +13461,17 @@ spectral number only, so it was not reached; the vertical number stays a point t
 *Energy made (question 327):* -0.055 W/m2 against -0.016 to -0.020 with 2.4 h; a steady loss, cause unknown, a tenth of the limit.
 The coordinator checked the stability numbers and the closure in `run_health.json`.
 
+**Question 328 DECIDED (owner's decision given through the advisor, 28 Dec 04:25): two more information runs with 12 h smoothing, no further value.**
+1. *Item 1, fast rotation, T42:* yes. Limits of the mixing run, unchanged: "a share" if the air at sigma 0.65 to 0.9 in the ring 80 to 90 degrees
+   or its ground warms by +2 K and by more than its significance; "the wrong way" if it cools by more than its significance; else "not shown".
+   Written beside the result: 12 h is not the paper's filter (Merlis & Schneider 2010, arXiv p. 2: wavenumbers above 40 only, 1 h, T85), so "not
+   shown" says nothing about the paper's own filter.
+2. *Ben 1, judged setting, today's longwave, same length and reading:* at the coordinator's judgment, if threads are free and the case has no
+   smoothing of its own. "A share" if the judged mean moves by more than 2 K and by more than its significance toward the range (209.5 to 223.5 K).
+Plan and tool committed before each start; stop rules as before; at most 12 threads. Beside it, reading only, for the owner's report: a table of
+published smoothing values; costs and choices of a repair of the made energy, no design; one page per failed gate; the stability of the Earth
+with 12 h in plain numbers; the driest-land row with the gate's own range; one sentence on the unknown small loss, no search this week.
+
 ## 2026-12-24 (vegetation-tuning-reading) — Vegetation, land evaporation and the tuning: plants have no resistance in plan or code; vegetation makes the land evaporate more (question 290; branch `vegetation-tuning-reading`)
 
 A reading: code, records, saved output, papers. Nothing built or run; steps 8–10 stay paused. All of it: `docs/plans/vegetation-tuning-reading.md`; tool `tools/vegetation_evaporation.py`.
