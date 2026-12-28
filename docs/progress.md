@@ -13846,6 +13846,19 @@ C2 humidity beyond its width counts as "worse" either way; C3 a row that cannot 
 
 **#191 merged** (e0a44c4, main's check green; recorded 28 Dec 23:39): one repetition of the settling test for every planet is in SPEC.md 9.5.2. No merge order open.
 
+**THAI Hab 1, information run read once, 29 Dec 00:20** (`planet-item-rules` a5683da; today's model, T21, 20 years, rc 0; NOT the gate). All five rows inside the accepted ranges; our planet is warmer than all four published models; not settled.
+
+| row | ours, last ten "years" | accepted | the four models |
+|---|---|---|---|
+| T_s planet, K | 248.6 +- 0.4 | 224.6-252.6 | 231.6-245.6 |
+| T_s day side | 267.1 | 257.6-270.0 | 260.7-266.9 |
+| T_s night side | 230.1 | 191.6-235.1 | 202.4-224.2 |
+| cloud cover | 0.528 | 0.028-1.017 (cannot fail) | 0.28-0.77 |
+| planetary albedo | 0.231 | 0.19-0.31 | 0.22-0.28 |
+
+Settling by the decided rule: **no**, trend -0.073 +- 0.051 K a year (limit 0.02); balance -0.02 W/m2 with the ice counted. Without the ice the loss is 2.83 W/m2: the heat of freezing. The warm night side is what the known fault of today's longwave would give; not shown by this run. No wind was read. Ten more years (3.8 h) are not run now: the judged run comes after the repairs and starts anew.
+`tools/thai_hab1.py` needs a code review before the judged run.
+
 ## 2026-12-24 (vegetation-tuning-reading) — Vegetation, land evaporation and the tuning: plants have no resistance in plan or code; vegetation makes the land evaporate more (question 290; branch `vegetation-tuning-reading`)
 
 A reading: code, records, saved output, papers. Nothing built or run; steps 8–10 stay paused. All of it: `docs/plans/vegetation-tuning-reading.md`; tool `tools/vegetation_evaporation.py`.
