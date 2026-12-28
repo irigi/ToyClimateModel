@@ -1,10 +1,10 @@
 # Pass rules for planet items 4, 5, 6 and THAI Hab 1 (P7)
 
-2026-12-28, owner's decision 5: the rules now, one information run of Hab 1, the judged runs after the repairs. **Decided 28 Dec: questions 365, 367, 368, 369, 371, 373, 374 (next section). Open, the owner's: 366, 370, 372 and the grid (section "For the owner").** The rest stays a proposal until then. SPEC.md is quoted, not changed. "Settled", "year" and "undecided" are used as defined in each section.
+2026-12-28, owner's decision 5: the rules now, one information run of Hab 1, the judged runs after the repairs. **Decided 28 Dec: questions 365, 367, 368, 369, 371, 373, 374 (next section). Later the same day also 366, 370, 372 and the grid, as passed on by the coordinator (section "Decided later on 28 Dec").** Where an older paragraph differs, the two "Decided" sections hold. SPEC.md is changed by the coordinator in a separate pull request. SPEC.md is quoted, not changed. "Settled", "year" and "undecided" are used as defined in each section.
 
 ## Decided 28 Dec (before any judged run)
 - **365, 367, 369, 371: as recommended.** Albedo of Hab 1 the paper's way; the paper's star spectrum; a "year" is the whole number of orbits nearest to 365 days; item 4 with the coolest planet of each star.
-- **368. Judged at T21, and every verdict carries the grid:** "met at T21", "not met at T21", "undecided at T21". T42 only for an undecided item and with the owner's word (over 24 h). On which grid a planet gate is judged goes to the owner once for all items; until then **no T21 verdict of these four is final**.
+- **368. Judged at T21, and every verdict carries the grid:** "met at T21", "not met at T21", "undecided at T21". T42 only for an undecided item and with the owner's word (over 24 h). On which grid a planet gate is judged: decided later the same day, next section.
 - **373. Item 5: the sign first.** The runs for the size start only if the sign came out right; a wrong sign ends the item as "not met at T21". "Met" only when the size is known too.
 - **374, changed: the judged pair of item 5 uses the paper's albedo of ice and snow.** The pair with ours is printed beside it and judged for nothing. It needs a small key before the judged runs (below).
 
@@ -15,6 +15,18 @@
 4. Refused together with `ice_snow_albedo`, and for values outside 0 to 1.
 5. The split between visible and near-infrared must be the one the star's spectrum gives, as for today's values.
 6. Tests: off = today's bits; on with today's numbers = today's bits; one column with each star, energy closed.
+
+## Decided later on 28 Dec (366, 370, 372, grid; before any judged run)
+- **366 and 168 b, settled: one rule for all planets.** Over the last ten "years" (369):
+  1. the trend of the yearly mean T_s is below 0.02 K/yr; its error is printed and judged for nothing;
+  2. net flux at the top less the closure residual, plus the heat of growing sea ice, of snow piling up on it and of ice and snow removed above a cap, is within 0.3 W/m².
+  - If the ice removed above a cap carries more than 0.3 W/m², that number stands **in the verdict's own line**.
+  - **A run too short for ten "years" is not judged.** There is no weaker check.
+  - *Withdrawn, kept on record:* my first form asked for the trend to be below the limit *with* its error. Ten years leave an error of 0.01 to 0.05 K/yr, more than the limit, so nearly nothing could ever be judged (5 of 6 gates would have read "undecided"). **It was withdrawn after its numbers had been seen.**
+- **370, item 4: the patterns of Haqq-Misra et al. (2018)**, as in the rule below. Gyres are described, not judged.
+- **372, item 6: the cloud-cover row stays, sign only.** Second source: Yang & Abbot 2014 (arXiv 1403.0905), p. 4, "producing more clouds and increasing their optical depth".
+- **Grid:** items 1, 2 and 9 are judged at T42, item 7 at T21. Items 3, 4, 5 and 6 are judged at T21, with T42 only where undecided and with the owner's word above 24 h. **Item 2 is judged anew at T42 together with item 9, after the repairs.** Every verdict still names its grid.
+- **Tool:** `tools/thai_hab1.py` keeps its old own-check line until the information run has been read as written beforehand. Then the line gets the decided rule and both are printed. `tools/own_settling.py` prints the decided rule as "own check without the error of the trend"; it doesn't yet refuse short runs.
 
 ## Hab 1 (second case of item 3)
 
@@ -40,7 +52,7 @@
 ### Settling: the test of 9.5.2 can't be met by this case
 In the scouting run the planet still lost 2.3 W/m² after 20 years. This is **the heat of sea ice still growing on the dark side**, not a fault in the balance: loss and stored heat agree within about 0.1 W/m². The loss fell from 7.7 (years 2 to 3) to 2.3, about as one over the square root of time. At that pace 0.3 W/m² takes over a thousand years [estimate]; at our cap of 50 m ice is thrown away and the loss goes on. How the four THAI models treat ice: section "For the owner".
 
-Proposed own check, printed beside 9.5.2 as written (written once for all planets, and part (a) reconsidered, in section "For the owner"): (a) the trend of T_s over the ten blocks is below 0.02 K/yr *with* its error; (b) the net flux at the top plus the heat of growing ice, of snow piling up on it, and of what is discarded above the caps is within 0.3 W/m². The protocol itself asks for ±1 W/m² or no visible trend over ten years (Fauchez et al. 2020, p. 713). The planet's weather swings over about ten orbits, so (a) may need more than 20 years to be shown.
+*(Superseded: part (a) with its error was withdrawn, see "Decided later on 28 Dec".)* Proposed own check, printed beside 9.5.2 as written (written once for all planets, and part (a) reconsidered, in section "For the owner"): (a) the trend of T_s over the ten blocks is below 0.02 K/yr *with* its error; (b) the net flux at the top plus the heat of growing ice, of snow piling up on it, and of what is discarded above the caps is within 0.3 W/m². The protocol itself asks for ±1 W/m² or no visible trend over ten years (Fauchez et al. 2020, p. 713). The planet's weather swings over about ten orbits, so (a) may need more than 20 years to be shown.
 
 ### Set-up against the paper
 | | paper | ours | difference |
@@ -82,7 +94,7 @@ Case `cases/bench/thai/hab1_info_t21.toml`, today's defaults (main aa0e175), T21
 *Words below such as "met" are always "met at T21" (368).*
 - **Runs:** today's defaults of the day they are judged, T21 (question 368), one binary per item. No key is set for the sake of a result.
 - **Years:** blocks of whole orbits, or of days for item 5, nearest to 365 days (question 369). Means are over the last ten blocks, errors are 95 % from their spread, widened for correlation, as in Hab 1.
-- **Settled:** 9.5.2 as written is computed and printed first. Where sea ice grows on a side that never sees the star, the own check of Hab 1 is printed beside it (question 366). Old runs show the need: the Yang planet lost 5.9 W/m² and stored 6.2, the 3000 K planet lost 1.3 and stored 1.3.
+- **Settled:** 9.5.2 as written is computed and printed first. Where sea ice grows on a side that never sees the star, the decided check (366) is printed beside it, and it is the one that counts. Old runs show the need: the Yang planet lost 5.9 W/m² and stored 6.2, the 3000 K planet lost 1.3 and stored 1.3.
 - **Undecided** is a word of its own; it is neither a pass nor a failure. A run over 24 h needs the owner.
 - **Not blind:** every measure that saved output allows was tried once on old scouting runs. The values are given.
 
@@ -203,6 +215,8 @@ AD Leo's measured quiet spectrum, the file the paper names (p. 12; Segura et al.
 - **374. Item 5:** which albedo of ice and snow? Ours helps the expected sign. *Recommended:* judge with ours, and if the sign is met, repeat the deciding pair with the paper's values. That needs a small new key.
 
 ## For the owner
+**Answered on 28 Dec, see "Decided later on 28 Dec".** Kept as written before the answer.
+
 Written 28 Dec on the coordinator's order. Look-ups and arithmetic on saved runs only: no new run, no verdict changed.
 
 ### The settling check, once for all planets (question 366, with 168 b)

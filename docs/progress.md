@@ -13110,6 +13110,7 @@ All of it: `docs/plans/planet-item-rules.md`. **Proposals, no verdict.** No mode
 - **THAI's ice:** ExoCAM and ROCKE-3D have real ice models, LMD-G stops at 1000 kg/m² (2740 of 3384 cells sit exactly there), the UM changes only the albedo. No thickness is printed for ExoCAM and ROCKE-3D.
 - **372:** the 2013 paper has nothing on cover against sunlight; Yang & Abbot 2014 (Fig. 5d) has the day-side cloud warming rising from 47 to 58 W/m² between 1200 and 2000 W/m². No number for cover anywhere.
 - **370:** SPEC.md and paper agree on the slow planets, half on the middle ones, not on the fast ones.
+- **Decided later on 28 Dec (passed on by the coordinator):** 366, 370, 372 and the grid, as last recommended. The trend's error is printed only; a cap flow above 0.3 W/m² stands in the verdict's line; a run too short for ten "years" is not judged; item 2 is judged anew at T42 with item 9 after the repairs.
 - **Grid:** T42 costs about 11 h for item 9, about 17 h for the rest of item 2, 90 to 250 h for each of items 4 to 7 [estimates]. The paper of item 7 itself used T21.
 
 **In plain words.** We wrote down what each of the four planet tests must show before we run them. Two of them look hard already: one planet blows five times harder than in the study, and in another the clouds have almost no room left to grow. Planets with a dark side also freeze so slowly there that our own rule for "settled" can never be met, so someone must decide how to judge them.
