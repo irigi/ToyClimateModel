@@ -13455,6 +13455,15 @@ No run or build started, nothing deleted. `scripts/check` not run (no Rust code 
 We ran the finer grid once more, with the wind's smallest swirls rubbed out as gently as in the paper. The pole now warms more than the equator by 3.6 degrees when the air is three times thicker; before it was 2.6, the paper says about 5. That last degree is just at the edge of what so short a run can show, so by our own rule we must say "undecided".
 Clearer is the heat high above the pole, which piled up too much: with gentle rubbing nearly two thirds of what was left of it is gone. Nothing went wild. The model still makes or loses a little energy by itself, but far too little to explain why the planet got slightly colder.
 
+## 2026-12-28 (investigation-polar-air, 8) — Question 328: item 1 (fast, T42) with 12 h smoothing started, nothing read yet (branch `investigation-polar-air`; investigation week, part b)
+
+- **Before the start** committed and pushed (20a8c25): section 12 of [investigation-polar-air.md](plans/investigation-polar-air.md) with the limits of section 7 (+2 K and significant in the air or at the ground), case `ms10_fast_tau12_t42.toml` (TEST ONLY), runner `tools/polar_air_smooth_item1.sh`, reading tool `tools/polar_air_smooth_item1.py`. Information only: no verdict, no setting.
+- **12 h ∇⁸ is not the paper's filter** (Merlis & Schneider 2010, arXiv p. 2: cut-off above wavenumber 40, 1 h, T85), so "not shown" would say nothing about that filter.
+- **Tests:** the reading tool, given the mixing run instead, repeats section 11 (−6.56 and −10.99 K, "the wrong way"). Code review (medium): no important findings. Dry run of one day: rc 0, Courant number 0.38 (limit 0.8), residual 8.8e-13 K/day, energy closure 0.030 W m⁻².
+- **Running** since 04:31, 4 threads, six blocks of 100 days, about 2.5 h (estimated from the control). Log `out/polar_air/smooth_item1.log`, codes in `out/polar_air/done.txt`.
+
+**In plain words:** we now try the gentler rubbing-out of small swirls on the planet with one side always lit as well, to see whether its cold pole gets warmer. What each result would mean is written down; the run is still going.
+
 ## 2026-12-24 (vegetation-tuning-reading) — Vegetation, land evaporation and the tuning: plants have no resistance in plan or code; vegetation makes the land evaporate more (question 290; branch `vegetation-tuning-reading`)
 
 A reading: code, records, saved output, papers. Nothing built or run; steps 8–10 stay paused. All of it: `docs/plans/vegetation-tuning-reading.md`; tool `tools/vegetation_evaporation.py`.
