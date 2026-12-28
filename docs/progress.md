@@ -13161,6 +13161,20 @@ Code, records and saved restarts only; no run, no build, no default changed. All
 
 **In plain words.** To keep the model calm we blur the temperature a little at every step. We blur it so that the average temperature stays the same. But heavy air counts more than light air, and that was not respected. So each blurring adds a trace of heat: harmless on most planets. Whether it is also what goes wrong on worlds with high mountains, five short runs must show.
 
+## 2026-12-28 (tilt-23p5-settled) — 23.5° has settled at year 80 without ice; the sign change moves to 42.1°, item 7 stays NOT MET (question 297; branch `investigation-dry-planet`)
+
+Rows written before the two pieces were opened: plan section L; result L2. 0° `_c3` was running and was not read. The run was extended after the first results were seen, by the owner's order; it stopped at the unchanged limit after 20 of at most 40 more years.
+
+- **Years 71 to 80:** T_s 293.14 K, trend +0.0144 ± 0.0054 K/yr, net at the top less residual +0.159 W m⁻². Net +0.052, made in the air +0.106, stores +0.158 (years 61 to 70: 0.349, 0.109, 0.458). No sign of a leak by rule F over all years; in this piece alone two thirds of the remaining gain is made energy.
+- **Expectation "once the ice is gone the gap could close": borne out, by a small margin** (net −0.300, two errors 0.277). An order in time, no proof of the cause.
+- **"Settled by the rule, further drift not excluded":** up to +0.025 K/yr fits the data.
+- **Made energy:** the end state is about 0.14 K too warm (estimate, borrowed sensitivity). Whether it helped the ice to vanish is not known.
+- **Item 7:** pole less equator −25.2 K at 23.5°; sign change **42.1°** (before 45.7 and 44.2; asked 54 ± 6), now between two settled cases. 0° cannot change it.
+- Figure `docs/figures/P7/item7_23p5_years_10_80.png` (opened): steady warming to year 73, then flat; ice gone from year 67.
+- *Correction to Ben 1 (J2):* the 13 single moments give +0.17 K, the full mean −0.14 K; the sign of the change is not known. The word "not shown" stands.
+
+**In plain words.** The planet tilted like Earth has lost all its ice and then stopped warming, almost. Its poles are now warmer than before, so the tilt at which poles become warmer than the equator lies still further from the published value. More patience has made this test fail more clearly, not less.
+
 ## 2026-12-28 (ben1-smoothing-read) — Ben 1 with 12 h smoothing: "not shown", the planet stays as warm (question 328; branch `investigation-dry-planet`)
 
 Read once by the limits written before the start; plan section J2. Information only, item 3 stays as judged.
@@ -13507,7 +13521,7 @@ Run 2026-12-25 18:27 to 2026-12-26 00:23, 6 threads, exit code 0, program a673e0
 ## Open questions for the owner
 
 296. **Does the 54-term longwave bring THAI Ben 1 into its range?** (coordinator; entry "2026-12-26 (investigation-dry-planet)".) Offline it is right in this air. The run gives 215.2 K, but by the frozen rules it is undecided: trend -1.03 K (limit 1.0) and 1.08 % of the air below 150 K (limit 1 %); entry "2026-12-26 (investigation-dry-planet, 2)". Information, no benchmark. Continued to day 1830 as information: 214.5 K, trend +1.14 +/- 0.68 K, 1.12 %; "undecided" stays. Open: a table that reaches lower.
-297. **Do the tilted planets settle, and where does the sign change then lie?** (coordinator; the same entry.) 54° settled in years 21 to 30; 23.5° and 0° did not, both extended by the owner on 2026-12-27. 23.5°: no leak by the rule, the end cannot be told; entry "2026-12-27 (tilted-planets-budget)". 0°: no drift shown; its ice-cap flow alone keeps it from passing (168 b). Sign change 44.2°, information; entry "2026-12-27 (tilted-planets-reading)".
+297. **Do the tilted planets settle, and where does the sign change then lie?** (coordinator; the same entry.) 54° settled in years 21 to 30; 23.5° and 0° did not, both extended by the owner on 2026-12-27. 23.5°: no leak by the rule, the end cannot be told; entry "2026-12-27 (tilted-planets-budget)". 0°: no drift shown; its ice-cap flow alone keeps it from passing (168 b). Sign change 44.2°, information; entry "2026-12-27 (tilted-planets-reading)". **2026-12-28:** 23.5° settled at year 80, ice-free; sign change 42.1° between two settled cases; entry "2026-12-28 (tilt-23p5-settled)". *Open:* 0° years 31 to 40.
 
 293. **Did a shared build folder give a wrong program anywhere?** (coordinator; entries "2026-12-24 (bitwise-repeat, 2)", "(run-folder-guard)", "(moisture-budget-continue)".) No, in none of the 169 saved ones; `scripts/regress` repaired. **Closed 2026-12-24:** a restart into a folder that already goes past it is refused, and the moisture budget is continued.
 

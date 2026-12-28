@@ -303,3 +303,44 @@ Question: smoothing of pressure-weighted temperature, a correction back to press
 4. *Warming by the made energy (estimate):* C of `_c7` divided by the fall of the net per kelvin. Slope from `ahead` on `_c7` if below zero by two errors; otherwise 0.75 W m-2 per K (the model's slab, 4.9 K for doubled CO2), marked as borrowed.
 5. *Item 7:* `tools/obliquity_item7.py` with 23.5° `_c7`, 54° `_c2`, 60° and 90° `_c1` and 0° `_c2` (unsettled). Judged rule of 2026-12-21: MET only if all five cases are settled, all sign tests pass and the crossing lies within 48 to 60°. The crossing is fixed by 23.5° and 54° alone. The status stays the coordinator's; 0° `_c3` is not read.
 6. *Figure:* annual T_s, and ice cover (yearly snapshot at the year's end, and ten-year means; the yearly mean was not saved).
+
+### L2. Result (read once, 2026-12-28)
+**1. Heat budget, W m-2** (exact, last row to last row; terms as in section F)
+
+| years | 11-20 | 21-30 | 31-40 | 41-50 | 51-60 | 61-70 | 71-80 | all |
+|---|---|---|---|---|---|---|---|---|
+| N, net at the top | 0.305 | 0.351 | 0.295 | 0.260 | 0.398 | 0.349 | **0.052** | 0.287 |
+| I, ice above the cap | 0.072 | 0.024 | 0.007 | 0.001 | 0 | 0 | 0 | 0.015 |
+| C, made in the air | 0.120 | 0.118 | 0.116 | 0.115 | 0.110 | 0.109 | **0.106** | 0.113 |
+| S, all stores | 0.497 | 0.493 | 0.418 | 0.376 | 0.508 | 0.458 | **0.158** | 0.415 |
+| of it mixed layer / melted ice | .424 / .041 | .395 / .047 | .395 / .036 | .320 / .036 | .437 / .027 | .413 / .007 | .170 / 0 | .365 / .028 |
+| T_s, mean [K] | 288.77 | 289.69 | 290.39 | 291.04 | 291.93 | 292.73 | 293.14 | |
+| trend [K/yr] | +0.111 | +0.087 | +0.081 | +0.075 | +0.094 | +0.063 | **+0.014** | +0.074 |
+| ice cover, share of globe | 0.093 | 0.074 | 0.058 | 0.044 | 0.022 | 0.0045 | **0** | |
+
+The surface closes to 0.000 in every piece. **Rule F over years 11 to 80: no sign of a leak** (C 27 % of S), and "cannot be told from the saved output": net at the top against T_s -0.040 +/- 0.031 W m-2 per K. One line through all years mixes the time with ice and the time without.
+*Caution:* in `_c7` alone C is **67 %** of S. Rule F takes all pieces together, so it is not broken; but most of what still goes into the ocean is now energy the model makes, not sunlight.
+
+**2. The expectation: "borne out", by a small margin.** The ice is gone; the net falls from 0.458 +/- 0.079 to 0.158 +/- 0.114, by 0.300 (two errors: 0.277).
+- *Shown:* first the ice goes (year-end snapshots 0.000 from year 67 on), then the warming flattens (from about year 73). The gap is smaller.
+- *Only consistent with it:* that the ice had kept the gap open. For it speaks: sunlight kept under clear sky rose by 1.3 to 2.0 W m-2 per piece up to `_c6`, then by 0.4, while the clear-sky longwave loss went on rising (0.9). A cause would need a run with the ice held.
+
+**3. Robust? "Settled by the rule, further drift not excluded".** Trend +0.0144 +/- 0.0054 K/yr, chance 16 %; plus two errors +0.025. First five years 293.11, last five 293.18 K: +0.06 K, two errors 0.09. The mixed layer still gains 0.17 W m-2 (+0.026 K/yr from end to end). It passed on the seventh test of one series.
+
+**4. Made energy in the final state (estimate):** 0.106 / 0.75 = **about 0.14 K** too warm. The 0.75 W m-2 per K is borrowed from the model's Earth-like slab; the piece gives no slope of its own (+0.5 +/- 3.9). *Not covered:* over years 11 to 80 the made energy was 27 % of all heat stored. Whether the ice would have gone without it, and when, is not known; if not, its effect on this planet would be much larger than 0.14 K.
+
+**5. Item 7** (54° `_c2`, 60° and 90° `_c1`: settled; 0° `_c2`: not settled)
+
+| tilt | 0° | 23.5° | 54° | 60° | 90° |
+|---|---|---|---|---|---|
+| pole less equator [K] | -60.97 | **-25.20** (before -34.1; years 11-20 -43.4) | +16.22 | +21.38 | +32.09 |
+| sign asked | < 0, yes, unsettled | < 0, yes | - | > 0, yes | > 0, yes |
+
+- **Sign change at 42.1°** (45.7°, then 44.2° before): outside 54 +/- 6°, and now between two settled cases. It moved **away** from the range. My expectation in section C ("stays near 46°") was wrong.
+- By the judged rule MET is not possible whatever 0° gives, because 0° does not enter the crossing. **The status stays NOT MET; the ruling is the coordinator's.**
+- *Waiting for 0° `_c3` (not read):* whether 0° is settled, its row in the table, its trend and its budget. Not the crossing.
+
+**6. Figure** `docs/figures/P7/item7_23p5_years_10_80.png` (opened): T_s climbs from 288.2 to 293.0 K nearly evenly over years 11 to 73, with a short flat stretch near years 29 to 32 and 41 to 44, then stays at 293.1 to 293.2 K. Ice cover falls from 0.106 to zero; it grows back for a few years once (0.052 to 0.068, years 31 to 34).
+
+**Beside every use of this result:** the run was extended after the first results were seen, by the owner's order, with the stopping rule written before the start (at most 40 more years, stop at the unchanged settling limit). It stopped after 20.
+*Method:* new tool `tools/item7_end.py`, written after the rows above were committed (785af00) and after the tables of `item7_drift.py` had been read; no code review. Section J2's correction is in the same commit.
