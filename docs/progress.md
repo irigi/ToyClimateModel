@@ -13176,6 +13176,18 @@ Information only: no pass rule, no proposal for a default. Plan, rows and allowa
 
 **In plain words.** The model rubs out its smallest swirls, because they would otherwise pile up as noise. We do this five times faster than a paper we compare with. Tonight's run shows what the Earth looks like if we rub more gently. It will tell us what changes, not which way is right.
 
+## 2026-12-28 (earth-smoothing) — Three Earth years with a smoothing time of 12 h read (question 326; branch `earth-smoothing`)
+
+Information only, no proposal. Tables: `docs/plans/earth-smoothing.md`, section 6. Years 8 and 9 against step 1's; return code 0, 7.6 h; only the smoothing time differs.
+
+- **Frozen rows:** none better, one of 13 worse and only just: rain of the driest class (303 → 375 mm/yr, observed 116; +0.210 ± 0.095, allowance 0.191). The gate's own years range from 315 to 396, so it may be weather. The others: no change seen.
+- **Beside it, changed beyond the allowance:** energy lost by the smoothing 1.71 → 1.31 W m⁻², cloud cover 0.560 → 0.572, high cloud 0.364 → 0.385, low 0.357 → 0.347, middle 0.191 → 0.183, cloud water 55.1 → 53.5 g m⁻². Jets, eddy energy, rain, outgoing longwave: no change seen.
+- **Stability:** largest Courant number 0.799 (step 1 0.732; the 2.4 h step 0 Earth once 0.826). The vertical number passed the mark of 0.8 on 11 steps of one day (0.861; step 1 0.709). None above 1.
+- **Small scales:** at 200 hPa "energy piles up" by the frozen rule (last three waves 1.07 of the power law, 0.21 before), at 850 hPa "neither". Mean rain not spottier (added afterwards), G 1.44.
+- **Energy lost in the air** (added afterwards, question 327): 0.055 W m⁻² against 0.016 to 0.020.
+
+**In plain words.** Rubbing out the smallest swirls more gently hardly changes our Earth's climate. It changes the clouds: more high ones, fewer low and middle ones. The run was stable, with one short spell above the warning mark. Which setting is better, this run does not say.
+
 ## 2026-12-24 (vegetation-tuning-reading) — Vegetation, land evaporation and the tuning: plants have no resistance in plan or code; vegetation makes the land evaporate more (question 290; branch `vegetation-tuning-reading`)
 
 A reading: code, records, saved output, papers. Nothing built or run; steps 8–10 stay paused. All of it: `docs/plans/vegetation-tuning-reading.md`; tool `tools/vegetation_evaporation.py`.

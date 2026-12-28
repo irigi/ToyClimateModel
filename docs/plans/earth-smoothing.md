@@ -87,3 +87,116 @@ Pages are those of the PDF file unless "printed" is said. *Calculated* = by me, 
 
 **Not found:** ECHAM5 (report 349) and the ECHAM3 and ECHAM4 reports (servers refused or timed out; no T21 or T42 table seen); the Reading model IGCM (the description of IGCM4 names the damping, no number); Isca (the paper's PDF gave no number); PUMA's truncation for the default. Not looked for: NCAR CCM2 and CCM3.
 
+## 6. The years, read once by section 3 (2026-12-28)
+**Information only: no overall result, no proposal for a setting.** Run 27 Dec 20:39 to 28 Dec 04:17 (7.6 h), return code 0.
+
+**Checks.** The settings differ from step 1's only in the smoothing time (8640 → 43 200 s), the length and the description; same program (7762c585…, commit 2f0b206c6131); start copy equal by checksum but for that number. Read: years 8 and 9 against 8 and 9. Limit files unchanged since the start. Section A: all met; no row of P4 or P5 lost or gained.
+
+### 6.1 The frozen rows (fixed beforehand)
+Change ± its chance error (half the allowance). † = the four rows whose scatter had been tried on itself (section 3): a small change there would be weak evidence.
+
+| row, an error against the observation | 2.4 h | 12 h | change | allowance | word | value: 2.4 h; 12 h; observed |
+|---|---|---|---|---|---|---|
+| evaporation by region and month, W m⁻² † | 30.2 | 30.3 | +0.1 ± 0.8 | 1.7 | no change seen | – |
+| sensible heat by region, W m⁻² † | 32.0 | 31.5 | −0.5 ± 0.5 | 1.0 | no change seen | land 21.7; 21.1; 48.3 |
+| evaporation of Amazon and Congo, W m⁻² | 0.6 | 1.7 | +1.2 ± 2.5 | 5.1 | no change seen | Amazon 94.3; 93.2; 94.9. Congo 93.3; 92.1; 93.9 |
+| runoff share of land rain | 0.090 | 0.096 | +0.006 ± 0.006 | 0.012 | no change seen | 0.285; 0.279; 0.375 |
+| 2 m temperature by region and month, K | 2.42 | 2.40 | −0.02 ± 0.27 | 0.54 | no change seen | – |
+| too warm in local summer, all land, K | 0.31 | 0.32 | +0.01 ± 0.19 | 0.38 | no change seen | the row is the excess itself |
+| rain, all land, \|ln\| | 0.324 | 0.333 | +0.009 ± 0.024 | 0.049 | no change seen | 1083; 1093; 784 mm/yr |
+| rain, 13 regions, \|ln\| | 0.487 | 0.532 | +0.045 ± 0.061 | 0.123 | no change seen | – |
+| **rain, driest class, \|ln\|** | 0.961 | 1.171 | **+0.210 ± 0.095** | 0.191 | **worse beyond the allowance** | 303; 375; 116 mm/yr |
+| rain map, 1 − correlation | 0.196 | 0.194 | −0.001 ± 0.015 | 0.030 | no change seen | – |
+| net balance at the top, W m⁻² † | 2.06 | 2.48 | +0.42 ± 0.28 | 0.56 | no change seen | 3.08; 3.50; 1.02 |
+| humidity on rainless days, driest class (value) | 0.323 | 0.328 | +0.005 | 0.024 | no change seen | – |
+| evaporation of land above the reference, W m⁻² † | 20.9 | 21.9 | +1.0 ± 0.9 | 1.8 | no change seen | 59.6; 60.6; 38.7 |
+
+**None is "better", one of 13 is "worse", and that one only just** (1.1 times the allowance, 2.2 chance errors). Section 3 expected one or two false words by chance.
+*Added afterwards on this row:* the gate's years 2–6 have 315 to 396 mm/yr in that class (from snapshots), so 375 is no unusual year for the 2.4 h model; step 1's two years (306, 301) are low. Much of the increase sits in a few cells of southern Arabia and the Gulf of Aden. I cannot tell it from weather.
+
+**Beside it (values; fixed beforehand)**
+
+| row | 2.4 h | 12 h | change | allowance | word | observed |
+|---|---|---|---|---|---|---|
+| jet north, m/s; latitude | 38.9; 37.7° | 40.5; 37.7° | +1.6; 0 | 4.6; 5.0 | no change seen | – |
+| jet south, m/s; latitude | 44.6; −34.9° | 45.0; −32.1° | +0.4; +2.8 | 3.0; 3.1 | no change seen | – |
+| eddy kinetic energy, globe; 30–60° N; 30–60° S, m² s⁻² (pairs only) | 70.2; 102.6; 103.7 | 70.6; 102.7; 104.6 | +0.4; +0.1; +1.0 | 1.2; 3.3; 1.7 | no change seen | – |
+| **energy lost by the smoothing, W m⁻²** | 1.708 | 1.311 | −0.397 | 0.031 | **lower** | – |
+| rain, mm/day; latent heat, W m⁻² | 3.289; 94.8 | 3.271; 94.3 | −0.017; −0.5 | 0.020; 0.57 | no change seen | – |
+| convective share | 0.140 | 0.146 | +0.006 | 0.010 | no change seen | – |
+| **cloud cover** | 0.560 | 0.572 | +0.011 | 0.004 | **higher** | 0.674 (CERES) |
+| **low cloud** | 0.357 | 0.347 | −0.011 | 0.004 | **lower** | – |
+| **middle cloud** | 0.191 | 0.183 | −0.008 | 0.002 | **lower** | – |
+| **high cloud** | 0.364 | 0.385 | +0.021 | 0.005 | **higher** | – |
+| **cloud water and ice, g m⁻²** | 55.1 | 53.5 | −1.6 | 0.7 | **lower** | – |
+| outgoing longwave; absorbed sunlight, W m⁻² | 240.6; 244.0 | 240.4; 244.1 | −0.3; +0.1 | 0.34; 0.60 | no change seen | OLR 240.4 (CERES) |
+
+Six of 18 rows change, by 2 to 13 allowances. Those are not chance.
+My expectation "the same or less energy lost" held. "A higher Courant number" held weakly (6.2).
+
+### 6.2 Stability
+What the model does (`health.rs`): **0.8 is only a mark.** Steps above it are counted, and the log gives a warning. The project's rule reads it as the sign for a shorter step (SPEC.md §9.8). The limit is 1.0, and the model stops itself after 24 steps in a row above it. The vertical number is recorded the same way but never stops a run.
+
+| | 12 h, years 7–9 | 2.4 h, step 1, years 7–9 |
+|---|---|---|
+| *fixed beforehand* | | |
+| largest Courant number, wind there | 0.799, 133 m/s | 0.732, 122 m/s |
+| steps above 0.8; above 1 | 0; 0 | 0; 0 |
+| **largest vertical Courant number; steps above 0.8** | **0.861; 11** | 0.709; 0 |
+| skin; air, K | 190.3–335.3; 162.8–316.4 | 188.0–334.9; 162.6–317.0 |
+| *added afterwards* | | |
+| days a year above 0.65; 0.7; 0.75 | 29; 9.3; 1.7 | 18; 3.7; 0 |
+| median day | 0.571 | 0.546 and 0.553 |
+
+- **Not alarming in the horizontal wind:** with 2.4 h the step 0 Earth reached **0.826 at 138 m/s** in one year 7 (`gate_view`) and 0.772 in the other, with 10 and 12 days a year above 0.7. So 0.799 lies within what the 2.4 h model does. The usual day is about 4 % higher.
+- **Near the mark in three spells:** days above 0.75 are 2554; 2850 and 2854; 3068 and 3070.
+- **New is the vertical number:** 11 steps above 0.8 within one day (3219), in one place, 9.8° N 146° E, σ 0.19, in strong rising air. In four years 7 to 9 with 2.4 h it never passed 0.71. No step was above 1.
+
+### 6.3 Small-scale noise
+**Fixed beforehand, spectra (rule A):**
+
+| | 2.4 h: last three waves / power law; / three before | 12 h | word for 12 h |
+|---|---|---|---|
+| winds at 200 hPa | 0.21; 0.45 | 1.07; 0.78 | **"energy piles up"** (2.4 h: "neither") |
+| winds at 850 hPa | 0.13; 0.44 | 0.65; 0.69 | "neither" (2.4 h: "neither") |
+| last instant, whole air, no word | 0.11 and 0.13 | 1.01 | – |
+
+Energy 12 h / 2.4 h at 200 hPa: l = 21 1.14; l = 30 1.8; l = 36 3.7; l = 42 11. Below l = 18 no clear change.
+**How to read the word:** the spectrum still falls to the end (0.78 of the three waves before). It lies 7 % above the power law, and the word comes from the very small error of the monthly means (1 %). It is an almost straight spectrum with no hook at the end; with 2.4 h it is cut off. The grid-point storm index G is 1.44 (2.4 h: 1.44 and 1.61, limit 2.0; row of section A).
+
+**Added afterwards** (`tools/earth_smoothing_after.py`; the plan has no rows for rain spots or mountains). Root mean square of a cell minus its eight neighbours:
+
+| | 2.4 h | 12 h | chance error |
+|---|---|---|---|
+| two-year rain, low ground and sea, mm/day | 0.379 | 0.378 | 0.017 |
+| two-year rain, sea near high ground (73 cells) | 0.433 | 0.358 | 0.074 |
+| rain, share of variance in l 36–42, % | 0.62 | 0.63 | 0.02 |
+| two-year vertical motion at σ 0.51, sea near high ground, hPa/day | 9.5 | **6.2** | 0.6 (one pair) |
+| the same, share of variance in l 36–42, % | 1.44 | **0.76** | 0.03 (one pair) |
+| two-year vertical motion at σ 0.87, open sea | 4.3 | **4.8** | 0.2 (one pair) |
+| the same level, share of variance in l 36–42, % | 4.0 | **5.1** | 0.06 (one pair) |
+| single moments: vertical motion at σ 0.51, open sea | 46.8 | **60.0** | 0.6 |
+| single moments: temperature at σ 0.19, K | 0.464 | **0.568** | 0.002 |
+
+- **Single moments are rougher by 20 to 30 %.** Whether that is noise or real small weather, these numbers cannot say.
+- **The mean rain is not spottier.**
+- **Fixed waves at mountains:** weaker in the middle of the air, slightly stronger near the ground. I had expected more ringing.
+
+### 6.4 Energy made in the air (question 327; added afterwards, information)
+Change of the air's energy and vapour minus what comes in at the top and the ground, W m⁻². **Minus = energy is lost.**
+
+| | year 7 | year 8 | year 9 |
+|---|---|---|---|
+| 12 h | −0.0555 | −0.0557 | −0.0549 |
+| 2.4 h, step 1 | −0.0156 | −0.0190 | −0.0195 |
+
+Step 0, year 7: −0.0184 and −0.0162; the gate's years 2–6: −0.0144 to −0.0185. **So the loss is three times as large with 12 h, by 0.037 W m⁻², and steady.** It is a tenth of the limit (0.5). The heat of the smoothing is given back in both runs (`energy_fixer`). The cause is not looked for here.
+
+### 6.5 What the clouds do (added afterwards)
+Relative humidity rises by 3 to 4 points between σ 0.09 and 0.2 (6 at 40–90° latitude), and the stratosphere is up to 1.2 K colder. High cloud grows there; from σ 0.4 to 0.8 cloud shrinks by 1 to 3 points at 40–90° latitude. *Possible reason, not tested:* the smoothing acts on temperature but not on the vapour; weaker smoothing leaves cold spots colder, and they reach saturation sooner.
+Longwave cloud effect 23.1 → 22.6 W m⁻² (CERES 25.8). Sensible heat over the open sea 5.1 → 5.7 W m⁻². No allowance of this plan covers either.
+
+### 6.6 In plain words
+Weaker smoothing hardly changes the climate of our Earth: temperature, rain, jets and storms stay within the weather's own spread. The clouds do change: more high cloud, less low and middle cloud, and a little less water in them. The smallest swirls are much stronger and no longer cut off, and single moments look rougher, but the mean rain is not spottier. The run was stable, with one short spell of very strong rising air above the model's warning mark. The air loses three times as much energy without a cause we know, still a small number.
+
+*Limits:* two years against two, prescribed sea, one resolution and step, one other value.
