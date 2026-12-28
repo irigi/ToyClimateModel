@@ -658,3 +658,36 @@ Both at 54°, one change each, hours from 3.7 to 4.9 h per ten years on 4 thread
 The limit of 6 K is P-2's for temperature. Run 1 first: it is backed by a printed test of the paper itself.
 
 **Limits of this reading.** `tilt_compare.py` and the change to `tilt_budget.py` had no code review. F14's near-surface values are carried on by eye. Clear-sky fluxes, surface fluxes and humidity by month and latitude were not saved, so the cloud share is an estimate and there is no surface budget. The turn is interpolated.
+
+## Q. Item 7 at 54 degrees: does today's longwave hold back heat over the poles, as on Ben 1? (written 2026-12-28, committed before any 54 degree column was computed with these tools)
+Offline and information only. Like section P it departs from "no search for a cause this week" (suggested by the advisor, ordered by the coordinator, 28 December). No climate run, no status, no verdict on item 7. **An offline error is not a changed climate.**
+
+**Already known, so not a blind test:** the entry "2026-12-23 (2)", part C, compared today's form on the two states then saved (day 3600 and 7200, not settled) with a weaker line-by-line code: outgoing -9.1 / -8.6 (north / south pole) and -3.0 (equator), so poles less equator **-5.9** W m-2 (-3.7 against RRTMG alone), called "undecided" by the limits of that day. The limit of 5 proposed now lies close to that number. It is kept as proposed.
+New here: the settled state, a better reference (self-broadened lines, water up to 3000 cm-1, tables from 0.5 hPa; `lbl_ref.py`), and the 54-term form.
+
+**Questions**
+1. Clear-sky error (form less reference) of today's form, outgoing and down at the ground, over the poles (80 to 90°, both) and the equator (0 to 10°), and poles less equator.
+2. Its size and sign against the 16.5 W m-2 by which our poles lose less than the equator in the yearly mean (all sky).
+3. The same for the 54-term form.
+4. Are the columns inside the ranges: form 150 to 320 K, 0.3 to 3 bar, up to 3200 ppm, q up to 0.1; reference tables 130 to 350 K, 0.5 hPa to 13 bar.
+
+**Columns**
+- *Saved, they decide:* real columns by level exist only in the restarts. Used: the states at the start and end of the settled window (`_c1` day 7200, `_c2` day 10800), all rows poleward of 80° and within 10°, every 8th longitude, staggered: 128 columns. Both states fall on the northern spring equinox: the north pole is at the end of its winter, the south pole at the end of its summer. **No column of midwinter or midsummer was saved.**
+- *Estimated, beside them:* the monthly columns of `tilt_budget.py` (12 months, the same 8 rows, 96 columns): yearly mean temperature by level plus the month's change at 2 m and 850 hPa, humidity scaled to the month's vapour. They are no real columns. They give an estimate for summer (local months 4, 5), winter (10, 11) and the year.
+- A yearly mean of columns is used nowhere as a column.
+
+**Reference:** line by line with one temperature per layer, as the model's solver has it and as on Ben 1; the case's 380 ppm, no ozone, methane or nitrous oxide on either side. Its error in moist air at 1 bar by the repair plan: 1 W m-2 outgoing, 1.5 down; for a difference of two regions 1.4 and 2.1. Beside it: the same with temperature sloping inside the layers, and RRTMG.
+
+**Words, for the outgoing longwave of today's form, D = error at the poles less error at the equator** (negative = the poles lose too little, which would favour warm poles):
+
+| D on the saved columns | word |
+|---|---|
+| -5 W m-2 or lower | "a share supported" |
+| between -2 and +2 | "door shut for the clear-sky longwave" |
+| +5 or higher | "the wrong way" |
+| else | "small, undecided" |
+
+*Two additions, with reason:* (a) the saved columns are two equinoxes and the 16.5 is a yearly mean, so the word needs the estimated year in the same row of the table; otherwise "small, undecided", with both numbers. (b) If D lies within 1.4 of a limit, "close to the limit" is said with the word. The 54-term form gets numbers, no word.
+
+**Limits known now:** clear sky only; our planet has 0.77 to 0.85 cloud cover, and thick cloud hides an error of the air below it. So D is not a part of the 16.5; the ratio only shows the size.
+**Tool:** `tools/tilt_lw.py`, no code review. Tried on one Ben 1 cell before the freeze: reference 68.86 (recorded 68.87) and down 35.87 (36.00); errors of today's form +22.76 / +35.12 and of the 54 terms +0.12 / -0.07, the same as the recorded tool gives.
