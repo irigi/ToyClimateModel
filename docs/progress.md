@@ -13643,6 +13643,15 @@ Going to the 54 terms would let out about 13 (poles) and 10 W/m2 (equator) more 
 
 **The investigation week is closed by this.** Kept from before: at most 12 threads for all our work (nothing newer was said), no single run over 24 h without the owner, no two repairs in one run, no tuning yet.
 
+**Question 332 DECIDED (owner's decision given through the advisor, 28 Dec 16:20): order of 12 h smoothing and energy repair.** (a) now: T21 Earth pair 2.4 h / 12 h, today's code; a clear gain or harm goes to the
+owner at once. (b) beside it: the energy repair, judged at 2.4 h by its own rule written before: made energy on Earth T42 and T21, the high-land world with full and flattened heights, one planet
+without land; and the Earth sheet with the plant years' allowances, wanted word "no change seen"; bitwise neutral when off; the switch is the owner's. (c) after it: the long T42 test, 12 h against a
+2.4 h control of equal length, both on the repaired code: ten judged years after two left out if each run stays under 24 h, else as many as fit into 20 h, at least six, said before the start. Stop
+rule before the run: largest Courant number against the model's own limit (not the warning mark alone), any stopped step, spectrum rule at 200 hPa, smallest and largest temperature. Allowances scaled before the start.
+**Advice on the longwave design (passed on to the worker):** cause of every missed row of both tries; entry rows no stricter than the judging; rows lost counted as well as rows gained; numbers of candidates and
+adjustments and a cap on terms fixed beforehand; speed as a measured row; ozone rows offline (7, 20, 50 hPa) and in the Earth year (20, 50, 100 hPa); tables below 135 K; Ben 1, the 54 degree columns and
+the hot dry CO2 corner inside the rule; P3 criterion 2 to the owner before the freeze; every date a written point where "stop, tune without it" is possible.
+
 ## 2026-12-24 (vegetation-tuning-reading) — Vegetation, land evaporation and the tuning: plants have no resistance in plan or code; vegetation makes the land evaporate more (question 290; branch `vegetation-tuning-reading`)
 
 A reading: code, records, saved output, papers. Nothing built or run; steps 8–10 stay paused. All of it: `docs/plans/vegetation-tuning-reading.md`; tool `tools/vegetation_evaporation.py`.
