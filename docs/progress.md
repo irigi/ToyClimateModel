@@ -13482,6 +13482,11 @@ every full Earth model listed at T21 and T42 but PlaSim's divergence at T42 (1.4
 69 h for CAM 3, 290 h for del-8 with 12 h, 490 h for ECHAM (calculated; repeated by the coordinator). CAM and ECHAM shorten the time on
 finer grids from about T30, ours does not change. None of the four THAI models has a spectral core.
 
+**23.5 degrees EQUILIBRATED at model year 80, 28 Dec 05:01,** by the unchanged rule: piece `_c7` (years 70 to 80) +0.0144 K/yr (limit 0.02), imbalance less
+residual +0.159 W/m2 (limit 0.3), T_s 293.2 K. It stopped at the second of up to four extra pieces, as the owner's stopping rule says; the runs were
+extended after the first results were seen. Coordinator's sum from `diagnostics.csv`: net at the top 0.350 to 0.054 W/m2, stores 0.459 to 0.159,
+made by the model 0.105 (two thirds of what is still stored). The 0 degrees piece `_c3` started by itself at 05:01, 4 threads.
+
 ## 2026-12-24 (vegetation-tuning-reading) — Vegetation, land evaporation and the tuning: plants have no resistance in plan or code; vegetation makes the land evaporate more (question 290; branch `vegetation-tuning-reading`)
 
 A reading: code, records, saved output, papers. Nothing built or run; steps 8–10 stay paused. All of it: `docs/plans/vegetation-tuning-reading.md`; tool `tools/vegetation_evaporation.py`.
