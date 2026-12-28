@@ -13593,6 +13593,63 @@ R2 not read. No figure. Cause of the extra 0.02 W m⁻² not found. `scripts/che
 ### In plain words
 With the light falling straight down, as in the paper, our coarse-grid planet gets almost one degree colder, and the air high over the poles two to three degrees colder. The thing we look for, a pole that warms more than the equator when the air gets thicker, did not visibly change. But this coarse run wobbles so much that a change of up to two degrees could hide in it. The finer pair, now running, sees better.
 
+## 2026-12-28 (investigation-polar-air, 13) — Question 330, pair R2: item 9 at T42 with the paper's smoothing, sunlight and phases: equator − pole changes by −3.1 K (paper about −5), "at the edge of the paper's range"; the correction itself is "not shown" there, and the excess heat high up goes "the wrong way" (branch `investigation-polar-air`; investigation week, part b)
+
+Read once by [investigation-polar-air.md](plans/investigation-polar-air.md), section 14, tool, cases and limits unchanged since faafd0b; result also in its section 14.6. Information only: no verdict, no status. One standard error (se) in brackets; significant means 2.8 se. **R2 changes two things: the path of the sunlight and the phases (no freezing).**
+
+### Checks
+- Ten blocks, all rc 0; Courant number at most 0.64 (limit 0.8), residual 1.0e-11 K/day (0.01), energy closure at most 0.054 W m⁻² (0.3). Checksums as committed, only the two named keys differ from the control.
+- **Settling rule: the second block is kept.** It is applied to the new pair, and the control is read over the same days (3300–4500). Trend of the planet's T_s, K/yr, limit 0.02 for the new runs: 3 bar −0.014 (0.010), 1 bar +0.001 (0.011): **settled**. Control +0.010 (0.009) and −0.012 (0.010). With so few blocks the trend's own error is half the limit.
+
+### All five blocks (K, 3 minus 1 bar)
+| days from | 3000 (left out) | 3300 | 3600 | 3900 | 4200 |
+|---|---|---|---|---|---|
+| δ rows, new | −3.63 | −3.40 | −2.77 | −3.54 | −2.61 |
+| δ rows, control | −3.62 | −2.86 | −3.34 | −4.32 | −3.73 |
+| δ equal areas, new | −3.50 | −3.16 | −3.08 | −3.48 | −2.81 |
+| δ equal areas, control | −3.46 | −3.03 | −3.51 | −3.92 | −3.56 |
+| X, new | 1.65 | 2.36 | 2.64 | 2.04 | 2.23 |
+| X, control | 2.34 | 1.29 | 1.03 | 1.01 | 1.19 |
+| planet's T_s, new, 3 / 1 bar | 299.45 / 293.86 | 298.97 / 293.68 | 298.94 / 293.68 | 298.96 / 293.66 | 298.93 / 293.69 |
+| planet's T_s, control, 3 / 1 bar | 299.90 / 294.41 | 299.83 / 294.43 | 299.87 / 294.39 | 299.86 / 294.40 | 299.86 / 294.40 |
+
+### By the frozen words
+- **Equator − pole (δ, not judged): "not shown".** Rows −3.56 (0.23) → −3.08 (0.18), change +0.48 (0.29), significant from 0.81; north +0.08, south +0.88. Equal areas −3.50 (0.15) → −3.13 (0.11), +0.37 (0.18), from 0.52. **Not excluded: −0.3 to +1.3 K** (rows), −0.1 to +0.9 K (areas).
+- **Against −5 (± 2): "at the edge of the paper's range"**, both readings (+1.9 K from the middle). Control, as information: rows "at the edge", areas "inside".
+- **X: "the wrong way".** 1.13 (0.15) → 2.32 (0.19), change +1.19 (0.24), significant from 0.67. Not excluded: +0.5 to +1.9 K.
+
+### Beside it, no limit (new minus control, K)
+| | 1 bar | north / south | 3 bar | north / south |
+|---|---|---|---|---|
+| planet's mean T_s | 293.68 (−0.73) | | 298.95 (−0.90) | |
+| ring 80–90°, ground | +0.27 (0.17), not shown | −0.07 / +0.61 | −0.09 (0.09), not shown | −0.15 / −0.03 |
+| ring, air σ 0.65–1 | **−0.82** (0.18) | −1.04 / −0.59 | **−1.05** (0.10) | −1.04 / −1.06 |
+| ring, air σ 0.2–0.4 | **−2.53** (0.11) | −2.49 / −2.56 | **−1.57** (0.18) | −1.58 / −1.57 |
+| equator − pole, rows | 41.62 → 39.89: **−1.72** (0.24) | | 38.05 → 36.81: **−1.24** (0.16) | |
+| equator − pole, equal areas | 39.78 → 38.22: **−1.56** (0.17) | | 36.28 → 35.09: **−1.19** (0.08) | |
+| energy closure, W m⁻² (− = lost) | −0.044 → −0.051 | | −0.047 → −0.053 | |
+
+- So the correction **does** act: at each pressure the planet is colder and equator − pole smaller by 1.2 to 1.7 K. It acts nearly alike at both, and little is left in 3 minus 1 bar. At 1 bar the paper reads about 42 K, at 3 bar about 37 (± 1–2): new 39.9 and 36.8, control 41.6 and 38.1. *Not judged.*
+- Absorbed sunlight 238.6 → 230.1, at the ground 289.7 → 313.9 W m⁻²; evaporation +7.1 % (1 bar), +6.5 % (3 bar). The loss of energy grows by 0.006 to 0.007 W m⁻², far below the limit.
+
+### R2 beside R1
+| change by the correction | R1: sunlight only, T21, 2.4 h | R2: sunlight **and** phases, T42, 12 h | R2 − R1 |
+|---|---|---|---|
+| δ, rows | +0.52 (0.91), "not shown" | +0.48 (0.29), "not shown" | −0.04 (0.96) |
+| X | +0.07 (0.85), "not shown" | +1.19 (0.24), "the wrong way" | +1.12 (0.88), not significant |
+| planet's T_s, 1 / 3 bar | −0.81 / −0.94 | −0.73 / −0.90 | |
+
+They agree within their errors. **The parts cannot be separated:** two settings, the grid and the smoothing differ between the pairs.
+
+### Guess of section 14.4 against the outcome
+Colder by 2.6 K: no, 0.7 to 0.9. δ little changed: yes, by the word. X little changed: **no**, it doubled.
+
+### Limits, and not done
+Still not the paper's set-up: 26 levels for 30, no weight of water vapour, our sponge, small constants. Four blocks. Tool makes no figure and none was made. Cause of the uneven cooling high up not looked for. No run started; `docs/benchmarks.md` not touched; `scripts/check` not run (no Rust code changed).
+
+### In plain words
+We ran the planet as near to the paper as our program allows today: fine grid, gentle smoothing, light falling straight down, no ice. With three times thicker air the poles now warm about 3 degrees more than the equator; the paper says about 5, give or take 2, so we stand at the edge of what it allows. Repairing the light made our planet almost a degree colder, but it did not bring this number nearer to the paper. High over the poles a little more heat piles up than before the repair.
+
 ## 2026-12-24 (vegetation-tuning-reading) — Vegetation, land evaporation and the tuning: plants have no resistance in plan or code; vegetation makes the land evaporate more (question 290; branch `vegetation-tuning-reading`)
 
 A reading: code, records, saved output, papers. Nothing built or run; steps 8–10 stay paused. All of it: `docs/plans/vegetation-tuning-reading.md`; tool `tools/vegetation_evaporation.py`.

@@ -484,3 +484,21 @@ No stop rule broken, checksums as committed, `sw_path` the only changed setting.
 - **"Not shown" does not mean "no effect":** at T21 a fall of δ by up to 2.0 K, or of X by up to 2.3 K (a quarter), is not excluded. A fall of δ by the paper's whole 5 K through the sunlight alone is excluded.
 - **Expectations of 14.4:** δ and X little changed: nothing against it, but R1 could not see 1 or 2 K. Colder at both pressures by about the same: yes, but by **0.94 K (3 bar) and 0.81 K (1 bar), not 2.6: my estimate was three times too large.**
 - No verdict, no status, no setting. The distance to the paper waits for R2.
+
+### 14.6 Result of R2 (read once on 2026-12-28, tool, cases and limits unchanged since faafd0b)
+No stop rule broken, checksums as committed, `sw_path` and `phases` the only changed settings. The settling rule **kept** the second block (days 3300–4500, four blocks, all four runs). **Settled:** trend −0.014 (0.010) K/yr at 3 bar, +0.001 (0.011) at 1 bar (limit 0.02).
+K, one se in brackets; 3 minus 1 bar:
+
+| | control (12 h) | new | change | significant from | not excluded | word |
+|---|---|---|---|---|---|---|
+| δ, rows (not judged) | −3.56 (0.23) | **−3.08** (0.18) | **+0.48** (0.29) | 0.81 | −0.3 to +1.3 | "not shown" |
+| δ, equal areas | −3.50 (0.15) | **−3.13** (0.11) | **+0.37** (0.18) | 0.52 | −0.1 to +0.9 | "not shown" |
+| both together | | | | | | **"not shown"** |
+| excess X | 1.13 (0.15) | 2.32 (0.19) | **+1.19** (0.24) | 0.67 | +0.5 to +1.9 | **"the wrong way"** |
+
+- **Against the paper's −5 (± 2): "at the edge of the paper's range"** on both readings, 1.9 K from its middle. The control, by the same rule and as information only: rows "at the edge", equal areas "inside", so "undecided".
+- **In the set-up nearest to the paper that we have, about three fifths of the paper's change is there** (−3.1 of −5, and the 5 is itself a reading with ± 2). The corrected sunlight and phases did not bring us nearer; a fall of δ by more than 0.3 K through them is excluded.
+- **X doubles**, because the high polar air cools less at 3 bar (−1.57) than at 1 bar (−2.53). It stays far below the 9 K of T21.
+- **Guess of 14.4 against the outcome.** Colder by about 2.6 K: **no, 0.90 (3 bar) and 0.73 (1 bar)**; about the same at both: nearly. δ little changed: yes, by the frozen word. **X little changed: no.** The reason I gave, that what is equal at both pressures drops out, does not hold for the high air.
+- **R1 and R2 cannot be taken apart.** R1 changed the sunlight only, at T21 with 2.4 h; R2 the sunlight **and** the phases, at T42 with 12 h. Both changed δ by about +0.5 K, "not shown" in both. X: +0.07 (0.85) and +1.19 (0.24); they differ by 1.12 (0.88), not significant. Which part comes from sunlight, phases, grid or smoothing is not known.
+- No verdict on item 9, no status, no setting.
