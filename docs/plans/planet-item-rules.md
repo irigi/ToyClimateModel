@@ -266,15 +266,18 @@ AD Leo's measured quiet spectrum, the file the paper names (p. 12; Segura et al.
 - A like planet, not the same: Hab 1 has a 2600 K star, 6.1 days, 900 W/m², 400 ppm CO₂, 0.91 Earth radii, 9.12 m/s²; item 4's has 3000 K, 8.83 days, 1299 W/m², no CO₂, Earth's size and gravity.
 - **Reading, fixed now that the spread is known:** 35 to 44 m/s is "inside the spread", no fault shown. 24 to 35 m/s lies between the two published answers, no fault shown either. Above 44 m/s is above all five models; the old 69.6 m/s is 1.6 times the highest. This goes before the rows on 24 and 40 m/s in the table.
 
-**Noda et al. (2017, Icarus 282, 1–18, doi 10.1016/j.icarus.2016.09.004), read off Fig. 4c (p. 5) and Fig. 7 (p. 9).** Another quantity, so only for the size: wind over the equator at sigma 0.17 (good to about 3 m/s), and the mean of the whole air mass (about 1 m/s). Ω* is Earth's day over the planet's; between its runs I drew a straight line.
+**Noda et al. (2017, Icarus 282, 1–18, doi 10.1016/j.icarus.2016.09.004).** Another quantity, so only for the size: wind over the equator at sigma 0.17 (Fig. 4c, p. 5, good to about 3 m/s; finer grids Fig. A.1, p. 16) and the mean of the whole air mass (Fig. 7, p. 9, about 1 m/s; finer grids Fig. A.2, p. 16). Ω* is Earth's day over the planet's; between its runs I drew a straight line.
 
-| planet of item 4 | Ω* | Noda, equator at sigma 0.17 | Noda, whole air mass | Haqq-Misra, mark 2 |
-|---|---|---|---|---|
-| 3700 K, 44.33 d | 0.023 | about 8 | about 4 | about 3 |
-| 3000 K, 8.83 d | 0.113 | about 40 | about 23 | at most about 14 |
-| 2600 K, 4.51 d | 0.22 | about 59 | about 33 | over 40 |
+| planet of item 4 | Ω* | Noda's type there | equator at sigma 0.17, T21 | whole air mass, T21 (T42, T85) | Haqq-Misra, mark 2 |
+|---|---|---|---|---|---|
+| 3700 K, 44.33 d | 0.023 | between I and II | about 8 | about 4 (T85 about 5) | about 3 |
+| 3000 K, 8.83 d | 0.113 | II | about 40 (T42 at 0.1: about 34) | about 23 (about 17) | at most about 14 |
+| 2600 K, 4.51 d | 0.22 | just past II's end (0.2) | about 59 | about 33 | over 40 |
 
-Its planet is simpler: 1380 W/m², a surface that holds no heat, no clouds, air that lets all sunlight through, only water vapour absorbing heat radiation. It has the broad eastward wind over the equator already from 20 days (Ω* 0.05) down, and jets in middle latitudes only from about 1.4 days. So there too the 8.83-day planet blows harder than in Haqq-Misra's model.
+- **Its types (pp. 5 to 11, section 6.1 p. 13):** I, day-night convection, very slow; II, broad westerly wind over the equator with a standing Rossby wave, Ω* 0.05 to 0.2 (20 to 5 days); III, the same with a slow north-south swing, up to 0.8; IV, a pair of jets in middle latitudes and easterly wind over the equator, from 0.7 (1.4 days; about 0.1 lower at T42). At 0.7 to 0.8 both III and IV occur.
+- **For item 4:** none of our three planets is fast enough for its type IV. For 8.83 days it has the wind strongest over the equator, so mark 3 would be "no" where Haqq-Misra has "yes"; three of the four THAI models say "no" too (at 6.1 days).
+- Its planet is simpler: 1380 W/m², a surface that holds no heat, no clouds, air that lets all sunlight through, only water vapour absorbing heat radiation.
+- **The old sentence of SPEC.md** ("day–night overturning vs. superrotation and stationary Rossby gyres vs. mid-latitude jets") **follows this paper:** types I, II and IV in this order, type III left out. "Gyres" is not its word (it says stationary Rossby wave and cyclones). The words "slow, intermediate and fast" are not its division. That the sentence was written from this paper is likely, not proven.
 
 **Set-up against the rule's tables:** as listed there. Stars of item 4: BT-Settl 3700, 3000 and 2600 K with log g 5.0 (the paper names none). Each case file lists what differs from the Hab 1 case.
 
