@@ -3,6 +3,7 @@
 
     python tools/energy_smoothing_forms.py made RUN ...        energy each form makes in the last smoothing step, W m-2 (+ = made)
     python tools/energy_smoothing_forms.py record DAYS RUN ... energy made in the air in pieces of DAYS, from the run's own diagnostics.csv
+    python tools/energy_smoothing_forms.py noise RUN ...       Courant numbers, winds and grid-scale noise near the steepest land, one line per run
     python tools/energy_smoothing_forms.py growth RUN ...      does the smoothing alone ever grow? steeper relief, other smoothing times
 
 The step is undone as in made_energy_restart.py and repeated with
@@ -125,6 +126,41 @@ def record(run, days):
     return np.array(out)
 
 
+LAYERS = (0.25, 0.5, 0.85)  # sigma: nearest full level
+
+
+def rough(f, k):
+    """rms over the cells k of a cell less the mean of its eight neighbours (rows next to a pole left out by the caller), per level."""
+    e = np.roll(f, 1, -1) + np.roll(f, -1, -1)
+    row = e + f
+    d = f[..., 1:-1, :] - (row[..., :-2, :] + row[..., 2:, :] + e[..., 1:-1, :]) / 8
+    return np.sqrt((d**2)[..., k[1:-1]].mean(-1))
+
+
+def noise(run):
+    """The tenth of all cells with the steepest smoothed surface height (|grad Phi_s|, 60 S to 60 N), and the rest there:
+    T less the profile R, K, and the divergence, 1e-6 per s, at three levels; from the state at the run's end."""
+    run = pathlib.Path(run)
+    s = load(run)
+    t, r = s["tr"], run / "restart"
+    cplx = lambda z: z if np.iscomplexobj(z) else z[::2] + 1j * z[1::2]
+    oro = t.ana(np.load(sorted((run / "fields").glob("orog_*.npy"))[0]).reshape(len(t.w), t.nlon))
+    slope = np.sqrt(np.maximum(dot(s, oro, oro), 0)) / s["p"]["radius"]
+    band = np.broadcast_to((np.abs(s["mu"]) < np.sin(np.radians(60)))[:, None], slope.shape)
+    steep = band & (slope >= np.quantile(slope[band], 0.9))
+    lev = [int(np.abs(s["sig"] - x).argmin()) for x in LAYERS]
+    ps = np.exp(t.syn(s["lnps"]))
+    T = t.syn((s["T"] - profile(s, ps))[lev])
+    d = t.syn(np.array([cplx(np.load(r / f"curr_div_{k:03d}.npy").ravel()) for k in lev])) * 1e6
+    h = json.loads((run / "run_health.json").read_text())
+    c = h["courant_max"]
+    cv = max(h["daily_vertical_courant_max"])
+    return np.array([h["steps_above_warn"], h["steps_above_limit"], c["value"], cv, c["wind"], *rough(T, steep), *rough(d, steep), *rough(T, band & ~steep), *rough(d, band & ~steep)])
+
+
+NAMES = ["steps > 0.8", "steps > 1", "Courant", "vertical C", "wind m/s"] + [f"{q} {p} {x}" for p in ("steep", "rest") for q in ("T", "div") for x in LAYERS]
+
+
 if __name__ == "__main__":
     what, runs = sys.argv[1], sys.argv[2:]
     if what == "made":
@@ -140,6 +176,11 @@ if __name__ == "__main__":
         for r in runs[1:]:
             x = record(r, float(runs[0]))
             print(f"{'/'.join(pathlib.Path(r).parts[-3:])[-44:]:44s} {len(x)} pieces of {runs[0]} days: mean {x.mean():+.4f}, smallest {x.min():+.4f}, largest {x.max():+.4f}")
+    elif what == "noise":
+        A = np.array([noise(r) for r in runs])
+        for i, n in enumerate(NAMES):
+            x = A[:, i]
+            print(f"{n:16s} mean {x.mean():8.3f}  scatter {x.std(ddof=1) if len(x) > 1 else 0:7.3f}  largest {x.max():8.3f} | " + " ".join(f"{v:.3f}" for v in x))
     else:
         for r in runs:
             print("/".join(pathlib.Path(r).parts[-3:]))

@@ -51,7 +51,8 @@ The order named "the better pressure-surface correction". CAM 3.0 (NCAR/TN-464, 
 **Expected in the model** (*estimated:* recorded closure less today's part): high land +0.30 → −0.03; no land +0.12 → +0.02; Earth T21 +0.11 → about 0; **Earth T42 −0.018 → −0.03 to −0.05.** So on Earth T42 the number gets a little *larger*: today two small faults partly cancel there.
 
 ## 4. Pass rule (written before the build)
-**PASSED = every row of A, B and C holds. Otherwise NOT PASSED, with the numbers.** Passed switches nothing on; that is the owner's. Each stage starts only when the one before holds. No limit is changed later.
+**FROZEN 2026-12-28, before any build, with the coordinator's decisions on 350 and 351** (flux form; stability rows B10; B7 decides; one false word).
+**PASSED = every row of A, B and C holds. Otherwise NOT PASSED, with the numbers** (one exception, "UNDECIDED", in C2). A missed row is reported at once and nothing is adjusted. Passed switches nothing on; that is the owner's. Each stage starts only when the one before holds. No limit is changed later.
 "Today" = the trial of the row on the unchanged model.
 
 ### A. Tests of the scheme, before any 3-D run
@@ -64,6 +65,7 @@ The smoothing has no column; the layer on the sphere takes the place of the colu
 | A3 even surface pressure: new form less today's form, largest cell | ≤ 1e-10 K | 0, holds |
 | A4 resting air over a 2500 m mountain (existing test, key on) | its own limits: wind < 0.25 of the σ form and < 1.5 of no smoothing | holds |
 | A5 key off | every file bit for bit (`scripts/regress` against main) | – |
+| A0 the identity as a test in the Rust code: on the grid, before the product is cut at the truncation, the mean of p_s · dT_new, over the mean of its size | ≤ 1e-9 | about 0.0067 with today's form, **fails** (own check of the coordinator: 6e-13 with the new one) |
 | A6 key on: restart and thread count | bit for bit; a restart with the other setting is refused | holds |
 
 ### B. Short 3-D runs, key on
@@ -76,9 +78,21 @@ The smoothing has no column; the layer on the sphere takes the place of the colu
 | B4 the same, heights × 0.15 | ±0.10 | +0.087, holds |
 | B5 no land, KS15 rotation 1, 1 bar, T21, 500 days from day 3000 | ±0.10 | +0.120 to +0.123 in 6 pieces, **fails** |
 | B6 Earth T21, slab sea, 1 year | ±0.10 | +0.101 to +0.116 in 9 years, **fails** |
-| B7 the smoothing's own share, at the end state of B3 to B6 | ≤ 0.01 each | 0.09 to 0.38, **fails** |
+| B7 **decides:** the smoothing's own share, at the end state of B3 to B6. A miss is NOT PASSED whatever the total says | ≤ 0.01 each | 0.09 to 0.38, **fails** |
 | B8 water of the air, B3 to B6 | ≤ 1e-3 mm/day (SPEC.md) | about 1e-6, holds |
 | B9 B3 to B6 finish; largest Courant number | ≤ 0.8 | 0.34 in the pieces of B3, holds |
+
+| B10 stability of the high-land world (B3, 9 pieces, days 90–180; `energy_smoothing_forms.py noise`) | the table below, every line | holds |
+
+| B10, high land | limit | today, 9 pieces |
+|---|---|---|
+| steps above Courant 0.8; above the model's limit of 1 | 0; 0 | 0; 0 (largest 0.319) |
+| largest vertical Courant number | ≤ 0.8 | 0.149 |
+| largest wind anywhere | ≤ 89 m/s (today's largest + 3 scatters) | 78.8; pieces 67.7 to 78.8 |
+| grid-scale noise near the steepest land, mean of the 9 end states: T less the profile R at σ 0.25; 0.5; 0.85, K | ≤ 0.87; 1.03; 1.67 | 0.775; 0.984; 1.407 |
+| the same, divergence, 10⁻⁶ s⁻¹ | ≤ 3.01; 3.28; 3.76 | 2.603; 2.788; 3.338 |
+
+*Noise* = rms of a cell less the mean of its eight neighbours, over the tenth of the cells between 60° S and 60° N with the steepest smoothed height. *Limit* = today's mean plus three chance errors of a difference of two means of 9 (1.41 scatters of one state). Tried on two near-equal variants of today's model with 3 states each (no mass fixer; step 10 min), limits widened for 3 states: no line missed; closest divergence at 0.85 with the short step, 3.88 against 3.94.
 
 *Why 0.10:* a fifth of the model's own limit (0.5), and just above the known rest that this repair does not touch (−0.06 to +0.03). It is my choice, made with the offline numbers known. B5 and B6 fail today by little (0.12 and 0.11), so B7 is the sharper row.
 
@@ -95,7 +109,8 @@ Step 1 of the ladder plus the key; start from the gate's restart (labelled copy)
 | C5 stability | finished; largest Courant number ≤ 0.8; no step above 1 | 0.732; 0 |
 | C6 last waves of the wind, 200 and 850 hPa (rule A of `earth-smoothing.md`, section 3) | the same words as today | "neither", "neither" |
 
-**False alarms.** With 13 rows at two chance errors, one or two false words must be expected (their estimate). Tried by the plant and smoothing lines on five pairs of unchanged years: two raised one false alarm each; four rows rest on two pairs of years only. **Proposed, for the coordinator to decide (question 351):** exactly one "worse" of at most 1.5 allowances gives "UNDECIDED", and two more years (10 and 11) of test and control decide that row alone. More, or larger: NOT PASSED.
+**False alarms.** With 13 rows at two chance errors, one or two false words must be expected (their estimate). Tried by the plant and smoothing lines on five pairs of unchanged years: two raised one false alarm each; four rows rest on two pairs of years only.
+**One false word (question 351, decided):** exactly one "worse" of at most 1.5 allowances = **UNDECIDED**; then years 10 and 11 of test and control decide that row alone, once. More rows, or a larger one = NOT PASSED. A "better" beyond the allowance is printed and counts for nothing.
 *Beside it, no weight:* the 18 values of jets, eddies, clouds and radiation (same tool); B5 at rotation 4 (today +0.36).
 
 ## 5. Costs
@@ -113,8 +128,7 @@ Step 1 of the ladder plus the key; start from the gate's restart (labelled copy)
 No single run reaches 24 h. The long T42 test of 12 h runs on the repaired code later (question 332).
 
 ## 6. Open questions
-- **350** *(coordinator)*: the flux form in place of CAM's correction, which the order named? Section 3 speaks for it. The step from the paper's ∇² to our ∇⁸ is ours.
-- **351** *(coordinator)*: the rule for one false word in C2.
+- **350, 351:** decided by the coordinator on 2026-12-28: the flux form; the rule of section 4, C.
 - **352** *(owner, later)*: if passed, which of the longer Earth runs come before a change of the default? A default would also need a line in SPEC.md (§9.8 names only the pressure-surface correction). Neither is needed for the build.
 
 ## 7. In plain words
