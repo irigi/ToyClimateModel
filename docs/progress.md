@@ -13090,6 +13090,22 @@ The smooth-snow year runs now, on top of step 1, still "not passed" by its own r
 
 **Longwave information year: started 18:27:07** on the coordinator's word after both rain runs had ended (exit code 0): 6 threads, limit 20 h, 38 s per model day, end expected about 02:30 to 03:30 on 26 Dec [estimate]. Program sha256 d42bd3fe…, built from a673e03, whose code is that of 531c819 (as the worker reports).
 
+## 2026-12-28 (planet-item-rules) — Pass rules proposed for planet items 4, 5, 6 and THAI Hab 1; information run of Hab 1 running (questions 365 to 374; branch `planet-item-rules`)
+
+All of it: `docs/plans/planet-item-rules.md`. **Proposals, no verdict.** No model code, default, criterion or SPEC.md changed.
+
+- **Hab 1, rule** (pushed before the run, 874f793): global / day / night T_s 224.6 to 252.6 / 257.6 to 270.0 / 191.6 to 235.1 K, albedo 0.19 to 0.31, cloud cover 0.03 to 1.02 (so that row can't fail). Night and cloud numbers from the four models' public files (CC BY).
+- **By 9.5.2 as written Hab 1 can never be judged:** ice growing on the dark side leaves -2.3 W/m² after 20 years (old run), where 0.3 is allowed. The Yang planet of item 6 (-5.9) and the 3000 K planet of item 4 (-1.3) show the same: loss and stored heat agree. An own check is proposed (question 366, the owner's).
+- **The paper's albedo is another quantity than ours was:** the mean of each lit point's own albedo. Repeated from the files: 0.242 / 0.218 / 0.274 / 0.281, as printed. The old run has 0.220 that way, not 0.197 to 0.205.
+- **Item 4:** three marks from the winds. The old 3000 K run has a zonal wind of 70 m/s where the paper's has at most about 14, so it would not get the paper's name. SPEC.md's words for the fast planets (mid-latitude jets) are not this paper's.
+- **Item 6:** the paper never says that cloud cover grows with sunlight; ours is already 0.94 on the day side. That row will probably be undecided [guess].
+- **Item 5:** both stars first at 82.5 % of 1360 W/m²; frozen = ice on 99 % for five years. AD Leo's measured spectrum fetched, no licence stated, not in git.
+- **Hab 1 information run:** `cases/bench/thai/hab1_info_t21.toml`, main aa0e175, 4 threads, 7320 days, started 16:29, measured 2.6 s per model day, end expected about 22:00. Output `out/hab1/info`. No numbers read yet.
+- **Reading tool** `tools/thai_hab1.py`: review found four faults, mended before the start. The limits are not blind: tried once on old runs, values in the note.
+- *Not done:* cases and reading tools for items 4, 5, 6. Noda et al. (2017) could not be had (doi 10.1016/j.icarus.2016.09.004). No figure made.
+
+**In plain words.** We wrote down what each of the four planet tests must show before we run them. Two of them look hard already: one planet blows five times harder than in the study, and in another the clouds have almost no room left to grow. Planets with a dark side also freeze so slowly there that our own rule for "settled" can never be met, so someone must decide how to judge them.
+
 ## 2026-12-28 (planet-items-unjudged) — P7 items 4, 5, 6 and THAI Hab 1 were never judged: what each needs (reading; branch `planet-items-unjudged`)
 
 No run, no build, no verdict, no changed criterion. All of it, first page for the owner's end report: `docs/plans/planet-items-unjudged.md`.

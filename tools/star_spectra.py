@@ -8,7 +8,7 @@ trappist1  BT-Settl CIFIST2011, T_eff 2600 K, [M/H] 0, log g 5.0 (Allard et al. 
            Theoretical Data Access Service, fid=137:
            https://svo2.cab.inta-csic.es/theory/newov2/ssap.php?model=bt-settl-cifist&fid=137 -> btsettl_fid137.xml
            The THAI protocol names "2600 K BT-Settl (Fe/H = 0)" and no log g. No licence is stated; not committed.
-adleo      quiescent AD Leo, Segura et al. (2005), Astrobiology 5, 706, the file Shields et al. (2013) name (p. 14):
+adleo      quiescent AD Leo, Segura et al. (2005), Astrobiology 5, 706, the file Shields et al. (2013) name (p. 12):
            http://vpl.astro.washington.edu/spectra/stellar/adleo_dat.txt . "Please refer to the above paper when making
            use of any of these data"; no licence is stated; not committed.
 

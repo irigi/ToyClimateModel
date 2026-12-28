@@ -63,3 +63,126 @@ Case `cases/bench/thai/hab1_info_t21.toml`, today's defaults (main aa0e175), T21
 - **367. Star:** the paper's spectrum or a blackbody (P-5)? *Recommended:* the paper's.
 - **368. T21 or T42** (all four items; P-5 calls T21 a preview)? *Recommended:* judge at T21, where all planet items but 1 and part of 2 were judged, and repeat at T42 only if a row is undecided. Hab 1 at T42 would take about 2 days [estimate], over the 24 h limit.
 - **369. "Year"** in 9.5.2 for these planets? *Recommended:* 366 days (60 orbits) for Hab 1, and for the others the whole number of orbits nearest to 365 days. One orbit of 6 days would make "ten years" two months.
+
+## Common to items 4, 5 and 6
+- **Runs:** today's defaults of the day they are judged, T21 (question 368), one binary per item. No key is set for the sake of a result.
+- **Years:** blocks of whole orbits, or of days for item 5, nearest to 365 days (question 369). Means are over the last ten blocks, errors are 95 % from their spread, widened for correlation, as in Hab 1.
+- **Settled:** 9.5.2 as written is computed and printed first. Where sea ice grows on a side that never sees the star, the own check of Hab 1 is printed beside it (question 366). Old runs show the need: the Yang planet lost 5.9 W/m² and stored 6.2, the 3000 K planet lost 1.3 and stored 1.3.
+- **Undecided** is a word of its own; it is neither a pass nor a failure. A run over 24 h needs the owner.
+- **Not blind:** every measure that saved output allows was tried once on old scouting runs. The values are given.
+
+## Item 6: clouds under the star
+**SPEC.md:** "for a slowly rotating synchronous planet the day-side cloud cover and the planetary albedo increase with instellation"; P-2: for a sweep, "sign and monotonicity".
+
+### Rule
+**Three runs: 1200, 1600 and 2000 W/m²** (paper: 1000 to 2600; our ceiling is 1.5 times Earth's, 2042).
+
+| row | measured | met | not met |
+|---|---|---|---|
+| A, albedo | reflected over incoming light, whole planet | both steps up, each larger than its error | either step down by more than its error |
+| B, day-side cloud cover | total cover within 90° of the point under the star | the same | the same |
+
+Anything else is undecided. *Item met* = both rows met and all three runs settled; *not met* = settled and a row not met.
+
+- **Paper, Table 1 (p. 7), CAM3:** albedo 0.45, 0.49, 0.51: steps of only 0.04 and 0.02. T_s 230, 246, 266 K. These are printed beside ours, not judged. The text (p. 3) gives 0.53 at 1600 where the table has 0.49.
+- **Row B is not in this paper.** It says that high clouds cover about 60 % and low ones 80 % of the day side (at 1400 W/m²), and explains the rising albedo by stronger convection. It nowhere says that the cover grows. SPEC.md attributes it to the paper (P-3 asks to report this). Question 372.
+- **Row B is at its ceiling in our model:** 0.94 in the old run at 1600. It will probably come out undecided [guess], and then item 6 can't pass.
+- *Tried once* (q46, 1600 W/m², not settled): albedo 0.400 (the other definition gives 0.397, so the choice hardly matters here), day-side cover 0.94, T_s 269 K.
+
+### Set-up against the paper (pp. 2 and 7)
+| | paper | ours | difference |
+|---|---|---|---|
+| planet | 2 Earth radii, 1.4 g, 60 days, no tilt, circular | same | the period stays 60 days at every sunlight, as in the paper |
+| sunlight path, star | blackbody 3400 K; path not printed | same star; slanted by the sun angle | – |
+| air | 1 bar N₂, no CO₂, no ozone | same | **no CO₂ lies outside our longwave fit; an extension is used** |
+| longwave range | valid to 0.1 bar CO₂ | fitted at 260 to 300 K | dark side about 250 K, colder at 1200 W/m² |
+| phases, ice | ice module on in the sweep, albedo not printed | sea ice, own albedo | ice grows on the dark side |
+| ocean | 50 m, immobile | 50 m, immobile | – |
+| smoothing, grid | 3.75°, 26 levels to about 30 km | ∇⁸, 2.4 h, 5.6°, 26 levels | coarser |
+| droplets | 14 µm liquid [inferred: its tests are 3.5, 7 and 28, and "double" lowers the albedo by about 0.1] | 10 µm | ours should be brighter: 7 µm gives the paper +0.06 |
+
+**Case to write:** `yang13_s1600_t21.toml` brought up to date, and copies at 1200 and 2000. The known dim cloud deck (`cloud-deck-diagnosis.md`) is not repaired; it lowers the albedo, not necessarily the trend.
+
+## Item 4: wind patterns at three rotation periods
+**SPEC.md:** "three rotation periods spanning their slow, intermediate and fast regimes; the circulation pattern (day–night overturning vs. superrotation and stationary Rossby gyres vs. mid-latitude jets) matches the regime the paper assigns."
+
+### Which runs
+Kopparapu et al. (2017), Table 1 (p. 33), the coolest planet of each star:
+
+| regime in the paper | star | sunlight / Earth's | period |
+|---|---|---|---|
+| slow | 3700 K | 1.102 | 44.33 days |
+| intermediate ("Rhines") | 3000 K | 0.955 | 8.83 days |
+| fast | 2600 K | 0.882 | 4.51 days |
+
+### Naming the pattern from the winds
+The paper names regimes with two lengths. One is nearly fixed by the period alone, so I don't use it. The three marks below come from its wind figures (Figs. 5 and 9, pp. 27 and 31; speeds read off a colour scale, ±2 m/s).
+
+| mark | how measured | paper: slow | intermediate | fast |
+|---|---|---|---|---|
+| **1. Overturning spans day and night** | east–west mass flow averaged over latitude, its zonal mean removed; the cell on each side of the rising air keeps its sign for at least 90° of longitude at 600 hPa | yes | yes | **no**, cells shorter than half the planet |
+| **2. Strong wind everywhere** | zonal-mean wind at 200 to 300 hPa, averaged from 60° S to 60° N, above 24 m/s | no (about 3) | no (at most about 14) | **yes** (over 40) |
+| **3. Jets away from the equator** | zonal-mean wind at 300 to 400 hPa: mean of 45° to 75° is stronger than mean of 0° to 20° | no (about 1 and 5) | **yes** (about 10 and −3) | off the scale, not used |
+
+- **Slow** = 1 yes, 2 no, 3 no. **Intermediate** = 1 yes, 2 no, 3 yes, and eastward wind at the equator at 100 to 250 hPa (superrotation). **Fast** = 1 no, 2 yes. Any other combination = "no pattern of the paper".
+- The 24 m/s is the geometric middle between 14 and 40. A reversal weaker than 10 % of the cell's strength doesn't end a cell. Both are my choices.
+- **Met** = all three planets get the paper's name. **Not met** = settled and at least one gets another name or none, with every mark that decides it clear of its limit by more than its error. Otherwise undecided.
+- *Tried once* on the old 3000 K run (1800 days, not settled; mark 1 can't be computed from what was saved): wind of mark 2 **70 m/s**, mark 3 yes by a little (58.7 against 56.4), eastward at the equator (64). **So our intermediate planet blows about five times as hard as the paper's and would not get its name.** I leave the limit where the figures put it; no limit between 14 and 40 would change this.
+
+**SPEC.md's words don't fit this paper.** It gives mid-latitude jets to the *intermediate* planets, and to the fast ones "very strong superrotation at all latitudes" (p. 15). SPEC.md's order (gyres, then mid-latitude jets) seems to follow Noda et al. (2017) [guess]: that paper could not be had, **doi 10.1016/j.icarus.2016.09.004**. The rule follows "the regime the paper assigns". Stationary gyres are drawn and described, not judged, since the paper gives no number for them (question 370).
+
+### Set-up against the paper (Kopparapu §2, pp. 6 and 7)
+| | paper | ours | difference |
+|---|---|---|---|
+| planet | Earth's size and gravity, no tilt, circular | same | – |
+| star | BT-Settl spectra | to be made from the same source for 3700, 3000 and 2600 K | **2600 K and 3700 K lie outside our shortwave fit (3000 to 3400 K and the Sun)** |
+| air | 1 bar N₂, no CO₂, no ozone | same | outside the longwave fit, as in item 6 |
+| weight of water vapour | counted in the pressure | not counted | grows with warmth: a reason for the coolest planet of each star |
+| phases, ice | ice model CICE; ice 0.67 / 0.30, snow 0.80 / 0.68 | ice 0.73 / 0.33, snow 0.96 / 0.68 | ours brighter in visible light, of which red stars have little |
+| ocean | 50 m, albedo 0.07 / 0.06 | 50 m, 0.06 | "swamp" in the second paper, 50 m in the first |
+| smoothing, grid | finite volume, 4° × 5°, 40 levels to about 1 hPa | ∇⁸, 2.4 h, 5.6°, 26 levels | **our smoothing was found too strong at T21 in item 9; its effect on these winds is not known** |
+
+**Still to do before the runs:** two new cases, the third brought up to date, output of the wind on all levels (without it mark 1 can't be read), a reading tool with review.
+
+## Item 5: star and ice
+**SPEC.md:** "the instellation at which an aquaplanet freezes over is lower for an M-dwarf spectrum than for a G star (sign required; magnitude by the spread rule)."
+
+### Rule
+- **Frozen over** = sea ice covers at least 99 % of the planet as a yearly mean, five years in a row. It counts from then on; the run need not be settled, because a frozen planet takes very long. The paper calls it "ice covers the entire hemisphere, with a mean ice line latitude of 0°" (p. 20).
+- **Open** = yearly ice cover below 90 % *and settled* by 9.5.2. A slowly freezing planet must not pass as open.
+- Neither after 49 years (the 24 h limit) = undecided.
+- **Sign, step 1:** the Sun's planet and the red star's planet, both at **82.5 %** of 1360 W/m² (1122 W/m²), the middle of the paper's two thresholds, from the same warm start.
+
+| result | word for the sign |
+|---|---|
+| Sun's planet frozen, red star's open | **met** |
+| the reverse | **not met** |
+| both open, or both frozen | next pair 5 points lower, or higher; if a step jumps over both thresholds, halve it; at most three pairs, then undecided |
+
+- One sunlight is enough because, from the same start, less light can only freeze a planet more easily. That is assumed, not tested.
+- **Size, only after the sign:** the paper's thresholds are 92 % (Sun) and 73 % (AD Leo), 19 points apart. One model with other physics: ±30 % (P-2), so **13 to 25 points**. Each threshold must be known to 2 points, about 8 more runs. **Until then item 5 reads "sign met, size open", not "met"** (question 373).
+- *Tried once:* no old run has this set-up.
+
+### Star spectrum
+AD Leo's measured quiet spectrum, the file the paper names (p. 12; Segura et al. 2005, Astrobiology 5, 706): http://vpl.astro.washington.edu/spectra/stellar/adleo_dat.txt . Fetched and converted (`tools/star_spectra.py`). **No licence is stated**, only the request to cite the paper, so it stays out of git. Below 0.7 µm it carries 5 % of its light, a 3400 K blackbody 14 %. A blackbody would therefore make the ice too bright and work against the sign. The Sun is our TSIS-1 file; the paper used Chance & Kurucz (2010).
+
+### Set-up against the paper (pp. 10, 11, 19, 20)
+| | paper | ours | difference |
+|---|---|---|---|
+| orbit | tilt 23°, circular, day and night, 1360 W/m² = 100 % | same | – |
+| air | Earth's CO₂ (400 ppm), CH₄, O₂, H₂O; **ozone set to zero** | N₂, O₂, CO₂ 400 ppm, no ozone | no CH₄ |
+| start | 37 years at 100 %, then 40 at each step | warm start at the step's own sunlight | one start for both stars |
+| phases, ice | CICE without drift; ice 0.67 / 0.30, snow 0.80 / 0.68 | ice 0.73 / 0.33, snow 0.96 / 0.68 | **ours is brighter in visible light, so the Sun's planet freezes more easily: this helps the sign and enlarges the size** |
+| ice cap | none named | default 50 m, not the 3 m of item 7 | with 3 m, surplus ice is thrown away and heats the planet |
+| ocean | 50 m, no heat transport | same | freezes at more light than with currents (their own remark) |
+| longwave range | – | fitted at 260 to 300 K | **their frozen planet has 215 K**; matters less for the sign, since freezing starts from a warm planet |
+| smoothing, grid | not printed on these pages | ∇⁸, 2.4 h, 5.6°, 26 levels | – |
+
+`ice_snow_albedo` must stay unset: one fixed value for both stars would remove the effect under test.
+
+### Questions
+- **370. Item 4:** follow the paper's patterns where SPEC.md's words differ, with gyres described but not judged? *Recommended:* yes; it reads a criterion, so the owner should see it.
+- **371. Item 4:** the coolest planet of each star, or the warmer ones of the paper's wind figures (38.7, 7.65 and 4.25 days)? *Recommended:* the coolest. The warmer ones are close to losing their water, where our air limit of 0.1 kg/kg has stopped a run. The paper gives all planets of a star the same regime.
+- **372. Item 6:** keep the cloud-cover row although the paper doesn't state it? *Recommended:* judge it as SPEC.md has it unless the owner changes SPEC.md. By my guess it decides the item.
+- **373. Item 5:** sign first, size later? *Recommended:* yes, and no "met" before the size is known.
+- **374. Item 5:** which albedo of ice and snow? Ours helps the expected sign. *Recommended:* judge with ours, and if the sign is met, repeat the deciding pair with the paper's values. That needs a small new key.
