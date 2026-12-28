@@ -300,3 +300,17 @@ Decided through the advisor (28 Dec 04:25). **Information only: one run, no furt
 
 **Beside the rows, as information, no limit:** night-side mean and minimum ("not judged"), planet's mean T_s, equator, the winds' share of the ring's heat by layer, spectra by rule (A) of 10.2 (T42, no finer run; instants: block ends of days 4200–4600 against 4100–4500, five each),
 energy made in the air with sign from the records and by `made_energy_restart.py` of branch `investigation-dry-planet`.
+
+### 12.1 Result (read once on 2026-12-28, limits and tool as committed in 20a8c25)
+No stop rule broken; checksums, start, windows and the one changed setting as planned. K, one se in brackets:
+
+| row | 2.4 h | 12 h | Δ | significant from | word |
+|---|---|---|---|---|---|
+| **air** σ 0.65–0.9 | 229.35 (0.89) | 230.12 (0.34) | **+0.77** (0.95) | 2.67 | **"not shown"** |
+| **ground** T_s | 233.54 (0.78) | 233.19 (0.61) | **−0.35** (0.99) | 2.78 | **"not shown"** |
+| common word | | | | | **"not shown"** |
+
+- **"Not shown" does not mean "no share":** not excluded are changes from −1.9 to +3.4 K in the air and from −3.1 to +2.4 K at the ground, so a share of 2 K is possible in both. A change as large as the missing 9 K is excluded.
+- **12 h is not the paper's filter,** so this says nothing about that filter.
+- Whole planet within the limits: T_s −0.30 K, evaporation 0.0 %.
+- No verdict on item 1, no setting; "cause still unknown" stays.

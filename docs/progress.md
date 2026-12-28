@@ -13464,6 +13464,51 @@ Clearer is the heat high above the pole, which piled up too much: with gentle ru
 
 **In plain words:** we now try the gentler rubbing-out of small swirls on the planet with one side always lit as well, to see whether its cold pole gets warmer. What each result would mean is written down; the run is still going.
 
+## 2026-12-28 (investigation-polar-air, 9) — Question 328: item 1 (fast, T42) with 12 h smoothing: "not shown", in the air and at the ground; a change of 9 K is excluded, a share of 2 K is not (branch `investigation-polar-air`; investigation week, part b)
+
+Read once by [investigation-polar-air.md](plans/investigation-polar-air.md), section 12, with limits, windows and tool as committed before the start (20a8c25); result also in its section 12.1. Information only: no verdict on item 1, no setting. In brackets one standard error (se); significant means 2.8 se.
+
+### Checks
+- `ms10_fast_tau12_t42`: six blocks, all rc 0, "smooth_item1 done" 06:52. Largest Courant number 0.51 (limit 0.8), residual 6.8e-12 K/day (0.01), energy closure 0.073 W m⁻² (0.3), no step above the warning level.
+- Program (8f1fd430…) and case (4cdfcbc2…) have the checksums fixed before; started from the labelled copy; the smoothing time (2.4 → 12 h) is the only setting that differs. Days 4100–4600 against 4000–4500, five blocks of 100 days each.
+
+### The frozen rows (ring poleward of 80°, K)
+| | 2.4 h | 12 h | change | significant from | limit | word |
+|---|---|---|---|---|---|---|
+| **air**, σ 0.65–0.9 | 229.35 (0.89) | 230.12 (0.34) | **+0.77 (0.95)** | 2.67 | +2 | **"not shown"** |
+| **ground**, T_s | 233.54 (0.78) | 233.19 (0.61) | **−0.35 (0.99)** | 2.78 | +2 | **"not shown"** |
+
+- **Common word: "not shown". That does not mean "no share":** not excluded are −1.9 to +3.4 K in the air and −3.1 to +2.4 K at the ground. Excluded is a change as large as the missing 9 K.
+- **12 h ∇⁸ is not the paper's filter** (Merlis & Schneider 2010, arXiv p. 2: exponential cut-off above wavenumber 40, 1 h at the smallest scale, T85). The result says nothing about that filter.
+
+### Beside them, for information (listed in section 12 before the start, no limit)
+| | 2.4 h | 12 h | change |
+|---|---|---|---|
+| planet's mean T_s, K | 259.61 (0.16) | 259.30 (0.10) | −0.30 (0.19), not significant |
+| equator 0–10°, T_s, K | 261.19 (0.66) | 260.01 (0.34) | −1.18 (0.74), not significant |
+| night side T_s, mean / minimum, K (*not judged*) | 240.23 / 226.71 | 239.88 / 226.97 | −0.35 / +0.26 |
+| winds' heat, ring, σ 0.65–0.9, W m⁻² | 37.5 (2.1) | 36.1 (1.4) | −1.4 (2.5) |
+| winds' heat, ring, whole column, W m⁻² | 103.6 (2.2) | 102.6 (2.3) | −1.0 (3.2) |
+| boundary layer, σ 0.65–0.9, W m⁻² | −28.8 (2.7) | −27.4 (1.8) | +1.4 (3.3) |
+| energy made in the air, recorded, W m⁻² (− = lost) | −0.048 (0.002) | −0.070 (0.002) | −0.022 |
+| the same, by the smoothing alone | +0.022 (0.003) | +0.010 (0.001) | −0.012 |
+
+- No term of the ring's heat budget changes significantly in any layer: [polar_air_item1_smoothing.csv](figures/P7/polar_air_item1_smoothing.csv). Whole planet within the limits of 1 K and 10 % (evaporation 0.0 %).
+- **Energy:** the air loses energy in both runs, a little more with weaker smoothing, as in item 9 at T42. The smoothing itself makes a little; what loses the rest (−0.07 and −0.08) is not known. Tool of question 327, unchanged.
+- **Spectra, rule (A) of 10.2:** "neither" in both runs. Last three waves against the power law of the middle waves 0.17 with 2.4 h and 1.02 with 12 h; against the three waves before 0.44 and 0.86. So energy does not pile up by the rule, but 12 h lies right on the power law, with nothing to spare.
+- Figure (opened) [polar_air_item1_spectra.png](figures/P7/polar_air_item1_spectra.png), numbers [csv](figures/P7/polar_air_item1_spectra.csv): one panel, energy against wavenumber l on logarithmic axes. The largest waves (l 2 to 6) hold most of the energy. Both curves lie together to about l 24; then 2.4 h (green) falls off, while 12 h (violet) goes on along the grey l⁻³ line.
+  At l 42 violet has 14 times green's energy, and it turns up slightly from l 41 to l 42, the last wave.
+
+### What this says, and its limits
+- Item 1's pole does not answer the smoothing visibly, unlike item 9's at T42 (X −62 %) and T21. *Added after the numbers:* the two planets differ in more than the pole (one side always lit, rain scheme, radiation), so this is no contradiction.
+- One run, five blocks; windows shifted by 100 days; T42 with 26 levels, the paper T85 with 30. "Cause still unknown" stays for item 1.
+
+### Not done
+No new run, no build, nothing deleted. `scripts/check` not run (no Rust code changed).
+
+### In plain words
+On the planet with one side always lit, our pole is about nine degrees too cold. We rubbed out the small swirls five times more gently, as had helped on the other planet. Here the cold pole did not change in a way we can tell from chance. A small help of two degrees could still be hidden, but this is not what makes the nine degrees. The paper itself smooths in another way, which we have not tried.
+
 ## 2026-12-24 (vegetation-tuning-reading) — Vegetation, land evaporation and the tuning: plants have no resistance in plan or code; vegetation makes the land evaporate more (question 290; branch `vegetation-tuning-reading`)
 
 A reading: code, records, saved output, papers. Nothing built or run; steps 8–10 stay paused. All of it: `docs/plans/vegetation-tuning-reading.md`; tool `tools/vegetation_evaporation.py`.
