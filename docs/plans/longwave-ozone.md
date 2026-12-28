@@ -289,3 +289,29 @@ Every reading of the first report was run again with the tidied tools (`lw_varia
 - **So variant C misses three owner's rows, not two.** Nothing in the choice of B hangs on the changed numbers; it is one more sign that the row "down 20-40" has no room, and B needs its third vapour class.
 - *Code review (medium):* six findings, all repaired: the two above, the wrong gases, an abort of the variants with other slants, a cache that could keep old cuts, the wrong name.
 
+
+## 11. The entry rows, read once on 28 December, 20:50 to 21:05 (rule 6fdcb37; tools and tables 7457dc3)
+**Both candidates miss counted rows: E2 and O2. By the order of section 6 everything stops here.** The unseen columns were not opened; nothing was adjusted. Output as it came: `longwave-ozone-entry/`.
+
+| row | limit | 54 terms (trial of the tools) | **B1, 75 terms** | **B2, 69 terms** |
+|---|---|---|---|---|
+| E1, all rows of the judging, seen columns | none missed | 1 missed (+0.711 of 0.70) | **met** | **met** |
+| **E2, draws in which any owner's row breaks** | 15 % | 32.9 % | **46.1 %, MISSED** | **42.5 %, MISSED** |
+| - down at the ground, vapour 20-40: value (limit 1.515); breaks alone | | -1.297; 20.8 % | -0.914; 1.9 % | -1.449; 33.1 % |
+| - down at the ground, vapour above 40: value (limit 2.083); breaks alone | | +1.517; 14.1 % | +2.013; 43.9 % | +1.424; 11.3 % |
+| K1, measures missed of 71; worse than today's scheme; largest step back | 0 | 2; 3; 0.57 | **0; 1; 0.03, met** | **0; 1; 0.02, met** |
+| K2, no verdict: thin, hot, very wet air above 50 hPa, rms; 0-5 hPa mean, K/day | (0.5) | 0.662; -0.649 | 0.663; -0.650 | 0.663; -0.650 |
+| E4, 54 degree planet: poles less equator; poles out, down; equator out, down | 2; 5 | -0.55; +3.1, +0.9; +3.6, -2.1 | -0.64; +3.0, +1.3; +3.6, -1.8: met | -0.52; +3.2, +0.8; +3.7, -2.3: met |
+| E5, Ben 1's saved air, out, down | 5 | +0.61, -0.48 | +0.63, -0.45: met | the same: met |
+| O1, sunlight by ozone, largest of 12 | 0.15 | - | -0.105: met (hangs on no candidate) | |
+| **O2, longwave by ozone, 7 hPa, globe; tropics**; outgoing | 0.15; 2 | +0.169; +0.192; +0.34 | **+0.169; +0.192, MISSED**; +0.32 | **+0.170; +0.193, MISSED**; +0.31 |
+| O3 | bit for bit | not tested: there is no ozone in the program yet | | |
+| T, layers of 137 K on Ben 1, largest error | 0.1 | 0.004 | 0.004: met | 0.004: met |
+
+- **What the attempt cured:** the doubling of CO2 at high amounts (+0.71 to -0.29), and both steps back on the 104. All rows of the judging are met on the seen columns, by both. *What got worse, inside its limit:* the largest dry error, out 4.3 to 7.1 of 8, down 6.3 to 7.0 of 12; the 54 terms owed part of their dry rows to errors that cancel.
+- **Why it still stops:** the heat sent to the ground by moist air. Its two rows lie on opposite sides of zero (too little at 20-40, too much above 40), and the limits are narrow because they are today's error plus 1, and today's scheme errs there by only 0.51 and 1.08. The third vapour class moves both rows up by half a watt: it saves the first and spends the second. With 20 columns in each bin the draw decides. The two candidates break more often than the 54 terms.
+- **O2, whose error?** Read afterwards, one mean tropical profile, ozone's lines alone (`tools/lw_ozone_why.py`, no code review): lines -0.069, the form's three classes -0.065 K/day at 7 hPa. **So the form agrees with ozone's own lines; the difference is to RRTMG.** *Likely, not shown:* RRTMG lets the temperature slope inside a layer and has ozone's other bands. The row is missed all the same.
+- **Set by me before the reading, not in the frozen text:** a draw's limit moves with the draw; rows the reference cannot carry on the full set are left out (down, dry mean; down, vapour 10-20); E5 on both saved states; T on the eight cells with the coldest layers; ozone in three classes (fewest with an error below 0.25 W m-2). O2 had been seen to fail in the trial with the 54 terms, before B1 and B2 were read; it was left as it was.
+- **With ozone in the case** the terms grow from 75 to 93 and from 69 to 81, because each ozone class multiplies the terms of 980-1080. That would have cost speed as well (M3).
+- *Code review (medium) before the reading:* six findings. Five repaired (rounded numbers in K1; molar mass of nitrogen for E5; a late crash without $TAB; the exact test for old files; ozone's weak part above 1080 cm-1 now exact at 300 Dobson units). The sixth stands: the judging tool itself cannot build B1 or B2 without a starter and a new freeze list. That work is needed only if a judging is ever ordered.
+- **The open road** (section 6, final word): choice D, a new form with few terms for the whole spectrum by the published method (Hogan & Matricardi 2022, doi:10.1029/2022MS003033).
