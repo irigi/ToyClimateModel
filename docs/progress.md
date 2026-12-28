@@ -13791,6 +13791,9 @@ The start of the tuning is the owner's and waits for the energy repair (owner's 
 - **Licences:** the tables of strengths computed from AER's and HITRAN's data are not on main, but on six public branches and in #184. AER forbids "any modified version" in commercial software without consent; whether that covers computed strengths is open. Until decided: no new tables pushed, nothing deleted, nothing of it to main.
 - Questions **385** (choice D: not before the tuning?), **386** (licences, the owner's), **387** (documents only to main) to the advisor.
 
+**Questions 385 to 387 (advisor in the owner's place, 28 Dec 22:00, recorded 22:00).** **385 DECIDED:** no reading of the published 32-term table now; work goes on towards the tuning with today's scheme; our own table for all planets goes to the owner as a project of its own (advice: tune first).
+**386 is the owner's** (sent tonight). Until then: nothing of the tables to main, no new ones pushed on any branch, #184 stays a draft, nothing deleted or rewritten, no contact with AER or HITRAN; a notice file (sources, AER's notice word for word, not under our MIT licence, research use) is added on the six branches. **387 DECIDED:** documents and readings only go to main; the tools stay on `longwave-ozone`. The advisor's line 375 (a) is struck.
+
 ## 2026-12-24 (vegetation-tuning-reading) — Vegetation, land evaporation and the tuning: plants have no resistance in plan or code; vegetation makes the land evaporate more (question 290; branch `vegetation-tuning-reading`)
 
 A reading: code, records, saved output, papers. Nothing built or run; steps 8–10 stay paused. All of it: `docs/plans/vegetation-tuning-reading.md`; tool `tools/vegetation_evaporation.py`.
