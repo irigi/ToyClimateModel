@@ -13833,6 +13833,9 @@ Points 1 and 4 go into SPEC.md by one small PR after #188.
 Time per step +4 % (T42). To be kept in sight: a small loss of 0.02 to 0.03 on the two land worlds, cause unknown; drift of the 30-day dry test -6.2e-5 to -7.3e-5; Held-Suarez reached Courant 0.814 (no limit on that row, today's model not compared); controls of the last two worlds ran on older programs.
 **Stage C ordered by the coordinator:** T42, 3 years, 4 threads, first in the queue when Hab 1 has ended. If three days with the key off do not repeat the old control bit for bit, the control years are made anew on the same program (about 7 h more); decided before the check is run, no limit changes.
 
+**Item 4, rule (d) written exactly, 28 Dec 23:12** (`planet-item-rules` 06babc1, before any new wind was read): eastward at 100 to 250 hPa, 10 S to 10 N; at most 59.0 m/s at 200 to 300 hPa, 60 S to 60 N; that speed grows from slow to intermediate to fast, both steps beyond their 95 % error. **Question 389** to the advisor: does the 59 bind the fast planet too? By the owner's words yes; but no upper number is published for it.
+Until it is answered no wind is read, that of Hab 1 included.
+
 ## 2026-12-24 (vegetation-tuning-reading) — Vegetation, land evaporation and the tuning: plants have no resistance in plan or code; vegetation makes the land evaporate more (question 290; branch `vegetation-tuning-reading`)
 
 A reading: code, records, saved output, papers. Nothing built or run; steps 8–10 stay paused. All of it: `docs/plans/vegetation-tuning-reading.md`; tool `tools/vegetation_evaporation.py`.
