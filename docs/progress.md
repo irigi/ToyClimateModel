@@ -13435,6 +13435,10 @@ number added to T; GFDL's spectral core has such a fixer as an option; IFS and S
 ECHAM5 and PlaSim mention neither. **For the owner at the end of the week:** whether the model gets a repair, e.g. a fixer for the whole budget.
 It would change the core for every planet and Earth's reference; nothing is proposed or built.
 
+**Night of 28 Dec, 02:00.** 23.5 degrees `_c6` (years 60 to 70): NOT EQUILIBRATED, +0.0627 K/yr (limit 0.02), imbalance less residual +0.459 W/m2
+(limit 0.3); the lowest trend so far, the imbalance unchanged. `_c7` runs since 01:54 with 4 threads. The T42 pair with 12 h smoothing ended well at
+01:59 (10 blocks, rc 0); its reading by section 10 has begun.
+
 ## 2026-12-24 (vegetation-tuning-reading) — Vegetation, land evaporation and the tuning: plants have no resistance in plan or code; vegetation makes the land evaporate more (question 290; branch `vegetation-tuning-reading`)
 
 A reading: code, records, saved output, papers. Nothing built or run; steps 8–10 stay paused. All of it: `docs/plans/vegetation-tuning-reading.md`; tool `tools/vegetation_evaporation.py`.
