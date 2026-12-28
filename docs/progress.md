@@ -13090,6 +13090,19 @@ The smooth-snow year runs now, on top of step 1, still "not passed" by its own r
 
 **Longwave information year: started 18:27:07** on the coordinator's word after both rain runs had ended (exit code 0): 6 threads, limit 20 h, 38 s per model day, end expected about 02:30 to 03:30 on 26 Dec [estimate]. Program sha256 d42bd3fe…, built from a673e03, whose code is that of 531c819 (as the worker reports).
 
+## 2026-12-28 (planet-items-unjudged) — P7 items 4, 5, 6 and THAI Hab 1 were never judged: what each needs (reading; branch `planet-items-unjudged`)
+
+No run, no build, no verdict, no changed criterion. All of it, first page for the owner's end report: `docs/plans/planet-items-unjudged.md`.
+
+- **Confirmed: no acceptance run and no verdict on any of the four.** The guide's "Hab 1 passes" is its own reading of a scouting run, not a verdict.
+- **Cases:** item 4 has 1 of 3; item 5 none, and no paper note; item 6 has one sunlight (1600 W/m2) of at least 2, so its trend is unknown; Hab 1 has one, on older settings.
+- **Hours at T21 (estimate, from item 7's wall times, 2.3 to 4.9 h per 10 years on 4 threads):** at 20 years per run, item 4 14 to 30 h, item 5 9 to 20 h for two runs, item 6 14 to 30 h for three, Hab 1 5 to 8 h. At 80 years four times as much, except Hab 1 (10 to 16 h for 40 years). A 50 m ocean run passes 24 h at about 49 years at the slow rate; at T42 already within 20 years.
+- **Scouting numbers, not judged:** item 4 282.4 K, albedo 0.19; item 6 albedo 0.40 against 0.49, 269 against 246 K, day-side cover already 0.94; Hab 1 246.8 K, albedo 0.197 (lower edge 0.19), drifting -0.5 +/- 0.2 K/yr over its last ten years. None was settled.
+- **Papers read** (now in `out/papers`): Shields 2013, Yang 2013, Haqq-Misra 2018, Kopparapu 2017, Sergeev 2022. Shields: frozen over at 92 % (Sun) and 73 % (AD Leo). Yang's text gives albedo 0.53 at 1600 W/m2, its Table 1 0.48 to 0.49; 0.53 is the table's value for 2200.
+- **Counting:** SPEC.md counts items; Hab 1 is a case of item 3, which has failed through Ben 1. As written it counts once. The guide's question on this was never answered as far as found.
+
+*In plain words:* four planet tests were planned and never held. One is nearly ready, two need more cases, one has to be built from nothing. Four other tests have already failed where two may, so these cannot rescue the milestone; they would only show what the model can do.
+
 ## 2026-12-24 (vegetation-tuning-reading) — Vegetation, land evaporation and the tuning: plants have no resistance in plan or code; vegetation makes the land evaporate more (question 290; branch `vegetation-tuning-reading`)
 
 A reading: code, records, saved output, papers. Nothing built or run; steps 8–10 stay paused. All of it: `docs/plans/vegetation-tuning-reading.md`; tool `tools/vegetation_evaporation.py`.
