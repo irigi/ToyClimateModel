@@ -13807,6 +13807,8 @@ Four rules, each tried on every published model; the worker and the coordinator 
 **Notices and the record of the longwave attempt, 28 Dec 22:25.** `LONGWAVE_TABLES_NOTICE.md` added on six branches (b98b566, e7fbeda, cc8cafd, 47d9b57, d515db3, 34487e4; only added files). AER has four notices; the strictest, of its CO2 line file, names no exception by consent. Without everything derived from AER no working few-band form is left; the ozone table is from HITRAN alone. Edition of the HITRAN water lines: not recorded.
 **Merge order #189** (documents and readings only, head a8d53f4, question 387, advisor in the owner's place) given to the merger session for when the checks are green; one commit on main, so that no earlier version with strengths enters the history.
 
+**#189 merged, 28 Dec, recorded 22:43** (fde052c, main's check green). The merger asked first about ozone's eight sunlight strengths in the readings: allowed by the coordinator, since they come from a published NASA table (Chou and Suarez 1999) and cited measurements, not from AER or HITRAN; the PR text says so.
+
 ## 2026-12-24 (vegetation-tuning-reading) — Vegetation, land evaporation and the tuning: plants have no resistance in plan or code; vegetation makes the land evaporate more (question 290; branch `vegetation-tuning-reading`)
 
 A reading: code, records, saved output, papers. Nothing built or run; steps 8–10 stay paused. All of it: `docs/plans/vegetation-tuning-reading.md`; tool `tools/vegetation_evaporation.py`.
