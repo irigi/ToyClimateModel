@@ -51,7 +51,7 @@ Owner's decision of 2026-12-28 (branch `coord-rulings-2026-12-26`, "OWNER'S DECI
 |---|---|---|---|---|
 | A. judge the 54 terms unchanged | 54 | below 1 | none; it misses one entry row by 0.011 | not allowed by the owner's condition; and `held` 14, 19 would probably fail part 1 |
 | **B. more strengths where one strength must stand for a wide range, and nowhere else** | **about 75, cap 80** | **3 to 4 + some hours of tables on one thread (guess)** | cures the doubling and the hot dry corner by their cause; the window's vapour likely | errors that cancelled may show elsewhere (it happened today); slower |
-| C. only three CO2 strengths in 850-1250 | 68 | 1 to 2 | the doubling row | **measured: misses two owner's rows on the seen columns.** Ruled out |
+| C. only three CO2 strengths in 850-1250 | 68 | 1 to 2 | the doubling row | **measured: misses three owner's rows on the seen columns (section 10).** Ruled out |
 | D. a new form by the published method that serves the whole spectrum with few terms (Hogan & Matricardi 2022, doi:10.1029/2022MS003033; 16 to 32 terms) | 32 | 10 to 20 + unknown | the only way seen here to be right and fast together | a new form with new practice, new Rust; the published sets are made for the Earth's air. Not before 25 January |
 | E. no attempt | - | 0 | the tuning starts now | Ben 1 stays 5 K too warm, the high air 12 K too warm at 20 hPa |
 
@@ -80,16 +80,16 @@ Owner's decision of 2026-12-28 (branch `coord-rulings-2026-12-26`, "OWNER'S DECI
 
 - **Sunlight:** real ozone sits higher than our one layer at 64 hPa, and it stops ultraviolet light up to 5000 times as strongly as visible light. We have one weak strength. Each half alone repairs only a part. Together they agree with RRTMG within 0.3 K/day at 2.4 hPa and 0.07 below. **Nothing was fitted.**
 - **Longwave:** the band at 9.6 um is switched off in our runs. It warms 36 to 100 hPa. At 7 to 14 hPa its sign hangs on the temperature: cooling in today's warm high air (table), warming in the colder high air of the information year (+0.2 to +0.3).
-- **What it does to the cold high air: checked on the information year's own columns** (year 8, 3 dates, 1536 columns, clear sky, K/day, globe):
+- **What it does to the cold high air: checked on the information year's own columns** (year 8, 4 dates a quarter of a year apart, 2048 columns, clear sky, K/day, globe; corrected after the code review):
 
 | hPa | 7.2 | 13.6 | 23 | 36 | 52 | 98 |
 |---|---|---|---|---|---|---|
-| 54 terms less RRTMG, longwave without ozone | +0.10 | +0.01 | +0.03 | +0.03 | +0.06 | +0.07 |
-| change by the ozone repair, sunlight alone | +2.26 | +0.97 | +0.16 | -0.20 | -0.30 | -0.22 |
-| **change, sunlight and longwave** | **+2.46** | **+1.27** | **+0.52** | **+0.20** | **+0.07** | **-0.07** |
-| as a temperature, each layer by itself | - | +37 K | **+14 K** | +6 K | **+2 K** | - |
+| 54 terms less RRTMG, longwave without ozone | +0.10 | +0.01 | +0.02 | +0.03 | +0.06 | +0.06 |
+| change by the ozone repair, sunlight alone | +2.25 | +0.97 | +0.16 | -0.20 | -0.30 | -0.22 |
+| **change, sunlight and longwave** | **+2.46** | **+1.27** | **+0.53** | **+0.21** | **+0.08** | **-0.07** |
+| as a temperature, each layer by itself | - | +38 K | **+14 K** | +6 K | **+2 K** | - |
 
-  So the form's own cooling is right up there; what is missing is ozone. **The repair would take away most of the 19 K cold at 20 hPa and about a third of the 6 K at 50 hPa.** The temperatures are rough: each layer by itself, no answer of the winds, three dates. **Sunlight alone would make 50 hPa colder; both halves are needed.**
+  So the form's own cooling is right up there; what is missing is ozone. **The repair would take away most of the 19 K cold at 20 hPa and about a third of the 6 K at 50 hPa.** The temperatures are rough: each layer by itself, no answer of the winds, four dates. **Sunlight alone would make 50 hPa colder; both halves are needed.**
 **Repair**
 1. **Amount from the case:** ozone as a mixing ratio by pressure, optionally by latitude; **default none**. The same amount serves sunlight and longwave. Nothing for Earth is written in the program; Earth's profile stands in Earth's case. A planet without ozone gets none and stays bit for bit as today.
 2. **Sunlight:** eight bands with strength and share of the starlight from Chou & Suarez 1999 (NASA/TM-1999-104606, vol. 15, Table 3 p. 9, band limits Table 1 p. 2; checked on the page image):
@@ -255,7 +255,7 @@ Decisions of the advisor in the owner's place, 17:43: **340** line by line for t
 | CO2 1600 to 3200 ppm, top | +0.60 | +1.04 | 0.70 |
 | the same, tropopause | +0.51 | +1.09 | 0.70 |
 
-The last two are real steps back, and B is meant to cure them. In the first, today's scheme is right by chance to a hundredth of a watt; hardly any form can be "no worse". *Proposed wording:* "no worse than today's scheme, **or within the judging's own limit for that measure**". By it the 54 terms still fail the two real ones. *Said openly:* proposed after the numbers of the 54 terms had been seen; the three-strength variant would pass the first and fail the second (-2.40 of 2.39).
+The last two are real steps back, and B is meant to cure them. In the first, today's scheme is right by chance to a hundredth of a watt; hardly any form can be "no worse". *Proposed wording:* "no worse than today's scheme, **or within the judging's own limit for that measure**". By it the 54 terms still fail the two real ones. *Said openly:* proposed after the numbers of the 54 terms had been seen; the three-strength variant passes the first and the last two and fails the second (-2.44 of 2.39), a row the reference cannot judge.
 **Open point 2: net at the top (M1).** It cannot be tripped by the -2.5 of the form, but perhaps by the ozone, which holds heat back that the tuning has not seen. *Proposed:* printed.
 **Open point 3: M2's second piece.** Is one repetition of ten years allowed if the first is not settled? *Proposed:* yes, once, both reported.
 
@@ -266,4 +266,20 @@ The last two are real steps back, and B is meant to cure them. In the first, tod
 - **Used up:** the seen columns have now been read with eight more variants. They say less about the unseen ones than before; the margin E2 does not see this.
 
 ## 10. Do the numbers repeat? (28 December, evening; tools tidied and reviewed)
-@@REP@@
+Every reading of the first report was run again with the tidied tools (`lw_variants.py`, `ozone_sunlight.py`).
+- **Repeated digit for digit:** the seven tables of practice rows (all rows), all errors by interval, the dry columns, the misses above 50 hPa, the cuts of the variants, the ozone heating by layer with eight bands, the strengths under two stars. P3 criterion 2 as recorded on 25 December.
+- **Changed, with reason:**
+
+| what | first | now | why |
+|---|---|---|---|
+| one ozone strength at the real place, 2.4 / 7.2 / 13.6 hPa, K/day | 1.23 / 1.70 / 1.56 | 1.39 / 1.91 / 1.76 | share of the light 0.466 was too small; 0.525 repeats the model's own column heating (9.73 against 9.71 W m-2). The conclusion stands |
+| ozone repair on the information year, 23 / 52 hPa, K/day | +0.52 / +0.07 | +0.53 / +0.08 | review: the three dates held the same season twice; now four seasons. In K: +14 as before, +2.4 for +2.2 |
+| form less RRTMG at 23 / 98 hPa | +0.03 / +0.07 | +0.02 / +0.06 | review: methane and nitrous oxide were not the same on both sides |
+| three CO2 strengths, down 20-40 | -1.494, met | **-1.526, missed (1.515)** | review: a CO2 class emitted by its share of the points; now by its share of the Planck function |
+| the same variant, dry largest, down; row 1 of section 1 | 13.4; -0.401 | 13.7; -0.402 | the same |
+| two CO2 strengths, down 20-40 | -1.790 | -1.808 | the same; missed before and now |
+
+- **Named wrongly before:** the variant "without CO2 continuum" used another line model altogether (HITRAN lines, no coupling, no continuum).
+- **So variant C misses three owner's rows, not two.** Nothing in the choice of B hangs on the changed numbers; it is one more sign that the row "down 20-40" has no room, and B needs its third vapour class.
+- *Code review (medium):* six findings, all repaired: the two above, the wrong gases, an abort of the variants with other slants, a cache that could keep old cuts, the wrong name.
+
