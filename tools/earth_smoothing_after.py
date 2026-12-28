@@ -49,7 +49,7 @@ def health(run):
         dv = np.array(json.loads((p / "run_health.json").read_text()).get("daily_vertical_courant_max") or [np.nan])
         k = 365.25 / len(d)
         print(f"{p.parent.name}/{p.name}: energy made, W m-2, by year {', '.join(out)}\n   days a year with Courant above 0.65 {(d > .65).sum() * k:.1f}, 0.7 {(d > .7).sum() * k:.1f}, 0.75 {(d > .75).sum() * k:.1f}; "
-              f"median day {np.median(d):.3f}; days with vertical above 0.6 {(dv > .6).sum() * k:.1f}, 0.7 {(dv > .7).sum() * k:.1f}; days above 0.75: {[round(first + i) for i in np.where(d > .75)[0]]}; vertical above 0.7: {[round(first + i) for i in np.where(dv > .7)[0]]}")
+              f"median day {np.median(d):.3f}; days with vertical above 0.6 {(dv > .6).sum() * k:.1f}, 0.7 {(dv > .7).sum() * k:.1f}; days above 0.75: {[int(first) + i for i in np.where(d > .75)[0]]}; vertical above 0.7: {[int(first) + i for i in np.where(dv > .7)[0]]}")
 
 
 def neighbours(x):

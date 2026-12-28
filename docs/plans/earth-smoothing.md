@@ -149,8 +149,8 @@ What the model does (`health.rs`): **0.8 is only a mark.** Steps above it are co
 | median day | 0.571 | 0.546 and 0.553 |
 
 - **Not alarming in the horizontal wind:** with 2.4 h the step 0 Earth reached **0.826 at 138 m/s** in one year 7 (`gate_view`) and 0.772 in the other, with 10 and 12 days a year above 0.7. So 0.799 lies within what the 2.4 h model does. The usual day is about 4 % higher.
-- **Near the mark in three spells:** days above 0.75 are 2554; 2850 and 2854; 3068 and 3070.
-- **New is the vertical number:** 11 steps above 0.8 within one day (3219), in one place, 9.8° N 146° E, σ 0.19, in strong rising air. In four years 7 to 9 with 2.4 h it never passed 0.71. No step was above 1.
+- **Near the mark in three spells:** days above 0.75 are 2554; 2850 and 2854; 3068 and 3069.
+- **New is the vertical number:** 11 steps above 0.8 within one day (3219), the largest at 9.8° N 146° E, σ 0.19, in strong rising air. In four years 7 to 9 with 2.4 h it never passed 0.71. No step was above 1.
 
 ### 6.3 Small-scale noise
 **Fixed beforehand, spectra (rule A):**
