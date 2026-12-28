@@ -1870,6 +1870,15 @@ the record of three seeds of 1 Gyr that is kept (`evolve_tests::record_1_gyr_thr
 - thermodynamic refinements of sea ice; ice-sheet elevation feedback;
 - validation against owner-supplied ExoPlaSim runs.
 
+*Sources of any new absorption table (owner, 2026-12-28):* openly licensed data wherever
+possible; the licence of each source is settled before the table is computed.
+
+**Reminder at the very end of the plan (owner, 2026-12-28).** After the last milestone, before
+the project is called finished, ask the owner again about the licences of the longwave tables
+(question 386): tables computed from AER's and HITRAN's data lie, with a notice, on public
+working branches outside `main`; keep them, recompute them from openly licensed sources, ask
+AER, or take them off.
+
 ### 9.7 Known structural limits (state them in the README and in atlas legends)
 
 - No deep ocean circulation: regions warmed by overturning on Earth (north-east Atlantic)

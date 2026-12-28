@@ -13090,6 +13090,14 @@ The smooth-snow year runs now, on top of step 1, still "not passed" by its own r
 
 **Longwave information year: started 18:27:07** on the coordinator's word after both rain runs had ended (exit code 0): 6 threads, limit 20 h, 38 s per model day, end expected about 02:30 to 03:30 on 26 Dec [estimate]. Program sha256 d42bd3fe…, built from a673e03, whose code is that of 531c819 (as the worker reports).
 
+## 2026-12-28 (licences-of-the-longwave-tables) — question 386 decided by the owner
+
+The owner, on the coordinator's proposal: "Yes, record it that way. Please add to the roadmap to ping me about it at the very end." Docs only.
+- The tables of longwave strengths computed from AER's and HITRAN's data stay where they are, on six public working branches (`lw-few-band`, `lw-dry-repair`, `lw-info-year`, `longwave-ozone`, `tilt-low-cloud`, `investigation-dry-planet`), with `LONGWAVE_TABLES_NOTICE.md` beside them. None is on `main`; the default longwave does not use them.
+- Any new table uses openly licensed sources wherever possible (SPEC.md P11).
+- **To be asked again at the very end of the plan** (SPEC.md, after P11).
+- *Known so far, not checked in depth:* lines of CO2, methane and N2O could come from HITRAN (free, asks to be cited, no statement on commercial use found) or ExoMol (CC BY-SA 4.0); the vapour continuum is the hard part, since the usual model, MT_CKD, is AER's.
+
 ## 2026-12-24 (vegetation-tuning-reading) — Vegetation, land evaporation and the tuning: plants have no resistance in plan or code; vegetation makes the land evaporate more (question 290; branch `vegetation-tuning-reading`)
 
 A reading: code, records, saved output, papers. Nothing built or run; steps 8–10 stay paused. All of it: `docs/plans/vegetation-tuning-reading.md`; tool `tools/vegetation_evaporation.py`.
