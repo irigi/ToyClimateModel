@@ -487,3 +487,17 @@ The criterion is not changed. It is SPEC.md's reading; F14 supports a number nea
 At the five tilts we ran, the saved `rsdt` gives the same numbers within 0.01 W m-2. **So on our planet the poles become warmer than the equator at a tilt where they still get 89 W m-2 less sunlight than the equator over the year**; the two sign changes lie 11.8° apart. A fact, no cause. (42.1° is a straight line between 23.5 and 54°, no run.)
 
 **For the owner, not begun:** a budget by latitude of why. For five tilts it exists for years 11 to 20 (entry "2026-12-22 (4)", `tools/tilt_budget.py`). Repeating it on the new last pieces: about 15 to 30 minutes of an agent's work, no run (estimate).
+
+## O. Which judged P7 runs took the settling test of SPEC.md 9.5.2? (question 329; definition written 2026-12-28 before any number of it was computed)
+**Covered:** every P7 run on which a verdict stands in `docs/benchmarks.md` or an entry. "Tested" = `tools/equilibrium.py` with its ten years was run on it, by the record. Runs that only scouted, or broke off, carry no verdict and are listed as such.
+
+**The weaker check** (`tools/weaker_settling.py`, the arithmetic of `equilibrium.py`):
+- *Window:* ten Earth years (3652.5 days) at the end, if the saved rows reach that far back. Otherwise from the end of the case's own spin-up (`climatology.start`) to the last row. The brief says "the longest window"; rows from before the end of the spin-up are left out, because they hold the start itself. This is the form accepted for 4 Omega_E (question 166). All these planets have a circular orbit and no tilt, so there are no seasons and the window need not be whole years.
+- *Year:* 365.25 days for the trend. The tool takes the planet's own year; for Ben 1 that is 6.1 days and for item 1 fast 1 day, and "K per year" would then mean something else.
+- *Trend:* straight line through global T_s. With 12 rows or more per year through annual means, otherwise through the single rows (snapshots), with the standard error of the slope beside it.
+- *Top:* net at the top less closure residual, from the summed columns.
+- *Word:* "settled by a weaker check" if |trend| < 0.02 K/yr **and** |top less residual| <= 0.3 W m-2; else "not settled by a weaker check". Fewer than 4 rows in the window: "no check". The standard error does not change the word; it is said when it is larger than the limit, because the trend then decides nothing.
+- *Already in the record:* with 9.5.2's own limits (item 2 at T42, three runs) the record is quoted and nothing computed. Item 1 and Ben 1 were checked with other, wider limits; they are quoted **and** computed, and the word follows 9.5.2's limits. I know those quoted numbers already (Ben 1 -0.41 K over 366 days; item 1 fast -0.11 K between two 500-day means), so a miss there would not surprise.
+- It gives no status and re-judges nothing.
+
+**Hours for a run of 9.5.2's length:** recorded wall time per model day x (spin-up of the case + 3652.5 days), same threads; beside it the missing days only, if the run were continued from its restart. A scaling: assumes equal speed; an estimate.
