@@ -293,8 +293,8 @@ pub fn scan_cases(cases_dir: &Path, data_root: Option<&Path>) -> Vec<CaseInfo> {
         .map(|name| {
             let path = cases_dir.join(format!("{name}.toml"));
             match crate::inputs::read_case(&path, data_root) {
-                Ok(mut c) => CaseInfo {
-                    missing: crate::inputs::resolve(&mut c, &path, data_root),
+                Ok((c, missing)) => CaseInfo {
+                    missing,
                     truncation: c.truncation as u64,
                     model: match c.model {
                         ModelKind::ShallowWater => "shallow water",
@@ -378,9 +378,7 @@ impl ViewerCatalog {
         let path = PathBuf::from(path.to_string());
         let built = crate::inputs::read_case(&path, crate::data_root().as_deref())
             .map_err(|e| e.to_string())
-            .and_then(|mut cfg| {
-                let missing =
-                    crate::inputs::resolve(&mut cfg, &path, crate::data_root().as_deref());
+            .and_then(|(cfg, missing)| {
                 if !missing.is_empty() {
                     return Err(format!("input files not found: {}", missing.join("; ")));
                 }
