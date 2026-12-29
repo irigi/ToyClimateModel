@@ -7,9 +7,11 @@ The repairs make the Earth rain about right. Now a handful of cloud constants ar
 
 **The main difficulty.** With the repairs the model keeps 3.0 W/m² of heat; the real Earth keeps about 1. Its clouds reflect about 4 W/m² too much sunlight, and under a clear sky it keeps about 6 too much. The two faults partly cancel. The clear-sky gap is **several things of opposite sign**: a radiation formula that lets out too little heat, a missing ozone layer (in the heat radiation) that would hold heat back, air that is too cold, missing dust and haze, and a part nobody can attribute yet. **A better radiation table would not close it**; with ozone it would make it larger. No cloud constant mends it either.
 
-**So the owner must choose (question 399).** We advise: do not hide the clear-sky fault behind brighter clouds, because the same constants are used on every planet. The price: with a free ocean the model Earth will probably end a little too warm, near 293 K where at most 292 is allowed.
+**So the owner must choose (question 399).** We advise: do not hide the clear-sky fault behind brighter clouds, because the same constants are used on every planet. The price: with a free ocean the model Earth will probably end near 293 K, where at most 292 is allowed and the real Earth has about 288. That is no new miss: today's model Earth with a free ocean is already at 292.6 K. Brighter clouds would not give a right Earth either, only one about 1.3 K less warm.
 
 **What the tuning can and cannot give.** It can move cloud from where there is too much (the tropics) to where there is too little, and thin the tropical clouds. It will probably not reach the observed cloud water in the subtropics; by the owner's letter D that is then written down as a known fault. It should not be expected to pass the failed planet tests.
+
+**One more thing to know:** the tuning fits the finer grid, but the planets run on the coarser one, where the same constants give another Earth, with clouds that reflect about 8 W/m² more.
 
 **Cost:** about 4 to 5 days of machine time, one run of 30 hours (allowed), no other above 24.
 
@@ -30,6 +32,8 @@ Every setting that differs from main. The owner approves this list once, as a wh
 - *Sound run:* exit code 0; no abort; no non-finite value; energy closure ≤ 0.5; water closure ≤ 1e-3 mm/day; humidity fixer ≤ 1 % a day; storm index G ≤ 2.0; horizontal and vertical Courant number < 1; made energy within ±0.10 and the smoothing's own share ≤ 0.01.
 - *Rows of P4/P5:* albedo 0.27–0.33; outgoing longwave 228–250; net within ±8; cloud effect on sunlight −30 to −60, on heat +15 to +35; cloud cover 0.5–0.75; cloud maxima and minima by latitude; rain 2.4–3.4 mm/day; zonal rain correlation ≥ 0.85; tropical rain peak 5–9 mm/day between 10° S and 12° N; subtropical minima < 2.5 mm/day; rain map correlation ≥ 0.60; land 2 m temperature error ≤ 4.5 K; July − January: correlation ≥ 0.90, amplitude 0.75–1.3; pressure maps ≥ 0.60 in both seasons; winter jets 30–55 m/s at 25–45°; Indian monsoon ≥ 3 mm/day; Köppen ≥ 60 %; named regions; daily range (Sahara 10–22 K, tropical sea < 1.5 K). *Failing already and not counted: northern snow cover, speed.*
 - *Of 3a:* driest land ≤ 210 mm/yr; humidity there on rainless days ≤ 0.347.
+
+*No contradiction:* the start run is held to the gate's rows (net within ±8); the candidates must also meet N1 (net −1.98 to +4.02, section 5).
 
 **"12 h does not hold with 3a"** means any of: a step with horizontal Courant number above 0.8 or vertical above 1; a hook or growth of the last waves at 200 hPa (rules of `earth-smoothing-t21.md` on branch `earth-smoothing`, sections 5 and 7.3; with two read years growth is a weak test); skin or air more than 5 K beyond the long test's control; or a named row lost. **The row to watch is the driest land:** 12 h alone raised it from 303 to 375 mm/yr, and 3a has only 44 mm of room. Then: the same start run with 2.4 h and 15 min (7 h) and the owner is asked. If that fails too: stop, no tuning.
 
@@ -82,10 +86,14 @@ Several ranges are our own, not published, and today's `rh_crit_upper` lies outs
 | clouds | no brighter than in the start state | knowingly 6.4 too bright (cloud effect about −52, observed −45) | 5.3 too bright (about −51) |
 | last rule's H2 "clouds no worse" | kept | **broken** | **broken** |
 | free ocean, *estimated* | 292.8 K at +3.0; 293.5 K at +4.0 | 291.5 K | 292.2 K |
+| against the real Earth's surface temperature, **287.9 K** | about 5 to 5.5 K too warm | about 3.5 K too warm | about 4.5 K too warm |
 | 30 h coupled run (range 284–292 K) | **probably leaves it, upwards** | probably stays inside | on the edge |
 | what it means | the fault stays visible | the fault is hidden and carried to every planet as too bright clouds | the same, less |
 
 - **A has little room, and that must be said:** with the clouds' heat as now, a net of at most +4 means clouds still 3.4 too bright. So A cannot bring the global brightness to the observed value; it can only improve its distribution and the cloud water. A larger room would need a wider band for the net.
+- **All three ways leave the free-ocean Earth warm.** A and B differ by about 1.3 K, each ±1 K at least. B does not buy a right Earth; it buys the upper edge of the allowed range, with clouds 2 brighter on every planet.
+- **Today's coupled Earth, before any of this, is not at the edge of 284–292 K but already beyond it** (*measured*, December, `docs/progress.md`): every year since year 71 above 292 K, last year (100) 292.64 K, still rising 0.16 K in ten years, end estimated at 292.9 K; accepted by the owner on 20 Dec as a known limitation. So A breaks nothing that held. The range itself is not loosened: a miss stays a miss, with its cause.
+- *The real Earth:* skin temperature, mean 1991–2020, 14.79 °C = 287.9 K, computed from the NCEP/NCAR file `ncep_skt` (the model's number is skin temperature too). The air at 2 m has 287.3 K there, and 287.5 K in ERA5 (15.10 °C in 2024, 0.72 above 1991–2020; Copernicus press release on 2024).
 - **If the coupled run leaves its range in way A,** it is recorded with this reason and **not** mended by brightening clouds afterwards. The owner's yes to A includes this.
 - **Where +2.1 comes from:** dust and haze take 1.1 from the real Earth's net (Kinne 2019, ACP 19, Table 3, p. 10928); our model has none. **It adds a judgement of ours to an observation.** The source gives no error for its 1.1; our own offline aerosol gives 1.6 times his value under a clear sky, so +2.1 is good to about ±0.7 (*guess*). And it corrects for one missing thing only: longwave ozone, also missing, is six times larger and of the same sign. **Advice: no target. It is printed beside every candidate's net, as "+2.1, what a model without aerosol should fairly keep (estimate)".**
 - **The ocean's temperature** is a line through two earlier coupled runs (net −0.66 → 290.4 K; +3.15 → 292.9 K; 0.65 K per W/m²), made with other clouds and without the repairs. At least ±1 K (*guess*).
@@ -104,7 +112,7 @@ It continues the rule of 16 Dec (`docs/tuning.md`, sections 1–8), written here
 
 **The start state is itself a candidate.** If none beats it beyond chance, today's constants stay.
 
-**Cloud water in J (question 401).** For each of the five sea regions s = its miss in allowances; **s is capped at 2, in J only.** C = root mean square of the five capped values. *Not the largest one:* two regions stand at the cap (15–40° N 2.76, 15–40° S 3.99), so the largest would be 2 whatever we do, and cloud water would steer nothing. (*This form is my reading of the decision; the advisor should confirm it: T5.*) With 3a C = 1.75, and J = 17.0 instead of 14.5. E4n itself is always reported uncapped and judged pass or fail at 1.
+**Cloud water in J (questions 401 and 406, decided).** For each of the five sea regions s = its miss in allowances; **s is capped at 2, in J only.** C = root mean square of the five capped values. *Not the largest one:* two regions stand at the cap (15–40° N 2.76, 15–40° S 3.99), so the largest would be 2 whatever we do, and cloud water would steer nothing. With 3a C = 1.75, and J = 17.0 instead of 14.5. E4n itself is always reported uncapped and judged pass or fail at 1.
 
 **Letter D as a rule:** J without C is printed for every candidate. A candidate whose J without C is worse than the start's beyond chance does not win, however good its cloud water.
 
@@ -122,7 +130,17 @@ It continues the rule of 16 Dec (`docs/tuning.md`, sections 1–8), written here
 
 ## 6. Grid, and what follows for the planets
 - **Tuned at T42 only.** One set of constants for all grids and planets.
-- **The planets run at T21, where the same constants give another Earth** (*measured*, 2.4 h, ten years, older sea roughness): net +0.5 instead of about +3, cloud effect on sunlight −54 instead of −45, cover 0.61 instead of 0.56. So at T21 clouds reflect about 8 more. A second set for T21 is not made; the difference is printed beside every planet result.
+- **The planets run at T21, where the same constants give another Earth** (*measured*, prescribed sea):
+
+| | T42, 2.4 h (gate, years 2–6) | T21, 2.4 h (years 3–12) | T21, 12 h (years 3–12) | observed |
+|---|---|---|---|---|
+| net at the top | +3.15 | **+1.58** | **+1.30** | +1.02 |
+| cloud effect on sunlight | −45.7 | **−53.9** | **−53.2** | −45.3 |
+| cloud cover | 0.567 | **0.610** | **0.611** | 0.674 |
+
+- **The smoothing is not the reason:** with 12 h the clouds at T21 still reflect about 7.5 more. (At T42, 12 h changed absorbed sunlight by only +0.1; two years, repaired sea roughness.)
+- *Equal in these three:* constants, old sea roughness, no 3a, no energy repair. *Different besides the grid:* the time step (15 min at T42, 20 at T21) and the years. Against the T42 runs with the **repaired** sea roughness (−45.0; net +3.4) the sea differs too. How 3a acts at T21 is not known.
+- A second set for T21 is not made; the difference is printed beside every planet result.
 - Start and winner run once at T21 (1 + 5 years). A named row lost there is a question.
 - 12 h at T21 showed clear gain and clear harm; it may be decided differently per grid. **The plan works for either;** the winner's T21 run uses the smoothing decided for T21.
 
@@ -148,28 +166,30 @@ Cloud constants do nothing in the tests without clouds (items 1, 2, 9 and the dr
 | **one after the other** | **about 4.5 days** | **about 4 days** |
 
 - Longest single run: 14 h (the 400/800 ppm pair), except the coupled one. From the last coupled state it is probably not settled after 20 years; then the word is "not settled", and more hours are asked for.
+- **What a yes to this plan covers:** the runs of the table, each once. **What needs the owner's word again:** any continuation of the coupled run beyond its 30 h, any other run or chain of pieces past 24 h, a third round of candidates, a change of a range or a sixth constant, new defaults after the winner, and the judged planet tests.
 - Before it: 1 to 2 days of work on the screen tool and its review (*guess*). No model code changes.
 - Disk: about 2 GB a candidate without the `weather` stream, 30 to 40 GB in all; 81 GB are free, the long 12 h test takes 19 of them. Nothing starts below 10 GB free.
 
 ## 9. Draft texts (not entered anywhere yet)
 **(a) `docs/tuning.md`, new section, after the owner's yes:**
-> *Earth tuning after the repairs: the rule.* As the rule of 2026-12-16, with these changes. Constants: `rh_crit_upper`, `water_ratio`, `water_max`, `lts_intercept`, `r_liquid` (8–14 µm, one value for the planet); `rh_crit_surface`, `conv_coef`, `conv_max` held. Reference for H2 and for harm: the start run, not path N. **E4n (`docs/plans/cloud-water-limit.md`) replaces E4 in J:** C = root mean square over the five sea regions of min(s, 2); the regions at the cap are fixed from the start run before any candidate is read. The cap acts in J only; E4n is reported uncapped and judged at 1. J of the two rules cannot be compared. Order, number of tries, chance and stop: `docs/plans/earth-tuning.md`, section 5.
+> *Earth tuning after the repairs: the rule.* As the rule of 2026-12-16, with these changes. Constants: `rh_crit_upper`, `water_ratio`, `water_max`, `lts_intercept`, `r_liquid` (8–14 µm, one value for the planet); `rh_crit_surface`, `conv_coef`, `conv_max` held. Reference for H2 and for harm: the start run, not path N. **E4n (`docs/plans/cloud-water-limit.md`) replaces E4 in J:** C = root mean square over the five sea regions of min(s, 2); the regions at the cap are fixed from the start run before any candidate is read. The cap acts in J only; E4n is reported uncapped and judged at 1. (Decided: questions 401 and 406, 2026-12-29.) J of the two rules cannot be compared. Order, number of tries, chance and stop: `docs/plans/earth-tuning.md`, section 5.
 
 **(b) `docs/tuning.md`, "Clear-sky and cloud errors kept apart", point 4, a correction:**
 > *Wrong so far:* "CERES EBAF clear-sky fluxes are from cloud-free scenes". Our reference files use the EBAF Ed4.1 product for the **total region** (`toa_lw_clr_t_mon`), which is corrected to what a model's clear sky is (−2.2 for heat, +0.5 for sunlight in the global mean; Data Quality Summary, pp. 3, 5, 6). C_LW therefore holds no large difference of sampling.
 
-**(c) `docs/plans/cloud-water-limit.md`, section 8, point 9** ("E4n is not part of J"): "replaced by the owner's letter D of 2026-12-29 and question 401".
+**(c) `docs/plans/cloud-water-limit.md`, section 8, point 9** ("E4n is not part of J"): "replaced by the owner's letter D and questions 401 and 406 of 2026-12-29".
 
-**(d) Known faults, for `docs/tested-range.md` (new section "Known faults of the Earth's clear sky") or the register:**
+**(d) Known faults, for `docs/tested-range.md` (new section "Known faults of the Earth") or the register:**
 > *Measured on the T42 Earth with rain form 3a, years 8 and 9 (`docs/plans/clear-sky-split.md`).*
 > - **The air is too cold:** about 2 K from 850 to 400 hPa, 7 to 8 K at 150 to 200 hPa (global mean, against two reanalyses). Cause not known; *guesses:* ozone heating, mixing, smoothing.
 > - **No ozone in the longwave:** the clear sky lets out 6.7 W/m² more than it would with ozone. The formula's own error (3.7 too little, same gases) hides part of it.
 > - **No aerosol:** the real one takes 3.5 W/m² of sunlight under a clear sky, 1.1 of the net for the whole sky (estimate, Kinne 2019, Table 3).
 > - **Not attributed:** 2.5 to 4.9 W/m² of the missing outgoing heat stay even with observed air. The reference's own error is 2.6.
+> - **The Earth depends on the grid:** with the same constants clouds at T21 reflect about 8 W/m² more than at T42 (−53.9 against −45.7; −53.2 with 12 h smoothing; observed −45.3), and the net is +1.6 (+1.3) instead of +3.2. The constants are fitted at T42, the planets run at T21. Cause not known.
 
 ## 10. Open
 - **399** (section 4), **398** (sea roughness): the owner's.
-- **T5:** the form of the capped cloud water term in J (root mean square, section 5): advisor.
+- **For the owner after the tuning:** should the planet tests be judged at T42 where their papers' grids allow it, or should the grid dependence (section 6) be looked into first?
 - The long 12 h test decides smoothing and step.
 - *Not found:* a published range for `water_ratio`; a printed error for Kinne's 1.1. *Not known before the new screen:* the effect of droplet size, and everything in section 2 on the repaired state.
 
