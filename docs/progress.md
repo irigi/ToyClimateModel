@@ -14000,6 +14000,8 @@ What each letter means, as it was put to the owner:
 
 **Design of our own longwave table, outline (branch `longwave-table-design`, e279250; read by the coordinator 29 Dec 16:24).** The licence blocks, not the disk: no open source was found for the water continuum. One finished table holds it under BSD 3-clause: RRTMGP (AER and Univ. of Colorado; licence file opened by the coordinator). Proposed path: shrink it to 32 to 48 terms; 7 to 10 worker days, 25 to 60 machine hours, about one in two (guess). **Question 403, the owner's, with the finished design:** may a table shrunk from it be pushed with its notice? Until then nothing computed from it is pushed. **Question 404 (advisor):** the full table read offline on the seen columns now, as information?
 
+**Question 404 DECIDED (advisor in the owner's place, 29 Dec 16:25): yes.** Stage A, the full RRTMGP table read offline on the seen columns and on named columns outside Earth-like air, as information: under one machine hour, rows and limits written first, no verdict, no shrinking, no fit. **403 stays the owner's,** with the finished design (advisor's advice: yes, with notice). The design must say in its first lines whether it is a table for all planets or for "Earth-like air and a little beyond".
+
 ## 2026-12-24 (vegetation-tuning-reading) — Vegetation, land evaporation and the tuning: plants have no resistance in plan or code; vegetation makes the land evaporate more (question 290; branch `vegetation-tuning-reading`)
 
 A reading: code, records, saved output, papers. Nothing built or run; steps 8–10 stay paused. All of it: `docs/plans/vegetation-tuning-reading.md`; tool `tools/vegetation_evaporation.py`.
