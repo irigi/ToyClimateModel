@@ -122,7 +122,7 @@ against row 14's ten hours. Only 10 Myr were run at level 7.
 5 Myr to 10 % at 100 Myr, 3 % at 250 Myr and 5 % at 500 Myr; Earth has 53 % (tiles of one world, ETOPO by area). Continents
 shrink while the world keeps its water, which lies in old, deep basins (diagnosis in `docs/progress.md`, "Step 4: diagnosis, high
 land with Earth's water"). Fine relief cannot cure it, because it keeps the cells' means. Opening the plate rules for it is a
-later piece of its own, priced after checkpoint C of `docs/plans/world-side-line.md` (branch `world-side-line-plan`).
+later piece of its own, priced after checkpoint C of `docs/plans/world-side-line.md`.
 
 ## 5. G1b: the events
 

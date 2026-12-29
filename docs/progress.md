@@ -14451,9 +14451,25 @@ Numbers: `docs/plans/energy-smoothing-repair.md`, sections 6e and 6f; whole shee
 - **Question 396, decided:** years 10 and 11 of both runs, rule fixed before the start (section 6g). The key-on run began at 08:09, the control follows by itself. The long smoothing test starts only after its word.
 - **The key stays off.** Switching on is the owner's (question 352); what it would change is in section 6f. Branch taken up to origin/main (1adceb8), whose changes are documents only.
 
+## 2026-12-29 (world-side-line-plan) — P10: a plan with prices for less blocky worlds and a plate-history mode; nothing built (branch `world-side-line-plan`, worktree `tcm-wt-worldplan`)
+
+Plan: `docs/plans/world-side-line.md`. No code, SPEC.md, default or criterion changed; no climate run.
+- **In plain words:** the owner's world looks blocky because `generate` stops at the plate model's 235 km tiles. The command for fine relief exists
+  but is not joined to it. It helps the coasts; it does not give plains.
+- **Measured** (binary of `tcm-wt-spec4`, sha256 57fb53ec…, same generator code as origin/main; 1 thread): seed 1, 500 Myr, with 99 earlier moments
+  114 s, 54 MB of CSV; `remap --coasts` 37 s; land 0.2768, after the remap 0.2875. Median land slope 0.0087 (ETOPO at 0.25° 0.0022), land flatter
+  than 10⁻³ 1.1 % (27.8 %). One-pixel islands: raster 0, after the coasts step 51, after the detail step 214, after erosion 207 (ETOPO 115).
+  Land below 500 m: 43 % at 5 Myr, 3 % at 250 Myr, 5 % at 500 Myr (ETOPO 53 %).
+- `run30_plates_s1` is no longer on this disk; today's seed 1 is another world (plate rules changed on 18 and 19 December).
+- **Figures (opened), `docs/figures/P10/side-line/`:** `globe_today_and_fine.png`: hexagonal coasts and one-colour land on the left; with the fine relief
+  irregular coasts and evenly bumpy land; 0.5° and 0.25° differ little at this distance. `closeup_today_and_fine.png`: the tiles, then single-pixel
+  speckle spread over the whole plateau; Earth beside it has wide flat lowlands and joined ranges.
+- **Not done:** the fine world was not opened in the viewer; the time for writing moments was not separated from the history; the counts come from one
+  world and a script without review (`out/worldplan/look.py`, git-ignored).
+
 ## 2026-12-29 (world-side-line) — P10 side line, piece 0: the existing fine relief of seeds 1–3 in the real viewer — CHECKPOINT A (branch `world-side-line`, worktree `tcm-wt-worldplan`)
 
-**Owner (2026-12-29) on the plan** (branch `world-side-line-plan`): pieces 0 to 4, one worker, 2 threads; piece 5 after the first pictures; plains later. SPEC.md
+**Owner (2026-12-29) on the plan** (`docs/plans/world-side-line.md`): pieces 0 to 4, one worker, 2 threads; piece 5 after the first pictures; plains later. SPEC.md
 addition as drafted (done: P10, G5). Finer coasts: decided at this checkpoint, off until then. Fine relief only with `--fine` until the coasts are mended.
 The high land is a known limitation (done: `docs/plans/p10-plates-design.md` section 4, README); opening the plate rules for it is priced after checkpoint C.
 Old sea floor stays as recorded. No generator panel now.
