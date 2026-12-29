@@ -14547,3 +14547,33 @@ stop anywhere, choose among five layers and click a place for its values. It loo
 - **Not yet:** edges by kind, motion arrows, belts, hotspots, events (piece 4); G5 (c).
 - **Review (medium): three faults, mended, each now in `--history-check`:** a second, shorter world opened at its end; the clicked place of the world before stayed in the
   panel; the Explorer's label of invented clouds could stay over the plates.
+
+## 2026-12-29 (world-history-edges) — P10 G5, piece 4: edges by kind, motion, belts, hotspots, events (branch `world-history-edges`, on `world-history-mode`)
+
+**In plain words:** the plate history now shows what happens at every plate edge: red where plates part, blue where they converge, yellow where they slide past each other.
+Arrows show where the plates go, rings the hotspots, marks on the time slider the joins and splits, and a new layer the age of the mountain belts.
+
+- **Edge kinds** (`toyclim-terrain/src/history_edges.rs`): Bird (2003), paragraph 127: sliding within ±20° of the edge's direction. The direction is taken over the
+  cells within three rings, since the sides of single cells know only the grid's directions. On a hexagonal lattice, straight edges at random (a separate small
+  calculation): error 3.6° rms, 13° at worst over three rings; 13° and 30° over one ring. The caption says so. **Nothing is smoothed in time.**
+- **G5 (c), met, on two-plate worlds run by the plates code (level 5), through the recorder:**
+  - turning about the axis of the great circle between them, two axes, 6 moments each: every edge cell slides, none left out;
+  - turning about an axis in that circle's plane, 6 moments: 178 cells spread and 178 converge as they must; left out are 26 cells within three cells of the
+    two poles of the turning, where the plates do not move against each other;
+  - a round plate moving through the other (280 cells): all 220 cells whose true angle is more than 14° from the dividing one have the right kind, 60 are
+    closer and not judged; error of the angle 5.3° rms, 13.0° at worst.
+- **Flicker, measured on seeds 1–3** (`record_flicker`): of the cells on an edge at three moments running (about 210 000 a world), **1.25, 1.05, 0.96 %** change kind and back
+  within two moments; with the direction from one ring 2.68, 2.39, 1.91 %. So little that no smoothing is proposed.
+- **G5 (d):** `--history-check` also draws the belts and the edges of all 201 moments, reads arrows, hotspots and events, and checks the belts' classes; 0 failed.
+- **G5 (e), not measured again on the built-in graphics** (that opens a window). Processor time a moment: 8–10 ms against 4–6 without edges. On the virtual display the
+  same test gives 25–34 frames a second for the first version, which reached 60 on the real screen, and 21–26 with edges; so it is no judge.
+- **G5 (f):** `docs/figures/P10/side-line/history/`, all six layers at 0, 250 and 500 Myr, taken again with edges, looked at:
+  - spreading lines run along the youngest sea floor and sinking ones along the high ranges and beside old sea floor: the kinds agree with the crust although they are
+    computed from the motions alone;
+  - *belts*: the youngest belts touch converging edges, older ones lie inside the continents; none at the start;
+  - at 500 Myr two strips of one plate slide past each other's neighbours along straight yellow lines; a one-cell ring of edge stands near 20° S;
+  - *maps_click_seed2*: arrows on the maps, a clicked place, and seed 2 with its range along a converging edge.
+- Two plates that converge are "sinking" in the legend also where two continents collide; the row's three kinds have no fourth.
+- **Review (three findings, all repaired):** at a triple junction a side could take the kind of another plate pair (now one record for each pair of a cell and
+  a plate it touches, with a test of three plates); motion arrows vanished on the globe when zoomed in; the events' marks missed the slider's knob when the moments
+  are not evenly spaced.

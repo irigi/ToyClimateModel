@@ -37,7 +37,8 @@ extends Node3D
 ##     [--play-csv=<path>]: with --run-dir and a display: frame times while "Now" plays
 ##     (play_check.gd; measures only)
 ##   --history=<world folder made with `toyclim world generate --history`>: its plate history; with
-##     --layer=<relief|plates|crust|crust_age|seafloor_age> --myr=<time> --play --projection= --look=
+##     --layer=<relief|plates|crust|crust_age|seafloor_age|belts> --myr=<time> --play --motion
+##     (arrows) --no-edges --no-hotspots --projection= --look=
 ##     --zoom= --pick= as above
 ##   --history-check, --history-fps, --history-frames=<folder>: see history_check.gd
 ##   --worlds-dir=<folder with worlds for the start page>   default: worlds/ of the repository
@@ -511,6 +512,12 @@ func _apply_history_args() -> void:
 		history.layer = args.get("layer", "relief")
 	else:
 		push_warning("--layer=%s: expected one of %s" % [args["layer"], history.ORDER])
+	history.show_edges = not args.has("no-edges")
+	history.show_motion = args.has("motion")
+	history.show_hotspots = not args.has("no-hotspots")
+	history.ui.edges.set_pressed_no_signal(history.show_edges)
+	history.ui.motion.set_pressed_no_signal(history.show_motion)
+	history.ui.hotspots.set_pressed_no_signal(history.show_hotspots)
 	if args.has("myr"):
 		var best := 0
 		for i in history.info.times.size():

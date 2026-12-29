@@ -3,6 +3,7 @@
 
 use crate::grid::Icosphere;
 use crate::history::{History, MomentMeta};
+use crate::history_edges::{EdgeCell, Kind};
 use crate::plates::edge::par_map;
 use std::collections::HashMap;
 
@@ -92,8 +93,8 @@ impl Raster {
     }
 }
 
-/// The layers drawn as flat cells; the fifth layer, the relief, is [`Raster::blended`] of `elevation`.
-pub const FLAT_LAYERS: [&str; 4] = ["plates", "crust", "crust_age", "seafloor_age"];
+/// The layers drawn as flat cells; one more, the relief, is [`Raster::blended`] of `elevation`.
+pub const FLAT_LAYERS: [&str; 5] = ["plates", "crust", "crust_age", "seafloor_age", "belts"];
 /// Colours for plates.
 pub const PLATE_COLOURS: usize = 16;
 
@@ -131,7 +132,8 @@ pub fn plate_colours(moments: &[MomentMeta]) -> HashMap<u64, usize> {
 
 /// The colour class of every cell in a flat layer at moment `t`: plates, the plate's colour in
 /// `colours` ([`plate_colours`]); crust, 0 sea floor and 1 continental; ages, the number of `edges` \[Myr\] not above
-/// the age, and in `seafloor_age` one class more for continental crust.
+/// the age, and in `seafloor_age` one class more for continental crust; belts, the same for the time since the
+/// last mountain building, then one class for other continental crust and one for sea floor.
 pub fn classes(
     h: &History,
     colours: &HashMap<u64, usize>,
@@ -161,8 +163,71 @@ pub fn classes(
                 }
             })
             .collect(),
+        "belts" => h
+            .field("belt", t)?
+            .iter()
+            .zip(continental)
+            .map(|(b, c)| match (b.is_nan(), *c > 0.0) {
+                (false, _) => class(*b),
+                (true, true) => edges.len() as f32 + 1.0,
+                (true, false) => edges.len() as f32 + 2.0,
+            })
+            .collect(),
         _ => return None,
     })
+}
+
+/// Width of the drawn plate edges \[rad\] (90 km on Earth).
+const LINE_RAD: f64 = 90.0 / 6371.0;
+
+/// The plates' edges as lines, RGBA bytes with the colour multiplied by the opacity: a pixel is on a line if
+/// it lies within half a width of the side between two cells of different plates, and in the dark rim beside it
+/// up to a whole width. `colours`: of each
+/// [`Kind`], by its number. The kind is that of the two plates beside the side; its two cells may still differ,
+/// then the lower cell number decides.
+pub fn edge_lines(
+    r: &Raster,
+    grid: &Icosphere,
+    plate: &[f32],
+    edges: &[EdgeCell],
+    colours: [[u8; 3]; 4],
+) -> Vec<u8> {
+    // the records of cell v are edges[first[v]..first[v + 1]]; most cells have none
+    let mut first = vec![0; plate.len() + 1];
+    for e in edges {
+        first[e.cell + 1] += 1;
+    }
+    for v in 0..plate.len() {
+        first[v + 1] += first[v];
+    }
+    let kind = |v: usize, other: usize| {
+        edges[first[v]..first[v + 1]]
+            .iter()
+            .find(|e| e.other == plate[other] as u64)
+            .map_or(Kind::None, |e| e.kind)
+    };
+    // between two centres the weights differ by twice the distance to the side over the spacing
+    let near = (LINE_RAD / grid.max_edge()) as f32;
+    let mut px = vec![0; 4 * r.around.len()];
+    for (px, (c, w)) in px.as_chunks_mut::<4>().0.iter_mut().zip(&r.around) {
+        let v = c[0] as usize;
+        if first[v] == first[v + 1] {
+            continue;
+        }
+        let across = (1..3)
+            .filter(|&k| plate[c[k] as usize] != plate[v] && w[0] - w[k] < 2.0 * near)
+            .max_by(|&a, &b| w[a].total_cmp(&w[b]));
+        if let Some(k) = across {
+            let u = c[k] as usize;
+            let [red, green, blue] = colours[kind(v.min(u), v.max(u)) as usize];
+            px.copy_from_slice(&if w[0] - w[k] < near {
+                [red, green, blue, 255]
+            } else {
+                [0, 0, 0, 110]
+            });
+        }
+    }
+    px
 }
 
 #[cfg(test)]
@@ -170,6 +235,97 @@ mod tests {
     use super::*;
     use crate::grid::Rng;
     use crate::history::PlateMotion;
+
+    #[test]
+    fn edge_lines_lie_between_plates() {
+        let grid = Icosphere::new(4);
+        let r = Raster::new(&grid, 1440, 720, 2);
+        // the equator: the north is plate 1; the southern cells spread, the northern slide
+        let plate: Vec<f32> = grid
+            .pos
+            .iter()
+            .map(|p| f32::from(u8::from(p[2] > 0.0)))
+            .collect();
+        let edges: Vec<EdgeCell> = (0..grid.len())
+            .map(|cell| EdgeCell {
+                cell,
+                other: u64::from(plate[cell] == 0.0),
+                kind: Kind::Spreading,
+                speed: 1.0,
+                angle: 90.0,
+            })
+            .collect();
+        let px = edge_lines(
+            &r,
+            &grid,
+            &plate,
+            &edges,
+            [[9; 3], [1, 2, 3], [9; 3], [9; 3]],
+        );
+        for i in 0..1440 {
+            // every column crosses the edge, once, near the equator, in the kind's colour
+            let on: Vec<usize> = (0..720)
+                .filter(|j| px[4 * (j * 1440 + i) + 3] == 255)
+                .collect();
+            assert!(
+                !on.is_empty() && on.iter().all(|j| (320..400).contains(j)),
+                "{i}: {on:?}"
+            );
+            assert_eq!(px[4 * (on[0] * 1440 + i)..][..4], [1, 2, 3, 255]);
+        }
+    }
+
+    /// Three plates that meet at the poles: every side has the kind of its own two plates, also in the cells that
+    /// touch both others.
+    #[test]
+    fn a_side_has_the_kind_of_its_two_plates() {
+        let grid = Icosphere::new(4);
+        let r = Raster::new(&grid, 1440, 720, 2);
+        let plate: Vec<f32> = grid
+            .pos
+            .iter()
+            .map(|p| (p[1].atan2(p[0]).to_degrees().rem_euclid(360.0) / 120.0).floor() as f32)
+            .collect();
+        let mut edges = Vec::new();
+        for cell in 0..grid.len() {
+            for other in 0..3 {
+                if plate[cell] != other as f32
+                    && grid.neighbours[cell]
+                        .iter()
+                        .any(|&n| plate[n] == other as f32)
+                {
+                    edges.push(EdgeCell {
+                        cell,
+                        other,
+                        kind: match plate[cell] as u64 + other {
+                            1 => Kind::Spreading,
+                            2 => Kind::Sinking,
+                            _ => Kind::Sliding,
+                        },
+                        speed: 1.0,
+                        angle: 0.0,
+                    });
+                }
+            }
+        }
+        assert!(edges.windows(2).any(|e| e[0].cell == e[1].cell));
+        let px = edge_lines(&r, &grid, &plate, &edges, [[0; 3], [1; 3], [2; 3], [3; 3]]);
+        let mut seen = 0;
+        for (px, (c, w)) in px.as_chunks::<4>().0.iter().zip(&r.around) {
+            if px[3] != 255 {
+                continue;
+            }
+            // where the corners know only two plates there is no doubt which two
+            let mut p = c.map(|c| plate[c as usize] as u64);
+            p.sort_unstable();
+            assert!((1..=3).contains(&px[0]), "{px:?} {w:?}");
+            if p[0] == p[1] || p[1] == p[2] {
+                assert_eq!(u64::from(px[0]), p[0] + p[2], "{p:?}");
+                seen += 1;
+            }
+        }
+        assert!(seen > 1000);
+    }
 
     #[test]
     fn plates_of_one_moment_differ_in_colour() {
