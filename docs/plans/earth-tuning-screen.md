@@ -56,6 +56,9 @@ Start state: `tools/earth_smoothing_long_start.py` (branch `earth-smoothing`) co
 **What the trial gave (29 Dec):** missed at first (albedo +0.0062, sunlight −2.18). Cause found in the tool: the day's mean sun on clouds always seen at 0 h UTC, while clouds are fewer by day. Mended with the run's own hourly cover; repeated: albedo +0.0024, sunlight −0.87, heat −0.35, **holds** (a first repeat, −1.13, had a wrong sun and is void). Limits unchanged. `docs/plans/earth-tuning-offset.md`, branch `tuning-screen-tool`.
 
 **Recorded with question 411 (closed 29 Dec):** a good part of the sunlight offset is unexplained (−0.9 of −2.2 W/m² on 3a; "half" when the question was decided, before the sun in the mend was corrected), and the direct test on an old run was met only in part (its program had another radiation). The mend was confirmed on step 1: year 8 −1.77 to −0.54, year 9 −1.45 to −0.27, both checks hold. By band the offset stays up to 3 W/m² (tropics −1.5 to −3.1).
+**Limits of the single changes (second code review, 29 Dec):** `conv_max` upward can't be computed, because the saved cover is already cut at the run's own `conv_max`; the tool prints "not computable". `conv_coef` downward comes out too strong in the 0.2–0.3 % of layer cells that were cut. So the rule "an effect above 0.5 is a question" can't be answered for `conv_max` upward. The candidates hold both constants and are not affected.
+**Sound run:** the tool reads the made energy (±0.10); the smoothing's own share (≤ 0.01) is not in a run's output and must be read by hand.
+**Round 2:** the screen gets the start run's score with `--start`; H2 and the choice are read against the start run.
 **To be printed after the first candidates:** the screen's foretold change of E1 and E2 beside the real one (`tuning_score.py compare START RUN --screen SCREEN.json SET`).
 
 ## 4. Order and price
