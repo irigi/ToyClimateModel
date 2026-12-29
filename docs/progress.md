@@ -14450,3 +14450,28 @@ Numbers: `docs/plans/energy-smoothing-repair.md`, sections 6e and 6f; whole shee
 - *Information only:* net heat into the sea, 40° to 50° N −0.6 against +4.5 W m⁻² (1.5 chance errors, reads as weather); 50° to 60° S 19.8 against 17.9 (1.6 chance errors, but above all comparable years on disk: open).
 - **Question 396, decided:** years 10 and 11 of both runs, rule fixed before the start (section 6g). The key-on run began at 08:09, the control follows by itself. The long smoothing test starts only after its word.
 - **The key stays off.** Switching on is the owner's (question 352); what it would change is in section 6f. Branch taken up to origin/main (1adceb8), whose changes are documents only.
+
+## 2026-12-29 (world-side-line) — P10 side line, piece 0: the existing fine relief of seeds 1–3 in the real viewer — CHECKPOINT A (branch `world-side-line`, worktree `tcm-wt-worldplan`)
+
+**Owner (2026-12-29) on the plan** (branch `world-side-line-plan`): pieces 0 to 4, one worker, 2 threads; piece 5 after the first pictures; plains later. SPEC.md
+addition as drafted (done: P10, G5). Finer coasts: decided at this checkpoint, off until then. Fine relief only with `--fine` until the coasts are mended.
+The high land is a known limitation (done: `docs/plans/p10-plates-design.md` section 4, README); opening the plate rules for it is priced after checkpoint C.
+Old sea floor stays as recorded. No generator panel now.
+
+**In plain words:** the fine relief that already exists takes away most of the steps on the coasts. The land then looks evenly bumpy, unlike Earth,
+which has wide lowlands beside joined mountain ranges. Switching the finer coasts on changes little at the viewer's present sharpness.
+
+- **Made** with existing commands, no code: `world generate --seed 1|2|3`, `world remap` with and without `--coasts`, `world import`; opened as live cases in
+  the viewer built from 440afa3, not run (day 0), software OpenGL. Binary sha256 57fb53ec…, generator code as on main.
+- **Measured:** generating seeds 2 / 3: 51 / 61 s on 2 threads (seed 1: 114 s on 1); remap 37 s (seed 1, 1 thread), 43 s (seed 2, 2 threads). Land share after `generate` 0.277 / 0.319 / 0.308;
+  fine relief without the finer coasts 0.286 / 0.328 / 0.319, with them 0.288 / 0.331 / 0.315 (water not yet held by the remap).
+- **Figures (all opened), `docs/figures/P10/side-line/`:** left today, middle fine relief with finer coasts, right Earth at the same camera distance.
+  - `viewer_globe_s{1,2,3}.jpg`: today hexagonal steps on every coast and flat one-colour land; after, irregular coasts, but a dimpled pattern of
+    equal bumps over all land and deep sea floor. Island chains stay strings of single tiles.
+  - `viewer_close_s{1,2,3}.jpg`: today staircases; after, smooth outlines whose bays and corners still have the size of a tile. High ranges are
+    plateaus with one steep rim, not ridges and valleys (seed 3). Land drops to the deep sea with hardly any shelf. Earth beside it: green lowlands,
+    a broad shelf, long joined ranges.
+  - `viewer_coasts_off_on.jpg`: finer coasts off and on. Large shapes alike; with them, more small capes, notches and islets, and some torn spots
+    (seed 1 upper left bay, seed 3 west tip). The staircases are gone in both.
+- The viewer averages to 0.5°, so pixel speckle of the 0.25° map hardly shows here; it will show more after piece 1.
+- **Not done:** no climate run of these worlds; no counts used as a check (their tool is not reviewed); no view at 0.25°.
