@@ -13957,6 +13957,9 @@ Two rows hold only just: Courant number (one jet of 133 m/s in year 7) and the r
 **Ordered:** PR with the key off, after a review of the lines not yet reviewed.
 *Mishap:* the worker wrote 2.8 GB of loose objects into the shared Git store by mistake and removed exactly those; the coordinator's `git fsck` is clean, all worktrees and stashes are whole.
 
+**Energy repair, heat into the sea, 29 Dec 08:06** (saved years only, information). 40 to 50 N: -0.6 with the repair, +4.5 without; 1.5 chance errors, inside the range of single years (1 to 8.4): reads as weather. 50 to 60 S: 19.8 against 17.9; 1.6 chance errors by the monthly scatter, but outside all seven years of the near models (17.0 to 18.3): not settled. The 12 h run moves both the same way. None of the 13 rows sees it. They are the two that stood out most of 102 rows, picked after the reading.
+**Question 396** to the advisor: continue both runs by years 10 and 11, with a rule that counts the new years only.
+
 ## 2026-12-24 (vegetation-tuning-reading) — Vegetation, land evaporation and the tuning: plants have no resistance in plan or code; vegetation makes the land evaporate more (question 290; branch `vegetation-tuning-reading`)
 
 A reading: code, records, saved output, papers. Nothing built or run; steps 8–10 stay paused. All of it: `docs/plans/vegetation-tuning-reading.md`; tool `tools/vegetation_evaporation.py`.
