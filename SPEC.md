@@ -1844,6 +1844,10 @@ of masks and ridges).
 - **G4** (only if the owner finds the G1 plate motions arbitrary): plate speeds from a
   balance of slab pull, ridge push, basal drag and collision resistance (after Forsyth &
   Uyeda 1975), in place of drawn speeds.
+- **G5, plate-history mode:** `toyclim world generate --history <Myr>` keeps the history's moments in `worlds/<name>/history/`. A third
+  viewer mode shows them: time slider and play; layers relief, plates, crust type, crust age, sea-floor age; plate edges by kind, belts,
+  hotspots, plate motion; a clicked place's plate, crust thickness and age; globe and flat map. It reads no climate run and
+  changes no plate rule. Heights blended between cells are labelled as such.
 - **Not in scope:** mantle convection, a carbon cycle (volcanic outgassing is recorded
   only), ice sheets changing sea level through the history.
 
@@ -1883,6 +1887,14 @@ Fetch the cited papers before implementing; the paper wins.
 14. Time budget (owner, 2026-12-13): the history of a world and the remap of one moment
     together finish within one night on the laptop (taken as 10 h at 8 threads); it is
     separate from the climate's cost, and climate runs keep priority on threads.
+
+G5 (plate-history mode; approved by the owner on 2026-12-29):
+
+**Accept:** (a) `heightmap.npy` and `plates.json` are byte-identical with and without `--history`, and the history files on 1 and 8 threads;
+(b) the last moment in the file equals `moment.csv` to its printed digits; (c) on a two-plate test world every edge
+cell gets the known kind (spreading, sinking, sliding); (d) headless: every layer of every moment draws, and values at 20
+clicked places equal the file's; (e) at least 30 frames a second in play at 1600 × 900 on the owner's machine (built-in Intel graphics); (f) screenshots
+of every layer at start, middle and end in `docs/figures/P10/`, looked at and described; the owner checks the visuals.
 
 Rows 7–14 were added on 2026-12-13 (`docs/plans/p10-tectonic-history.md`, sections 6 and 10).
 The default length of the history is 500 Myr; 1 Gyr is a setting (owner's ruling 4 of
