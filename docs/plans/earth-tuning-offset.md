@@ -67,3 +67,10 @@ Then **once**: the check on 3a, year 8, with the limits as they are, and S5.
 
 **Verdict: cause found (D), in the tool, not in the model.** The screen put the day's mean sun on clouds that are always seen at 0 h UTC; in the model clouds are fewer while the sun shines. About half of the offset goes (−2.2 to −1.1). What stays, −1.1, is inside the limit and not taken apart further; known parts are the choice of longitudes and snapshots (± 0.5) and the maps' own four hours a day (net of the maps 0.3 too high; not split into clouds and clear sky).
 **Consequence for the start run and any run screened again:** hourly `clt_now` in the `weather` stream beside `precip`.
+
+# Independent confirmation on step 1, years 8 and 9 (written before it is computed)
+Why: the mend was found and tried on the same year (3a, year 8). Same tool, unchanged; set 0 only; 37 snapshots each; maps of exactly that year. Limits: albedo 0.005, effects 2 W/m², water in the five areas of J 5 %.
+- **Known before, without the mend** (first half of the snapshots, as the check takes them): year 8 albedo +0.0046, sunlight −1.77; year 9 +0.0034, −1.45.
+- **Expected if the mend is general:** both checks hold, and in both years the sunlight moves by about +1 (between +0.5 and +1.6; 3a: +1.05), to about −0.7 and −0.4; the albedo falls by about 0.003; heat unchanged.
+- **It speaks against the mend** if the sunlight moves by less than +0.5 or the other way in either year, even if the limits hold.
+- **A miss of a limit** goes to the advisor. No second mend.

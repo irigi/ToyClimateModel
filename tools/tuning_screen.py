@@ -21,6 +21,8 @@ fluxes, and every result is the run's own value plus the offline difference to s
 
 Clouds are fewer while the sun shines, and the snapshots are all from 0 h UTC: the clouds' effect on sunlight of every column is multiplied
 by the run's own cover in the hours of sun over its cover at 0 h, from the hourly `clt_now` (docs/plans/earth-tuning-offset.md).
+The factor assumes that the daily cycle of clouds does not change with the constants; this is not checked for lts_intercept and r_liquid.
+The candidates' real runs judge that.
 
 An older program ignores `r_liquid` without a word: the tool first asks the program for 17 um, which it must refuse.
 State: the first year of the run's climatology window, every second 5-day snapshot, every 8th longitude for the radiation.
