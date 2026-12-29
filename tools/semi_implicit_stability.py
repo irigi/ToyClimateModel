@@ -6,7 +6,10 @@ The discrete equations are the model's (crates/toyclim-core/src/primitive: verti
 waves about the isothermal reference t_ref are stepped semi-implicitly, the rest (true profile less reference, vertical
 advection by centred differences) by leapfrog, with the Robert-Asselin-Williams filter (nu 0.1, alpha 0.53) and the implicit
 del^8 smoothing. Printed: the largest growth factor per step over all wavenumbers up to T21; above 1 = the scheme itself grows.
-Idea: Simmons, Hoskins & Burridge (1978), Mon. Wea. Rev. 106, 405-412 (from memory; not looked up).
+Idea: Simmons, Hoskins & Burridge (1978), not to be had; used as described by Benard (arXiv:physics/0311124, sections 1-2):
+a reference far from the true profile can make the scheme grow, and a warm isothermal reference is the more robust choice.
+Left out: wind, rotation, slopes of temperature, physics. A growth of a few 0.001 that a shorter step doesn't remove is a real
+one (an overturning column), not the scheme's.
 """
 import numpy as np
 
