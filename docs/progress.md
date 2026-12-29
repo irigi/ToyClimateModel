@@ -13309,6 +13309,16 @@ Plan and result: `docs/plans/longwave-low-co2.md`, section 7. Key `[radiation] l
 
 **In plain words.** Our mend for planets without carbon dioxide doesn't work, and we don't use it. It protects the water vapour as intended, but then carbon dioxide hardly warms moist air any more. The mistake sits deeper: the formula mixes the two gases into the same colours of heat light, while in nature each has its own. Earth's results are untouched. The next step needs a new decision.
 
+## 2026-12-29 (lw-low-co2, 3) — Information: the few-band longwave has no fault at zero CO2 (question 395)
+
+No verdict, nothing changed. Plan section 8 of `docs/plans/longwave-low-co2.md`; written and pushed before the scores. The columns have been read once more.
+- **Rows above the limit of 42** at 0, 10, 50, 100, 180, 280, 348 ppm: 54 terms 13, 13, 15, 14, 15, 16, 17; B1 13, 13, 14, 14, 15, 16, 17. Today 36, 28, 22, 19, 19, 16, 0.
+- **Cooling at sigma 0.053 at 0 ppm:** item 4 columns 8.85 K/day (today 2.0, RRTMG 9.74, line by line 10.6), item 6 6.55 (1.4, 7.02, 7.5); both forms the same.
+- Of the 13 rows at 0 ppm only one isn't above at 348 ppm too: **CO2 in wavelengths of its own is enough at zero CO2.** But both forms miss 17 rows at 348 ppm, mostly in very moist or hot air (outgoing longwave of moist adiabats 9.9 W/m2 rms, limit 5.5); cause not looked for.
+- Code review: four findings, all repaired before the scores. A first call broke off (wrong program), no score seen.
+
+**In plain words.** The newer heat formula, which was put aside, gives each gas its own colours. We looked how it does on planets without carbon dioxide: it does fine there, where today's fails. It has other weak spots in very moist, hot air. This was only a look, not a new attempt.
+
 ## Open questions for the owner
 
 294. **What is "the strength of the trigger as in the source" inside our convection, and is it still wanted?** (`docs/plans/convection-trigger.md`; entries "2026-12-25 (convection-trigger)".) **Decided 2026-12-25 by the advisor in the owner's place: the repair is NOT built, no form R1 to R3, no rule.** Reason: in the cloudy column the upper layer closes the trigger, and for that layer the source has an on/off too. **Read since (section 7, no switch proposed):** with the trigger off the cloudy column loses 105 W/m² of sunlight, and the convective cloud carries all of it; without that cloud nothing is lost (+9). Two published candidates are listed with their risks: a cover linear in the strength of convection (GA8), a slower boundary layer in convection (Betts & Miller 1993). **Decided 2026-12-25 (advisor in the owner's place): no repair now, neither of the two; "showers and convective cloud" goes to the owner with the tuning decision.** **Size on the globe (section 8, 60 days without the trigger):** convective cloud takes −14 W/m² of sunlight, the other clouds give +14 to +16 back; net −0.9 ± 1.4 and −0.5 ± 0.8 at 15 and 7.5 min, within chance. Convective rain 0.5 → 2.1 mm/day. Showers become hours long but still shorten with the time step.

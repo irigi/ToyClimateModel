@@ -159,3 +159,29 @@ Questions 394 and 395, 29 Dec 2026: the fault of today's form is left as a known
 The number of all rows above the limit is given at every amount as well, beside today's form and the failed repair. The limits come from today's form, so they are wide in hot air (section 3): few rows above them doesn't mean "right".
 
 *A first call broke off before any score was shown or saved:* the program named in the tool (built from 560a695) doesn't know `lw_form`. Only the program was exchanged.
+
+### Result (information, no verdict; read once, 29 Dec 2026)
+**These 170 columns have now been read once more**, by two forms; they are no longer fresh for a later judgement of either.
+
+| rows above the limit, of 42 | 0 ppm | 10 | 50 | 100 | 180 | 280 | 348 |
+|---|---|---|---|---|---|---|---|
+| today | 36 | 28 | 22 | 19 | 19 | 16 | 0 (by construction) |
+| failed repair | 30 | 21 | 17 | 16 | 17 | 16 | 0 (by construction) |
+| **54 terms** | **13** | 13 | 15 | 14 | 15 | 16 | **17** |
+| **B1, 75 terms** | **13** | 13 | 14 | 14 | 15 | 16 | **17** |
+
+| cooling at sigma 0.053, K/day | today | failed repair | 54 terms | B1 | RRTMG | line by line |
+|---|---|---|---|---|---|---|
+| i4, 0 ppm | 2.0 | 19.1 | **8.85** | **8.85** | 9.74 | 10.6 |
+| i6, 0 ppm | 1.4 | 14.2 | **6.55** | **6.55** | 7.02 | 7.5 |
+| i4, 348 ppm | 20.6 | 20.6 | 16.20 | 16.17 | 15.95 | 17.6 |
+| i6, 348 ppm | 15.6 | 15.6 | 12.25 | 12.22 | 11.85 | 12.8 |
+
+- **Zero CO2 is no special case for either form.** Of the 13 rows above the limit at 0 ppm, 12 are above it at 348 ppm too; only one speaks about CO2 (dry, heating sigma 0.2 to 0.5, largest 0.86 against 0.72 K/day). By the table above: first line, **CO2 in wavelengths of its own is enough at zero CO2.** From 0 to 348 ppm outgoing longwave of the Earth columns falls by 25.1 (54 terms) and 25.0 W/m2 (B1); RRTMG 24.1, today 33.1, failed repair 4.3.
+- **Both forms are not clean in general:** 17 of 42 rows are above the limit at 348 ppm, where today's form has none by construction. Largest: outgoing longwave of the moist adiabats (9.9 W/m2 rms, limit 5.5; at 310 K at worst 28 against 11.4) and of the i4 columns (7.0 against 2.8), heat at the ground of Earth columns (6.5 and 6.3 against 5.7). These are very moist or hot; cause not looked for. Part may be the reference: line by line lies 3.5 W/m2 above RRTMG in the i4 mean column (section 4).
+- *Better than today at 348 ppm:* all heating above sigma 0.2 except one row (Earth columns, top layers 0.28 against 1.54 K/day rms).
+- B1's extra terms change nothing here.
+- **The program's own 54 terms are the same form:** largest difference of a net flux 0.0065 W/m2.
+- *Limits:* clear sky, one gas besides vapour, no 3-D run; hot layers above 320 K use the table's edge.
+
+The full score stays on this machine (`out/lowco2/few_band.txt`).
