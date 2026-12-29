@@ -13874,6 +13874,17 @@ Settling by the decided rule: **no**, trend -0.073 +- 0.051 K a year (limit 0.02
 Word by the rule: **"less than a quarter (falls), on a planet 3.7 K colder"** (a share would need -4.05 K). The low-cloud rule is not the main cause of the miss of item 7: the poles stay 14 K warmer than the equator, Ferreira et al. have them about 5 K colder (read from a figure). More cloud shades the poles (-24.5 W/m2), and the air, which stops carrying heat away from there, makes up for +13.2.
 Not shown: the clouds' own part of the 2.1 K, what less low cloud would do, or whether the middle and high polar clouds are at fault. No default changes; no further run is ordered. The way on for item 7 goes into the list for the owner.
 
+**Item 4 at 3000 K: why it broke down, 29 Dec 05:37** (`planet-item-rules` 4a67c64, `docs/plans/i4-crash.md`). The implicit time step (gravity waves around air of 300 K, 20-minute steps) is not stable over a strong inversion high up: here the air at 40 to 70 hPa is 320 to 328 K over a ground of 282 K. Not rain and not first a Courant limit.
+
+| test | result |
+|---|---|
+| 10-minute steps from day 0 | reached day 150 |
+| reference 301 K from day 136 (control) | broke down at the same place |
+| reference 400 K from day 136 | reached day 150 |
+
+Shown on one event; a linear estimate agrees (its tool is not reviewed yet).
+**Decided by the coordinator:** if item 4 is repeated, 10-minute steps for all three planets from the start, nothing else changed (about 22 h in all, estimate). The other two item 4 runs are held. **The repeat waits for a new question: is the hot upper air of the planets without CO2 real or a fault of our radiation formulas?** The planet worker looks, offline first. One single-point wind (116.5 m/s, 30 N, health record) was printed by accident and used for nothing.
+
 ## 2026-12-24 (vegetation-tuning-reading) — Vegetation, land evaporation and the tuning: plants have no resistance in plan or code; vegetation makes the land evaporate more (question 290; branch `vegetation-tuning-reading`)
 
 A reading: code, records, saved output, papers. Nothing built or run; steps 8–10 stay paused. All of it: `docs/plans/vegetation-tuning-reading.md`; tool `tools/vegetation_evaporation.py`.
