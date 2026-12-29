@@ -14089,6 +14089,10 @@ What each letter means, as it was put to the owner:
 
 **Merge order for #201 (9f659dc) sent, after #200 (29 Dec 20:42):** screen and score tools of the tuning, with S7 recorded as missed (412). #199 and #200 are merged. The tuning line rests until the long test is read; its plan is at `tuning-plan` 3a43abc.
 
+**The 19 K of the red star's planet, read from saved files (29 Dec 20:51; `planet-item-rules` 3a74967, `docs/plans/red-star-warmth.md`): NOT settled.** The paper runs at 400 ppm CO2 without ozone, so outside our registered fault below 348 ppm. It prints no global budget, so the comparison is thin. Melting ice enlarges a smaller push: about 6 K of push, the rest ice (inference). Red light taken up by vapour: no support (Hab 1 inside its four models). Clouds: no shared sign, open for AD Leo (about 11 W/m2 too little light sent back, rough estimate). Longwave: in Earth-like air ours lets out about 4 to 6 W/m2 too little, a quarter of the about 20 needed (estimate). Open: about 14 W/m2. **Ruling: one more reading, 128 columns of this planet's last year through RRTMG with the star's light, clear and cloudy, 1 thread; information, never a tuning target; it starts when the pause is over.**
+
+**Pause for the owner's other project, 29 Dec 20:46:05 to 21:46:05 at the latest, on the owner's word;** all runs frozen in memory, nothing ended. #201 waits for its end.
+
 ## 2026-12-24 (vegetation-tuning-reading) — Vegetation, land evaporation and the tuning: plants have no resistance in plan or code; vegetation makes the land evaporate more (question 290; branch `vegetation-tuning-reading`)
 
 A reading: code, records, saved output, papers. Nothing built or run; steps 8–10 stay paused. All of it: `docs/plans/vegetation-tuning-reading.md`; tool `tools/vegetation_evaporation.py`.
