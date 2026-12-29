@@ -13,20 +13,29 @@ dry to very moist, with or without ozone. That holds every planet of milestone P
 - **Moist hot air, the place where the last attempt died: not yet.** The published table sends 4 to 9 W/m2 too much heat to the ground there.
   We know why: its makers have since found that vapour absorbs less between the lines than they had thought. That must be renewed first.
 
-**Two answers are needed before building:** whether a table shrunk from theirs may be passed on (403), and whether we may use the newer vapour numbers printed in their paper (348).
+**Still needed before building:** the newer vapour numbers themselves; we may use them locally (407) but haven't found them printed. **And the owner's answer (403)** on what may be passed on.
 
 ## 1. What we build on
 **RRTMGP longwave data v1.9.3**, github.com/earth-system-radiation/rrtmgp-data, tag v1.9.3, commit dd983b1 (sha256 in `tools/rrtmgp_table.py`) [m].
 
-**For question 403, the licence.** File `/LICENSE` of that repository at v1.9.3: "BSD 3-Clause License. Copyright (c) 2015-2018, Atmospheric and Environmental Research
+**For question 403 there are two sources, to be answered apart.**
+
+**Source 1, the table: BSD 3-clause.** File `/LICENSE` of that repository at v1.9.3: "BSD 3-Clause License. Copyright (c) 2015-2018, Atmospheric and Environmental Research
 and Regents of the University of Colorado. All rights reserved. Redistribution and use in source and binary forms, with or without modification, are permitted provided that"
 three things hold: the notice stays with it, it is reproduced with binary forms, and the holders' names aren't used to promote products made from it.
 - **It covers the data, not only code:** the repository holds almost only data; its README says "This directory contains data for use with the RRTMGP k-distribution"; `CITATION.cff` says `type: dataset`, `license: BSD-3-Clause`.
   The program lives in another repository (rte-rrtmgp) with a licence file of its own. *Against it:* the table files themselves name no licence, and Zenodo's entry for v1.7 says only "other-open".
 - **It covers the published table, not AER's line files or continuum.** Those stay on this machine and are only used to judge.
 - The paper (Pincus et al. 2019, doi:10.1029/2019MS001621) is CC BY-NC-ND; that is the text, not the data.
-- **None of us is a lawyer.** This is a reading of the texts.
-- *Until the owner has answered 403, nothing computed from it is pushed.* Stage A pushed errors of columns only.
+
+**Source 2, the change of the water continuum: Mlawer et al. 2024, AER's own work** (doi:10.1029/2024JD041366). The paper is **CC BY-NC 4.0**: use with the source named, not for commercial purposes. Our MIT licence allows commercial use, so the two don't fit without thought.
+- **The supplement (looked for on 29 Dec, not opened).** The publisher's page and the preprint's page refuse automatic reading, and I didn't go round that. By the paper's own words it holds figures S1 to S11 and a text S2, on heating rates, brightness temperature and climate feedback;
+  the paper mentions no table of continuum strengths in it. The paper itself shows the strengths as curves only (Figs. 2 to 4). So the supplement probably doesn't give us the numbers.
+- **The paper's data, Zenodo 10909710 (59 MB), have terms of their own: CC BY 4.0,** free to use and pass on, commercially too, with the source named. I stopped there: **not downloaded.**
+  By its description it holds the retrieval's inputs, the Python script that derives the strengths, and a sheet of other laboratories' measured values (self, foreign, temperature). It doesn't name the finished strengths. They might be derived again from it; that is work not priced here.
+- *Open:* whether that file may be opened. Without numbers from somewhere, stage B can't start.
+
+**None of us is a lawyer.** This is a reading of the texts. *Until the owner has answered 403, nothing computed from either source is pushed.* Stage A pushed errors of columns only.
 
 | what the table holds [m] | |
 |---|---|
@@ -88,7 +97,7 @@ straight lines are never carried on (they missed at 137 K). The run's health fil
 
 ## 5. The method
 1. **Renew the continuum first (stage B).** One factor per band for vapour against itself and one for vapour against air, on the table's own numbers. Not fitted to columns: taken from the published change
-   (Mlawer et al. 2024, doi:10.1029/2024JD041366: self part in the window 10 to 30 % weaker, foreign part stronger). Paper under CC BY-NC, hence question 348.
+   (Mlawer et al. 2024, doi:10.1029/2024JD041366: self part in the window 10 to 30 % weaker, foreign part stronger). Paper under CC BY-NC, hence question 407.
 2. **Groups of wavelengths that never mix:** 10-250, 250-500, 500-630, 630-820 (CO2), 820-980 with 1080-1180 (window), 980-1080 (ozone), 1180-1800, 1800-3250 cm-1.
    Emission and cloud absorption are then exact per group, and a cloud needs one number per group (after Hogan and Matricardi 2022, p. 2 and 10).
 3. **Inside a group neighbours are merged,** in the order of the height where they cool most (the same paper, p. 6 to 9). Start: 32 terms; second and last size: 48.
@@ -122,7 +131,7 @@ The unseen ones are drawn, computed and sealed before the first merging. The 400
 | P7 | ozone 2 W/m2 and 0.15 K/day; no absorber, no heat; clouds: exact tests of made-up layers | closed attempt | has no such term |
 
 *Hard to reach, said now:* P1's limits for heat to the ground in moist air (1.5 and 2.1 W/m2) are narrower than the change of the continuum itself (3.4 and 5.8). They are kept.
-P3 is judged against RRTMG, where the full table misses 8 to 12 rows. **Which judge P3 gets, RRTMG or line by line, must be decided before stage C;** I recommend line by line for all rows, with the limits unchanged.
+P3 is judged line by line (408), RRTMG printed beside. Today's numbers in the table, and the 8 to 12 rows the full table misses, are against RRTMG and have to be read again.
 
 ## 7. Price, order, stops
 Stage A was priced at one worker day and under one machine hour; it took 9 minutes of machine and well under an hour of work. So I give working hours, not days [e]. Waiting for answers and reviews comes on top.
@@ -130,7 +139,7 @@ Stage A was priced at one worker day and under one machine hour; it took 9 minut
 | stage | work, h | machine, h | **stop if** |
 |---|---|---|---|
 | **A. full table, seen columns** | done | 0.15 | – |
-| *Gate: 348* | | | no: stop. Without it the moist rows can't be met |
+| *Gate: 407, numbers found* | | | no: stop. Without it the moist rows can't be met |
 | **B. renew the continuum,** same columns, once | 1-2 | under 1 | moist rows of P1 still missed with the full table |
 | *Gate: 403* | | | no: stop, see the fallback |
 | **C1. gases added singly, 128 terms** | 1-2 | 1 | loses more than half of any limit's margin |
@@ -142,12 +151,12 @@ Stage A was priced at one worker day and under one machine hour; it took 9 minut
 Together 11 to 21 hours of work and 25 to 55 machine hours [e], under 20 GB of disk. A new longwave means tuning Earth again (20 to 40 machine hours, earlier estimate), and that is the larger price.
 **What can be checked first in a day:** B and C1. They decide most of it.
 
-**Honest odds [g]:** stage B cures the moist rows of the full table: two in three. All of it passes the rule: **two in five.** Without 348: under one in ten.
+**Honest odds [g]:** stage B cures the moist rows of the full table: two in three. All of it passes the rule: **two in five.** Without the numbers: under one in ten.
 Against it: narrow limits in moist air; a shrunk table is always worse than the full one; the last attempt died on exactly that margin.
 For it: full table and today's scheme differ by 4 rows against 80, and CO2-free, dry, cold and high air are already right.
 
 ## 8. Questions
-- **403, the owner's:** may a table shrunk from RRTMGP be passed on with its copyright notice and licence text? Material in section 1. Needed before anything computed from it is pushed.
-- **348:** may the change of the water continuum be taken as numbers from the text and figures of Mlawer et al. 2024 (CC BY-NC), named as the source? We do the same with constants of other papers.
-  The file MT_CKD 4.3 itself would not be used for it. *Open:* the paper prints no table of the new strengths, only figures; its supplement hasn't been opened. If the numbers can't be had openly, stage B ends there.
-- **347:** line by line instead of RRTMG as judge of P3, limits unchanged?
+- **403, the owner's:** may a table shrunk from RRTMGP be passed on with its copyright notice and licence text? And may one whose vapour was corrected with AER's newer numbers (paper CC BY-NC)? Two sources, section 1. Needed before anything computed from it is pushed.
+- **407 (was 348), decided 29 Dec, advisor in the owner's place:** the supplement may be opened. Numbers with their source named may be used **in local work only**; nothing derived from them is pushed before 403 is answered.
+  Data under terms of its own: stop, name the terms, accept none. That is where it stands (section 1, source 2).
+- **408 (was 347), decided the same way:** the 42 rows without or with little CO2 are judged **line by line, limits unchanged,** with RRTMG printed beside. Older results stand as recorded, against RRTMG.
