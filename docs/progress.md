@@ -13962,6 +13962,8 @@ Two rows hold only just: Courant number (one jet of 133 m/s in year 7) and the r
 
 **Question 396 decided by the advisor in the owner's place, 29 Dec 08:07: yes.** Years 10 and 11 of the repaired run and of the control (about 5 h each). Rule, fixed before the start: only the new years count; the change of a band is "real" if it has the same sign as before and is at least 1.65 chance errors (50 to 60 S 2.0, 40 to 50 N 5.6 W/m2), otherwise "not seen again"; no third pair; the four-year mean as information, the 12 h run beside it. If the south is not seen again, one line stays in the register, because the test catches a change of that size only about every second time. The long smoothing test starts after this word.
 
+**Merge order #193, 29 Dec 08:24** (head 8dfd08f, checks green, changes read by the coordinator): the energy repair with its key `[diffusion] conserve_energy` OFF; bit for bit today's model without it. Switching on is the owner's. Years 10 and 11 run since 08:09. Said beforehand by the worker: the rule of question 396 asks for slightly more than years 8 and 9 showed, so "real" would be a strong word and "not seen again" a weak one.
+
 ## 2026-12-24 (vegetation-tuning-reading) — Vegetation, land evaporation and the tuning: plants have no resistance in plan or code; vegetation makes the land evaporate more (question 290; branch `vegetation-tuning-reading`)
 
 A reading: code, records, saved output, papers. Nothing built or run; steps 8–10 stay paused. All of it: `docs/plans/vegetation-tuning-reading.md`; tool `tools/vegetation_evaporation.py`.
