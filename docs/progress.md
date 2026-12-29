@@ -13211,6 +13211,21 @@ Reading only; tables with page numbers in `docs/plans/investigation-dry-planet.m
 
 **In plain words.** We laid our set-ups beside those of the papers. The dry planet follows its recipe closely; the big difference, heat radiation, is known. For the tilted planets the papers differ from us in many parts nobody has tried. And the target number itself comes from our own plan. One paper supports it roughly: at that tilt its poles and equator are about equally warm, while our poles are far warmer.
 
+## 2026-12-29 (tilt-wind-ocean) — Item 7 at 54° with the wind-driven ocean: prepared, limits written, NOT started (questions 363, 364; branch `tilt-wind-ocean`)
+
+Agreed by the owner as information only. Plan, words and limits: `docs/plans/investigation-dry-planet.md`, section S. The start waits for the coordinator's word.
+
+- **The two studies:** Linsenmeier et al. have no ocean heat transport (50 m slab), so against them the run only tests our model. Ferreira et al. have a full moving ocean, nearer in kind, not the same.
+- **Gravity of the layer** (`physics-review-2026-12.md` no. 8): fixed at 0.03 m s⁻² for every planet, but this planet's 9.81 is Earth's within 0.04 %: not touched.
+- **Control:** the existing settled run, equal in all but the ocean; no new one.
+- **Limits:** contrast ± 4.05 K (a quarter), winter pole ± 2.25 K, both with 2.8 se; settling by SPEC.md §9.5.2, one repetition.
+- **Start:** settled slab state plus a lower layer computed with the ocean code alone (steady after 70 of 300 years). Spin-up 30 years, then ten read.
+- **Seen in the preparation (estimate, temperatures held):** the sea carries 0.9 PW at 30° N from the poles toward the equator in the yearly mean, Ferreira et al. at most 0.3. Guess now: contrast falls by 1 to 5 K.
+- **Cost:** ocean under 1 %; 14 to 16 h for 40 years, 17 to 19 h for 50, 4 threads; 2 GB. Start test of 5 days: code 0, Courant 0.40.
+- **Code review:** two findings, both mended. "January" transport was redefined after the review, tested by itself only; no word uses it.
+
+**In plain words.** So far the sea on our tilted planet stands still. We have prepared a run in which the wind moves it, so that it can carry warmth. A first calculation with the sea alone says that it would carry warmth from the warm poles toward the cool equator. How much that changes the climate only the full run can tell. It has not been started.
+
 ## 2026-12-29 (tilt-low-cloud-read) — Item 7 at 54° with `low_cloud = "rh"`: the contrast falls by 2.1 of 16.2 K, "less than a quarter"; the low-cloud rule is not the main cause (questions 360–362; branch `tilt-low-cloud`)
 
 Information only: no verdict, no default, no new run. Read once by section R of `docs/plans/investigation-dry-planet.md`, limits unchanged; all rows in R1.

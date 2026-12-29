@@ -858,9 +858,19 @@ Means of the ten years read; se from five blocks of two years, for a difference 
 
 **364. Is it the season, and does the sea carry heat?**
 - *Winter pole,* air at 2 m, outermost rows, 25 days after the solstice (definition of section P): Ferreira et al. have 291 K, ours 300. Change of -2.25 K or lower (a quarter of 9) and significant: "the winter pole gets colder, a share"; +2.25 or higher and significant: "the wrong way"; significant between: "less than a quarter"; else "not shown".
-- *Heat carried by the sea,* no word: yearly and "January" transport by latitude, from the surface heat flux less the storage of both layers (heat of the sea counted from 293 K, about its mean, so that water which only moves is not read as heat; the same for the lower layer's uptake in 363), beside Ferreira's 0.3 and 7 PW.
+- *Heat carried by the sea,* no word: the year's by latitude from the surface heat flux less the storage of both layers (heat counted from 293 K, about the sea's mean; the same for the lower layer's uptake in 363); "January" from the overturning part alone, flow of the upper 50 m relative to the layer times T_s less T_d, because the heat of a net flow of water depends on the temperature it is counted from; beside Ferreira's 0.3 and 7 PW.
 - *Account* poles less equator as in section R, no word.
 
 **What each answer would mean.** "A share": part of our miss against Ferreira et al. comes from comparing a slab with a moving sea; against Linsenmeier et al. it explains nothing, because they have a slab too. "Less than a quarter" or "not shown": the sea is not the cause, the physics of the air remains. In no case does it say which ocean model is right.
 
 **Expected (guess):** the contrast changes by less than 2 K, sign unknown; winter pole within 2 K; the sea carries some PW across the equator in January and little in the yearly mean. Most likely word: "less than a quarter" or "not shown".
+
+### S5. Preparation done, and what was seen in it (2026-12-29; limits of S4 unchanged)
+Read before the start, so the run is not quite blind; none of it is a number S4 judges.
+- **Stress:** one more year of the control (day 10800 to 11160) was run with the wind stress saved, 2 threads, 30 min.
+- **Ocean alone** (`examples/ocean_cycle.rs`, the model's own ocean code, ground temperature held to the control's year, 300 repeats): steady to 0.001 K after 70 years. Lower layer 296.2 / 296.5 K at the poles and 286.3 K at the equator, near the coldest month there. The layer's depth changes by -67 to +24 m; no cell limited. **So the ocean runs on this planet without new physics.**
+- **It carries heat from the poles to the equator in the yearly mean:** 0.9 PW at 30° north, 0.4 PW at 64° (estimate, with the temperatures held). Ferreira et al. have at most 0.3 PW, read. This is toward a smaller contrast, and more than I guessed; an estimate by hand gives some 10 W m-2 out of the caps. **New guess: the contrast falls, by 1 to 5 K.** The first guess stays above as written.
+- **Definitions made exact while testing:** heat counted from 293 K (code review), "January" from the overturning part (seen in the ocean alone: counted from 293 K, water moving across the equator gave a wrong sign).
+- **Start test, 5 days:** return code 0, Courant 0.40, energy closure 0.035 W m-2, no cell limited. Settings differ from the control's only in the ocean.
+- **Time:** 22.5 s for 5 days on 2 threads beside other work, the slab 22.4 s: the ocean costs under 1 %. On 4 threads the last three ten-year runs took 3.4 to 3.9 h. **40 years 14 to 16 h, 50 years 17 to 19 h;** alone on the machine less (2.4 h per ten years from 5 days). Disk: 40 MB a year, about 2 GB.
+- **Tried on old runs:** the control read against itself gives no change in every row, and a yearly heat transport of the sea of 0.00 PW, as a slab must. Joining and reading of years tried on made-up years; the runner with a stand-in program (stop by signal, by kill, restart, second ten years).

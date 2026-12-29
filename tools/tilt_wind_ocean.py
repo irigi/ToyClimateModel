@@ -88,6 +88,11 @@ def forcing(run, out):
         print(name, x.shape, f"mean {x.mean():.4f}, {x.min():.3f} to {x.max():.3f}")
 
 
+def overturning(v, vl, ts, td, lat, a):
+    """Northward heat carried by the flow of the upper 50 m relative to the layer [W]; v northward [..., nlat, nlon]."""
+    return tb.RHO_C * 50.0 * ((v - vl) * (ts - td)).mean(-1) * 2 * np.pi * a * np.cos(np.radians(lat))
+
+
 def packed(x):
     x = np.asarray(x, float).ravel()
     return np.concatenate([x, np.zeros(x.size % 2)]).reshape(-1, 2)
@@ -194,12 +199,14 @@ class Side(tb.Run):
             q = [tb.RHO_C * (DEPTH + self.eta(p)) * (self.grid(p, "td") - T_REF) for p in (tb.before(self.path), self.path)]
             T = (self.r1.time - self.r0.time)
             self.dsto = (q[1] - q[0]).mean(-1) / T
-            zos, td = (np.load(c / f"monthly_{v}.npy").astype(float) for v in ("zos", "ocean_td"))
-            self.dheat = (tb.RHO_C * (DEPTH + zos * self.g / 0.03) * (td - T_REF)).mean(-1)
+            # wind-driven overturning by month [W]: flow of the mixed layer relative to the whole layer, times T_s - T_d.
+            # The heat of a net flow of water depends on the temperature it is counted from, this part does not
+            v, vl, ts, td = (np.load(c / f"monthly_{n}.npy").astype(float) for n in ("vo", "vo_layer", "ts", "ocean_td"))
+            self.over = overturning(v, vl, ts, td, self.lat, self.a)
         else:
             self.y = yearly(self.path, self.diag["time_s"][-1])
             self.wy = winter_from_weather(self.path, self.diag["time_s"][-1])
-            self.dsto, self.dheat = np.zeros(n), np.zeros((12, n))
+            self.dsto, self.over = np.zeros(n), np.zeros((12, n))
         # with the lower layer in the storage: what the air and the sea bring, and the sea's part from the surface flux
         self.closure -= self.gm(self.dsto)
         self.conv = self.sto + self.dsto - self.ann["n"] - self.capz + self.closure
@@ -207,8 +214,6 @@ class Side(tb.Run):
         sea = slab + self.dsto - self.ann["sfc_net"]
         self.sea_left = self.gm(sea)
         self.sea = sea - self.sea_left
-        sm = self.cap * tb.ddt(self.mon["ts"], self.year) + tb.ddt(self.dheat, self.year) - self.mon["sfc_net"]
-        self.sea_m = sm - (sm * self.w).sum(-1, keepdims=True) / self.w.sum()
 
     def grid(self, path, name):
         return np.load(Path(path) / "restart" / f"grid_ocean_{name}.npy").reshape(-1)[:2048].reshape(self.lat.size, -1)
@@ -229,8 +234,8 @@ class Side(tb.Run):
                 "storage and residual": -(self.sto + self.dsto - self.capz + self.closure)}
 
     def january(self):
-        """Northward transport of the sea 25 days after the northern winter solstice, both hemispheres used [W]."""
-        f = lambda i: tb.transport(-(2 / 3 * self.sea_m[i % 12] + self.sea_m[(i + 1) % 12] / 3), self.w, self.a)  # noqa: E731
+        """Northward overturning part 25 days after the northern winter solstice by row, both hemispheres used [W]."""
+        f = lambda i: 2 / 3 * self.over[i] + self.over[i + 1] / 3  # noqa: E731
         return 0.5 * (f(9) - f(3)[::-1])
 
 
@@ -279,10 +284,12 @@ def read(a):
         F, J = tb.transport(-x.sea, x.w, x.a) / 1e15, x.january() / 1e15
         F = 0.5 * (F - F[::-1])
         i, k = abs(F).argmax(), abs(J).argmax()
-        print(f"  {n:<8} left over in the globe {x.sea_left:+.3f} W/m2; year, largest {F[i]:+.2f} at {x.edge[i]:.0f}; 'January', largest {J[k]:+.2f} at {x.edge[k]:.0f}")
+        print(f"  {n:<8} left over in the globe {x.sea_left:+.3f} W/m2; year, largest {F[i]:+.2f} at {x.edge[i]:.0f}; 'January', overturning part, largest {J[k]:+.2f} at {x.lat[k]:.0f}")
+        yo = 0.5 * (x.over.mean(0) - x.over.mean(0)[::-1]) / 1e15
         print("           lat     " + " ".join(f"{e:6d}" for e in range(-75, 76, 15)))
         print("           year    " + " ".join(f"{np.interp(e, x.edge, F):+6.2f}" for e in range(-75, 76, 15)))
-        print("           January " + " ".join(f"{np.interp(e, x.edge, J):+6.2f}" for e in range(-75, 76, 15)))
+        print("           January " + " ".join(f"{np.interp(e, x.lat[::-1], J[::-1]):+6.2f}" for e in range(-75, 76, 15)))
+        print("           year, overturning part alone " + " ".join(f"{np.interp(e, x.lat[::-1], yo[::-1]):+6.2f}" for e in range(-75, 76, 15)))
     deep = r.pe(r.dsto)
     if r.deep:
         td = np.load(r.path / "climatology/mean_ocean_td.npy").astype(float).mean(-1)
@@ -306,7 +313,7 @@ def figure(c, r, png):
     for x, col, n in ((c, "#666666", "slab"), (r, "#257de0", "wind-driven ocean")):
         ax[0, 0].plot(x.lat, x.ann["ts"], color=col, lw=2, label=n)
         ax[0, 1].plot(x.edge, tb.transport(-x.sea, x.w, x.a) / 1e15, color=col, lw=2, label=n + ", year")
-        ax[0, 1].plot(x.edge, x.january() / 1e15, color=col, lw=2, ls=":", label=n + ', "January"')
+        ax[0, 1].plot(x.lat, x.january() / 1e15, color=col, lw=2, ls=":", label=n + ', "January", overturning')
         for row, ls, m in ((0, "-", "pole"), (x.lat.size // 2 - 1, ":", "equator")):
             y = 0.5 * (x.mon["ts"][:, row] + np.roll(x.mon["ts"][:, -1 - row], -6))
             ax[1, 0].plot(np.arange(12) + 0.5, y, color=col, lw=2, ls=ls, label=f"{n}, {m}")
@@ -337,6 +344,8 @@ def self_test():
     m = np.zeros((12, 32))
     m[3:5, 0], m[9:11, 31] = 1, 1
     assert abs(after_solstice(m, 0, False) - 1) < 1e-12 and after_solstice(m, 0) == 0
+    one = np.ones((32, 64))
+    assert abs(overturning(0.01 * one, 0 * one, 290 * one, 285 * one, np.zeros(32), 6.3e6)[0] / 1e15 - 4e6 * 50 * 0.05 * 2 * np.pi * 6.3e6 / 1e15) < 1e-9
     assert packed(np.arange(3)).tolist() == [[0, 1], [2, 0]]
     print("self-test passed")
 
