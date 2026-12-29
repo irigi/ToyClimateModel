@@ -179,7 +179,7 @@ The number of all rows above the limit is given at every amount as well, beside 
 
 - **Zero CO2 is no special case for either form.** Of the 13 rows above the limit at 0 ppm, 12 are above it at 348 ppm too; only one speaks about CO2 (dry, heating sigma 0.2 to 0.5, largest 0.86 against 0.72 K/day). By the table above: first line, **CO2 in wavelengths of its own is enough at zero CO2.** From 0 to 348 ppm outgoing longwave of the Earth columns falls by 25.1 (54 terms) and 25.0 W/m2 (B1); RRTMG 24.1, today 33.1, failed repair 4.3.
 - **Both forms are not clean in general:** 17 of 42 rows are above the limit at 348 ppm, where today's form has none by construction. Largest: outgoing longwave of the moist adiabats (9.9 W/m2 rms, limit 5.5; at 310 K at worst 28 against 11.4) and of the i4 columns (7.0 against 2.8), heat at the ground of Earth columns (6.5 and 6.3 against 5.7). These are very moist or hot; cause not looked for. Part may be the reference: line by line lies 3.5 W/m2 above RRTMG in the i4 mean column (section 4).
-- *Better than today at 348 ppm:* all heating above sigma 0.2 except one row (Earth columns, top layers 0.28 against 1.54 K/day rms).
+- *Better than today at 348 ppm:* the rms of all 14 heating rows above sigma 0.2 (Earth columns, top layers, 0.28 against 1.54 K/day); in two of them the largest single error is worse.
 - B1's extra terms change nothing here.
 - **The program's own 54 terms are the same form:** largest difference of a net flux 0.0065 W/m2.
 - *Limits:* clear sky, one gas besides vapour, no 3-D run; hot layers above 320 K use the table's edge.
