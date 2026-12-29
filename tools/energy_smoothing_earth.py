@@ -24,6 +24,7 @@ import numpy as np  # noqa: E402
 
 LIMIT = {"C1": 0.10, "C4": 1e-3, "C5": 0.8, "B11": 1.0, "undecided": 1.5}
 COMMIT = "1f372f342b52"
+STOPPED = ("129", "130", "137", "143")  # hang-up, interrupt, kill, terminate: no word on the model
 _running, before = ls.running, {"diag": None}
 # the table of the run before is given by us, whichever one the caller took; `running` itself still checks that it fits
 ls.running = lambda diag, day, given=None: _running(diag, day, given if before["diag"] is None else before["diag"])
@@ -52,7 +53,7 @@ def planned(runs, controls):
     why = []
     for p, day, c in zip(runs, (2556.75, 2922.0, 3287.25), controls):
         if code(p) != ["0"]:
-            why.append(f"{p.name}: " + ("not ended" if code(p) is None else f"return code {code(p)}: C5 MISSED, the run did not finish"))
+            why.append(f"{p.name}: " + ("not ended" if code(p) is None else f"stopped from outside, code {code(p)}: make it again" if code(p) and code(p)[0] in STOPPED else f"return code {code(p)}: C5 MISSED, the run did not finish"))
             continue
         m = json.loads((p / "meta.json").read_text())
         if m["git_hash"] != COMMIT or health(p)["model_day"] != day:

@@ -80,11 +80,12 @@ print(f"{d.name}: {len(a)} files equal by sha256, only the key differs")
 P
 }
 
+stopped() { case $1 in 129|130|137|143) return 0 ;; esac; return 1; }  # hang-up, interrupt, kill, terminate
 whole() { [ -f "$1/run_health.json" ] && [ -f "$1/restart/restart.json" ]; }
 year() { # folder, name, case, restart, end day
   local d=$1/$2 s rc
   [ "$(cat "$d.done" 2>/dev/null)" = 0 ] && whole "$d" && { say "$d is there"; return; }  # 1. a finished year must also be whole
-  [ "$(cat "$d.done" 2>/dev/null || echo 0)" -lt 128 ] || mv "$d.done" "$d.done_signal_$(date +%s)"  # 3. left by the first script
+  ! stopped "$(cat "$d.done" 2>/dev/null)" || mv "$d.done" "$d.done_signal_$(date +%s)"  # 3. left by the first script
   [ ! -e "$d.done" ] || halt 8 "$d ended with code $(cat "$d.done")"
   # 2. a model whose script was killed may still write here; from now on the model also holds the lock (no 9>&- below)
   ! pgrep -f -- "--out [^ ]*energy_on/$2( |\$)" >/dev/null || halt 8 "a model still writes into $d"
@@ -95,7 +96,7 @@ year() { # folder, name, case, restart, end day
   mkdir -p "$1"; s=$(date +%s); say "$d: start, 4 threads"
   RAYON_NUM_THREADS=4 nice -n 10 "$BIN" run --config "$3" --out "$d" --restart "$4" --length "$5day" >"$d.log" 2>&1
   rc=$?
-  [ $rc -lt 128 ] || halt $rc "$d: ended by a signal; the same command makes this year again"  # 3. no .done then
+  ! stopped $rc || halt $rc "$d: stopped from outside; the same command makes this year again"  # 3. no .done then; a crash (134, 139, ...) gets one
   echo $rc >"$d.done"
   say "$d: rc=$rc, $(($(date +%s) - s)) s"
   [ $rc = 0 ] || halt $rc "the model ended with code $rc"

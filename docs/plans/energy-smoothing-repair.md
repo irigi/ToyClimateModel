@@ -247,7 +247,9 @@ Figure `docs/figures/energy-smoothing/held_suarez_flux_form.png` (B2): one weste
 - **Two rows hold only just.** *Courant 0.7987:* one jet of 133 m/s in year 7, day 2212.8, 43° N, 135° E. Today's model reaches such numbers too: 0.778 in the gate's six years and 0.826 in its viewer year. So one year's largest value says little about the key. *Runoff share:* the distance from the reference grew by 0.012, the allowance is 0.012.
 - **Energy:** −0.032 lies in the −0.03 to −0.05 expected before the run. On Earth T42 the key does not bring the record nearer to zero: today two small errors partly cancel there, and the key takes away one of them. The gain is on the other worlds (B3 to B6).
 - **Beside it, no weight:** all 18 values of jets, eddies, clouds and radiation "no change seen".
-- **Also seen, information only, looked for after the reading.** Of the 102 rows of the ladder's sheet, 11 moved by more than twice the scatter of two pairs of equal years. Two of them stand out: the net heat into the sea at 40° to 50° N, −0.6 against +4.5 W m⁻² (single years +0.9 and −2.1; control 5.1 and 3.8), and at 50° to 60° S, 19.8 against 17.9. Their scatter is known from two pairs only, and with 102 rows some must stand out by chance. **Not explained;** worth a look in the next Earth control.
+- **Also seen, information only, looked for after the reading.** Of the 102 rows of the ladder's sheet, 11 moved by more than twice the scatter of two pairs of equal years. Two of them stand out: the net heat into the sea at 40° to 50° N, −0.6 against +4.5 W m⁻² (single years +0.9 and −2.1; control 5.1 and 3.8), and at 50° to 60° S, 19.8 against 17.9. Their scatter is known from two pairs only, and with 102 rows some must stand out by chance. Looked at below.
+- **The heat into the sea, 40° to 50° N** (`tools/energy_smoothing_sea_bands.py`, saved years only, no run). *Both* years are low, by 3.6 and 6.6 W m⁻² against the mean of the control. Of the −5.1: more evaporation −3.0, more warm air given off −1.3, sunlight −0.5, longwave −0.4. The place: Atlantic −9.0 (nearly all evaporation, with 0.3 m/s more wind), eastern Pacific −4.7 (warm air and sunlight), western Pacific −0.4. Nine of the twelve months are lower.
+  *Is it more than weather?* The two pairs of equal years of the model without the key differ by only 1.3 and 0.5. But single months of equal years differ much more, and from them one year scatters by **3.2 W m⁻²**; the pairs were alike by luck. So −5.1 is **1.6 chance errors**. At 50° to 60° S it is +1.9, 1.7 chance errors. Of 15 bands none reaches two. **From two years it cannot be told whether the key does anything here; nothing shows that it does.** The estimate takes months as independent; the data give no sign against it, but they are few.
 - **Time per step:** 0.229, 0.269 and 0.280 s in the three years, on 4 threads; the control took 0.257 and 0.199 s. The load of the machine differed, so this run cannot give the cost. The measured value stays **+4 %** of processor time (section 6c).
 
 ## 6f. For the owner: switching it on
@@ -261,6 +263,25 @@ Figure `docs/figures/energy-smoothing/held_suarez_flux_form.png` (B2): one weste
 - **SPEC.md** needs a line in §9.8.
 
 **My proposal** *(the owner decides, question 352)*: merge with the key off now. Switch on once, together with the other repairs, just before the tuning, so that the new controls are made only once. Before that, the T42 gate and the slab pair with the key; the coupled chain after the tuning, which needs it anyway.
+
+## 6g. Years 10 and 11: does the change of the heat into the sea come again? (question 396, decided 2026-12-29; written before the runs)
+**Why:** in years 8 and 9 the net heat into the open sea was lower with the key at 40° to 50° N (−0.6 against +4.5 W m⁻²) and higher at 50° to 60° S (19.8 against 17.9). None of the 13 rows sees this.
+
+**Rule, fixed:**
+- Both runs go on by years 10 and 11, each from its own state at the end of year 9. **Only the new years count.** Read once, after all four years have ended; nothing of them is looked at before.
+- Per band: the change is the mean of years 10 and 11 with the key less the same of the control. It is **"real"** if it has the same sign as in years 8 and 9 and is at least **1.65 chance errors**, by the scatter of the single months known today: **south +2.0 W m⁻²** (1.65 × 1.2), **north −5.6 W m⁻²** (1.65 × 3.4). Otherwise **"not seen again"**.
+- No third pair of years.
+- *Information beside it:* the mean of all four years and its chance error; the same two bands of the 12 h run.
+- **"Not seen again" is not "no effect":** a true change of the size seen would be caught only about every second time. If the south reads so, the register keeps one line: "outside seven earlier years in years 8 and 9, not seen again in 10 and 11".
+- The long smoothing test starts only after this word.
+
+**Runs:** `tools/energy_smoothing_earth_more.sh`, 4 threads each, one run a year. The key-on years first; the control starts by itself when the T21 pair of the smoothing line has ended. Programs as before: 1f372f3 with the key, step 1's own for the control. **Cases**, without comment lines and the text of `description`:
+```
+gate_sea_y9_t42.toml          -> TEST_ONLY_C_control_year10.toml   length 3287.25 -> 3652.5 day;  start of weather and climatology 2922 -> 3287.25 day
+gate_sea_y9_t42.toml          -> TEST_ONLY_C_control_year11.toml   length 3287.25 -> 4017.75 day; start of weather and climatology 2922 -> 3652.5 day
+TEST_ONLY_C_control_year10/11 -> TEST_ONLY_C_year10/11.toml        [diffusion] + conserve_energy = true
+```
+*Tried* (six hours of each year-10 case): both write the same 399 kinds of files as year 9, the surface fluxes among them.
 
 ## 7. In plain words
 We blur the temperature a little at each step, to keep the model calm. Today's blurring treats thick and thin air alike, so it makes a little heat from nothing. The repair moves heat from place to place instead: what one place loses, its neighbour gains, counted by the weight of the air. A published paper shows that this keeps the energy; we carry it over to our stronger kind of blurring. On saved weather it works on all our worlds, and the correction CAM uses would have made mountains worse. Built and run on four worlds, it does so: on high land +0.30 watt per square metre became −0.03. One check of mine was set too strictly for the model's grid and stays on record as missed. On the real Earth, three years with the repair look like three years without it: jets, rain, clouds and temperatures stay within what the weather itself changes from year to year. Only the heat going into the sea at two bands of latitude moved more than we would expect; we do not know yet whether that is chance.
