@@ -286,7 +286,7 @@ Figure `docs/figures/energy-smoothing/held_suarez_flux_form.png` (B2): one weste
 - **"Not seen again" is not "no effect":** a true change of the size seen would be caught only about every second time. If the south reads so, the register keeps one line: "outside seven earlier years in years 8 and 9, not seen again in 10 and 11".
 - The long smoothing test starts only after this word.
 
-**Reading:** `tools/energy_smoothing_sea_bands.py read`; it refuses before all four years have ended. Tried on years 8 and 9 (`trial`): −5.1 and +1.9 stay just under the two limits. So a change of exactly the size seen would read "not seen again"; the rule asks for a little more than was seen.
+**Reading:** `tools/energy_smoothing_sea_bands.py read`; it refuses before all four years have ended. Tried on years 8 and 9 (`trial`): −5.1 and +1.9 stay just under the two limits. So a change of exactly the size seen would read "not seen again"; the rule asks for a little more than was seen. Code review of the tool (medium, 29 December, before the new years were read): no important findings.
 
 **Runs:** `tools/energy_smoothing_earth_more.sh`, 4 threads each, one run a year. The key-on years first; the control starts by itself when the T21 pair of the smoothing line has ended. Programs as before: 1f372f3 with the key, step 1's own for the control. **Cases**, without comment lines and the text of `description`:
 ```
