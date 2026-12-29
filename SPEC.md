@@ -1654,10 +1654,11 @@ figure that mirrors the paper's key figure. Minimum set:
 4. **Winds of synchronous rotators** (owner, 2026-12-28 and 29): planets of 44.33, 8.83 and 4.51 d
    (Kopparapu et al. 2017, ApJ 845, 5, Table 1). Zonal-mean wind (a) eastward at 100–250 hPa,
    10° S–10° N, on the 8.83 and 4.51 d planets; (b) at most 59 m/s at 200–300 hPa, 60° S–60° N, on
-   the 8.83 d planet only; (c) the speed of (b) grows from the slowest to the fastest. 59 = P-2 on
-   14 (Haqq-Misra et al. 2018) to 43.8 m/s (Sergeev et al. 2022, four models); (c) as in Haqq-Misra
-   and Noda et al. (2017). Jets, gyres and overturning are drawn, not judged. Set with our old run's
-   69.6 m/s known and before any new run was read (`docs/progress.md`, 2026-12-29 (spec-item4-winds)).
+   the 8.83 d planet only; (c) the speed of (b) grows at both steps, 44.33 to 8.83 to 4.51 d. Each
+   beyond its 95 % error, else undecided; exact reading: `docs/progress.md`, 2026-12-29
+   (spec-item4-winds). 59 = P-2 on 14 (Haqq-Misra et al. 2018) to 43.8 m/s (Sergeev et al. 2022,
+   four models); (c) as in Haqq-Misra and Noda et al. (2017). Jets, gyres and overturning are drawn,
+   not judged. Set with our old run's 69.6 m/s known; what else was known stands in that entry.
 5. **Stellar type and ice**, Shields et al. (2013): the instellation at which an aquaplanet
    freezes over is lower for an M-dwarf spectrum than for a G star (sign required;
    magnitude by the spread rule).
