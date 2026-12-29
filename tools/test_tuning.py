@@ -16,6 +16,7 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import tuning_score as ts  # noqa: E402  first: it limits the threads
 import numpy as np  # noqa: E402
 
+import tuning_offset as o  # noqa: E402
 import tuning_screen as t  # noqa: E402
 
 MAIN = pathlib.Path("/home/blue-whale/Projects/ToyClimateModel")
@@ -78,6 +79,33 @@ def chance():
     assert not ts.beyond_chance(10.0, 8.7, [9.3, 10.7], [8.4, 8.6])[2]
 
 
+def sun_place():
+    """At 0 h UTC the sun stands over the date line all year, within the equation of time (16.5 min = 4.1 degrees, counted from day 0)."""
+    orb = {"eccentricity": 0.0167, "obliquity": 23.44, "perihelion_longitude": 282.9, "start_solar_longitude": 280.0, "substellar_lon": 180.0, "year": 31557600.0, "instellation": 1361.0}
+    d = np.array([np.degrees(t.sun(orb, 7.292e-05, 86400.0 * n)[2]) for n in range(0, 366)])
+    solar = 86401.37142171594  # the model's own solar day is 1.4 s longer than 86400 s: taken out
+    off = (d - 180 - 360 * np.arange(366) * (solar - 86400) / 86400 + 180) % 360 - 180
+    assert abs(off).max() < 5.0 and off.max() - off.min() > 5.0, (off.min(), off.max())
+
+
+def run_row(shape=True, n1=True, fixer=True, net=1.0):
+    E = {f"E{i}": 1.0 for i in range(1, 9)}
+    year = {"J": 1.0, "J_without_C": 1.0, "C": 1.0, "E": E, "net_exact": net}
+    return {"run": "A", "J": 1.0, "J_without_C": 1.0, "C": 1.0, "n1": n1, "energy": {"net_exact": net}, "driest": {"rain": 100.0, "humidity": 0.3},
+            "sound": [{"fixer": [True, ""]}, {"fixer": [fixer, ""]}], "years": [year, year],
+            "p5": {"E": E, "p5_pass": [True] * 19, "filters": {"cover": True}, "p4": {"shape": shape, "sw_cre": -50.0, "lw_cre": 25.0}, "bands": {}}}
+
+
+def lost_rows():
+    a = run_row()
+    assert ts.compare(a, run_row())[1] == []
+    assert ts.compare(a, run_row(shape=False, n1=False, fixer=False))[1] == ["cloud maxima and minima by latitude", "N1", "sound run: fixer"]
+    assert ts.compare(a, run_row(fixer=None))[1] == ["sound run: fixer (not known)"]
+    old = {"name": "own", "E": {"E1": 1.0, "E2": 1.0}, "sw_cre": -50.0, "lw_cre": 25.0, "net_exact": 1.0, "bands": {}}
+    f = ts.foretold(a, run_row(net=2.0), {"run": "A", "sets": [old, old | {"name": "x1", "net_exact": 1.5}]}, "x1")
+    assert ("exact net", 0.5, 1.0) in f
+
+
 def spec_of(run, exe):
     c = run.meta["config"]
     r = {k: v for k, v in c["physics"]["radiation"].items() if k != "scheme"}
@@ -97,11 +125,11 @@ def s5():
     rows = t.results(run, score, ["own", "x81"], [own, OWN], t.gather(run, [own, OWN], spec, steps, 8, 1))
     worst = 0.0
     for e in rows:
-        o = next(x for x in old["sets"] if x["name"] == e["name"])
-        assert all(abs(o["knobs"][k] - e["knobs"][k]) < 1e-9 for k in t.pd.KEYS)
+        was = next(x for x in old["sets"] if x["name"] == e["name"])
+        assert all(abs(was["knobs"][k] - e["knobs"][k]) < 1e-9 for k in t.pd.KEYS)
         for k in ("sw_cre", "lw_cre", "net_toa", "p_est", "cover", "d_sw", "albedo", "olr"):
-            worst = max(worst, abs(e[k] - o[k]))
-        worst = max([worst] + [abs(e["E"][k] - o["E"][k]) for k in ("E1", "E2", "E3", "E5")] + [abs(a - b) for a, b in zip(e["zonal_cover"], o["zonal_cover"])])
+            worst = max(worst, abs(e[k] - was[k]))
+        worst = max([worst] + [abs(e["E"][k] - was["E"][k]) for k in ("E1", "E2", "E3", "E5")] + [abs(a - b) for a, b in zip(e["zonal_cover"], was["zonal_cover"])])
     print(f"  S5: largest difference {worst:.1e} (limit 1e-6)")
     assert worst <= 1e-6
 
@@ -118,6 +146,12 @@ def on_3a(exe):
     spec = spec_of(run, exe) | {"water": True}
     assert t.knows_droplets(spec)
     start = 7 * run.year
+    for s in (244800, 252960, 261600, 272160):  # the sun in four seasons: clear sky over open sea against the saved flux (one step earlier)
+        lons = np.arange(0, 128, 8)
+        a, mu = t.air(run, s, lons), t.zenith(run, (s - 1) * run.dt, lons)
+        sea = (a["land"] == 0) & (a["sic"] == 0)
+        d = o.fluxes(a, [np.full(a["n"], 0.06)] * 2, mu[0].ravel(), mu[1].ravel(), None, spec) - o.field(run, "asr_cs", s, lons)[0]
+        assert abs(d[sea]).max() < 0.5, (s, abs(d[sea]).max())
     steps = [int(f.stem.split("_")[-1]) for x, f in run.snaps("cl") if start <= x < start + run.year][::2]
     tot = t.gather(run, [own, own], spec, steps[::12], 8, 1)
     a, b = t.results(run, r, ["own", "own"], [own, own], tot)
@@ -175,9 +209,17 @@ def s11():
         # 73 in each year on the 5-day beat; the last step of the last piece is saved too, that of the first (day 2922) left out
         assert first.sum() == 73 and second.sum() == 74 and days.min() >= 7 * 365.25 and len(steps) - len(set(steps)) == 0
         assert (out / "fields" / f"cl_{steps[0]:06d}.npy").exists()
+        run = t.Run(out)  # the screen must find the hourly cover of a joined run, and the same as in its first piece
+        assert np.array_equal(t.sunlit(run, 7 * run.year), t.sunlit(t.Run(p[0]), 7 * run.year))
+        try:
+            t.sunlit(run, 8.5 * run.year)
+        except SystemExit:
+            pass
+        else:
+            raise AssertionError("half a year of hours was taken for a year")
         e = ts.water(out)
         one = [ts.water(x)["s"] for x in p]
-        assert all(min(o[k] for o in one) - 0.02 <= v <= max(o[k] for o in one) + 0.02 for k, v in e["s"].items())
+        assert all(min(q[k] for q in one) - 0.02 <= v <= max(q[k] for q in one) + 0.02 for k, v in e["s"].items())
         net = [ts.energy(x)["net_exact"] for x in (*p, out)]
         assert abs(net[2] - 0.5 * (net[0] + net[1])) < 0.02 and [round(x, 2) for x in net[:2]] == [3.35, 2.77]
         print(f"  S11: {len(maps)} maps equal, {first.sum()} + {second.sum()} snapshots, exact net {net[2]:+.2f} from {net[0]:+.2f} and {net[1]:+.2f}")
@@ -190,9 +232,9 @@ def s11():
 
 
 if __name__ == "__main__":
-    for f in (s8, s9, sets, chance):
+    for f in (s8, s9, sets, chance, sun_place, lost_rows):
         f()
-    print("S8, S9, sets, chance: ok")
+    print("S8, S9, sets, chance, sun, lost rows: ok")
     if "--data" in sys.argv:
         s5()
         s11()

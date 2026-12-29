@@ -23,6 +23,10 @@ Clouds are fewer while the sun shines, and the snapshots are all from 0 h UTC: t
 by the run's own cover in the hours of sun over its cover at 0 h, from the hourly `clt_now` (docs/plans/earth-tuning-offset.md).
 The factor assumes that the daily cycle of clouds does not change with the constants; this is not checked for lts_intercept and r_liquid.
 The candidates' real runs judge that.
+The screen's radiation is trusted as a GLOBAL MEAN ONLY: by area its offset is large in places (+6.0 W/m2 at 15-40 N clear of rain).
+Terms that read sunlight by area: E1 (seven bands), E2 (20 S to 20 N) and, for information, d_sw_trop. They are the run's own band value
+plus the offline difference to set 0, so an offset common to all sets cancels. NOT cancelled: an error proportional to the change, and a
+daily cycle that shifts with the constants (the factor above is the run's own for every set, also where a set has much more or less cloud).
 
 An older program ignores `r_liquid` without a word: the tool first asks the program for 17 um, which it must refuse.
 State: the first year of the run's climatology window, every second 5-day snapshot, every 8th longitude for the radiation.
@@ -188,7 +192,7 @@ def sunlit(run, start):
     info = next(f for f in json.loads((d / "weather.json").read_text())["fields"] if f["name"] == "clt_now")
     time = np.concatenate([np.load(f) for f in sorted((d / "time").glob("*.npy"))])
     lit, light, still = (np.zeros((12, run.nlat, run.nlon)) for _ in range(3))
-    count, i = np.zeros(12), 0
+    count, i, hours = np.zeros(12), 0, 0
     for f in sorted((d / "clt_now").glob("*.npy")):
         for x in np.load(f, mmap_mode="r"):
             if start < time[i] <= start + run.year:
@@ -197,10 +201,14 @@ def sunlit(run, start):
                 s = zenith(run, time[i], np.arange(run.nlon))[1]
                 lit[m] += s * c
                 light[m] += s
+                hours += 1
                 if time[i] % 86400 == 0:
                     still[m] += c
                     count[m] += 1
             i += 1
+    # 8766 hours and about 30 midnights a month; a stream with gaps would silently leave months as they were
+    if hours < 8760 or count.min() < 28:
+        raise SystemExit(f"{d}: {hours} hours and {count.min():.0f} midnights in the poorest month; the whole year is needed")
     still = still / count[:, None, None]
     ok = (still >= 0.02) & (light > 0)
     return np.where(ok, lit / np.where(ok, light * still, 1.0), 1.0)
@@ -264,7 +272,8 @@ def do_snapshot(job):
         for r, x in zip(row, res):
             out["rad"][r, slot] += x
 
-    clear = np.array(radiate(cols, spec))
+    clear, sun_in = np.array(radiate(cols, spec)), np.array([c["s0"] for c in cols])
+    out["over"] = np.zeros((run.nlat, nk))
     add(clear, nk)  # the last slot is the clear sky
     lit = np.ones(n) if spec.get("lit") is None else spec["lit"][run.month_of(step * run.dt) - 1][:, ::stride].ravel()
 
@@ -295,7 +304,9 @@ def do_snapshot(job):
         if len(batch) >= 8192 or ik == nk - 1:
             res = radiate(batch, spec)
             for j, s in enumerate(slots):
-                add(by_day(res[j * n:(j + 1) * n]) if spec.get("lit") is not None else res[j * n:(j + 1) * n], s)
+                one = by_day(res[j * n:(j + 1) * n]) if spec.get("lit") is not None else res[j * n:(j + 1) * n]
+                add(one, s)
+                np.add.at(out["over"][:, s], row, np.maximum(np.array(one)[:, 1] - sun_in, 0.0))
             batch, slots = [], []
     if spec["water"]:
         a = air(run, step, np.arange(run.nlon))
@@ -398,6 +409,8 @@ def results(run, score, names, sets, tot):
         e["d_sw"] = d0 + pd.band_mean(lat, sw[:, ik] - sw[:, 0], -90, 90)
         e["d_sw_trop"] = score["energy"]["d_sw_trop"] + pd.band_mean(lat, sw[:, ik] - sw[:, 0], -20, 20)
         e["h2"] = bool(abs(e["d_sw"]) <= abs(d0))
+    for ik, e in enumerate(rows):
+        e["over"] = pd.band_mean(lat, tot["over"][:, ik] / tot["cnt"], -90, 90)
     if "water" in tot:
         table, _ = cw.frozen()
         for e, k, v in zip(rows, sets, region_values(score["e4n"]["rows"], tot["water"], sea_weights(run)[0])):
@@ -417,6 +430,11 @@ def check(run, score, tot, n):
         d = off[k] - p4[k]
         ok &= abs(d) <= lim
         print(f"  {k}: {off[k]:.4f}  {p4[k]:.4f}  {d:+.4f}  {lim}  {'ok' if abs(d) <= lim else 'MISSED'}")
+    bands = score["p5"]["bands"]
+    print("  information, no limit: offset of the clouds' effect by band, sunlight / heat: " + "; ".join(
+        f"{b} {pd.band_mean(lat, r[:, 1, 1] - r[:, 0, 1], lo, hi) - bands[b]['sw']:+.1f} / {pd.band_mean(lat, r[:, 1, 0] - r[:, 0, 0], lo, hi) - bands[b]['lw']:+.1f}"
+        for b, lo, hi in pd.cre_bands.BANDS[:-1]))
+    print(f"  information, no limit: sunlight reflected beyond what comes in, from large factors in single columns: {glob(tot['over'][:, 0] / tot['cnt']):.4f} W/m2")
     for i, a in enumerate(sea_weights(run)[0]):
         j = 1 if a[1] == "band" else 0
         d = tot["water"][0][j, i] / tot["water_saved"][j, i] - 1
@@ -488,6 +506,7 @@ def main():
     print(f"{len(cand)} sets, allowed {sum(e['allowed'] for e in cand)}; missed by: "
           + ", ".join(f"{w} {sum(not f(e) for e in cand)}" for w, f in (("energy rows", lambda e: e["crit12"]), ("cover", lambda e: e["cover"] >= 0.51),
                       ("rain", lambda e: 2.4 <= e["p_est"] <= 3.4), ("H2", lambda e: e["h2"]), ("N1", lambda e: e["n1"]), ("shape", lambda e: e["shape"]))))
+    print(f"information: sunlight reflected beyond what comes in, at most {max(e['over'] for e in rows):.4f} W/m2 in any set (set 0: {base['over']:.4f})")
     by = {e["name"]: e for e in cand}
     for n, why in picks:
         worse = "  WITHOUT CLOUD WATER WORSE THAN SET 0" if by[n]["J_without_C"] > base["J_without_C"] else ""

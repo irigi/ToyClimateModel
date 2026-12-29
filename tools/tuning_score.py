@@ -99,7 +99,27 @@ def join(out, pieces):
             to = out / "fields" / f.name
             if not to.exists():
                 os.symlink(f, to)
+    join_hours(out, pieces)
     return out
+
+
+def join_hours(out, pieces):
+    """The hourly stream of all pieces in one `weather` folder (links, in time order), if every piece has the same one."""
+    have = [p / "weather/weather.json" for p in pieces]
+    if not all(f.exists() for f in have):
+        if any(f.exists() for f in have):
+            raise SystemExit("some pieces have an hourly stream and some have not")
+        return
+    info = [json.loads(f.read_text()) for f in have]
+    if any(i["fields"] != info[0]["fields"] or i["every_s"] != info[0]["every_s"] for i in info):
+        raise SystemExit("the hourly streams of the pieces differ")
+    (out / "weather").mkdir()
+    (out / "weather/weather.json").write_text(json.dumps(info[0]))
+    for n in ["time"] + [f["name"] for f in info[0]["fields"]]:
+        (out / "weather" / n).mkdir()
+        for i, p in enumerate(pieces):
+            for f in (p / "weather" / n).glob("*.npy"):
+                os.symlink(f, out / "weather" / n / f"{i:02d}_{f.name}")
 
 
 # ---- one run ------------------------------------------------------------------------------------------------------------
@@ -148,6 +168,14 @@ def driest(run):
     return out
 
 
+def early(run):
+    """Number of `cl` snapshots before the scoring window. tools/p5_score.py takes them into the winter low cloud (E5): it begins at model
+    year 2 whatever the window is. The pieces of the start run and of the candidates have none; older runs do."""
+    meta = json.loads((run / "meta.json").read_text())["config"]
+    start = cw.seconds(meta["climatology"]["start"])
+    return sum(YEAR * DAY <= int(f.stem.split("_")[1]) * float(meta["dt"]) < start for f in (run / "fields").glob("cl_[0-9]*.npy"))
+
+
 def one(run):
     import p5_score
     run = pathlib.Path(run).resolve()
@@ -157,7 +185,7 @@ def one(run):
     s = list(e4n["s"].values())
     with_c, without = totals(p5["E"], s)
     return {"run": str(run), "commit": json.loads((run / "meta.json").read_text())["git_hash"], "J": with_c, "J_without_C": without,
-            "C": capped(s), "E4n": max(s), "e4n": e4n, "energy": en, "n1": bool(abs(en["net_exact"] - en["ceres_net"]) <= 3.0), "p5": p5}
+            "C": capped(s), "E4n": max(s), "early_snapshots": early(run), "e4n": e4n, "energy": en, "n1": bool(abs(en["net_exact"] - en["ceres_net"]) <= 3.0), "p5": p5}
 
 
 def score(runs, joined=None):
@@ -184,6 +212,8 @@ def show(name, r):
     print(f"== {name} ({r['commit']}) ==")
     print(f"J with C {r['J']:.2f}   J without C {r['J_without_C']:.2f}   C {r['C']:.3f}")
     print("  " + "  ".join(f"{k} {v:.2f}" for k, v in p5["E"].items() if k != "E4") + f"   (old E4, no part of J: {p5['E']['E4']:.2f})")
+    if r["early_snapshots"]:
+        print(f"  NOTE: E5 also reads {r['early_snapshots']} snapshots from before the scoring window")
     print(f"E4n, uncapped, limit 1: {r['E4n']:.2f}, {r['e4n']['verdict']};  s: " + ", ".join(f"{k} {v:.2f}" for k, v in r["e4n"]["s"].items()))
     print(f"net at the top: exact {en['net_exact']:+.2f}, maps {en['net_maps']:+.2f}, CERES {en['ceres_net']:+.2f}; {NO_AEROSOL}; N1 (exact) {'met' if r['n1'] else 'NOT met'}")
     print("split against CERES: " + ", ".join(f"{k} {en['split'][k]:+.2f}" for k in ed.PARTS) + f";  H2 reads {en['d_sw']:+.2f}")
@@ -219,11 +249,29 @@ def compare(a, b):
     import p5_rows
     lost = [p5_rows.SHORT[i] for i, (x, y) in enumerate(zip(a["p5"]["p5_pass"], b["p5"]["p5_pass"])) if x and not y]
     lost += [k for k, v in a["p5"]["filters"].items() if v and not b["p5"]["filters"][k]]
+    lost += ["cloud maxima and minima by latitude"] * (a["p5"]["p4"]["shape"] and not b["p5"]["p4"]["shape"]) + ["N1"] * (a["n1"] and not b["n1"])
+    met = lambda r, k: all(x[k][0] is True for x in r["sound"])  # noqa: E731  in every piece
+    lost += [f"sound run: {k}" + ("" if any(x[k][0] is False for x in b["sound"]) else " (not known)") for k in a["sound"][0] if met(a, k) and not met(b, k)]
     for k, lim in (("rain", DRY_RAIN), ("humidity", DRY_RH)):
         x, y = a["driest"][k], b["driest"][k]
         if x is not None and x <= lim and (y is None or y > lim):
             lost.append(f"driest land, {k}" + (" (not read)" if y is None else ""))
     return rows, lost
+
+
+def foretold(a, b, screen, name):
+    """[(quantity, change the screen foretold, real change)]: set `name` of the screen made on run a, against run b with those constants."""
+    if screen["run"] != a["run"]:
+        raise SystemExit(f"the screen was made on {screen['run']}, not on {a['run']}")
+    old, new = screen["sets"][0], next(e for e in screen["sets"] if e["name"] == name)
+    rows = [(k, new["E"][k] - old["E"][k], b["p5"]["E"][k] - a["p5"]["E"][k]) for k in ("E1", "E2")]
+    for k in ("sw_cre", "lw_cre"):
+        rows.append((f"{k}, global", new[k] - old[k], b["p5"]["p4"][k] - a["p5"]["p4"][k]))
+    rows.append(("exact net", new["net_exact"] - old["net_exact"], b["energy"]["net_exact"] - a["energy"]["net_exact"]))
+    for n in a["p5"]["bands"]:
+        if n in new["bands"]:
+            rows.append((f"sunlight, {n}", new["bands"][n]["sw"] - old["bands"][n]["sw"], b["p5"]["bands"][n]["sw"] - a["p5"]["bands"][n]["sw"]))
+    return rows
 
 
 def main():
@@ -237,6 +285,7 @@ def main():
     c = sub.add_parser("compare")
     c.add_argument("a")
     c.add_argument("b")
+    c.add_argument("--screen", nargs=2, metavar=("JSON", "SET"), help="also print what the screen foretold for run B beside what came")
     a = ap.parse_args()
     if a.cmd == "score":
         r = score(a.runs, a.joined)
@@ -249,6 +298,10 @@ def main():
     for n, d, own, ok in rows:
         print(f"  {n:12s} {d:+.2f}   own scatter between years {own:.2f}   {'COUNTS' if ok else 'within chance'}")
     print("named rows lost: " + (", ".join(lost) or "none"))
+    if a.screen:
+        print("change foretold by the screen, real change:")
+        for n, f, r in foretold(x, y, json.loads(pathlib.Path(a.screen[0]).read_text()), a.screen[1]):
+            print(f"  {n:22s} {f:+7.2f} {r:+7.2f}")
 
 
 if __name__ == "__main__":

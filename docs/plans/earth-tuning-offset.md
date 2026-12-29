@@ -88,3 +88,24 @@ When the sun's position was moved from `tuning_offset.py` into `tuning_screen.py
 - **Not touched:** comparisons 1, 2 and 4 (made before the move; 4 uses the day's mean sun).
 - **Made with the wrong sun, so void:** comparison 5, the check after the mend on 3a (−1.13), the confirmation on step 1 (−0.79, −0.42). That the confirmation met its expectation says nothing.
 - **Now:** the mend exactly as it was written, with the right sun; the same three checks and comparison 5 again, limits unchanged. This is no second mend. The expectation of the confirmation stands as written: both checks hold, sunlight moves by +0.5 to +1.6. The mean of r is lower with the right sun (0.988 against 0.991), so a somewhat larger movement is likely.
+
+## Results with the right sun (these count)
+| set 0, 37 snapshots | sunlight before | after | moved | albedo after | heat | check |
+|---|---|---|---|---|---|---|
+| 3a, year 8 | −2.18 | **−0.87** | +1.31 | +0.0024 | −0.35 | holds |
+| step 1, year 8 | −1.77 | **−0.54** | +1.23 | +0.0009 | −0.20 | holds |
+| step 1, year 9 | −1.45 | **−0.27** | +1.18 | −0.0001 | −0.38 | holds |
+
+**The mend is confirmed:** both checks of step 1 hold and the movement lies inside +0.5 to +1.6. Of the offset on 3a 40 % is left and not explained (question 411). Comparison 5 is as before to 0.01: −1.76 between the two suns, the saved flux not met (−6.55), so still met only in part. `tools/test_tuning.py` now compares the sun with the saved clear sky in four seasons; that would have shown the error.
+
+**By band, information without a limit** (offline minus maps, clouds' effect on sunlight / heat, W/m²):
+
+| | 90–65° S | 65–40° S | 40–20° S | 20° S–20° N | 20–40° N | 40–65° N | 65–90° N |
+|---|---|---|---|---|---|---|---|
+| 3a, year 8 | −3.2 / −0.2 | −1.0 / −0.9 | +0.1 / −0.4 | **−3.1** / +0.6 | +1.0 / −0.7 | +2.2 / −1.5 | −0.3 / −1.0 |
+| step 1, year 8 | −2.6 / −0.4 | +1.5 / −1.7 | +1.4 / −0.4 | **−3.0** / +0.7 | 0.0 / +0.1 | +1.6 / −1.0 | −0.8 / +0.2 |
+| step 1, year 9 | −2.6 / −0.3 | +1.9 / −1.7 | +0.1 / +0.2 | **−1.5** / 0.0 | +0.8 / −0.6 | +0.4 / −0.5 | −1.8 / −0.5 |
+
+(3a: maps of years 8 and 9 together.) The global mean is good partly because bands of both signs cancel.
+
+**Large factors r:** above 2 on 0.11 % of the area, at most 5.3. No column of set 0 reflects more than it receives on the global mean (0.0000 W/m²); r cut to 0.5 to 2 changes the result by 0.006 W/m². Polar night: r = 1 and no sunlight, no effect. r is the same for set 0 and every other set. **What stays open:** a set with much more or much less cloud gets the run's own r, though its cover could not grow by the same ratio; not testable without computing other sets.
