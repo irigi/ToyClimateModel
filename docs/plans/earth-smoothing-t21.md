@@ -222,6 +222,13 @@ As in section 5. Where that left a gap:
 
 **Code review** (medium, 29 December, driver and tools): three findings. (1) A power cut could leave an empty end mark that read as "the model stopped itself": marks are now written whole or not at all, and a broken one means "year not finished". (2) `read` could have said "held" although the stop rule had not been read for a year: it now asks for a mark of every year. (3) The two more years of "undecided" were not provided for: fixed in words above, not in the script.
 
+**Question 405 (decided 2026-12-29, 16:30, before the start):** the points filled in above are confirmed. Added:
+- *The step's own effect* is read against stage C's years 8 to 11, information only. Years 10 and 11 were added after the decision on section 5 and before any comparison.
+- *The final word carries:* "without the drying of falling rain (3a), which will be on in the tuning; the tuning's start run is where 12 h and 3a first meet".
+- *24 h:* the pair starts as one timed at 22.3 h. If a run has computed 24 h and years are left, the year it is in is finished, the script stops at that restart (code 14), and the owner is asked; it goes on only with the file `owner_said_go_on`. Counted is the computing of the finished years; paused, asleep or switched off is not. Five judged years stay five.
+
+**Driver read once more line by line** after these changes: four weak spots of my own, mended. A stop while a mark could not be written would have left the other model running; a finished model's process number stayed on the list of those to be ended; the time of a year with a broken mark was counted; a clock set back gave a negative step. All trials with the stand-in were made again, and new ones for the 24 h, the file of the owner, a pause (35 s of 62 were not counted, but for the 10 s of one step) and a mark that cannot be written. Not tried: the stop below 20 GB, which takes the same way as the time limit.
+
 ### 7.5 What this test will not show
 - Whether the shorter step is needed at 12 h, or another smoothing time would do better.
 - The behaviour of 12 h on today's defaults, on other planets, or with an ocean that answers.

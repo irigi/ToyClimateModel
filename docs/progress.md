@@ -13249,6 +13249,7 @@ Section 5 of `docs/plans/earth-smoothing-t21.md` is frozen, section 7 says how i
 - **Timed:** 31.4 s a day with both side by side on 4 threads each, 3.2 h a year. Six judged years would take 25.5 h, five take 22.3 h: **five judged years after two left out**, by the written rule.
 - **Disk:** 18 to 19 GB for both (estimated), after thinning the output; no row of the reading is lost, and the thin output ends in the same state bit for bit.
 - **Stop rule tried:** silent in 20 of 20 cases on the saved years with 15 min; fires on 11 of 11 spoilt sets of numbers.
+- **24 h (question 405):** if a run has computed 24 h and years are left, the script ends the year, stops and the owner is asked. The final word names what is missing: the drying of falling rain (3a).
 - **Code review** (medium): three findings about breaks and marks of the driver and the case "undecided", all mended.
 - **Reading tried:** four years of stage C against four of its control: 13 rows and 18 values "no change seen".
 

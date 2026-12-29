@@ -33,6 +33,8 @@ CASE = "cases/bench/smooth_t42/TEST_ONLY_earth_t42_{}.toml"
 STAGE_C = ROOT.parent / "tcm-wt-physfix/out/energy_smoothing/earth"
 COMMIT, SE = "1f372f342b52", 2.8
 LIMIT = {"horizontal": 0.8, "vertical": 1.0, "temperature": 5.0, "made": 0.10, "share": 0.01, "undecided": 1.5}
+NOTE = ("step 10 min, with the repaired roughness of the sea and the energy repair (not today's defaults), without the drying of falling rain (3a), "
+        "which will be on in the tuning; the tuning's start run is where 12 h and 3a first meet")
 AIR = ("air, smallest", "air, largest")
 _running, _before = ls.running, [None]
 ls.running = lambda diag, day, given=None: _running(diag, day, given if _before[0] is None else _before[0])
@@ -289,7 +291,7 @@ def planned(years):
 
 def read():
     if (O / "NOT_HELD").exists():
-        raise SystemExit("12 h at T42: NOT HELD, " + (O / "NOT_HELD").read_text())
+        raise SystemExit(f"12 h at T42, {NOTE}: NOT HELD, " + (O / "NOT_HELD").read_text())
     last = int((O / "LAST").read_text())  # written by the script at its first start
     if why := planned(range(FIRST, last + 1)):
         raise SystemExit("NOT READ: " + "; ".join(why))
@@ -300,11 +302,12 @@ def read():
     prior = lambda p: p.with_name(f"y{int(p.name[1:]) - 1}") if int(p.name[1:]) > FIRST or p.is_relative_to(STAGE_C) else ls.GATE  # noqa: E731
     t, k = ([O / a / f"y{y}" for y in years] for a in ("12h", "2p4h"))
     c, piles = pair(t, k, ("12 h", "2.4 h"), prior)
-    print("\n6. SPEED, minutes a year: " + "; ".join(f"{a}: " + ", ".join(f"{int((O / a / f'y{y}.seconds').read_text()) / 60:.0f}" for y in range(FIRST, last + 1)) for a in ARMS))
+    print("\n6. SPEED, minutes of computing a year: " + "; ".join(f"{a}: " + ", ".join(f"{int((O / a / f'y{y}.seconds').read_text()) / 60:.0f}" for y in range(FIRST, last + 1)) for a in ARMS))
     print("\n" + "; ".join(f"{k}: {v}" for k, v in c.items()))
-    print(f"\n12 h AT T42, step 10 min, with the repaired roughness of the sea and the energy repair (not today's defaults): {final(c, piles)}")
-    print("\n\nBESIDE IT: THE STEP'S OWN EFFECT, 2.4 h with 10 min against 2.4 h with 15 min (stage C, years 8 and 9). A comparison, no verdict.")
-    pair(k, [STAGE_C / f"energy_on/y{y}" for y in (8, 9)], ("10 min", "15 min"), prior)
+    print(f"\n12 h AT T42, {NOTE}: {final(c, piles)}")
+    print("\n\nBESIDE IT: THE STEP'S OWN EFFECT, 2.4 h with 10 min against 2.4 h with 15 min (stage C, years 8 to 11). Information only.\n"
+          "Years 10 and 11 were added after the decision and before any comparison (question 405).")
+    pair(k, [STAGE_C / f"energy_on/y{y}" for y in (8, 9, 10, 11)], ("10 min", "15 min"), prior)
 
 
 # ---- trials -----------------------------------------------------------------------------------------------------------
