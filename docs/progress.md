@@ -14099,6 +14099,8 @@ What each letter means, as it was put to the owner:
 
 **The 19 K are not our radiation (29 Dec 21:51; `planet-item-rules` cd12098; outcome scale pushed beforehand).** 128 columns, ten year ends, against RRTMG with AD Leo's light: ours keeps too much by +1.7 W/m2 at the top (Sun's planet +1.4), about 2 of the about 20 needed. **Corrects "a quarter explained, 14 open" above:** clear air +3.2 is nearly cancelled by clouds that hold back too little heat (-2.9); about 18 stay open. No fault that shows only at red stars. Pointer, found after the numbers: the paper's model (CAM4) may itself be too cold at red stars, because CAM3's radiation sends back 8 to 10 W/m2 more red light than line-by-line codes (Yang et al. 2016, clear air, read off figures); whether CAM4 has that radiation is being read, two hours, no computing. Still open: our clouds and the motion of the air. No criterion touched.
 
+**Advisor on the red star's planet (29 Dec 21:51):** agrees; no criterion changed; the reading of CAM4's radiation is put beside the 73 % row of item 5 when the judged pair is read, and the advisor says then whether the owner is asked. Another reference value would be the owner's matter. Added: cloud cover and clouds' net effect by latitude from saved files.
+
 ## 2026-12-24 (vegetation-tuning-reading) — Vegetation, land evaporation and the tuning: plants have no resistance in plan or code; vegetation makes the land evaporate more (question 290; branch `vegetation-tuning-reading`)
 
 A reading: code, records, saved output, papers. Nothing built or run; steps 8–10 stay paused. All of it: `docs/plans/vegetation-tuning-reading.md`; tool `tools/vegetation_evaporation.py`.
