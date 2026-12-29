@@ -124,3 +124,5 @@ Where our extra warmth sits (ground's emission temperature, K): clear greenhouse
 
 - A term counts as different from zero only if it is larger than twice the scatter of the ten year ends divided by the root of ten.
 - "Explained" is an instant push with all else held. How far the planet then warms is not computed.
+
+**Added after the code review, before any number was read:** RRTMG changes from the visible to the near-infrared ground albedo at 0.625 µm, our model at 0.7 µm. RRTMG's near-infrared value is therefore raised by the star's share of light between the two (over ice and snow only; water has one value). The review found four further faults in the tool, all mended: grid angles taken for degrees, an untouched RRTMG without any light, the random seeds for light not reaching RRTMG, an old "checks held" mark left behind by a broken-off check. Check 1 now compares with climlab's separate shortwave class.

@@ -50,9 +50,9 @@ def year_end(folder):
     cfg = meta["config"]
     mu, w = np.polynomial.legendre.leggauss(NLAT)
     mu, w = mu[::-1], w[::-1]
-    if not np.allclose(np.sin(np.radians(meta["grid"]["lat"])), mu, atol=1e-6):
+    if not np.allclose(np.sin(meta["grid"]["lat"]), mu, atol=1e-6):
         raise SystemExit("the grid's rows are not the ones expected")
-    p, lon = h.legendre(mu), np.radians(meta["grid"]["lon"])
+    p, lon = h.legendre(mu), np.array(meta["grid"]["lon"], float)
 
     def grid(f):
         x, n, out = np.load(d / f"{f}.npy"), 0, np.zeros((NLAT, NLON))
@@ -84,7 +84,7 @@ def year_end(folder):
     mem = np.load(d / "physics_memory.npy").reshape(NLAT * NLON, -1)[:, : 3 * NLEV]
     last = np.genfromtxt(folder / "diagnostics.csv", delimiter=",", names=True)[-1]
     dec, sub = sun(cfg["orbit"], meta["planet"]["rotation_rate"], float(last["time_s"]) - cfg["dt"])
-    la = np.radians(meta["grid"]["lat"])
+    la = np.array(meta["grid"]["lat"], float)  # radians, as lon
     cz = np.maximum(np.sin(la)[:, None] * math.sin(dec) + np.cos(la)[:, None] * math.cos(dec) * np.cos(lon[None, :] - sub), 0.0)
     half = np.array(cfg["sigma_half"])
     star = cfg["system"]["star"]
@@ -124,6 +124,33 @@ def ours(binary, cols, cloud):
     return np.array([[x["sw_up_top"], x["sw_net_sfc"], x["olr"], x["lw_down_sfc"]] for x in json.loads(r.stdout)])
 
 
+def red_share(spec, cache={}):  # noqa: B006
+    """Light between 0.625 and 0.7 um as a share of all light beyond 0.625 um."""
+    if spec not in cache:
+        lo, hi, f = np.loadtxt(ROOT / spec, comments="#").T
+        part = lambda a, b: np.sum(f * np.clip(np.minimum(hi, b) - np.maximum(lo, a), 0, None))  # noqa: E731
+        cache[spec] = part(0.625, 0.7) / part(0.625, 1e4 / 820)
+    return cache[spec]
+
+
+def untouched(c, gases):
+    """Clear-sky light by climlab's shortwave class alone with its own Sun: nothing of the band factors is handed over."""
+    from climlab.domain.axis import Axis
+    from climlab.domain.domain import Atmosphere, SlabOcean
+    from climlab.domain.field import Field
+    from climlab.radiation.rrtm import RRTMG_SW
+
+    atm = Atmosphere(axes=Axis(axis_type="lev", bounds=np.array(c["p_half"]) / 100.0))
+    st = {"Tatm": Field(np.array(c["t"]), domain=atm), "Ts": Field([c["ts"]], domain=SlabOcean(axes={"depth": Axis(axis_type="depth", bounds=[0, 1.0])}))}
+    r = RRTMG_SW(state=st, specific_humidity=np.array(c["q"]), albedo=c["albedo"][0], insolation=c["s0"], coszen=c["mu0"], icld=0)
+    for k in list(r.absorber_vmr):
+        r.absorber_vmr[k] = 0.0 * np.asarray(r.absorber_vmr[k])
+    for k, v in ({"CO2": c["co2_ppm"] * 1e-6, "O2": 0.21} | gases).items():
+        r.absorber_vmr[k] = v
+    r.compute_diagnostics()
+    return np.array([np.asarray(r.SW_flux_up_clr).ravel()[0], np.asarray(r.SW_flux_net_clr).ravel()[-1]])
+
+
 def one_call(c, factor, gases, frac, liq, ice, optics, seed):
     """One RRTMG call. liq, ice: in-cloud paths [kg/m2]. optics 'ours' or 'rrtmg'. Returns clear and all-sky rows and the light arriving."""
     import climlab
@@ -134,13 +161,12 @@ def one_call(c, factor, gases, frac, liq, ice, optics, seed):
     atm = Atmosphere(axes=Axis(axis_type="lev", bounds=np.array(c["p_half"]) / 100.0))
     st = {"Tatm": Field(np.array(c["t"]), domain=atm), "Ts": Field([c["ts"]], domain=SlabOcean(axes={"depth": Axis(axis_type="depth", bounds=[0, 1.0])}))}
     own = optics == "ours"
-    extra = {} if factor is None else {"isolvar": -1, "bndsolvar": np.asarray(factor, float)}
-    if factor is None:
-        extra = {"isolvar": -1}
     vis, nir = c["albedo"]
+    nir = nir + (vis - nir) * red_share(c["spectrum"])  # RRTMG changes from one ground value to the other at 0.625 um, the model at 0.7
     r = climlab.radiation.RRTMG(state=st, specific_humidity=np.array(c["q"]), asdir=vis, asdif=vis, aldir=nir, aldif=nir, insolation=c["s0"], coszen=c["mu0"],
                                 emissivity=1.0, icld=2, inflgsw=0 if own else 2, inflglw=0 if own else 2, permuteseed_sw=seed, permuteseed_lw=seed + 150,
-                                cldfrac=frac, clwp=1e3 * liq, ciwp=1e3 * ice, r_liq=R_LIQ + 0 * liq, r_ice=R_ICE + 0 * liq, **extra)
+                                cldfrac=frac, clwp=1e3 * liq, ciwp=1e3 * ice, r_liq=R_LIQ + 0 * liq, r_ice=R_ICE + 0 * liq, isolvar=-1, bndsolvar=np.asarray(factor, float))
+    r.subprocess["SW"].permuteseed = seed  # climlab 0.9.2 loses permuteseed_sw on the way
     for k in list(r.absorber_vmr):
         r.absorber_vmr[k] = 0.0 * np.asarray(r.absorber_vmr[k])
     for k, v in ({"CO2": c["co2_ppm"] * 1e-6, "O2": 0.21} | gases).items():
@@ -222,6 +248,8 @@ def factors(spec):
 
 
 def checks(a):
+    ok = a.out / "checks_held"
+    ok.unlink(missing_ok=True)
     bad = []
 
     def test(name, value, limit):
@@ -231,14 +259,15 @@ def checks(a):
 
     red, w, _ = year_end(a.runs / "i5_adleo/y25")
     pick = chosen()
-    some = [red[i] | {"s0": 340.0, "mu0": 0.5} for i in pick[::8]]
+    some = [red[i] | {"s0": 340.0, "mu0": 0.5, "albedo": [0.06, 0.06]} for i in pick[::8]]
     none = np.zeros(NLEV)
     call = lambda c, f: one_call(c, f, GASES["P"], none, none, none, "ours", 150)  # noqa: E731
-    plain, ones, tsis, leo = ([call(c, f) for c in some] for f in (None, np.ones(14), factors(SUN_FILE), factors("reference/spectra/adleo.txt")))
+    plain = [untouched(c, GASES["P"]) for c in some]
+    ones, tsis, leo = ([call(c, f) for c in some] for f in (np.ones(14), factors(SUN_FILE), factors("reference/spectra/adleo.txt")))
     print("Checks of the light, 16 columns, 340 W/m2 at cos 0.5, clear sky")
-    test("1. factors 1 less untouched, largest", max(abs(x[0] - y[0]).max() for x, y in zip(ones, plain)), 0.01)
-    test("2. Sun's file less untouched, light up at the top, mean", float(np.mean([x[0][0] - y[0][0] for x, y in zip(tsis, plain)])), 2.0)
-    test("2. Sun's file less untouched, light taken by the ground, mean", float(np.mean([x[0][1] - y[0][1] for x, y in zip(tsis, plain)])), 3.0)
+    test("1. factors 1 less untouched, largest", max(abs(x[0][:2] - y).max() for x, y in zip(ones, plain)), 0.01)
+    test("2. Sun's file less untouched, light up at the top, mean", float(np.mean([x[0][0] - y[0] for x, y in zip(tsis, plain)])), 2.0)
+    test("2. Sun's file less untouched, light taken by the ground, mean", float(np.mean([x[0][1] - y[1] for x, y in zip(tsis, plain)])), 3.0)
     test("3. light arriving less 340, Sun's file, largest", max(abs(x[2] - 340.0) for x in tsis), 0.1)
     test("3. light arriving less 340, AD Leo, largest", max(abs(x[2] - 340.0) for x in leo), 0.1)
     for name, y in (("i5_adleo", 25), ("i5_sun", 1)):
@@ -252,8 +281,6 @@ def checks(a):
         test("heat lost, clear", x[:, 2] @ w - last["olr_cs"], 1.5)
         test("heat lost", z[:, 2] @ w - last["olr"], 1.5)
         test("heat down at the ground", z[:, 3] @ w - last["rlds"], 1.5)
-    ok = a.out / "checks_held"
-    ok.unlink(missing_ok=True)
     if bad:
         raise SystemExit(f"{len(bad)} missed: STOP, no comparison")
     ok.write_text("checks 1 to 3 and the whole planet held\n")
