@@ -3,14 +3,19 @@ use super::*;
 use crate::config::Config;
 
 /// The dry core as the M4 tests were accepted with (the numerics defaults of 2026-12-12 off).
+/// With TOYCLIM_TEST_CONSERVE_ENERGY=1 in the environment the same tests run with the
+/// energy-keeping smoothing (row B1 of docs/plans/energy-smoothing-repair.md).
 pub(crate) fn pe(t: usize, lev: &str, dt: &str, case: &str, planet: &str) -> Primitive {
+    let keep = std::env::var("TOYCLIM_TEST_CONSERVE_ENERGY").is_ok_and(|v| v == "1");
     let toml = format!(
         "model = \"primitive\"\ntruncation = {t}\n{lev}\ndt = \"{dt}\"\nlength = \"1day\"\n\
          output_every = \"{dt}\"\ninitial_condition = {case}\n[planet]\n{planet}\n\
-         [diffusion]\ntemperature = \"sigma\"\n\
+         [diffusion]\ntemperature = \"sigma\"\nconserve_energy = {keep}\n\
          [dynamics]\nenergy_fixer = false\ntracer_transport = \"spectral\"\n"
     );
-    from_config(&Config::parse(&toml).unwrap()).unwrap()
+    let m = from_config(&Config::parse(&toml).unwrap()).unwrap();
+    assert_eq!(m.settings.diffusion_t_energy, keep);
+    m
 }
 
 pub(crate) fn run_days(m: &mut Primitive, days: f64) {
@@ -279,8 +284,9 @@ fn cold_start_snow_on_ice() {
 /// pressure surfaces with the reference profile T_ref(p) and in hydrostatic balance with the
 /// orography, after `days` with the T diffusion on σ surfaces or with the pressure-surface
 /// correction (τ_h = `tau_h` hours; 0 = no diffusion): max |u| \[m/s\].
-fn mountain_rest_umax(pressure: bool, tau_h: f64, days: f64) -> f64 {
+fn mountain_rest_umax(pressure: bool, energy: bool, tau_h: f64, days: f64) -> f64 {
     let mut m = mountain_rest(pressure, tau_h);
+    m.settings.diffusion_t_energy = energy;
     run_days(&mut m, days);
     m.conservation()[3]
 }
@@ -331,6 +337,7 @@ fn mountain_rest(pressure: bool, tau_h: f64) -> Primitive {
         diffusion_order: 4,
         diffusion_tau: tau_h * 3600.0,
         diffusion_t_pressure: pressure,
+        diffusion_t_energy: false,
         filter: RawFilter {
             nu: 0.1,
             alpha: 0.53,
@@ -378,15 +385,224 @@ fn reference_temperature_spec_matches_per_level_analysis() {
 /// surfaces the diffusion itself drives a circulation.
 #[test]
 fn mountain_rest_with_pressure_surface_diffusion() {
-    let none = mountain_rest_umax(false, 0.0, 5.0);
-    let sig = mountain_rest_umax(false, 2.4, 5.0);
-    let prs = mountain_rest_umax(true, 2.4, 5.0);
+    let none = mountain_rest_umax(false, false, 0.0, 5.0);
+    let sig = mountain_rest_umax(false, false, 2.4, 5.0);
+    let prs = mountain_rest_umax(true, false, 2.4, 5.0);
+    let kept = mountain_rest_umax(true, true, 2.4, 5.0);
     eprintln!(
         "resting atmosphere over a 2500 m mountain, T21 L26, 5 days: max|u| without diffusion \
-         {none:.3} m/s, T on sigma {sig:.3} m/s, pressure-surface correction {prs:.3} m/s"
+         {none:.3} m/s, T on sigma {sig:.3} m/s, pressure-surface correction {prs:.3} m/s, \
+         energy kept {kept:.3} m/s"
+    );
+    assert!(
+        kept < 0.25 * sig && kept < 1.5 * none,
+        "sigma {sig}, none {none}, energy kept {kept}"
     );
     assert!(prs < 0.25 * sig, "sigma {sig}, pressure {prs}");
     assert!(prs < 1.5 * none, "no diffusion {none}, pressure {prs}");
+}
+
+/// A state for the energy of the T smoothing (T21 L26): the mountain of `mountain_rest` with
+/// the logarithm of its surface pressure's deviation times `relief`, surface pressure times
+/// `p_factor`, and weather: warm air goes with high pressure (up to about 5 K and 2 %).
+fn smoothing_state(planet: Planet, relief: Real, p_factor: f64, tau_h: f64, on: bool) -> Primitive {
+    let mut m = mountain_rest(true, tau_h);
+    m.settings.diffusion_t_energy = on;
+    m.planet = planet;
+    let lay = m.tr.layout.clone();
+    let mut seed = 1u64;
+    for i in 1..lay.len() {
+        let mut rnd = || {
+            seed = seed
+                .wrapping_mul(6364136223846793005)
+                .wrapping_add(1442695040888963407);
+            (seed >> 40) as Real / (1u64 << 24) as Real - 0.5
+        };
+        let l = lay.l_of[i] as Real;
+        let im = if i < lay.m_range(0).end { 0.0 } else { rnd() };
+        let w = Complex::new(rnd(), im) * (4.0 / (4.0 + l));
+        m.curr.lnps[i] = m.curr.lnps[i] * relief + w * 0.01;
+        for k in 0..m.nlev() {
+            m.curr.tmp[k][i] += w * 4.0 * (1.0 + k as Real / 26.0);
+        }
+    }
+    m.curr.lnps[0].re += (p_factor.ln() * std::f64::consts::SQRT_2) as Real;
+    m
+}
+
+/// Energy the T smoothing makes per level in one step of 2Δt \[W m⁻²\]: sum over the levels and
+/// sum of the sizes.
+fn smoothing_energy(m: &Primitive) -> (f64, f64) {
+    let mut t = m.curr.tmp.clone();
+    m.diffuse_temperature(&m.curr.lnps, &m.diff_leap, &mut t);
+    let ps: Vec<Real> =
+        m.tr.synthesis(&m.curr.lnps)
+            .iter()
+            .map(|x| x.exp())
+            .collect();
+    let area = m.tr.integrate(&vec![1.0; ps.len()]);
+    let f = m.planet.cp / m.planet.gravity / (2.0 * m.settings.dt) / area;
+    let mut sum = (0.0, 0.0);
+    for k in 0..m.nlev() {
+        let d: Vec<Complex> = t[k]
+            .iter()
+            .zip(&m.curr.tmp[k])
+            .map(|(a, b)| a - b)
+            .collect();
+        let g: Vec<Real> =
+            m.tr.synthesis(&d)
+                .iter()
+                .zip(&ps)
+                .map(|(x, p)| x * p)
+                .collect();
+        let e = f * m.levels.dsigma[k] * m.tr.integrate(&g);
+        sum = (sum.0 + e, sum.1 + e.abs());
+    }
+    sum
+}
+
+/// |⟨p_s dT⟩| / ⟨|p_s dT|⟩ of one smoothing step, worst level: today's form and the flux form,
+/// the means taken as sums over the grid of `tr` (the state's own or a finer one), the product
+/// not cut at the truncation.
+fn flux_identity(tr: Transform) -> (f64, f64) {
+    let mut m = smoothing_state(Planet::earth(), 1.0, 1.0, 2.4, false);
+    let mut t = m.curr.tmp.clone();
+    m.diffuse_temperature(&m.curr.lnps, &m.diff_leap, &mut t);
+    m.tr = tr;
+    let ps: Vec<Real> =
+        m.tr.synthesis(&m.curr.lnps)
+            .iter()
+            .map(|x| x.exp())
+            .collect();
+    let grad = m.tr.grad(&m.curr.lnps);
+    let mut worst = (0.0f64, 0.0f64);
+    for k in 0..m.nlev() {
+        let d: Vec<Complex> = t[k]
+            .iter()
+            .zip(&m.curr.tmp[k])
+            .map(|(a, b)| a - b)
+            .collect();
+        let old = m.tr.synthesis(&d);
+        let e = m.energy_term_grid(&grad, &d);
+        let new: Vec<Real> = old.iter().zip(&e).map(|(a, b)| a + b).collect();
+        let ratio = |x: &[Real]| {
+            let g: Vec<Real> = x.iter().zip(&ps).map(|(x, p)| x * p).collect();
+            let size: Vec<Real> = g.iter().map(|x| x.abs()).collect();
+            (m.tr.integrate(&g) / m.tr.integrate(&size)).abs()
+        };
+        worst = (worst.0.max(ratio(&old)), worst.1.max(ratio(&new)));
+    }
+    worst
+}
+
+/// The identity ⟨p_s (dT + ∇ln p_s · ∇G)⟩ = 0, ∇²G = dT (docs/plans/energy-smoothing-repair.md).
+/// On the model's grid it is only printed: that was row A0, missed on 2026-12-28 (2.3e-8 against
+/// 1e-9), because p_s = exp(ln p_s) has finer waves than that grid can sum exactly. Row A0b, on a
+/// grid twice as fine, has the limit.
+#[test]
+fn smoothing_flux_identity() {
+    let own = Transform::new(21, Planet::earth().radius);
+    let (nlat, nlon) = (own.nlat(), own.nlon());
+    let fine = crate::grid::GaussianGrid::new(2 * nlat, 2 * nlon);
+    let (old, new) = flux_identity(own);
+    eprintln!("mean of p_s dT over the mean of its size, worst level, model's grid (A0, no limit here): today {old:.1e}, flux form {new:.1e}");
+    let (old, new) = flux_identity(Transform::with_grid(21, fine, Planet::earth().radius));
+    eprintln!("the same on a grid twice as fine (A0b): today {old:.1e}, flux form {new:.1e}");
+    assert!(new <= 1e-9 && old > 1e-4, "{old} {new}");
+}
+
+/// With an even surface pressure the energy-keeping term is zero (row A3).
+#[test]
+fn smoothing_term_zero_for_even_pressure() {
+    let mut m = smoothing_state(Planet::earth(), 1.0, 1.0, 2.4, false);
+    for c in m.curr.lnps.iter_mut().skip(1) {
+        *c = Complex::new(0.0, 0.0);
+    }
+    let mut a = m.curr.tmp.clone();
+    m.diffuse_temperature(&m.curr.lnps, &m.diff_leap, &mut a);
+    m.settings.diffusion_t_energy = true;
+    let mut b = m.curr.tmp.clone();
+    m.diffuse_temperature(&m.curr.lnps, &m.diff_leap, &mut b);
+    let far = (0..m.nlev())
+        .flat_map(|k| {
+            let d: Vec<Complex> = a[k].iter().zip(&b[k]).map(|(x, y)| x - y).collect();
+            m.tr.synthesis(&d)
+        })
+        .fold(0.0, |w: f64, x| w.max(x.abs() as f64));
+    eprintln!("even surface pressure, flux form less today's form: largest cell {far:.1e} K");
+    assert!(far <= 1e-10, "{far}");
+}
+
+/// Row A6: with the energy-keeping form a run continued from its restart state, and a run on
+/// three threads, are bit for bit the run without a break on one thread; and the form does
+/// change the run.
+#[test]
+fn smoothing_flux_restart_and_threads() {
+    let start = |on: bool| {
+        let mut m = smoothing_state(Planet::earth(), 1.0, 1.0, 2.4, on);
+        m.prev = m.curr.clone();
+        m
+    };
+    let bits = |m: &Primitive| -> Vec<u64> {
+        let s = &m.curr;
+        s.tmp
+            .as_slice()
+            .iter()
+            .chain(s.vor.as_slice())
+            .chain(s.div.as_slice())
+            .chain(s.lnps.iter())
+            .flat_map(|c| [c.re.to_bits() as u64, c.im.to_bits() as u64])
+            .collect()
+    };
+    let run = |threads: usize, on: bool, break_at: Option<usize>| {
+        let pool = rayon::ThreadPoolBuilder::new()
+            .num_threads(threads)
+            .build()
+            .unwrap();
+        pool.install(|| {
+            let mut m = start(on);
+            for i in 0..8 {
+                if break_at == Some(i) {
+                    let (arr, sc) = m.restart_state();
+                    m = start(on);
+                    m.load_restart_state(&arr, &sc).unwrap();
+                }
+                m.step();
+            }
+            bits(&m)
+        })
+    };
+    let one = run(1, true, None);
+    assert!(one.iter().all(|b| f64::from_bits(*b).is_finite()));
+    assert_eq!(one, run(3, true, None), "threads");
+    assert_eq!(one, run(1, true, Some(4)), "restart");
+    assert_ne!(one, run(1, false, None), "the key has no effect");
+}
+
+/// Rows A1 and A2 of docs/plans/energy-smoothing-repair.md: the flux form leaves at most 1 % of
+/// the energy today's form makes, on Earth, on a dense CO₂ planet with high gravity and steep
+/// relief, and for other smoothing times.
+#[test]
+fn smoothing_keeps_energy() {
+    let mut co2 = Planet::earth();
+    (co2.cp, co2.gas_constant, co2.gravity) = (844.0, 188.92, 20.0);
+    for (name, planet, relief, p, tau) in [
+        ("Earth, 2.4 h", Planet::earth(), 1.0, 1.0, 2.4),
+        ("Earth, 12 h", Planet::earth(), 1.0, 1.0, 12.0),
+        ("Earth, 10 min", Planet::earth(), 1.0, 1.0, 1.0 / 6.0),
+        ("CO2 3 bar, 20 m/s2, relief x 3", co2.clone(), 3.0, 3.0, 2.4),
+    ] {
+        let old = smoothing_energy(&smoothing_state(planet.clone(), relief, p, tau, false));
+        let new = smoothing_energy(&smoothing_state(planet, relief, p, tau, true));
+        eprintln!(
+            "{name}: energy made, W/m2: today {:+.4} (sizes {:.4}), flux form {:+.6} (sizes {:.6}), {:.3} %",
+            old.0, old.1, new.0, new.1, 100.0 * new.1 / old.1
+        );
+        assert!(
+            old.1 >= 0.1 && new.1 <= 0.01 * old.1,
+            "{name}: {old:?} {new:?}"
+        );
+    }
 }
 
 /// Fine detail D1 (owner, 2026-12-17): cloud cover by pressure band (`cll`, `clm`, `clh`) and

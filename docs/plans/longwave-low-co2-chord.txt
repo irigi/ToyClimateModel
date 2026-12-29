@@ -1,0 +1,210 @@
+
+dry (6 columns): rms / largest; * = above the limit
+row             limit                     0           10           50          100          180          280          348
+OLR             9.13/15.65   11.00/22.18*  3.63/ 6.34   3.91/ 6.88   5.40/ 7.41   6.50/10.98   7.12/12.92   7.32/13.43 
+down           14.60/23.79   25.84/43.94* 10.59/19.54   7.82/10.59   9.13/14.23  10.41/15.66  11.55/19.16  12.26/21.06 
+heat <0.05      0.95/ 2.45    0.14/ 0.38   0.28/ 0.59   0.49/ 0.89   0.62/ 1.10   0.76/ 1.32   0.88/ 1.53   0.95/ 1.66 
+heat 0.05-0.2   0.57/ 1.58    0.30/ 1.09   0.35/ 1.15   0.44/ 1.29   0.49/ 1.41   0.53/ 1.51   0.56/ 1.56   0.57/ 1.58 
+heat 0.2-0.5    0.29/ 0.72    0.56/ 1.58*  0.46/ 1.30*  0.36/ 1.01*  0.32/ 0.87*  0.29/ 0.78*  0.28/ 0.73*  0.28/ 0.72 
+heat >0.5       0.24/ 0.59    0.69/ 1.81*  0.51/ 1.36*  0.40/ 1.10*  0.33/ 0.99*  0.27/ 0.84*  0.24/ 0.70*  0.23/ 0.59 
+
+adiabat (12 columns): rms / largest; * = above the limit
+row             limit                     0           10           50          100          180          280          348
+OLR             5.54/11.40   21.43/35.73* 14.22/25.99*  9.94/18.53*  8.13/15.35*  6.71/12.97*  5.74/11.41*  5.29/10.70 
+down            6.47/13.69   19.23/34.30* 11.89/19.42*  8.78/12.41*  7.61/11.95*  6.86/12.54*  6.50/13.04*  6.40/13.31 
+heat <0.05      7.05/32.12    6.57/30.54   6.65/30.72   6.76/30.99   6.84/31.20   6.93/31.49   7.01/31.77   7.05/31.92 
+heat 0.05-0.2   2.72/11.44    3.10/11.10*  3.00/10.67*  2.89/10.84*  2.83/11.02*  2.78/11.22*  2.74/11.37*  2.72/11.44 
+heat 0.2-0.5    4.90/30.07    6.83/42.14*  6.27/38.89*  5.73/35.56*  5.44/33.66*  5.18/31.95*  4.99/30.68*  4.90/30.07 
+heat >0.5       0.82/ 2.12    0.83/ 2.00*  0.79/ 1.99   0.77/ 2.02   0.77/ 2.04   0.77/ 2.07   0.78/ 2.08   0.78/ 2.09 
+
+earth (24 columns): rms / largest; * = above the limit
+row             limit                     0           10           50          100          180          280          348
+OLR             6.62/12.53   27.06/36.53* 15.31/21.55* 10.00/14.62*  8.32/12.21*  7.25/10.94*  6.63/10.28*  6.33/10.04 
+down            5.72/11.80   26.45/46.33* 13.82/25.05* 10.34/18.62*  8.54/15.26*  7.01/12.67*  6.06/11.13*  5.72/11.65 
+heat <0.05      1.54/ 2.91    0.18/ 0.25   0.54/ 0.91   0.93/ 1.58   1.15/ 2.01   1.35/ 2.43   1.48/ 2.76   1.54/ 2.91 
+heat 0.05-0.2   0.54/ 1.66    0.16/ 0.36   0.22/ 0.74   0.30/ 1.30   0.31/ 1.54   0.29/ 1.69*  0.27/ 1.71*  0.28/ 1.66 
+heat 0.2-0.5    0.61/ 1.16    0.41/ 0.95   0.36/ 0.85   0.28/ 0.66   0.23/ 0.51   0.18/ 0.50   0.20/ 0.59   0.25/ 0.65 
+heat >0.5       0.67/ 2.14    0.95/ 4.86*  0.74/ 3.25*  0.69/ 2.75*  0.66/ 2.42*  0.65/ 2.14*  0.65/ 2.01   0.65/ 2.04 
+
+hab1 (32 columns): rms / largest; * = above the limit
+row             limit                     0           10           50          100          180          280          348
+OLR             7.16/13.71   14.44/24.73*  7.25/11.26*  5.53/11.00   4.76/ 9.85   3.55/ 7.23   2.43/ 4.26   2.11/ 4.93 
+down            7.00/13.66   28.92/40.28* 15.69/23.49* 11.71/19.23*  9.90/17.19*  8.34/15.13*  7.23/13.58*  6.72/12.88 
+heat <0.05      0.49/ 1.15    0.03/ 0.06   0.10/ 0.22   0.22/ 0.51   0.30/ 0.71   0.39/ 0.91   0.45/ 1.06   0.49/ 1.15 
+heat 0.05-0.2   0.29/ 0.68    0.16/ 0.54   0.17/ 0.54   0.18/ 0.54   0.17/ 0.54   0.16/ 0.50   0.16/ 0.45   0.17/ 0.47 
+heat 0.2-0.5    0.44/ 1.74    0.52/ 1.26*  0.42/ 1.11   0.34/ 0.88   0.28/ 0.66   0.21/ 0.64   0.19/ 1.01   0.21/ 1.19 
+heat >0.5       0.68/ 3.27    0.74/ 3.89*  0.64/ 3.13   0.63/ 3.01   0.63/ 3.05   0.64/ 3.10   0.64/ 3.15   0.65/ 3.18 
+
+i4 (32 columns): rms / largest; * = above the limit
+row             limit                     0           10           50          100          180          280          348
+OLR             2.82/ 6.18   17.27/37.79* 11.62/24.30*  6.43/14.77*  4.31/10.31*  3.21/ 6.60*  2.90/ 6.28*  2.82/ 6.18 
+down            5.36/11.65   27.40/42.61* 15.10/25.59* 11.52/20.36*  9.57/17.78*  7.63/15.14*  6.08/12.86*  5.36/11.65 
+heat <0.05      5.16/10.82    3.65/ 9.47   3.01/ 7.71   3.04/ 6.12   3.46/ 6.86   4.09/ 8.04   4.71/ 9.12   5.06/ 9.73 
+heat 0.05-0.2   3.51/ 7.49    5.58/12.54*  4.55/10.30*  3.82/ 8.84*  3.50/ 8.18*  3.31/ 7.74*  3.25/ 7.54*  3.25/ 7.49 
+heat 0.2-0.5    0.62/ 2.16    0.77/ 2.46*  0.68/ 2.25*  0.61/ 1.98   0.59/ 1.93   0.59/ 1.98   0.59/ 2.03   0.60/ 2.05 
+heat >0.5       0.79/ 3.54    0.93/ 3.26*  0.82/ 3.24*  0.78/ 3.32   0.78/ 3.35   0.78/ 3.40   0.78/ 3.44   0.78/ 3.46 
+
+i6 (32 columns): rms / largest; * = above the limit
+row             limit                     0           10           50          100          180          280          348
+OLR            16.68/22.30   22.71/34.50* 12.30/18.20   7.36/13.07   9.02/16.50  12.35/19.58  15.25/21.54  16.68/22.30 
+down            7.40/10.82   33.07/38.01* 19.38/23.19* 14.77/18.43* 12.56/16.22* 10.31/13.94*  8.39/11.93*  7.40/10.82 
+heat <0.05     17.85/38.77    5.17/ 8.27   6.08/12.61   8.50/17.91  10.65/22.21  13.19/27.15  15.59/31.78  16.93/34.47 
+heat 0.05-0.2   2.83/ 5.56    4.57/ 7.61*  3.72/ 6.03*  3.09/ 5.42*  2.81/ 5.22   2.68/ 5.16   2.68/ 5.30   2.72/ 5.43 
+heat 0.2-0.5    1.46/ 3.24    1.60/ 3.84*  1.43/ 3.06   1.29/ 2.67   1.25/ 2.62   1.26/ 2.64   1.29/ 2.69   1.31/ 2.72 
+heat >0.5       0.80/ 3.25    0.82/ 2.65*  0.75/ 2.76   0.73/ 2.89   0.73/ 2.96   0.74/ 3.03   0.76/ 3.09   0.76/ 3.12 
+
+cool (32 columns): rms / largest; * = above the limit
+row             limit                     0           10           50          100          180          280          348
+OLR             6.83/12.09   22.48/38.65* 16.08/28.16* 11.85/20.53*  9.98/17.48*  8.42/14.99*  7.33/13.06*  6.83/12.09 
+down            8.35/11.88   32.70/38.25* 19.11/22.80* 14.58/18.10* 12.56/16.11* 10.64/14.22*  9.11/12.68*  8.35/11.88 
+heat <0.05      3.49/ 7.63    1.72/ 3.43   2.02/ 4.16   2.43/ 5.12   2.74/ 5.85   3.07/ 6.63   3.34/ 7.28   3.49/ 7.63 
+heat 0.05-0.2   0.34/ 0.62    0.28/ 0.60   0.25/ 0.57   0.25/ 0.58   0.25/ 0.59   0.26/ 0.60   0.26/ 0.59   0.25/ 0.58 
+heat 0.2-0.5    0.77/ 2.63    1.19/ 3.82*  0.89/ 2.96*  0.74/ 2.54   0.71/ 2.47   0.70/ 2.47   0.71/ 2.50   0.72/ 2.52 
+heat >0.5       0.80/ 3.22    0.82/ 2.64*  0.75/ 2.75   0.73/ 2.88   0.74/ 2.95   0.75/ 3.01   0.76/ 3.07   0.76/ 3.10 
+
+cells above the limit: 117
+dry: columns where OLR rises with CO2 in any step: form 0, RRTMG 0 of 6; largest rise -0.11 / -0.20; mean OLR 0 / 348 ppm: form 250.8 / 234.6, RRTMG 258.7 / 237.0
+adiabat: columns where OLR rises with CO2 in any step: form 0, RRTMG 0 of 12; largest rise -0.01 / -0.19; mean OLR 0 / 348 ppm: form 235.9 / 233.6, RRTMG 255.0 / 237.4
+earth: columns where OLR rises with CO2 in any step: form 4, RRTMG 0 of 24; largest rise 1.08 / -0.00; mean OLR 0 / 348 ppm: form 248.7 / 244.3, RRTMG 274.4 / 250.4
+hab1: columns where OLR rises with CO2 in any step: form 0, RRTMG 4 of 32; largest rise -0.23 / 3.89; mean OLR 0 / 348 ppm: form 198.5 / 187.7, RRTMG 205.5 / 187.9
+i4: columns where OLR rises with CO2 in any step: form 32, RRTMG 32 of 32; largest rise 3.54 / 13.63; mean OLR 0 / 348 ppm: form 336.1 / 340.8, RRTMG 322.4 / 342.3
+i6: columns where OLR rises with CO2 in any step: form 32, RRTMG 32 of 32; largest rise 5.97 / 16.46; mean OLR 0 / 348 ppm: form 266.2 / 271.6, RRTMG 250.6 / 287.9
+cool: columns where OLR rises with CO2 in any step: form 0, RRTMG 16 of 32; largest rise -0.05 / 4.68; mean OLR 0 / 348 ppm: form 180.9 / 179.2, RRTMG 196.2 / 185.0
+i4 sigma 0.053, 0 ppm: cooling form -19.10, RRTMG -9.74 K/day
+i4 sigma 0.053, 348 ppm: cooling form -20.63, RRTMG -15.95 K/day
+i4 sigma 0.053, 400 ppm: cooling form -20.97, RRTMG -16.12 K/day
+i6 sigma 0.053, 0 ppm: cooling form -14.23, RRTMG -7.02 K/day
+i6 sigma 0.053, 348 ppm: cooling form -15.55, RRTMG -11.85 K/day
+i6 sigma 0.053, 400 ppm: cooling form -15.83, RRTMG -11.97 K/day
+
+348, 400, 560 and 800 ppm, every column the same to the last digit as the program before the change: True
+
+PASS RULE (section 5)
+   0 ppm: rows above the limit today 36, now 30 of 42: ok
+  10 ppm: rows above the limit today 28, now 21 of 42: ok
+  50 ppm: rows above the limit today 22, now 17 of 42: ok
+ 100 ppm: rows above the limit today 19, now 16 of 42: ok
+ 180 ppm: rows above the limit today 19, now 17 of 42: ok
+ 280 ppm: rows above the limit today 16, now 16 of 42: ok
+
+FAILED: 94
+  0 ppm, dry, OLR: now 11.00/22.18, today 10.64/19.56, limit 9.13/15.65
+  0 ppm, dry, down: now 25.84/43.94, today 41.44/70.14, limit 14.60/23.79
+  0 ppm, dry, heat 0.2-0.5: now 0.56/1.58, today 1.12/2.84, limit 0.29/0.72
+  0 ppm, dry, heat >0.5: now 0.69/1.81, today 0.68/1.91, limit 0.24/0.59
+  0 ppm, adiabat, OLR: now 21.43/35.73, today 10.61/21.18, limit 5.54/11.40
+  0 ppm, adiabat, down: now 19.23/34.30, today 17.35/27.21, limit 6.47/13.69
+  0 ppm, adiabat, heat 0.05-0.2: now 3.10/11.10, today 3.91/15.72, limit 2.72/11.44
+  0 ppm, adiabat, heat 0.2-0.5: now 6.83/42.14, today 7.02/37.25, limit 4.90/30.07
+  0 ppm, adiabat, heat >0.5: now 0.83/2.00, today 1.79/5.95, limit 0.82/2.12
+  0 ppm, earth, OLR: now 27.06/36.53, today 7.24/22.06, limit 6.62/12.53
+  0 ppm, earth, down: now 26.45/46.33, today 20.22/38.24, limit 5.72/11.80
+  0 ppm, earth, heat >0.5: now 0.95/4.86, today 1.86/8.11, limit 0.67/2.14
+  0 ppm, hab1, OLR: now 14.44/24.73, today 11.72/26.59, limit 7.16/13.71
+  0 ppm, hab1, down: now 28.92/40.28, today 28.68/51.53, limit 7.00/13.66
+  0 ppm, hab1, heat 0.2-0.5: now 0.52/1.26, today 0.87/4.78, limit 0.44/1.74
+  0 ppm, hab1, heat >0.5: now 0.74/3.89, today 1.59/6.84, limit 0.68/3.27
+  0 ppm, i4, OLR: now 17.27/37.79, today 42.84/51.88, limit 2.82/6.18
+  0 ppm, i4, down: now 27.40/42.61, today 20.03/39.42, limit 5.36/11.65
+  0 ppm, i4, heat 0.05-0.2: now 5.58/12.54, today 4.57/11.25, limit 3.51/7.49
+  0 ppm, i4, heat 0.2-0.5: now 0.77/2.46, today 2.02/5.09, limit 0.62/2.16
+  0 ppm, i4, heat >0.5: now 0.93/3.26, today 1.20/4.19, limit 0.79/3.54
+  0 ppm, i6, OLR: now 22.71/34.50, today 33.53/46.99, limit 16.68/22.30
+  0 ppm, i6, down: now 33.07/38.01, today 25.59/38.15, limit 7.40/10.82
+  0 ppm, i6, heat 0.05-0.2: now 4.57/7.61, today 3.73/7.76, limit 2.83/5.56
+  0 ppm, i6, heat 0.2-0.5: now 1.60/3.84, today 1.88/6.03, limit 1.46/3.24
+  0 ppm, i6, heat >0.5: now 0.82/2.65, today 1.60/5.44, limit 0.80/3.25
+  0 ppm, cool, OLR: now 22.48/38.65, today 16.00/25.73, limit 6.83/12.09
+  0 ppm, cool, down: now 32.70/38.25, today 25.38/37.78, limit 8.35/11.88
+  0 ppm, cool, heat 0.2-0.5: now 1.19/3.82, today 1.85/5.84, limit 0.77/2.63
+  0 ppm, cool, heat >0.5: now 0.82/2.64, today 1.62/5.44, limit 0.80/3.22
+  10 ppm, adiabat, OLR: now 14.22/25.99, today 7.56/15.68, limit 5.54/11.40
+  10 ppm, adiabat, down: now 11.89/19.42, today 10.67/17.82, limit 6.47/13.69
+  10 ppm, adiabat, heat 0.2-0.5: now 6.27/38.89, today 6.33/38.75, limit 4.90/30.07
+  10 ppm, earth, OLR: now 15.31/21.55, today 9.55/14.73, limit 6.62/12.53
+  10 ppm, earth, down: now 13.82/25.05, today 11.51/21.57, limit 5.72/11.80
+  10 ppm, earth, heat >0.5: now 0.74/3.25, today 0.74/3.19, limit 0.67/2.14
+  10 ppm, hab1, down: now 15.69/23.49, today 13.28/20.44, limit 7.00/13.66
+  10 ppm, i4, OLR: now 11.62/24.30, today 8.75/14.95, limit 2.82/6.18
+  10 ppm, i4, down: now 15.10/25.59, today 10.35/20.86, limit 5.36/11.65
+  10 ppm, i4, heat 0.05-0.2: now 4.55/10.30, today 3.54/8.62, limit 3.51/7.49
+  10 ppm, i4, heat 0.2-0.5: now 0.68/2.25, today 0.66/2.10, limit 0.62/2.16
+  10 ppm, i6, down: now 19.38/23.19, today 16.64/20.62, limit 7.40/10.82
+  10 ppm, i6, heat 0.05-0.2: now 3.72/6.03, today 2.93/4.99, limit 2.83/5.56
+  10 ppm, cool, OLR: now 16.08/28.16, today 10.88/20.68, limit 6.83/12.09
+  10 ppm, cool, down: now 19.11/22.80, today 16.53/20.45, limit 8.35/11.88
+  10 ppm, cool, heat 0.2-0.5: now 0.89/2.96, today 0.97/2.88, limit 0.77/2.63
+  50 ppm, adiabat, OLR: now 9.94/18.53, today 6.58/12.62, limit 5.54/11.40
+  50 ppm, adiabat, down: now 8.78/12.41, today 8.13/12.46, limit 6.47/13.69
+  50 ppm, adiabat, heat 0.2-0.5: now 5.73/35.56, today 5.76/35.49, limit 4.90/30.07
+  50 ppm, earth, OLR: now 10.00/14.62, today 6.56/10.10, limit 6.62/12.53
+  50 ppm, earth, down: now 10.34/18.62, today 8.98/16.20, limit 5.72/11.80
+  50 ppm, earth, heat >0.5: now 0.69/2.75, today 0.68/2.70, limit 0.67/2.14
+  50 ppm, hab1, down: now 11.71/19.23, today 9.87/16.83, limit 7.00/13.66
+  50 ppm, i4, OLR: now 6.43/14.77, today 4.66/9.26, limit 2.82/6.18
+  50 ppm, i4, down: now 11.52/20.36, today 8.14/16.51, limit 5.36/11.65
+  50 ppm, i4, heat 0.05-0.2: now 3.82/8.84, today 3.43/8.46, limit 3.51/7.49
+  50 ppm, i6, down: now 14.77/18.43, today 12.52/15.93, limit 7.40/10.82
+  50 ppm, i6, heat 0.05-0.2: now 3.09/5.42, today 2.91/5.49, limit 2.83/5.56
+  50 ppm, cool, OLR: now 11.85/20.53, today 9.10/16.59, limit 6.83/12.09
+  50 ppm, cool, down: now 14.58/18.10, today 12.49/15.82, limit 8.35/11.88
+  100 ppm, adiabat, OLR: now 8.13/15.35, today 6.04/11.37, limit 5.54/11.40
+  100 ppm, adiabat, down: now 7.61/11.95, today 7.21/12.78, limit 6.47/13.69
+  100 ppm, adiabat, heat 0.2-0.5: now 5.44/33.66, today 5.46/33.61, limit 4.90/30.07
+  100 ppm, earth, OLR: now 8.32/12.21, today 5.85/8.82, limit 6.62/12.53
+  100 ppm, earth, down: now 8.54/15.26, today 7.61/13.11, limit 5.72/11.80
+  100 ppm, earth, heat >0.5: now 0.66/2.42, today 0.66/2.39, limit 0.67/2.14
+  100 ppm, hab1, down: now 9.90/17.19, today 8.43/15.32, limit 7.00/13.66
+  100 ppm, i4, OLR: now 4.31/10.31, today 4.09/8.44, limit 2.82/6.18
+  100 ppm, i4, down: now 9.57/17.78, today 6.96/14.35, limit 5.36/11.65
+  100 ppm, i4, heat 0.05-0.2: now 3.50/8.18, today 3.28/8.05, limit 3.51/7.49
+  100 ppm, i6, down: now 12.56/16.22, today 10.63/14.08, limit 7.40/10.82
+  100 ppm, cool, OLR: now 9.98/17.48, today 8.12/14.73, limit 6.83/12.09
+  100 ppm, cool, down: now 12.56/16.11, today 10.80/14.19, limit 8.35/11.88
+  180 ppm, adiabat, OLR: now 6.71/12.97, today 5.60/10.71, limit 5.54/11.40
+  180 ppm, adiabat, down: now 6.86/12.54, today 6.67/13.06, limit 6.47/13.69
+  180 ppm, adiabat, heat 0.2-0.5: now 5.18/31.95, today 5.19/31.93, limit 4.90/30.07
+  180 ppm, earth, OLR: now 7.25/10.94, today 6.09/9.05, limit 6.62/12.53
+  180 ppm, earth, down: now 7.01/12.67, today 6.53/11.58, limit 5.72/11.80
+  180 ppm, earth, heat >0.5: now 0.65/2.14, today 0.65/2.12, limit 0.67/2.14
+  180 ppm, hab1, down: now 8.34/15.13, today 7.37/13.86, limit 7.00/13.66
+  180 ppm, i4, down: now 7.63/15.14, today 6.00/12.68, limit 5.36/11.65
+  180 ppm, i4, heat 0.05-0.2: now 3.31/7.74, today 3.20/7.72, limit 3.51/7.49
+  180 ppm, i6, down: now 10.31/13.94, today 8.94/12.42, limit 7.40/10.82
+  180 ppm, cool, OLR: now 8.42/14.99, today 7.33/13.32, limit 6.83/12.09
+  180 ppm, cool, down: now 10.64/14.22, today 9.44/12.91, limit 8.35/11.88
+  280 ppm, adiabat, OLR: now 5.74/11.41, today 5.38/10.66, limit 5.54/11.40
+  280 ppm, adiabat, down: now 6.50/13.04, today 6.46/13.23, limit 6.47/13.69
+  280 ppm, earth, OLR: now 6.63/10.28, today 6.37/9.51, limit 6.62/12.53
+  280 ppm, earth, down: now 6.06/11.13, today 5.92/11.62, limit 5.72/11.80
+  280 ppm, hab1, down: now 7.23/13.58, today 6.85/12.87, limit 7.00/13.66
+  280 ppm, i4, down: now 6.08/12.86, today 5.49/11.84, limit 5.36/11.65
+  280 ppm, i6, down: now 8.39/11.93, today 7.79/11.23, limit 7.40/10.82
+  280 ppm, cool, OLR: now 7.33/13.06, today 6.91/12.37, limit 6.83/12.09
+  280 ppm, cool, down: now 9.11/12.68, today 8.65/12.17, limit 8.35/11.88
+
+KNOWN FAULTS, no worse than today's form (not 'passed'): 24
+  10 ppm, dry, heat 0.2-0.5: now 0.46/1.30, today 0.56/1.94, limit 0.29/0.72
+  10 ppm, dry, heat >0.5: now 0.51/1.36, today 0.73/1.94, limit 0.24/0.59
+  10 ppm, adiabat, heat 0.05-0.2: now 3.00/10.67, today 3.28/11.76, limit 2.72/11.44
+  10 ppm, hab1, OLR: now 7.25/11.26, today 7.21/14.27, limit 7.16/13.71
+  10 ppm, i4, heat >0.5: now 0.82/3.24, today 0.82/3.29, limit 0.79/3.54
+  50 ppm, dry, heat 0.2-0.5: now 0.36/1.01, today 0.46/1.43, limit 0.29/0.72
+  50 ppm, dry, heat >0.5: now 0.40/1.10, today 0.53/1.40, limit 0.24/0.59
+  50 ppm, adiabat, heat 0.05-0.2: now 2.89/10.84, today 3.06/11.45, limit 2.72/11.44
+  100 ppm, dry, heat 0.2-0.5: now 0.32/0.87, today 0.40/1.19, limit 0.29/0.72
+  100 ppm, dry, heat >0.5: now 0.33/0.99, today 0.43/1.28, limit 0.24/0.59
+  100 ppm, adiabat, heat 0.05-0.2: now 2.83/11.02, today 2.96/11.44, limit 2.72/11.44
+  180 ppm, dry, heat 0.2-0.5: now 0.29/0.78, today 0.35/0.96, limit 0.29/0.72
+  180 ppm, dry, heat >0.5: now 0.27/0.84, today 0.34/1.05, limit 0.24/0.59
+  180 ppm, adiabat, heat 0.05-0.2: now 2.78/11.22, today 2.85/11.47, limit 2.72/11.44
+  180 ppm, earth, heat 0.05-0.2: now 0.29/1.69, today 0.49/2.36, limit 0.54/1.66
+  180 ppm, i4, OLR: now 3.21/6.60, today 3.61/7.66, limit 2.82/6.18
+  280 ppm, dry, heat 0.2-0.5: now 0.28/0.73, today 0.30/0.82, limit 0.29/0.72
+  280 ppm, dry, heat >0.5: now 0.24/0.70, today 0.26/0.76, limit 0.24/0.59
+  280 ppm, adiabat, heat 0.05-0.2: now 2.74/11.37, today 2.76/11.45, limit 2.72/11.44
+  280 ppm, adiabat, heat 0.2-0.5: now 4.99/30.68, today 5.00/30.67, limit 4.90/30.07
+  280 ppm, earth, heat 0.05-0.2: now 0.27/1.71, today 0.32/2.03, limit 0.54/1.66
+  280 ppm, i4, OLR: now 2.90/6.28, today 3.10/6.73, limit 2.82/6.18
+  280 ppm, i4, heat 0.05-0.2: now 3.25/7.54, today 3.21/7.56, limit 3.51/7.49
+  OLR rises, earth column 23, 280 to 348 ppm: 0.016 W/m2, today 0.493

@@ -141,6 +141,12 @@ pub struct DiffusionConfig {
     /// correction (`primitive::reference_temperature`); "sigma" diffuses T on σ surfaces.
     #[serde(default = "default_diff_temperature")]
     pub temperature: String,
+    /// Write the smoothing of T as a flux weighted with surface pressure, so that it keeps
+    /// the mean of p_s T, the energy, on every level and not the mean of T
+    /// (`primitive/tdiff.rs`; docs/plans/energy-smoothing-repair.md). Off by default; written
+    /// to the config echo only when on, so older restarts continue unchanged.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub conserve_energy: bool,
 }
 
 fn default_diff_temperature() -> String {
@@ -159,6 +165,7 @@ impl Default for DiffusionConfig {
             order: default_diff_order(),
             tau: default_diff_tau(),
             temperature: default_diff_temperature(),
+            conserve_energy: false,
         }
     }
 }

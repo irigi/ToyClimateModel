@@ -13223,6 +13223,22 @@ Information only, no proposal. Tables: `docs/plans/earth-smoothing-t21.md`, sect
 - The long T42 test is not started; it waits for question 396.
 
 *In plain words:* on the coarse grid our usual smoothing rubs out swirls that the grid could carry. With weaker smoothing the storms are livelier, India gets its monsoon rain, and temperatures fit better. But the land, already too wet, gets a little wetter still. So it is a trade, not a plain win.
+## 2026-12-28 (planet-gate-rules) — SPEC.md: settling with growing ice, item 6, grid of the planet gates (questions 366, 168 b, 372; branch `spec-planet-gates`)
+
+Decided by the advisor in the owner's place on 2026-12-28. The coordinator had put the four questions to the owner, who answered: "Please ask any decisions from Fable advisor". Docs only; no run, no verdict changed.
+- **Settling (9.5.2), for every planet and the Earth:** both numbers unchanged; heat that goes into growing ice, snow and ice removed above a cap is counted in the balance; ice removed at more than 0.3 W m⁻² stands in the verdict; "year" = whole orbits nearest to 365 days, ten of them; no weaker check for short runs. Earlier verdicts stay.
+- **Withdrawn first form, on record:** the trend *with* its 95 % error below 0.02 K/yr. It was withdrawn after its numbers had been seen (5 of 6 judged gates would have read "undecided"), because ten years of ordinary weather leave an error of 0.01 to 0.05 K/yr, more than the limit. The ice part changes no verdict given so far.
+- **Item 4: nothing changed.** The decision on question 370 (patterns of Haqq-Misra et al. 2018) is suspended (question 388, the same evening): the four published models of THAI Hab 1, a like planet, blow 35 to 44 m/s where that one study has at most about 14, and the old sentence of SPEC.md follows Noda et al. (2017). The rule is the owner's; until then item 4 has none.
+- **Item 6:** the cloud-cover row stays, sign only; second source Yang & Abbot (2014), p. 4.
+- **Grid:** items 1, 2 and 9 at T42, 7 at T21, 3 to 6 at T21 (T42 only if undecided). **Item 9's judged grid was changed after an information run on that grid had been seen** at −3.1 K against an edge of −3.0. It is judged by a new, longer run with its error fixed beforehand, the paper's sunlight and phases, and only the smoothing that is that grid's default on that day.
+- **Item 2 is judged anew at T42 at the same time and loses its pass if it misses.** All after the repairs; a single run over 24 h needs the owner's word.
+
+**In plain words.** A planet on which ice keeps growing gives off heat for centuries although its climate no longer changes. We now count that heat separately, so such a planet can be judged at all. One sentence of the plan got its missing source. And we fixed on which grid each planet test is judged, for the test this may help and for the one it may hurt.
+
+## 2026-12-28 (settling-repetition) — SPEC.md 9.5.2: one repetition of the settling test for every planet
+
+The owner's decision of 2026-12-28, given to the advisor ("Yes to all four as you advise, pass it on"). Docs only. A run that misses the settling test may go on once for ten more "years", fixed beforehand and read alone; both pieces are reported; never a third. Verdicts given before stay as they are.
+*Why:* a planet without any trend misses the 0.02 K/yr by chance in about 7 % of cases if its yearly means scatter by 0.1 K, and in about 36 % at 0.2 K. *What it costs:* a planet that still drifts has two chances of being called settled in place of one; that is why both pieces are reported.
 
 ## 2026-12-24 (vegetation-tuning-reading) — Vegetation, land evaporation and the tuning: plants have no resistance in plan or code; vegetation makes the land evaporate more (question 290; branch `vegetation-tuning-reading`)
 
@@ -13236,6 +13252,14 @@ A reading: code, records, saved output, papers. Nothing built or run; steps 8–
 - The four ways (without vegetation; held map; responding; resistance first) stand side by side in the plan, facts only. **The choice is the owner's.**
 
 **In plain words.** In our model plants drink from a deeper store but never close their pores. So a green Earth evaporates even more than our bare one, and the bare one already evaporates too much. A simple published brake exists. How much it would help over a whole year, we do not know yet.
+
+## 2026-12-28 (licences-of-the-longwave-tables) — question 386 decided by the owner
+
+The owner, on the coordinator's proposal: "Yes, record it that way. Please add to the roadmap to ping me about it at the very end." Docs only.
+- The tables of longwave strengths computed from AER's and HITRAN's data stay where they are, on six public working branches (`lw-few-band`, `lw-dry-repair`, `lw-info-year`, `longwave-ozone`, `tilt-low-cloud`, `investigation-dry-planet`), with `LONGWAVE_TABLES_NOTICE.md` beside them. None is on `main`; the default longwave does not use them.
+- Any new table uses openly licensed sources wherever possible (SPEC.md P11).
+- **To be asked again at the very end of the plan** (SPEC.md, after P11).
+- *Known so far, not checked in depth:* lines of CO2, methane and N2O could come from HITRAN (free, asks to be cited, no statement on commercial use found) or ExoMol (CC BY-SA 4.0); the vapour continuum is the hard part, since the usual model, MT_CKD, is AER's.
 
 ## 2026-12-24 (plant-resistance-year) — A resistance of plants would lower the year's evaporation of land, by 5 to 14 of an excess of 24 W m⁻²: by the rule "undecided" (question 292; branch `vegetation-tuning-reading`)
 
@@ -13393,6 +13417,16 @@ Exit code 0, all "must hold" rows met; opened after 3a was pushed. `docs/plans/e
 | humidity rise (limit 0.024) | +0.019 | +0.060 |
 
 **In plain words.** Rain that dries up while it falls explains most of the surplus rain in the driest lands if the simple published rule is used. With the more detailed rule even more rain dries up, but the water stays in the air there and comes back as showers, which the model does not let dry up. So the deserts get less relief. Both results hold only for the showers the model makes today. Nothing is switched on.
+
+## 2026-12-29 (docs-low-co2) — Known fault of the longwave below 348 ppm CO2; the repair failed (questions 390 to 394)
+
+Documents only; no code, default or criterion changed. The repair and its tools stay on the unmerged branch `lw-low-co2`.
+- **The fault** (`docs/plans/hot-top-without-co2.md`): at zero CO2 the longwave's CO2 term is about -45 at every height and takes away the vapour's opacity. Items 4 and 6: outgoing longwave 43 and 34 W/m2 rms off, cooling at sigma 0.053 2.0 and 1.4 K/day where RRTMG has 9.7 and 7.0. Both items are held.
+- **Below 348 ppm no case is to be trusted** (`docs/radiation/calibration.md`, one line in `docs/tested-range.md`): rows outside their limit 36, 28, 22, 19, 19, 16 of 42 at 0, 10, 50, 100, 180, 280 ppm, none at 348. At 280 ppm the misses are small, at the ground of Earth columns 5.9 against 5.7 W/m2 rms.
+- **The repair failed** (`docs/plans/longwave-low-co2.md`, section 7): 94 rows missed; Earth columns, outgoing longwave at 0 ppm 27.1 W/m2 rms (today 7.2, limit 6.6). It keeps the vapour whole, but then CO2 hardly acts in moist air: 4.3 W/m2 from 0 to 348 ppm, RRTMG 24.1.
+- **Decided (394):** known fault, no further form, no cap, no fit.
+
+**In plain words.** With less carbon dioxide than the air had in the late 1980s our heat formula makes mistakes: small ones for the air before industry, large ones for planets without any. We tried to mend it and it didn't work. Now the documents say so where one would look before starting such a planet or an ice-age Earth. The Earth of today isn't touched.
 
 ## Open questions for the owner
 
@@ -14431,3 +14465,102 @@ control gate (2026-12-04); both gates pass (2026-12-05). 16 P7 numerical safety 
 - **Step dependence:** as a share, convective rain hangs much less on the step (−23 % → −3 %); in amounts this is not shown (−0.11 ± 0.04 → −0.06 ± 0.06 mm/day). **The length of a shower still does:** 208 min at 15 min, 121 min at 7.5 min; two thirds of the showers still end after one or two steps, now by the other on/off tests. For the radiation 60 days cannot tell.
 - **Hadley cells:** all changes within the scatter; not shown by 60 days.
 - *In plain words:* We ran the whole globe for two months without the rule that cuts tropical showers short. The showers then make much more cloud, which keeps sunlight out. But the air gets drier, and the other clouds shrink by almost the same amount, so the heat balance of the globe hardly moves. Rain falls as much as before, only four times as much of it now comes from showers. Without the rule the amount of shower rain changes by a few per cent with the time step, not by a quarter. But showers still get shorter with a shorter step, so the rule is not the only reason for that.
+
+## 2026-12-28 (longwave-ozone) — Design of the last attempt at the longwave, with the ozone (questions 340–345; branch `longwave-ozone`)
+- **Design only:** `docs/plans/longwave-ozone.md`, readings `longwave-ozone-readings.txt`. No physics code, no 3-D run, no unseen column opened, no default, criterion or tuning changed. The rule is a proposal; the coordinator freezes it. The form is still NOT PASSED.
+- **Misses, causes (measured, seen columns):** CO₂ 1600 → 3200 ppm in moist tropical air +0.71 of 0.70 W/m²: one CO₂ strength per interval in 850–1080 cm⁻¹ (+0.35 and +0.55). Cooling above 50 hPa on the 104 design columns, 0.66 of 0.5 K/day: two thin, hot, wet columns carry 60 % of the squares, reason unknown.
+- **Main finding:** the 54 terms are partly right by errors that cancel. Three CO₂ strengths in the window cure the doubling (−0.40) but show an error of −4.8 and −4.7 W/m² in 500–580 and 760–850 cm⁻¹; dry largest then 9.3 of 8 and 13.4 of 12.
+- **Proposed:** finer only in those intervals, about 75 terms (cap 80), cuts from spectra alone, two candidates, no adjustment. First stop 4 January. Chance of passing all by 25 January about one in three (a guess). Cost 2.5 to 2.8 times today's step (estimate).
+- **Ozone:** the sunlight heating at 7 hPa is 0.45 against 2.74 K/day in RRTMG. Place and strength are both wrong; eight published bands (Chou & Suarez 1999) at the real height give 2.67, nothing fitted. On the information year's own columns ozone in sunlight and longwave adds +0.52 K/day at 23 hPa, very roughly +14 K of the 19 K missing there, and about +2 K at 50 hPa.
+- **For the owner before the rule is frozen:** SPEC P3 criterion 2 is missed by line by line itself, 8.35 of 8 W/m² (question 340); whether the 104 design columns may stop counting (341).
+- *In plain words:* We looked for the reason why the new heat-radiation formula just failed its practice. Part of it is found: in one part of the spectrum the formula treats strong and weak carbon dioxide lines as if they were all alike. Mending only that shows a second error that it had been hiding, so both must be mended together, and the formula gets slower. The ozone in our model sits too low and absorbs too little ultraviolet light; a published table repairs that almost exactly. We propose one more week of work with a firm stop on 4 January. One limit in the plan is missed even by the exact calculation, and only the owner can decide about it.
+
+## 2026-12-28 (longwave-ozone, 2) — Ozone lines, cuts from spectra, reviewed tools; the rule text ready to be frozen (questions 340–345 decided; branch `longwave-ozone`)
+- **The rule is NOT frozen.** Text: `docs/plans/longwave-ozone.md`, section 6, with the advisor's decisions of 17:43. No column, seen or unseen, was read with the new cuts.
+- **Ozone lines: here** (HITRAN2024, 950–1200 cm⁻¹, 67 152 lines, not in git). The first report was wrong that the download broke off: the file was complete.
+- **Cuts of B1 (75 terms) and B2 (69), from spectra alone, 17:48** (`tools/lw_b_cuts.json`). The error of the CO₂ transmission falls from 1.39 / 1.13 / 0.52 to 0.18 / 0.16 / 0.13 W/m² in the window and from 1.44 / 1.07 to 0.24 / 0.20 in 500–580 and 760–850 cm⁻¹.
+- **Do the first numbers repeat?** All tables digit for digit, but for what the code review repaired (six findings; plan, section 10). One row turned: three CO₂ strengths in the window miss the heat to the ground at 20–40 kg/m², −1.526 of 1.515 (before: −1.494, met).
+- **Today's scheme against line by line on the 378 columns of P3:** 8.73 of 8 W/m² outgoing, missed; 6.83 down, met. The 54 terms 2.96 and 2.78.
+- **On the 104 design columns the 54 terms are worse than today's scheme in 4 of 74 measures,** two of them real steps back (CO₂ 1600 → 3200 ppm), one where today's scheme is right by chance to 0.01 W/m².
+- **Earth gate, one year, known runs:** today's scheme and the 54 terms both pass 17 of 19 rows of P5 (snow and cost missed). No counted row could be tripped by −2.5 W/m² at the top.
+- **Ben 1 for ten "years":** 4026 days, about 21 h at 2 threads with 75 terms (estimate); fits before 22 January.
+- *In plain words:* We now have what the next step needs: the ozone data, and the new division of the carbon dioxide lines, made without looking at a single test column. We ran all of today's first, hasty calculations again with cleaned and checked programs. Nearly every number came out the same; one that had just passed now just fails, and we say so. The rules for passing or stopping are written down and wait for the last look before they are fixed.
+
+## 2026-12-28 (longwave-ozone, 3) — The last longwave attempt misses two counted entry rows: stop (rule frozen as 6fdcb37; branch `longwave-ozone`)
+- **Read once for each candidate, B1 (75 terms) and B2 (69), tools and tables committed before (7457dc3), nothing adjusted.** Full table: `docs/plans/longwave-ozone.md`, section 11; output as it came: `docs/plans/longwave-ozone-entry/`. The unseen columns were not opened. No default, criterion or tuning changed.
+- **Missed, E2:** in 46.1 % (B1) and 42.5 % (B2) of 2000 redrawn samples of the seen columns a row of the owner's four parts breaks; limit 15 %; the 54 terms 32.9 %. The rows are the heat to the ground at 20–40 kg/m² of vapour (B1 −0.91, B2 −1.45 of 1.515 W/m²) and above 40 (+2.01, +1.42 of 2.083).
+- **Missed, O2:** longwave heating by ozone at 7 hPa, +0.17 K/day on the globe and +0.19 in the tropics against RRTMG, limit 0.15; the same for both. Cause not known (an explanation given here first is withdrawn, see entry 4).
+- **Met by both:** all 110 rows of the judging on the seen columns (the doubling row now −0.29 of 0.70, was +0.71), K1 (0 of 71 missed), polar columns of the 54 degree planet, Ben 1's air (+0.63, −0.45 W/m²), air of 137 K. O1 met (largest 0.105 K/day). O3 not tested, no ozone in the program.
+- **Tables** reach down to 116 K; the 54 terms' own values came out again at three states in each interval. On made-up air down to 125 K they change the heating by at most 0.019 K/day. Ozone from 67 152 lines, three classes; 892 lines had no width in air and got the mean one.
+- **Code review (medium):** six findings, five repaired before the reading; the sixth (the judging tool cannot build B1 or B2 yet) matters only if a judging is ever ordered.
+- **Known weakness:** thin, hot, very wet air above 50 hPa, 0.66 K/day rms, unchanged, cause unknown. **Open road:** a new form with few terms by the published method (Hogan & Matricardi 2022).
+- *In plain words:* We tried the last repair of the heat-radiation formula. On our practice columns it now passes every single test, for the first time. But for the heat that moist air sends to the ground it passes so narrowly that with a slightly different set of practice columns it would fail almost every second time. The rule, fixed beforehand, allows one in seven. So we stop here and do not open the columns kept aside for the final judgment.
+
+## 2026-12-28 (longwave-ozone, 4) — Final word of the longwave attempt; choice D read from the papers alone (branches `longwave-ozone`, `longwave-ozone-record`)
+- **Final word** at the head of `docs/plans/longwave-ozone.md`: verdict, cured, cost, known weakness, changed rows, open road. The stop is confirmed; the unseen columns stay closed.
+- **Choice D** (`docs/plans/longwave-choice-d.md`), Hogan & Matricardi 2022. No column of ours computed. From the paper: 32 terms give 0.11 K/day rms from the ground to 4 hPa and 1.38 W/m² rms for the heat sent to the ground; more terms gain little. Speed about 1.6 times today's step (estimate).
+- **Found:** a finished table with 32 terms is published with ecRad (Apache 2.0). It ends at 1.1 bar and 32 g/kg of vapour, and is trained on Earth's air with CO₂ up to 2240 ppm.
+- **Cost (estimates):** half a day to read that table on the seen columns; 2 to 3 worker days and 15 to 20 machine hours to have it in the model; a table for all our planets 6 to 10 days and 50 to 150 h more (guess). The authors' own data (700 GB) do not fit on our disk.
+- **Correction (code review of `tools/lw_ozone_why.py`, three findings):** the statement that the miss of O2 is RRTMG's side and not the form's is withdrawn. The check behind it had the opposite sign (form 0.21 K/day below RRTMG in bare air; 0.19 above in row O2), so it looked at something else. The cause of the 0.17 K/day at 7 hPa is not known. The verdict does not change.
+- **This record holds documents and readings only.** Tools, tables of strengths and four outputs stay on the branch `longwave-ozone`. The six branches with such tables carry a notice since today: sources, AER's terms word for word, research use only, not under the MIT licence.
+- **For the owner:** wait or tune now. Proposal: read the published table for half a day first, then decide.
+- *In plain words:* We closed the last attempt with a one-page verdict. Then we read how the European weather centre builds fast heat-radiation formulas. Its formula for the Earth is free to use and could be tried on our practice columns in half a day. It would not serve thick or very wet air, and a version for all our planets would take a week or two. The owner decides whether the tuning waits.
+
+## 2026-12-28 (energy-smoothing-repair) — A temperature smoothing that keeps the energy: form found, pass rule written, nothing built (questions 332, 350–352; branch `energy-smoothing-repair`) — CHECKPOINT 1
+
+Owner's decision 3 of 28 December. Papers and saved states only; no build, no run, no default changed. Plan and rule: `docs/plans/energy-smoothing-repair.md`; tool `tools/energy_smoothing_forms.py` (no code review yet), with `made_energy_restart.py` and `made_energy_read.py` from branch `investigation-dry-planet`.
+
+- **Form:** the smoothing written as a flux weighted with surface pressure (Becker and Burkhardt 2007, eq. 38, p. 1443). Its extension from their ∇² to our ∇⁸ is ours. No constant, nothing of Earth, any smoothing time.
+- **Offline, last smoothing step of saved states, energy made in W m⁻² (today / CAM's correction / flux form):** high land +0.320 / +0.598 / −0.0001; no land +0.103 / +0.003 / 0; rotation 4 +0.365 / +0.324 / 0; Earth T42 +0.016 and +0.028 / +0.130 and +0.200 / 0.
+- **So CAM's pressure-surface correction, the one first named for this repair, does not keep energy** and would make high land worse.
+- **The added term is small** (0.2 to 2 % of the smoothing) and the smoothing alone has no growing mode, from 1 s to 12 h and with relief × 3.
+- **Expected on Earth T42:** −0.018 becomes −0.03 to −0.05 (estimated); two small faults partly cancel there today. The rest of the made energy stays unexplained.
+- **Cost:** about +8 to 10 % time per step on Earth T42, +20 % for the dry core (estimated by counting; my "a few %" was too low).
+- **Open:** 350 (this form in place of CAM's), 351 (one false word on the Earth sheet), 352 (owner, later: longer Earth runs and SPEC.md line before a default).
+
+**In plain words.** Blurring the temperature made a little heat, because thin air was counted like thick air. In the new way the heat only moves from one place to its neighbour, so none can appear. On saved weather of all our worlds it works. Now it has to be built and tried inside the model.
+
+## 2026-12-28 (energy-smoothing-repair, 2) — The flux form is built, switched off; stage A stopped at its first missed row, A0 (questions 350, 351, 353; branch `energy-smoothing-repair`)
+
+Plan frozen first (10ef249). Numbers: `docs/plans/energy-smoothing-repair.md`, sections 6a and 6b. No 3-D run except the 5-day resting test. No code review, no `scripts/regress` yet.
+
+- **Built:** `[diffusion] conserve_energy` (default off) in `primitive/tdiff.rs`.
+- **Energy per level holds clearly:** 0.014 to 0.016 % of what today's form makes (12 h, 2.4 h, 10 min), 0.098 % on a CO₂ planet of 3 bar with steep relief; limit 1 %. Resting air over a mountain 0.553 m/s (today 0.555).
+- **A0 missed: 2.3e-8 against 1e-9.** Measured reason: the sum over the model's grid is not exact for p_s. On a grid twice as fine it is 2e-16. The limit was mine and was wrong for this grid. Nothing was adjusted; the test is left failing. Question 353 to the coordinator.
+- **Vapour:** Earth and the high-land world do not smooth it at all, so no water is made there. Test cases with humidity in waves make 0.0005 to 0.0007 mm/day (limit 1e-3).
+
+**In plain words.** The new blurring is in the program, switched off, and in its energy test it does what it should. One of my checks asked for more digits than the coarse grid can give, so it failed. The rule says stop and ask, not change the check myself.
+
+## 2026-12-28 (energy-smoothing-repair, 3) — The repair does what it should on four worlds: all rows of stages A and B hold except A0 as first written; A0b holds (questions 332, 353; branch `energy-smoothing-repair`) — CHECKPOINT 2
+
+Rule changed before any test was touched (bd0b792): A0 stays missed, A0b and B11 added, no bare "PASSED" possible. All numbers: `docs/plans/energy-smoothing-repair.md`, section 6c. The key stays off by default; the Earth run (stage C) is not started.
+
+- **Energy made in the air, W m⁻², before → with the repair (limit ±0.10):** high land +0.299 → −0.027; heights × 0.15 +0.087 → −0.022; no land +0.121 → +0.005; Earth T21 +0.110 → +0.006. As foreseen.
+- **The smoothing's own share:** at most 0.0001 (limit 0.01; this row decides).
+- **Dry core:** all SPEC.md M4 and M5 tests hold with the key on. Held–Suarez jets 32.4 and 33.0 m/s at 43°.
+- **Key off:** bit for bit main (2225 files, today's Earth included); an older restart continues bit for bit.
+- **High land stays calm:** no step above Courant 0.8 (largest 0.32), noise near steep land as before.
+- **Cost:** +4 % per step on Earth T42.
+- **Code review:** four findings in the reading tools, mended before the runs.
+- **Not explained:** the small loss that is now visible on land worlds (−0.02 to −0.03).
+
+**In plain words.** The air of our worlds no longer gets warm from the blurring. What is left is a loss about ten times smaller, whose reason we do not know. The usual tests of the bare air pass as before, and the program is hardly slower. The real Earth over three years comes next.
+
+## 2026-12-28 (energy-smoothing-repair, 4) — The Earth years of stage C are ready and started; nothing read yet (question 332; branch `energy-smoothing-repair`)
+
+Plan and all numbers: `docs/plans/energy-smoothing-repair.md`, section 6d, written before the run.
+- **Key off, three days: bit for bit step 1's program** (615 files, 304 s and 284 s on one thread). Step 1's years 8 and 9 stay the control.
+- Case: step 1's with the one key. Start script `tools/energy_smoothing_earth.sh`: three runs of one year, 4 threads, after the end of the hab1 run.
+- Reading tool `tools/energy_smoothing_earth.py`, tried on three known runs; it finds the 12 h run's known rain change (+0.210) again. Code review (medium) of both: three findings in the start script, mended in a copy for any second start (`tools/energy_smoothing_earth_again.sh`); none in the reading tool, three own points mended there (B11 now counts in the final word).
+- Not made: Held–Suarez with today's form (over an hour). Open, no search now: the small loss on worlds with land.
+- One line of the log (23:17, "PROOF FAILED") is void: compared before the second run had ended. The script now refuses that.
+
+## 2026-12-29 (energy-smoothing-repair, 5) — Stage C read: on three Earth years all rows hold except A0 as first written; A0b holds (questions 332, 352; branch `energy-smoothing-repair`) — CHECKPOINT 3
+
+Numbers: `docs/plans/energy-smoothing-repair.md`, sections 6e and 6f; whole sheet `docs/plans/energy-smoothing-earth-reading.txt`. Read once, no row changed.
+- **Made energy with the key:** −0.032, −0.032, −0.033 W m⁻² in years 7, 8, 9 (limit ±0.10; step 1 −0.018 and −0.020).
+- **13 rows of the plant years: 13 times "no change seen".** Runoff share only just (0.95 of its allowance). Largest Courant number 0.7987 (limit 0.8); today's model has reached 0.826.
+- Rows of P4 and P5: 24 of 24 kept. Water 5.6e-6 mm/day at most. Last waves of the wind as before. Left over 0.147 %.
+- *Information only:* net heat into the sea, 40° to 50° N −0.6 against +4.5 W m⁻² (1.5 chance errors, reads as weather); 50° to 60° S 19.8 against 17.9 (1.6 chance errors, but above all comparable years on disk: open).
+- **Question 396, decided:** years 10 and 11 of both runs, rule fixed before the start (section 6g). The key-on run began at 08:09, the control follows by itself. The long smoothing test starts only after its word.
+- **The key stays off.** Switching on is the owner's (question 352); what it would change is in section 6f. Branch taken up to origin/main (1adceb8), whose changes are documents only.
