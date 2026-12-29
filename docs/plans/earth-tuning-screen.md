@@ -31,7 +31,7 @@ Old tools stay as they are, because December's record rests on them. The new one
 
 **(4) Single years.** Runs go in yearly pieces, each with its own climatology, as in the long smoothing test; then every year has a true score and `q56_years.py` is not needed. *Trap found:* `tools/join_climatology.py` links only the **last** piece's `fields`; the cloud water and winter cloud scores read snapshots of all years. The joined folder needs links to the snapshots of every piece. Built in `tuning_score.py`, the join tool is not changed.
 
-**(5) Case files** `cases/bench/tuning/start_t42.toml` and one per candidate, made by a small script from the start case, so that only the five constants differ. Not needed for the screen's tests, but the screen needs its **output**: snapshots every 5 days of `ps ts t q rh omega cl cl_split cldwp land sic v snw`, and the climatology maps of the ladder case, `clwvi` included. **The thin output of the long smoothing test is not enough:** it leaves out `rh`, `omega` and `cl_split`.
+**(5) Case files** `cases/bench/tuning/start_t42.toml` and one per candidate, made by a small script from the start case, so that only the five constants differ. Not needed for the screen's tests, but the screen needs its **output**: snapshots every 5 days of `ps ts t q rh omega cl cl_split cldwp land sic v snw precip`, the climatology maps of the ladder case, `clwvi` included, and `precip` every hour in the `weather` stream (for the humidity row of 3a). **The thin output of the long smoothing test is not enough:** it leaves out `rh`, `omega` and `cl_split`.
 Start state: `tools/earth_smoothing_long_start.py` (branch `earth-smoothing`) converts the restart to another step and smoothing; that branch must be in main or the file be brought over.
 
 ## 3. Tests (written with the limits, before the first use)
@@ -41,7 +41,7 @@ Start state: `tools/earth_smoothing_long_start.py` (branch `earth-smoothing`) co
 | S2 | the same cloud at 8, 10, 14 µm | reflected sunlight falls each time; heat flux the same bits |
 | S3 | `r_liquid` 4.0 and 17.0 | refused |
 | S4 | offline against the model's own optics at 8 and 14 µm (`CloudOpticsParams::new`) | same bits |
-| S5 | screen, 7 old sets with the old constants on December's state (`out/q53/t42_base_both`) | cloud effects, net, rain, cover, E1–E3 and E5 equal to `out/q53/screen.json` to 1e-6, with that screen's own program (`out/q53/toyclim`); `screen_new.json` will not do, it holds a correction for a changed gas table |
+| S5 | *(narrowed on 29 Dec, before its first use: the order allows no set but today's on an Earth state; so only the run's own set and today's constants, `x81`)* screen, 7 old sets with the old constants on December's state (`out/q53/t42_base_both`) | cloud effects, net, rain, cover, E1–E3 and E5 equal to `out/q53/screen.json` to 1e-6, with that screen's own program (`out/q53/toyclim`); `screen_new.json` will not do, it holds a correction for a changed gas table |
 | S6 | set 0 against itself | every change exactly 0 |
 | S7 | cloud water of set 0 on the E4n areas | ratio exactly 1; the offline value within 5 % of the snapshots' own `cldwp` in every region |
 | S8 | C and E4n by hand | s = 1.05, 2.76, 1.98, 3.99, 1.54 gives C 1.755, E4n 3.99 |
