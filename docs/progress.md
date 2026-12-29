@@ -14491,3 +14491,23 @@ which has wide lowlands beside joined mountain ranges. Switching the finer coast
     (seed 1 upper left bay, seed 3 west tip). The staircases are gone in both.
 - The viewer averages to 0.5°, so pixel speckle of the 0.25° map hardly shows here; it will show more after piece 1.
 - **Not done:** no climate run of these worlds; no counts used as a check (their tool is not reviewed); no view at 0.25°.
+
+## 2026-12-29 (world-history-file) — P10 G5, piece 2: the moments of a plate history as files, `--history` (branch `world-history-file`, on `world-side-line`)
+
+**In plain words:** `toyclim world generate --history 2.5` now keeps 201 moments of the 500 million years beside the world. The world itself stays the
+same to the last bit. This is what the new viewer mode will show.
+
+- **Built:** `toyclim-terrain/src/history.rs` (recorder, writer, reader), `generate::history_each`, the flag. `worlds/<name>/history/`: `history.json` (times,
+  sea level, plates with pole and speed, which piece lies on top where two converge, joins, splits, hotspots) and eight float32 fields `[moment][tile]`:
+  piece, plate, crust kind, thickness, height, age, time since mountain building, hotspot crust. Values are rounded to the digits of `moment.csv` first,
+  so that G5 (b) holds as text (found by the review of PR #195: plain float32 would change about one last digit in a hundred).
+- **G5 (a), test at level 3 and measured on seed 2 at level 5:** `heightmap.npy`, `plates.json`, `moment.csv` byte-identical with and without `--history`
+  (seed 2 also against the program before this change); the history files byte-identical on 1 and 8 threads (level 3).
+- **G5 (b), test:** every number of the last moment, printed, is the text of `moment.csv`; the same for a moment on the way against `--snapshots`.
+- **Measured (seed 2, 2 threads, 2.5 Myr):** 67 s against 51 s without; 64 MB. A world made again removes the old `history/`.
+- **Review (medium) found three faults, mended:** two plates that joined in a step were still listed as converging at that moment (test added; it fails
+  without the repair); the start moment had all plates at rest (it now has the first step's motions); a failed writing of the history
+  would have left the world without its save (the history is now written last).
+- Refused: an interval that is not positive, a history above 4 GB, a folder of another format or with fields of the wrong shape.
+- **Read:** Bird (2003), G-cubed 4(3), 1027, paragraph 127 (p. 46): an edge is strike-slip if the relative velocity lies within ±20° of the edge's
+  direction, otherwise it diverges or converges. To be used by piece 4.

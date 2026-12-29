@@ -184,6 +184,8 @@ pub struct PlateMoment {
     pub filled: usize,
     /// Time of the last mountain building \[Myr\] (`PlateCrust::belt`); NaN where none.
     pub belt: Vec<f64>,
+    /// Hotspot crust on sea floor \[m\] (`PlateCrust::plume`), part of `thickness`.
+    pub plume: Vec<f64>,
 }
 
 pub struct Plates {
