@@ -69,6 +69,23 @@ pub(crate) fn rgba_image(width: usize, height: usize, px: &[u8]) -> Option<Gd<Im
     )
 }
 
+/// Elevation \[m\], or the land fraction, of a heightmap on a `width` × `height` grid; none if the
+/// heightmap has fewer rows than that.
+pub(crate) fn fine_relief(
+    path: &std::path::Path,
+    width: i64,
+    height: i64,
+    land: bool,
+) -> Option<Gd<Image>> {
+    let (w, h) = (usize::try_from(width).ok()?, usize::try_from(height).ok()?);
+    let (data, nlat, nlon) = toyclim_core::io::heightmap::read(path).ok()?;
+    if nlat < h || nlon < w || h < 2 {
+        return None;
+    }
+    let r = toyclim_core::atlas::Relief::from_heights(&data, nlat, nlon, w, h);
+    rf_image(w, h, if land { &r.land } else { &r.elev })
+}
+
 struct ToyclimExtension;
 
 // SAFETY: required by gdext to register the extension entry point; this is the only
@@ -383,6 +400,18 @@ impl ClimateModel {
     fn get_relief_image(&self, width: i64, height: i64) -> Option<Gd<Image>> {
         let r = self.relief(width, height)?;
         rf_image(r.width, r.height, &r.elev)
+    }
+
+    /// As [`Self::get_relief_image`]; null if the heightmap has fewer rows than `height`.
+    #[func]
+    fn get_fine_relief(&self, width: i64, height: i64) -> Option<Gd<Image>> {
+        fine_relief(self.heightmap.as_deref()?, width, height, false)
+    }
+
+    /// Land fraction of [`Self::get_fine_relief`].
+    #[func]
+    fn get_fine_land(&self, width: i64, height: i64) -> Option<Gd<Image>> {
+        fine_relief(self.heightmap.as_deref()?, width, height, true)
     }
 
     /// Land fraction of the case's heightmap on a `width` × `height` grid (FORMAT_RF).

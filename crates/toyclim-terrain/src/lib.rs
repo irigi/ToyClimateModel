@@ -19,6 +19,7 @@
 
 pub mod edit;
 pub mod elevation;
+pub mod fine;
 pub mod generate;
 pub mod grid;
 pub mod history;

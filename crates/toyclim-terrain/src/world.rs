@@ -177,6 +177,7 @@ pub fn import_world(req: &ImportRequest) -> Result<WorldFiles, String> {
     std::fs::create_dir_all(&files.dir).map_err(|e| format!("{}: {e}", files.dir.display()))?;
     // a world made again must not keep the old world's history
     crate::history::remove(&files.dir)?;
+    crate::fine::remove(&files.dir)?;
     toyclim_core::io::npy::write(&files.heightmap, &h.data, &[h.nlat, h.nlon])
         .map_err(|e| format!("{}: {e}", files.heightmap.display()))?;
     let json = serde_json::to_string_pretty(&world_json_with(req, h, hash, Some(&read)))
@@ -201,6 +202,8 @@ pub struct GenerateRequest {
     pub snapshots_myr: Vec<f64>,
     /// Keep the history's moments every so many Myr in `history/` ([`crate::history`], SPEC.md G5).
     pub history_myr: Option<f64>,
+    /// Put the fine relief of the last moment, on so many rows, in place of the heightmap ([`crate::fine`]).
+    pub fine: Option<usize>,
 }
 
 /// Run the history, write its last moment through the import path ([`import_world`], format
@@ -241,7 +244,7 @@ pub fn generate_world(
         }
     });
     let wall = t0.elapsed().as_secs_f64();
-    let (z, nlat, nlon, m, report) = finish(&mut h, req.seed, &req.settings);
+    let (z, nlat, nlon, m, mut report) = finish(&mut h, req.seed, &req.settings);
     // acceptance row 2 (owner's ruling 1 of question 107): the start's land fraction on the icosphere
     // and on its map, and the water kept to 1e-9; a world that misses it is not written
     if report.water_error > 1e-9 {
@@ -324,6 +327,9 @@ pub fn generate_world(
     // last: if this fails (a full disk), the world itself is complete
     if let Some(r) = recorder {
         r.finish(&h, req.seed).write(&files.dir)?;
+    }
+    if let Some(nlat) = req.fine {
+        crate::fine::refine_world(&files, &mut report, nlat, req.threads)?;
     }
     Ok((files, report))
 }
