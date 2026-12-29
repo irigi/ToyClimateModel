@@ -128,7 +128,8 @@ def stop(test, control, judged):
 
 def code(p):
     f = p.parent / f"{p.name}.done"
-    return f.read_text().strip() if f.exists() else None
+    c = f.read_text().strip() if f.exists() else ""
+    return c if c.isdigit() else None  # an empty or broken file is no end of a year
 
 
 def check(year):
@@ -160,6 +161,7 @@ def check(year):
     if bad:
         (O / "NOT_HELD").write_text(f"year {year}: {'; '.join(bad)}\n")
         raise SystemExit(3)
+    (O / f"silent_y{year}").touch()
 
 
 # ---- the reading ------------------------------------------------------------------------------------------------------
@@ -265,7 +267,7 @@ def flat(d, at=""):
 
 def planned(years):
     """What keeps the pair from being read."""
-    why, cfg = [], {}
+    why, cfg = [f"the stop rule was not read for year {y}" for y in years if not (O / f"silent_y{y}").exists()], {}
     for a in ARMS:
         for y in years:
             p = O / a / f"y{y}"

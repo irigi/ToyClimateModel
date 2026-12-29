@@ -217,8 +217,10 @@ As in section 5. Where that left a gap:
 ### 7.4 The reading in numbers (`tools/earth_smoothing_long.py read`, once)
 - Rows, allowances and formulas are those of the T42 years, imported and not edited; allowances × √(2/5) = 0.63. The ladder's sheet took 96 steps a day for granted; the tool gives it the run's own number.
 - As in stage C, because section 5 leaves it open: the 13 rows are the 11 errors, humidity on rainless days (either way counts as "worse") and evaporation of land. **A row of section A missed, or a row of P4 or P5 lost, means "not passed"**; such a row counts as passed if it passes in every judged year.
-- "Undecided" would ask for two more years of both runs, 6.4 h, so past 24 h: the owner is asked first.
+- "Undecided" would ask for two more years of both runs, 6.4 h, so past 24 h: the owner is asked first. The script does not do it by itself. **Fixed now, as in stage C:** only the two new years (14 and 15) count, two against two, with that one row and its unscaled allowance; "worse" means "not passed", else the row holds. The other rows are not judged again; the stop rule goes on.
 - **Tried on known years:** stage C, years 8 to 11, against its control, four against four: 13 times "no change seen", the largest 0.68 of the allowance (runoff share); all 18 values "no change seen"; P4/P5 the same rows in all eight years. Made energy: the control *without* the energy repair misses its own share (0.033 against 0.01), as it must. The sheet of year 9 repeats its older one in every row.
+
+**Code review** (medium, 29 December, driver and tools): three findings. (1) A power cut could leave an empty end mark that read as "the model stopped itself": marks are now written whole or not at all, and a broken one means "year not finished". (2) `read` could have said "held" although the stop rule had not been read for a year: it now asks for a mark of every year. (3) The two more years of "undecided" were not provided for: fixed in words above, not in the script.
 
 ### 7.5 What this test will not show
 - Whether the shorter step is needed at 12 h, or another smoothing time would do better.

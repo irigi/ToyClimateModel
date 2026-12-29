@@ -13241,6 +13241,19 @@ Decided by the advisor in the owner's place on 2026-12-28. The coordinator had p
 The owner's decision of 2026-12-28, given to the advisor ("Yes to all four as you advise, pass it on"). Docs only. A run that misses the settling test may go on once for ten more "years", fixed beforehand and read alone; both pieces are reported; never a third. Verdicts given before stay as they are.
 *Why:* a planet without any trend misses the 0.02 K/yr by chance in about 7 % of cases if its yearly means scatter by 0.1 K, and in about 36 % at 0.2 K. *What it costs:* a planet that still drifts has two chances of being called settled in place of one; that is why both pieces are reported.
 
+## 2026-12-29 (2) (earth-smoothing) — The long T42 Earth test of 12 h smoothing made ready, not started (branch `earth-smoothing`)
+
+Section 5 of `docs/plans/earth-smoothing-t21.md` is frozen, section 7 says how it is done. The start waits for the coordinator's word.
+
+- **Pair:** 12 h against 2.4 h, both with a step of 10 min, the repaired roughness of the sea and the energy repair, from one start state (the gate's day 2191.5). Program of stage C, no build.
+- **Timed:** 31.4 s a day with both side by side on 4 threads each, 3.2 h a year. Six judged years would take 25.5 h, five take 22.3 h: **five judged years after two left out**, by the written rule.
+- **Disk:** 18 to 19 GB for both (estimated), after thinning the output; no row of the reading is lost, and the thin output ends in the same state bit for bit.
+- **Stop rule tried:** silent in 20 of 20 cases on the saved years with 15 min; fires on 11 of 11 spoilt sets of numbers.
+- **Code review** (medium): three findings about breaks and marks of the driver and the case "undecided", all mended.
+- **Reading tried:** four years of stage C against four of its control: 13 rows and 18 values "no change seen".
+
+*In plain words:* everything for the long test is prepared and tried on old runs. The test itself takes about a day and will say whether the weaker smoothing can be kept on the fine grid for years without trouble.
+
 ## 2026-12-24 (vegetation-tuning-reading) — Vegetation, land evaporation and the tuning: plants have no resistance in plan or code; vegetation makes the land evaporate more (question 290; branch `vegetation-tuning-reading`)
 
 A reading: code, records, saved output, papers. Nothing built or run; steps 8–10 stay paused. All of it: `docs/plans/vegetation-tuning-reading.md`; tool `tools/vegetation_evaporation.py`.

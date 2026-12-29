@@ -18,6 +18,8 @@ flock -n 9 || { echo "at work already"; exit 8; }
 say() { echo "$(date '+%F %T') $*" | tee -a "$O/done.txt"; }
 halt() { say "STOP ($1): $2"; exit "$1"; }
 free() { df --output=avail -BG "$O" | tail -1 | tr -dc 0-9; }
+note() { printf "%s\n" "$1" >"$2.new" && sync "$2.new" && mv "$2.new" "$2" || halt 10 "could not write $2"; }  # whole or not at all
+ended() { grep -qxE "[0-9]+" "$1.done" 2>/dev/null; }  # an empty or broken .done is no end of a year
 whole() { [ -f "$1/run_health.json" ] && [ -f "$1/restart/restart.json" ]; }
 stopped_itself() { [ "$1" -lt 128 ] && grep -qE 'step [0-9]+ \(t = ' "$2"; }
 [ ! -e "$O/LAST" ] || [ "$(cat "$O/LAST")" = "$LAST" ] || halt 7 "the number of years was fixed as $(cat "$O/LAST")"
@@ -35,7 +37,7 @@ for y in $(seq $FIRST "$LAST"); do
   for a in 2p4h 12h; do
     d=$O/$a/y$y
     [ "$(cat "$d.done" 2>/dev/null)" = 0 ] && { whole "$d" || halt 1 "$d is marked as done but is not whole"; continue; }
-    [ ! -e "$d.done" ] || continue  # the model stopped itself: the check names it
+    ended "$d" && continue  # the model stopped itself: the check names it
     arms+=("$a")
   done
   if [ ${#arms[@]} -gt 0 ]; then
@@ -47,7 +49,7 @@ for y in $(seq $FIRST "$LAST"); do
       [ ! -e "$d" ] || mv "$d" "$d.unfinished_$(date +%s)" || exit 7
       mkdir -p "$O/$a" && "$PY" tools/earth_smoothing_long.py case "$a" "$y" "$d.toml" || halt 1 "the case of $a, year $y"
     done
-    echo "$LAST" >"$O/LAST"
+    [ -e "$O/LAST" ] || note "$LAST" "$O/LAST"
     say "year $y: start (${arms[*]}), $(free) GB free"
     t0=$SECONDS n=0 cut=
     for a in "${arms[@]}"; do
@@ -72,9 +74,9 @@ for y in $(seq $FIRST "$LAST"); do
         if kill -0 "$p" 2>/dev/null; then still+=("$a"); continue; fi
         wait "$p"; rc=$?
         say "$a y$y: rc=$rc, $((SECONDS - t0)) s"
-        echo $((SECONDS - t0)) >"$d.seconds"
-        if [ $rc = 0 ] && whole "$d"; then echo 0 >"$d.done"
-        elif [ $rc != 0 ] && stopped_itself $rc "$d.log"; then echo $rc >"$d.done"; say "$a: the model stopped itself in year $y, a result"
+        note $((SECONDS - t0)) "$d.seconds"
+        if [ $rc = 0 ] && whole "$d"; then note 0 "$d.done"
+        elif [ $rc != 0 ] && stopped_itself $rc "$d.log"; then note $rc "$d.done"; say "$a: the model stopped itself in year $y, a result"
         else [ -n "$cut" ] || bad=$((rc ? rc : 1)); fi
       done
       left=("${still[@]}")
