@@ -14063,6 +14063,8 @@ What each letter means, as it was put to the owner:
 
 **World side line, checkpoint A (29 Dec 18:20; branch `world-side-line`, 1c3db6b; pictures opened by the coordinator).** Seeds 1 to 3 in the real viewer, before and after. The staircases go and the land gets texture, by the fine relief itself; the finer coasts add small capes and islets and some torn spots. Still ugly: even dimples on land and sea floor, shapes of tile size, mountains as plateaus, hardly any shelf. **Question L to the owner: finer coasts on for generated worlds? Worker's and coordinator's advice: off, decide again after piece 5.** The shelf is in no piece; to be priced at checkpoint C. Pieces 2 and 3 have been ordered; they do not depend on L.
 
+**World side line, checkpoint B (29 Dec 19:27): pieces 2 and 3 done, accepted.** Merge order sent for **#195 (ac2017a), #196 (b744b81), #197 (8250677)**, stacked, in this order; decision: the owner's yes of 29 Dec to pieces 0 to 4 and to G5. No physics file, default or plate rule touched. G5: (a), (b), (e) met (60 frames a second on the built-in graphics), (d) met for the five layers, (c) belongs to piece 4, (f) waits for the owner's look. Ordered next: piece 4, then piece 1, to checkpoint C with prices for the shelf and the land's height.
+
 ## 2026-12-24 (vegetation-tuning-reading) — Vegetation, land evaporation and the tuning: plants have no resistance in plan or code; vegetation makes the land evaporate more (question 290; branch `vegetation-tuning-reading`)
 
 A reading: code, records, saved output, papers. Nothing built or run; steps 8–10 stay paused. All of it: `docs/plans/vegetation-tuning-reading.md`; tool `tools/vegetation_evaporation.py`.
