@@ -239,6 +239,10 @@ The paper names regimes with two lengths. One is nearly fixed by the period alon
 | both open, or both frozen | next pair 5 points lower, or higher; if a step jumps over both thresholds, halve it; at most three pairs, then undecided |
 
 - One sunlight is enough because, from the same start, less light can only freeze a planet more easily. That is assumed, not tested.
+- **Decided on 29 Dec (381), after the information pair at 82.5 % was read, so with that pair known; none of the three cases arose in it:**
+  a) one planet frozen or open, the other undecided after 49 years: **undecided, no next pair, ask.**
+  b) a planet settled with ice between 90 and 99 % is neither open nor frozen: undecided, the same as a).
+  c) the settling test is looked at after every year and the first pass counts, as before; the ten-year trends of all years are printed beside the pass.
 - **Size, only after the sign:** the paper's thresholds are 92 % (Sun) and 73 % (AD Leo), 19 points apart. One model with other physics: ±30 % (P-2), so **13 to 25 points**. Each threshold must be known to 2 points, about 8 more runs. **Until then item 5 reads "sign met at T21, size open", not "met"** (373). A wrong sign ends the item.
 - *Tried once:* no old run has this set-up.
 

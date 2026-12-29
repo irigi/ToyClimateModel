@@ -377,6 +377,9 @@ def item5(out):
         for i in range(len(r.years)):
             print(f"  year {i + 1:2d}: ice {ice[i]:.3f}  T_s {ts[i]:.2f} K  albedo {alb[i]:.3f}")
         print(f"  the rule's state: {word} ({why})")
+        if len(r.years) > 10:  # decided with question 381: the first pass counts, the trends of all years stand beside it
+            tr = [summary(ts[e - 10 : e])[2] * G_EARTH_YEAR / r.block for e in range(11, len(ts) + 1)]
+            print("  ten-year trends from year 11 on [K/yr]: " + " ".join(f"{x:+.3f}" for x in tr))
     print("\nTo be read one way only (question 379): our bright ice and snow help the expected sign. The reverse sign would point to a "
           "fault; the expected sign says little.")
 
