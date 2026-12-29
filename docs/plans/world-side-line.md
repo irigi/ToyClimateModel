@@ -1,0 +1,128 @@
+# Side line of the world generator: less blocky worlds and a plate-history mode — plan with prices
+
+2026-12-29, branch `world-side-line-plan` (from main 440afa3). Planning only: no code, no SPEC.md change. It works out the
+advisor's plan that the owner read (29 Dec). Marks: **[m]** measured, **[e]** estimated, **[g]** guessed.
+
+## In plain words
+- **Why your world looks blocky.** The plate simulation works with tiles about 235 km wide. `generate` paints each tile in one
+  height and stops. The viewer draws that map faithfully; it does not draw the climate grid.
+- **Most of the cure exists but is not joined up.** A separate command turns the same world into fine relief in 37 seconds. I
+  ran it on a fresh world: the hexagons on the coasts mostly go, and the land gets texture
+  (`docs/figures/P10/side-line/globe_today_and_fine.png`, `closeup_today_and_fine.png`).
+- **It is not finished.** Up close the fine land is evenly bumpy like orange peel, and it has almost no plains.
+- **One cause of the missing plains is deeper than we had written down.** After 100 million years of plates nearly all land stands
+  high: 5 % of it lies below 500 m, against 53 % on Earth. Fine relief alone cannot make lowlands out of that.
+- **The plate history can be saved already,** but only as text files that no viewer opens, without the plates' motion.
+- **What you could see first:** the fine world in the viewer after about 1 hour of work, a first playable plate history after
+  4 to 6 more. The whole line without the plains is about 15 hours of agent work, most of it waiting for builds and tests.
+
+## 1. Why it looks blocky
+- **The owner's world is no longer on this disk.** I searched for `run30_plates_s1` by name: only its viewer picture is left
+  (`docs/readme/generated_world.jpg`). It was seed 1 of the generator of 18 Dec, run 30 days at T21, in a work folder that is gone.
+- The picture shows six-sided steps on every coast, single tiles as islands, and wide areas in one colour.
+- **I made seed 1 again** with today's generator (1 thread, 114 s, `out/worldplan/worlds/plates_s1`, git-ignored). It is a *different*
+  world, because the plate rules changed on 18 and 19 Dec: land 0.277 against 0.272 **[m]**.
+
+| Stage | Grid | What happens |
+|---|---|---|
+| plate history | 10 242 tiles, 235 km | the only source of heights |
+| `heightmap.npy` from `generate` | 0.5° (360 × 720) | each pixel takes its nearest tile's height: no new detail |
+| viewer, Relief | 0.5° (`DISPLAY_W` 720), smoothed between pixels | reads the heightmap, **not** the T21 climate grid |
+| `toyclim world remap --coasts` (exists) | 0.25° (720 × 1440) | writes `relief/relief.npy`; **nothing copies it to `heightmap.npy`** |
+
+- So three joints are missing: `generate` does not call the remap; the remap does not replace the heightmap (by design, until its
+  steps are finished); and the viewer would average a 0.25° map back to 0.5°.
+- **A bridge without code exists:** `toyclim world import relief.npy` made a loadable world from it in 0.03 s **[m]**. I did not
+  open that world in the viewer. The two figures are my own drawings in the viewer's colours, not screenshots.
+- The remap does not yet keep the water: land went from 0.277 to 0.288 **[m]** (step d of the relief design, not built).
+
+## 2. Plate history: what is saved
+- **By default only the last moment:** `moment.csv` (0.5 MB) and `plates.json` (the full state, 4.9 MB on another world).
+- `--snapshots 5,10,…` writes earlier moments as `moment_<t>.csv`. I wrote 99 of them: 54 MB of text, all in the 114 s **[m]**.
+  Their share of that time was not separated; about 5 % **[e]**.
+
+| Per moment | In the CSV | Missing |
+|---|---|---|
+| per tile | piece, plate, continental or not, thickness, height, age, time since mountain building | volcanic (hotspot) crust |
+| per plate | – | **pole and speed**; only the last moment has them (`plates.json`) |
+| edges | can be found where neighbours differ in plate | **kind** (needs the motion) and which side sinks |
+| events | – | joins and splits with times: in the final `plates.json` only |
+| world | – | sea level; hotspot places are in `plates.json` |
+
+- **Size:** as plain `float32` arrays (the writer exists) about 0.33 MB a moment: **33 MB** at 5 Myr steps, 66 MB at 2.5 Myr **[e]**. Packed
+  integers would take 0.13 MB, compressed 0.05 MB **[m]**; not worth a new format now.
+- **Step:** the simulation steps by 1.25 Myr. The fastest plates cross about two tiles in 5 Myr and one in 2.5 Myr. Proposal: 2.5 Myr.
+- **Time to write:** about 15 s more per world at 2.5 Myr **[e]**.
+
+## 3. The mode in the viewer
+- **An own mode beside Explorer and Expert** in the same program (`main.gd` already switches modes), not a page of the Explorer: the
+  Explorer needs a climate run, and its times are months. This keeps the physics maps untouched.
+- **Reused:** globe, flat map, camera, class colours, coast lines, hill shading, screenshots, start page.
+- **New:** a file `history/` in the world folder; a reader in Rust (`toyclim-godot` gains a dependency on `toyclim-terrain`); one
+  panel script. Rust makes the pictures and finds the edges; the script only shows them, as SPEC.md P9 asks.
+- **Data path:** `generate --history 2.5` → `worlds/<name>/history/` (`history.json`: times, sea level, plates with pole and speed,
+  joins, splits, hotspots; `.npy` fields `[moment][tile]`) → viewer. No exporter is needed. Older worlds are generated again.
+- **It will look tiled too**, since the history has 235 km tiles. Heights are blended between tile centres on screen; plate and
+  crust type stay sharp. The caption says so. Fine relief for every moment would cost 1–2 h per world, so no.
+- **Edge kinds** come from the relative motion across each edge: apart, together, sideways. The dividing angle must be read from Bird (2003)
+  before coding. Colours follow the plate's number; a join or split shows as a marked event, since numbers change there.
+- **Speed target:** 30 frames a second while playing at 1600 × 900 on the built-in Intel graphics; a world opens in 2 s; a moment is
+  ready in 30 ms **[g]**. A plain Explorer frame took 1.8–2.3 ms there **[m, 17 Dec]**.
+- **Tested without a person:** Rust tests on a made-up world of two plates with known edge kinds; a headless check that opens a
+  world, steps through all moments and layers, and compares clicked values with the file; screenshots under a virtual display.
+
+## 4. The open faults of the fine relief
+
+| Fault | Known (measured) | Tried | Next step | Check and stop |
+|---|---|---|---|---|
+| **Tile grid at continental margins** | steep pixels sit on tile edges 1.31–1.37 × chance on land (limit 1.10, Earth 1.02); was 2.0. All of it from margins; narrow seas limit how far a coast may move | smooth tile means (withdrawn: fits Earth worse); coasts finer than tiles (large gain); a wider weight (no gain) | measure again after the speckle repair; no new method known | seeds 1–3 and Earth, `g2_grid_test.py`. One round; if above 1.10, it stays NOT MET and is recorded |
+| **Speckled coast** | where the coast shift folds, neighbours take heights from far apart (question 202). **New:** one-pixel islands 0 → 51 after the coast step → 214 after the *texture* step (Earth 115). So the fold is only part of it | nothing yet | (a) a shift that cannot fold, refitted once on Earth; (b) look at the texture step near sea level | no fold (exact test); one-pixel islands and lone peaks near coasts at most 1.25 × Earth's (now 1.8 × both). Two rounds, then stop |
+| **No plains, too steep** | median land slope 0.0056 on Earth's own moment, 0.0087 on seed 1, Earth 0.0022; land flatter than 1 in 1000: 1 % on seed 1, Earth 28 %. Texture is spread evenly; real land is part flat, part rough | erosion strength (no help) | roughness drawn per region from Earth's real spread; only then deposition by rivers (both papers are here) | fit on Earth only: median slope within 1.5 ×, flat share at least half of Earth's. One round each, then report |
+| **Land stands too high** (behind the third) | land below 500 m on seed 1: 43 % at 5 Myr, 10 % at 100, 3 % at 250, 5 % at 500; Earth 53 %. Continents shrink and the kept water sits in old, deep sea floor (diagnosed 18 Dec) | sourced start, stretched margins | **not in this line:** it would change the plate rules. Way round: choose an early moment | – |
+
+Limits marked in the last column are proposals; the coordinator fixes them before the first number they judge. The new counts are from one
+world at 0.25°, with a simple count of mine (`out/worldplan/look.py`), not a reviewed tool.
+
+## 5. Pieces, order, prices
+Hours are an agent's wall-clock hours with builds, tests and review at 2 threads **[e]**. "Machine" is computing at 1–2 threads, builds not
+counted. Only generating (2 min) and the remap (0.6 min) are measured.
+
+| # | Piece | Hours | Machine | The owner sees | Needs | Risk |
+|---|---|---|---|---|---|---|
+| 0 | Show: existing fine relief of seeds 1–3, imported, opened in the viewer | 1 | 10 min | **Checkpoint A:** 3 worlds, before and after | – | low |
+| 1 | Join up: `generate --fine` in one step; viewer reads relief at 0.25° | 2–3 | 10 min | same worlds from one command | A | low |
+| 2 | History file (`--history`), with tests | 1–2 | 10 min | – | SPEC addition | low |
+| 3 | Mode, first version: globe and map, slider, play; relief, plates, crust type, crust age, sea-floor age | 3–4 | 5 min | **Checkpoint B:** 10 pictures and a short film | 2 | medium: looks tiled |
+| 4 | Edges by kind, motion arrows, belts, hotspots, events, click | 3–4 | 5 min | **Checkpoint C** | 3 | medium: edge kinds flicker |
+| 5 | Speckled coast, then the margin grid measured again | 2–3 | 30 min | **Checkpoint D:** coasts close up | A | medium |
+| 6 | Plains 1: roughness by region | 3–4 | 40 min | **Checkpoint E:** land close up | 5 | high: may not look better |
+| 7 | Plains 2: deposition by rivers | 4–6 | 60 min | as E | 6 | high |
+| – | Generator panel in the viewer | 6–10 **[g]** | – | – | owner | not planned |
+
+- **Sum:** pieces 0–5: 12–17 h; with the plains 19–27 h.
+- **Order:** 0 first. Then 2, 3, 4 (one worker) beside 1, 5, 6, 7 (another). Alone: 0, 2, 3, 1, 4, 5, 6, 7.
+- **First to show within a few hours:** piece 0 after about 1 h, piece 3 about 4–6 h later.
+- **Load on the physics:** at most 2 threads a worker, 4 with both; about 3 h of computing in all, no run above 5 min. A new
+  work folder needs its own build (about 5 min at 2 threads **[m, 18 Dec]**) and some GB of disk. The line stops whenever asked.
+- The acceptance test of the plate rules (about 35 min) is not needed: no piece changes them. A test shows the heightmap is unchanged.
+
+## 6. Draft for SPEC.md (P10, after G3; for the owner's approval)
+> - **G5, plate-history mode:** `toyclim world generate --history <Myr>` keeps the history's moments in `worlds/<name>/history/`. A third
+>   viewer mode shows them: time slider and play; layers relief, plates, crust type, crust age, sea-floor age; plate edges by kind, belts,
+>   hotspots, plate motion; a clicked place's plate, crust thickness and age; globe and flat map. It reads no climate run and
+>   changes no plate rule. Heights blended between cells are labelled as such.
+>
+> **Accept:** (a) `heightmap.npy` and `plates.json` are byte-identical with and without `--history`, and the history files on 1 and 8 threads;
+> (b) the last moment in the file equals `moment.csv` to its printed digits; (c) on a two-plate test world every edge
+> cell gets the known kind (spreading, sinking, sliding); (d) headless: every layer of every moment draws, and values at 20
+> clicked places equal the file's; (e) at least 30 frames a second in play at 1600 × 900 on the owner's machine (built-in Intel graphics); (f) screenshots
+> of every layer at start, middle and end in `docs/figures/P10/`, looked at and described; the owner checks the visuals.
+
+## 7. What only the owner can decide
+1. May the line start, and with which pieces? Proposal: 0–5, and the plains only after checkpoint D.
+2. The SPEC.md addition above.
+3. The finer coasts are off "until the owner has seen them". After checkpoint A: on for generated worlds?
+4. Should `generate` make the fine world by default, or only with `--fine`? Proposal: with the flag until checkpoint D.
+5. High land and few lowlands: record as a known limitation (proposal), or open the plate rules again later as their own work?
+6. Does the old-sea-floor limitation stay as recorded? The advisor and I propose yes.
+7. The generator panel: wanted at all, and when? Proposal: not now.
