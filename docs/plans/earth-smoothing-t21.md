@@ -37,8 +37,8 @@ Not to be seen: an answer of the ocean (it is prescribed), rare events, and whet
 
 **Code review (medium) before the start:** three findings, mended: a killed program would have counted as the model's own stop; a stopped 12 h run would have printed no result; one P4/P5 row near its limit could have made a "clear harm" by chance.
 
-## 5. DRAFT: the long T42 Earth test for 12 h (questions 332, 355 and 356, decided 2026-12-28; NOT to be started)
-**It waits for the repair of the made energy. If that repair does not pass, this test does not start and the owner is asked.**
+## 5. The long T42 Earth test for 12 h (questions 332, 355 and 356, decided 2026-12-28; FROZEN 2026-12-29 with section 7, before any start)
+**The repair of the made energy has passed (stage C, question 396).** Program, cases, start, number of years and the wording of the rules in numbers: section 7. Nothing below was changed; where section 7 fills a gap, it says so.
 
 **The pair.** 12 h against a 2.4 h control of equal length: same repaired program with **the energy repair switched on in both**, same start, yearly pieces.
 **The case is stage C's: step 1 of the ladder, with the repaired roughness of the sea for heat and vapour** (also the case of the three 12 h years). **This is not today's defaults: that key is off by default. So the test speaks for the model with that repair, and the result must say so.**
@@ -185,9 +185,42 @@ P4/P5: 22 of 25 rows pass in both; none lost, none gained.
 
 *Expected and found:* "too strong", more energy near the cut-off, a little higher Courant number and the clouds came as expected. **Not as expected:** I guessed no sign for rain and temperature, and both changed. The smoothing takes less kinetic energy out (3.06 → 2.53), as at T42 (1.71 → 1.31).
 
-## 7. The long T42 test: notes of the preparation (UNFINISHED, 2026-12-29; nothing built, timed or started)
-Section 5 is not frozen yet. Found so far, by reading only:
-- **A restart is refused when the step or the smoothing time differs** (`check_restart_numerics`: `dt`, `[diffusion]`, fixer, transport, sponge). So both runs need a labelled copy of the restart with a changed settings record, as in stage C. Still to look at: how the model time follows from the step number, and the older of the two saved states, which lies 15 min back and not 10.
-- **The frozen sheet takes 96 steps a day for granted** (`tools/ladder_sheet.py`, `snaps`, `month`, section D). With 10 min there are 144. It must take the step from the run, and give the same numbers as before on the old years.
-- **Disk, one stage C year:** weather 3.4 GB (25 fields, 138 MB each), climatology 1.2 GB, of which 0.96 GB are the twelve monthly budget folders, snapshots 0.6 GB, stations 0.09 GB. Which weather fields the rows need is not worked out yet.
-- Program: `tcm-wt-physfix/out/energy_smoothing/bin/toyclim_1f372f342b52`, sha256 fa7ebb49….
+## 7. The long T42 test, made ready (2026-12-29; written before the start; the start waits for the coordinator's word)
+### 7.1 The runs
+| | |
+|---|---|
+| program | `toyclim_1f372f342b52`, sha256 fa7ebb49…, a copy of stage C's; nothing was built |
+| cases | `cases/bench/smooth_t42/TEST_ONLY_earth_t42_2p4h.toml` and `..._12h.toml`; they differ in `[diffusion] tau` and the description alone. Against stage C's: step 10 min and less output |
+| keys on in both | `[diffusion] conserve_energy`; the smooth-surface roughness of the sea for heat and vapour. Not today's defaults |
+| start | one state for both: the gate's restart of day 2191.5, the one of stage C |
+| years | model years 7 to 13; **7 and 8 left out, 9 to 13 judged (five)** |
+| driver | `cases/bench/smooth_t42/TEST_ONLY_run.sh 13`: both side by side, 4 threads each, one folder a year, then the stop rule, then the next year |
+
+- **Start states** (`tools/earth_smoothing_long_start.py`): the model refuses a restart with another step or smoothing, and reckons its time as steps × step. So the steps are × 1.5, the older of the two saved states is put 10 min back in place of 15 (straight line between the two, as in `restart_regrid.py`), and the settings record is changed. Checked: all arrays of both starts are the same bytes.
+- **Timed,** 12 days, both side by side, another run of 4 threads beside: 31.3 and 31.5 s a day, so **3.2 h a year. Six judged years: 25.5 h, over 24 h. Five: 22.3 h. So five, by the written rule.** It is 1.7 h under the limit; stage C's years of the same case varied by 20 % with the load of the machine, so the pair can end above 24 h. The number of years stays five then.
+
+### 7.2 Output
+- **What the reading opens was logged**, file by file, on year 9 of stage C. Kept: hourly rain, low, middle and high cloud and the winds at 200 and 850 hPa; all climatology maps; the snapshots the rows use; stations. Left out: 17 fields of the hourly stream, the monthly budget folders, 17 snapshot fields. In years 7 and 8 only the winds, every 6 h, for the stop rule.
+- **No row of the reading is lost and none is computed in another way.** Two groups of the ladder's sheet that this test never reads fall away: tropical storms, and the air 10 m over the sea.
+- Half a day with the full and the thin output ends in the same state bit for bit.
+- **Disk:** about 1.6 GB a judged year and 0.6 GB a year left out, so **18 to 19 GB for both runs** (estimated from the timing run and stage C).
+
+### 7.3 The stop rule in numbers (`tools/earth_smoothing_long.py check`)
+As in section 5. Where that left a gap:
+- **Growth at 200 hPa** is looked for from the second judged year on, over the judged years only (years 7 and 8 hold the change from 2.4 h to 12 h itself): ln of last three waves / power law by month, less the mean of the same calendar month, a straight line in the year; "growth" above 2.8 standard errors. Months are taken as independent.
+- **Hook:** the twelve months of the year just ended.
+- **Temperatures:** the year just ended against the smallest and largest of all the control's years so far. The skin at every step, the air from the snapshots.
+- If the *control* stops itself there is no word; the script stops and I report.
+
+**Tried.** *On the eight saved years 8 to 11 of stage C and its control (15 min, 2.4 h), each against the other, for every number of years: silent in all 20 cases.* Largest growth 1.2 standard errors. Coldest skin of a single year 186.1 to 189.9 K, so the 5 K are wider than what years differ by. *On spoilt numbers: 11 of 11 fire, each for its own reason;* a vertical number of 0.95 is only listed.
+
+### 7.4 The reading in numbers (`tools/earth_smoothing_long.py read`, once)
+- Rows, allowances and formulas are those of the T42 years, imported and not edited; allowances × √(2/5) = 0.63. The ladder's sheet took 96 steps a day for granted; the tool gives it the run's own number.
+- As in stage C, because section 5 leaves it open: the 13 rows are the 11 errors, humidity on rainless days (either way counts as "worse") and evaporation of land. **A row of section A missed, or a row of P4 or P5 lost, means "not passed"**; such a row counts as passed if it passes in every judged year.
+- "Undecided" would ask for two more years of both runs, 6.4 h, so past 24 h: the owner is asked first.
+- **Tried on known years:** stage C, years 8 to 11, against its control, four against four: 13 times "no change seen", the largest 0.68 of the allowance (runoff share); all 18 values "no change seen"; P4/P5 the same rows in all eight years. Made energy: the control *without* the energy repair misses its own share (0.033 against 0.01), as it must. The sheet of year 9 repeats its older one in every row.
+
+### 7.5 What this test will not show
+- Whether the shorter step is needed at 12 h, or another smoothing time would do better.
+- The behaviour of 12 h on today's defaults, on other planets, or with an ocean that answers.
+- A slow growth of the last waves below about 3 % a year (2.8 × the 0.9 % seen with four years).

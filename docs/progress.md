@@ -13223,6 +13223,7 @@ Information only, no proposal. Tables: `docs/plans/earth-smoothing-t21.md`, sect
 - The long T42 test is not started; it waits for question 396.
 
 *In plain words:* on the coarse grid our usual smoothing rubs out swirls that the grid could carry. With weaker smoothing the storms are livelier, India gets its monsoon rain, and temperatures fit better. But the land, already too wet, gets a little wetter still. So it is a trade, not a plain win.
+
 ## 2026-12-28 (planet-gate-rules) — SPEC.md: settling with growing ice, item 6, grid of the planet gates (questions 366, 168 b, 372; branch `spec-planet-gates`)
 
 Decided by the advisor in the owner's place on 2026-12-28. The coordinator had put the four questions to the owner, who answered: "Please ask any decisions from Fable advisor". Docs only; no run, no verdict changed.
