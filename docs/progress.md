@@ -14061,6 +14061,8 @@ What each letter means, as it was put to the owner:
 
 **After the restart (29 Dec 18:07):** the long T42 test (2.4 h against 12 h, years 7 to 13) has started, 8 threads. The screen tool's worker goes on and repeats the cut check in full. The world side line has begun with piece 0 (one worker, 2 threads). The reading of item 5 and the ocean run of item 7 wait for free threads.
 
+**World side line, checkpoint A (29 Dec 18:20; branch `world-side-line`, 1c3db6b; pictures opened by the coordinator).** Seeds 1 to 3 in the real viewer, before and after. The staircases go and the land gets texture, by the fine relief itself; the finer coasts add small capes and islets and some torn spots. Still ugly: even dimples on land and sea floor, shapes of tile size, mountains as plateaus, hardly any shelf. **Question L to the owner: finer coasts on for generated worlds? Worker's and coordinator's advice: off, decide again after piece 5.** The shelf is in no piece; to be priced at checkpoint C. Pieces 2 and 3 have been ordered; they do not depend on L.
+
 ## 2026-12-24 (vegetation-tuning-reading) — Vegetation, land evaporation and the tuning: plants have no resistance in plan or code; vegetation makes the land evaporate more (question 290; branch `vegetation-tuning-reading`)
 
 A reading: code, records, saved output, papers. Nothing built or run; steps 8–10 stay paused. All of it: `docs/plans/vegetation-tuning-reading.md`; tool `tools/vegetation_evaporation.py`.
