@@ -13285,6 +13285,16 @@ Exit code 0, all "must hold" rows met; opened after 3a was pushed. `docs/plans/e
 
 **In plain words.** Rain that dries up while it falls explains most of the surplus rain in the driest lands if the simple published rule is used. With the more detailed rule even more rain dries up, but the water stays in the air there and comes back as showers, which the model does not let dry up. So the deserts get less relief. Both results hold only for the showers the model makes today. Nothing is switched on.
 
+## 2026-12-29 (docs-low-co2) — Known fault of the longwave below 348 ppm CO2; the repair failed (questions 390 to 394)
+
+Documents only; no code, default or criterion changed. The repair and its tools stay on the unmerged branch `lw-low-co2`.
+- **The fault** (`docs/plans/hot-top-without-co2.md`): at zero CO2 the longwave's CO2 term is about -45 at every height and takes away the vapour's opacity. Items 4 and 6: outgoing longwave 43 and 34 W/m2 rms off, cooling at sigma 0.053 2.0 and 1.4 K/day where RRTMG has 9.7 and 7.0. Both items are held.
+- **Below 348 ppm no case is to be trusted** (`docs/radiation/calibration.md`, one line in `docs/tested-range.md`): rows outside their limit 36, 28, 22, 19, 19, 16 of 42 at 0, 10, 50, 100, 180, 280 ppm, none at 348. At 280 ppm the misses are small, at the ground of Earth columns 5.9 against 5.7 W/m2 rms.
+- **The repair failed** (`docs/plans/longwave-low-co2.md`, section 7): 94 rows missed; Earth columns, outgoing longwave at 0 ppm 27.1 W/m2 rms (today 7.2, limit 6.6). It keeps the vapour whole, but then CO2 hardly acts in moist air: 4.3 W/m2 from 0 to 348 ppm, RRTMG 24.1.
+- **Decided (394):** known fault, no further form, no cap, no fit.
+
+**In plain words.** With less carbon dioxide than the air had in the late 1980s our heat formula makes mistakes: small ones for the air before industry, large ones for planets without any. We tried to mend it and it didn't work. Now the documents say so where one would look before starting such a planet or an ice-age Earth. The Earth of today isn't touched.
+
 ## Open questions for the owner
 
 294. **What is "the strength of the trigger as in the source" inside our convection, and is it still wanted?** (`docs/plans/convection-trigger.md`; entries "2026-12-25 (convection-trigger)".) **Decided 2026-12-25 by the advisor in the owner's place: the repair is NOT built, no form R1 to R3, no rule.** Reason: in the cloudy column the upper layer closes the trigger, and for that layer the source has an on/off too. **Read since (section 7, no switch proposed):** with the trigger off the cloudy column loses 105 W/m² of sunlight, and the convective cloud carries all of it; without that cloud nothing is lost (+9). Two published candidates are listed with their risks: a cover linear in the strength of convection (GA8), a slower boundary layer in convection (Betts & Miller 1993). **Decided 2026-12-25 (advisor in the owner's place): no repair now, neither of the two; "showers and convective cloud" goes to the owner with the tuning decision.** **Size on the globe (section 8, 60 days without the trigger):** convective cloud takes −14 W/m² of sunlight, the other clouds give +14 to +16 back; net −0.9 ± 1.4 and −0.5 ± 0.8 at 15 and 7.5 min, within chance. Convective rain 0.5 → 2.1 mm/day. Showers become hours long but still shorten with the time step.
