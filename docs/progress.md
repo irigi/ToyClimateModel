@@ -14057,6 +14057,8 @@ What each letter means, as it was put to the owner:
 
 **Item 5, both information runs ended (29 Dec 17:57), by the rule written before.** At 82.5 % of 1360 W/m2 the planet of the Sun froze over (13 years), the planet of the red star AD Leo stayed open and settled (25 years: trend +0.016 K/yr, balance +0.25 W/m2, ice 6 %). That is the direction of the paper. **Information, not the gate:** with our own ice and snow albedo, not the paper's (question 374), and not yet read by the worker (planned after the restart). The queue has finished; four threads are free for the ocean run of item 7.
 
+**Stopped for the restart of the computer, 29 Dec 17:59, on the owner's word.** Cut: the bit-for-bit check (`scripts/regress --against 440afa3`) of the screen tool's Rust change (branch `tuning-screen`, 5d3d7fc); **to be repeated in full after the restart, no result of it counts.** Nothing else was running. What starts next and in which order stands in `tcm-mail/STATUS.md`.
+
 ## 2026-12-24 (vegetation-tuning-reading) — Vegetation, land evaporation and the tuning: plants have no resistance in plan or code; vegetation makes the land evaporate more (question 290; branch `vegetation-tuning-reading`)
 
 A reading: code, records, saved output, papers. Nothing built or run; steps 8–10 stay paused. All of it: `docs/plans/vegetation-tuning-reading.md`; tool `tools/vegetation_evaporation.py`.
