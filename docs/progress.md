@@ -13994,6 +13994,8 @@ What each letter means, as it was put to the owner:
 
 **Question 398, 29 Dec 16:16:** the sea roughness repair (ladder step 1) had been left out of the list by the coordinator. Advisor and coordinator advise: on, together with A and C, before the tuning, because A, B and C were all measured on top of it. **A default, so it waits for the owner's answer (line H).** The plan of the tuning names at its top every key that will then differ from main, with its pass rule's result, so that the owner approves the whole starting state once. A draft of that plan is being written (branch `tuning-plan`).
 
+**Outline of the tuning's plan (branch `tuning-plan`, 3184c47; read by the coordinator 16:21, 29 Dec).** Measured on step 1 with rain form 3a: net at the top +3.02 W/m2 (observed +1.02). Split: clear sky reflects too little (+2.2) and sends out too little heat (+4.1), clouds reflect 4.4 too much. The clouds hide a clear-sky fault of 6.3 W/m2; clouds as observed would leave the net near +7. Cloud water at 15 to 40 S needs at least 2.6 times today's, about 1.6 looks reachable (estimate). **Questions 399 (clouds or balance first, and whether this changes "tune first"; the owner's), 400 (droplet size as a fifth constant), 401 (E4n in the score, with a cap), 402 (start state if line H is no)** sent to the advisor.
+
 ## 2026-12-24 (vegetation-tuning-reading) — Vegetation, land evaporation and the tuning: plants have no resistance in plan or code; vegetation makes the land evaporate more (question 290; branch `vegetation-tuning-reading`)
 
 A reading: code, records, saved output, papers. Nothing built or run; steps 8–10 stay paused. All of it: `docs/plans/vegetation-tuning-reading.md`; tool `tools/vegetation_evaporation.py`.
