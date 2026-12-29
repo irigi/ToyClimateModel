@@ -1,5 +1,6 @@
 # Why the air high up is so hot on planets without CO2 (29 Dec 2026)
-Diagnosis, offline; no 3-D run, no formula, default or limit changed, nothing repaired, no wind read. Tool: `tools/hot_top_columns.py` (128 columns per state, clear sky unless said; RRTMG through climlab, only run, nothing fitted or copied). The code review found one fault: RRTMG counted vapour with Earth's gravity. Mended and redone; item 6 moved by up to 16 %, the conclusion not.
+Diagnosis, offline; no 3-D run, no formula, default or limit changed, nothing repaired, no wind read. Tool: `tools/hot_top_columns.py`, on the branches `planet-item-rules` and `lw-low-co2`, not on main (128 columns per state, clear sky unless said; RRTMG through climlab, only run, nothing fitted or copied). The code review found one fault: RRTMG counted vapour with Earth's gravity. Mended and redone; item 6 moved by up to 16 %, the conclusion not.
+A repair was tried afterwards and failed: `docs/plans/longwave-low-co2.md`.
 
 **Result: a fault of our formulas, not physics.** On a planet without CO2 the longwave cancels the vapour's own opacity high up, so the vapour there takes up starlight but can hardly give off heat.
 

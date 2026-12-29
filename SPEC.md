@@ -1353,6 +1353,20 @@ Metrics every world suite includes:
   *(Owner, 2026-11-21, open question 12: was a 5-year trend below 0.02 K/yr and ±1 W m⁻²
   over 5 years; the 5-year trend of annual means is below the noise of a 20 m slab with sea
   ice, and ±1 W m⁻² allows ~3 K of drift at the P4 sensitivity.)*
+  *(Advisor in the owner's place, 2026-12-28, questions 366 and 168 b, one rule for all
+  planets; the two numbers are unchanged:)*
+  - the balance is taken **after counting the heat that only goes into ice**: growing sea
+    ice, snow piling up on it, and ice or snow removed above a thickness cap;
+  - if the ice removed above a cap amounts to more than 0.3 W m⁻², the verdict itself says
+    so: "met, with ice removed at N W m⁻²" or "not met, with …";
+  - a "year" is the whole number of orbits nearest to 365 days;
+  - the 95 % error of the trend is printed beside it and does not enter the test;
+  - a run too short for ten such years is not judged; no weaker check takes its place;
+  - *(owner, 2026-12-28)* a run that misses may be repeated **once**: ten more years from its
+    end, fixed beforehand and read alone; what is judged is read on the piece that settled,
+    both pieces are reported, and there is never a third;
+  - verdicts given before 2026-12-28 stay as they are; the rule applies to every run judged
+    from that date.
 
 #### 9.5.3 Reference data
 
@@ -1637,15 +1651,22 @@ figure that mirrors the paper's key figure. Minimum set:
    full physics and a 2600 K star. Global-mean, day-side and night-side surface
    temperatures, cloud cover and planetary albedo within the multi-model range widened per
    P-2. (Ben2/Hab2 are CO₂-dominated: outside the envelope, skip.)
-4. **Circulation regimes of synchronous rotators**, Haqq-Misra et al. (2018) or
-   Noda et al. (2017): three rotation periods spanning their slow, intermediate and fast
-   regimes; the circulation pattern (day–night overturning vs. superrotation and
-   stationary Rossby gyres vs. mid-latitude jets) matches the regime the paper assigns.
+4. **Winds of synchronous rotators** (owner, 2026-12-28 and 29): planets of 44.33, 8.83 and 4.51 d
+   (Kopparapu et al. 2017, ApJ 845, 5, Table 1). Zonal-mean wind (a) eastward at 100–250 hPa,
+   10° S–10° N, on the 8.83 and 4.51 d planets; (b) at most 59 m/s at 200–300 hPa, 60° S–60° N, on
+   the 8.83 d planet only; (c) the speed of (b) grows at both steps, 44.33 to 8.83 to 4.51 d. Each
+   beyond its 95 % error, else undecided; exact reading: `docs/progress.md`, 2026-12-29
+   (spec-item4-winds). 59 = P-2 on 14 (Haqq-Misra et al. 2018) to 43.8 m/s (Sergeev et al. 2022,
+   four models); (c) as in Haqq-Misra and Noda et al. (2017). Jets, gyres and overturning are drawn,
+   not judged. Set with our old run's 69.6 m/s known; what else was known stands in that entry.
 5. **Stellar type and ice**, Shields et al. (2013): the instellation at which an aquaplanet
    freezes over is lower for an M-dwarf spectrum than for a G star (sign required;
    magnitude by the spread rule).
 6. **Substellar clouds**, Yang, Cowan & Abbot (2013): for a slowly rotating synchronous
    planet the day-side cloud cover and the planetary albedo increase with instellation.
+   *Source of the cloud-cover part (question 372, 2026-12-28):* Yang & Abbot (2014, arXiv
+   1403.0905, p. 4), same planet: higher insolation "drives stronger convection, producing
+   more clouds"; the 2013 paper shows the albedo only. Sign only, no number is published.
 7. **Obliquity**: aquaplanets at 0°, 23.5°, 54°, 90° (e.g. Ferreira et al. 2014;
    Linsenmeier et al. 2015): at 90° the annual-mean equator is colder than the poles and
    the seasonal cycle is extreme; meridional temperature gradient changes sign near 54°.
@@ -1658,6 +1679,14 @@ figure that mirrors the paper's key figure. Minimum set:
 
 **Accept:** items 1–7 and 9 pass their criteria; item 8 recorded. A benchmark that fails
 goes to "Open questions" with the evidence; more than two failures block P8.
+
+**Grid of the judged runs** (advisor in the owner's place, 2026-12-28). A planet gate is
+judged on its paper's own grid, or the nearest one of ours, where a run on it stays within
+the owner's limits on run length; otherwise on T21. The verdict names the grid as a limit
+where it is coarser than the paper's. So: items 1 (its paper ran T85), 2 and 9 at T42;
+item 7 at T21, as its paper; items 3 to 6 at T21, because most of their papers' grids (about
+4° × 5°) lie nearer to it and their T42 runs with an ocean exceed the limit on run length;
+at T42 only if undecided there, and then with the owner's word for the run.
 
 #### PV — Vegetation–climate feedback (after P7, before P8; owner, 2026-12-07)
 
@@ -1815,6 +1844,10 @@ of masks and ridges).
 - **G4** (only if the owner finds the G1 plate motions arbitrary): plate speeds from a
   balance of slab pull, ridge push, basal drag and collision resistance (after Forsyth &
   Uyeda 1975), in place of drawn speeds.
+- **G5, plate-history mode:** `toyclim world generate --history <Myr>` keeps the history's moments in `worlds/<name>/history/`. A third
+  viewer mode shows them: time slider and play; layers relief, plates, crust type, crust age, sea-floor age; plate edges by kind, belts,
+  hotspots, plate motion; a clicked place's plate, crust thickness and age; globe and flat map. It reads no climate run and
+  changes no plate rule. Heights blended between cells are labelled as such.
 - **Not in scope:** mantle convection, a carbon cycle (volcanic outgassing is recorded
   only), ice sheets changing sea level through the history.
 
@@ -1855,6 +1888,14 @@ Fetch the cited papers before implementing; the paper wins.
     together finish within one night on the laptop (taken as 10 h at 8 threads); it is
     separate from the climate's cost, and climate runs keep priority on threads.
 
+G5 (plate-history mode; approved by the owner on 2026-12-29):
+
+**Accept:** (a) `heightmap.npy` and `plates.json` are byte-identical with and without `--history`, and the history files on 1 and 8 threads;
+(b) the last moment in the file equals `moment.csv` to its printed digits; (c) on a two-plate test world every edge
+cell gets the known kind (spreading, sinking, sliding); (d) headless: every layer of every moment draws, and values at 20
+clicked places equal the file's; (e) at least 30 frames a second in play at 1600 × 900 on the owner's machine (built-in Intel graphics); (f) screenshots
+of every layer at start, middle and end in `docs/figures/P10/`, looked at and described; the owner checks the visuals.
+
 Rows 7–14 were added on 2026-12-13 (`docs/plans/p10-tectonic-history.md`, sections 6 and 10).
 The default length of the history is 500 Myr; 1 Gyr is a setting (owner's ruling 4 of
 question 109, 2026-12-18). Acceptance runs use the default; row 10 over 1 Gyr is checked by
@@ -1869,6 +1910,15 @@ the record of three seeds of 1 Gyr that is kept (`evolve_tests::record_1_gyr_thr
 - several stars (the beam list), moons (eclipses, tidal heating as a surface flux);
 - thermodynamic refinements of sea ice; ice-sheet elevation feedback;
 - validation against owner-supplied ExoPlaSim runs.
+
+*Sources of any new absorption table (owner, 2026-12-28):* openly licensed data wherever
+possible; the licence of each source is settled before the table is computed.
+
+**Reminder at the very end of the plan (owner, 2026-12-28).** After the last milestone, before
+the project is called finished, ask the owner again about the licences of the longwave tables
+(question 386): tables computed from AER's and HITRAN's data lie, with a notice, on public
+working branches outside `main`; keep them, recompute them from openly licensed sources, ask
+AER, or take them off.
 
 ### 9.7 Known structural limits (state them in the README and in atlas legends)
 

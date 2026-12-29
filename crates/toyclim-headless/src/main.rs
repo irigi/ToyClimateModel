@@ -235,6 +235,10 @@ enum WorldCmd {
         /// Earlier moments to write as moment_<t>.csv [Myr], comma separated.
         #[arg(long, value_delimiter = ',')]
         snapshots: Vec<f64>,
+        /// Keep the history's moments every so many Myr in <world>/history/, for the viewer's
+        /// plate-history mode (2.5 is one plate cell of the fastest plate; 66 MB for 500 Myr).
+        #[arg(long, value_name = "MYR")]
+        history: Option<f64>,
     },
     /// Remap a saved moment to fine relief (G2). Built: step a, the raster that keeps the area
     /// mean of every icosphere cell; writes <world>/relief/raster.npy and raster.json.
@@ -760,6 +764,7 @@ fn main() -> Result<()> {
                     force,
                     threads,
                     snapshots,
+                    history,
                 },
         } => {
             use toyclim_terrain::{generate::GenerateSettings, world};
@@ -783,6 +788,7 @@ fn main() -> Result<()> {
                 force,
                 threads,
                 snapshots_myr: snapshots,
+                history_myr: history,
             };
             let (w, r) = world::generate_world(&req).map_err(anyhow::Error::msg)?;
             eprintln!(
@@ -1640,5 +1646,20 @@ forcing = { type = "held_suarez" }
         ))
         .unwrap();
         check_restart_numerics(&old, &pinned).unwrap();
+    }
+
+    /// `[diffusion] conserve_energy`: the echo names it only when on, so a restart from before
+    /// the key continues with it off; switching it at a restart is refused both ways.
+    #[test]
+    fn restart_with_the_energy_keeping_smoothing() {
+        let off = Config::parse(CASE).unwrap();
+        let on = Config::parse(&format!("{CASE}[diffusion]\nconserve_energy = true\n")).unwrap();
+        let echo = |c: &Config| serde_json::to_value(c).unwrap();
+        assert!(echo(&off)["diffusion"].get("conserve_energy").is_none());
+        assert_eq!(echo(&on)["diffusion"]["conserve_energy"], true);
+        check_restart_numerics(&echo(&off), &off).unwrap();
+        check_restart_numerics(&echo(&on), &on).unwrap();
+        assert!(check_restart_numerics(&echo(&off), &on).is_err());
+        assert!(check_restart_numerics(&echo(&on), &off).is_err());
     }
 }

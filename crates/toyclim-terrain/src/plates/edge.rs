@@ -51,7 +51,7 @@ pub(super) fn faces_of(g: &Icosphere) -> (Vec<[usize; 3]>, Vec<Vec<usize>>) {
 }
 
 /// `f(0..n)` on `threads` threads, in order.
-pub(super) fn par_map<T: Send>(n: usize, threads: usize, f: impl Fn(usize) -> T + Sync) -> Vec<T> {
+pub(crate) fn par_map<T: Send>(n: usize, threads: usize, f: impl Fn(usize) -> T + Sync) -> Vec<T> {
     if threads <= 1 || n < 2 {
         return (0..n).map(f).collect();
     }

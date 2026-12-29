@@ -10,6 +10,8 @@ model has been tested in, which does not mean its result is wrong.
   one warning in the log and `tested_range.first_outside` in `run_health.json`. Constant `TESTED_GLOBAL_TS_K`.
 - **Not checked:** the temperature of single cells. Its extremes are recorded in `run_health.json` → `tested_range`
   (ruling 4). There is no start-time temperature estimate (ruling 5).
+- **Not checked either: CO₂ below 348 ppm** (an ice-age or pre-industrial Earth, planets without CO₂). The longwave has a known fault
+  there; do not trust such a case (`docs/radiation/calibration.md`, "Known fault: CO₂ below 348 ppm").
 - **Widening the range** (owner, 2026-12-18, correcting ruling 3): a limit widens only from a run with the **full
   physics** (clouds and band radiation) that is recorded as inside the published spread of its benchmark. Its row goes
   into the table below with the run named, and the constant changes in the same commit. Gray-radiation runs and failed

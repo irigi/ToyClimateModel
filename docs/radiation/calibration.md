@@ -44,3 +44,51 @@ dry_abs = [1.028057878423081e-11, 0.40552740134934484]
 | OLR at T_s 290 K, 400 ppm | 250.0 | 255.1 |
 | ΔOLR 400 → 800 ppm at 290 K | 4.91 | 4.12 |
 | dOLR/dT_s 270–300 K [W m⁻² K⁻¹] | 1.68 | 1.92 |
+
+## Known fault: CO₂ below 348 ppm (questions 390 to 394, 2026-12-29)
+
+*Written by hand; `tools/calibrate_radiation.py` writes this file anew, so keep this section when it is run.*
+
+**Do not trust a case with less than 348 ppm CO₂.** That includes an ice-age Earth (about 180 to 190 ppm), Earth before
+industry (280 ppm) and any planet without CO₂. No warning is given at the start.
+
+**Reason.** The longwave has one CO₂ term, by ln(CO₂/360 ppm), which turns negative as CO₂ falls and is paid for with the
+opacity of water vapour. CO₂ and vapour share the same gray bands; the vapour's coefficients, fitted with CO₂ present, hold
+opacity that belongs to CO₂'s own wavelengths (inference; `docs/plans/longwave-low-co2.md`, section 7). A repair of the term
+alone was tried and failed.
+
+**How it was measured.** 170 clear columns against RRTMG (vapour and CO₂ only) in seven groups, six quantities each = 42 rows; every
+row has an rms and a largest error. The limit of a row is the largest error today's form has in it at 348, 400, 560 and 800 ppm,
+so "outside" means *worse than anywhere in the range the model is used in*. All numbers: `docs/plans/longwave-low-co2-today.txt`.
+
+| CO₂ [ppm] | 0 | 10 | 50 | 100 | 180 | 280 | 348 |
+|---|---|---|---|---|---|---|---|
+| **rows outside, of 42** | **36** | **28** | **22** | **19** | **19** | **16** | **0** |
+| outgoing longwave (of 7) | 7 | 6 | 5 | 4 | 4 | 3 | 0 |
+| longwave down at the ground (of 7) | 7 | 6 | 6 | 6 | 6 | 4 | 0 |
+| heating, σ < 0.05 (of 7) | 2 | 0 | 0 | 1 | 2 | 2 | 0 |
+| heating, σ 0.05–0.2 (of 7) | 6 | 6 | 5 | 4 | 4 | 4 | 0 |
+| heating, σ 0.2–0.5 (of 7) | 7 | 6 | 3 | 2 | 2 | 2 | 0 |
+| heating, σ > 0.5 (of 7) | 7 | 4 | 3 | 2 | 1 | 1 | 0 |
+
+**From which amount downward, per quantity.** 280 ppm is the highest amount below 348 that was tried; where between the two an error
+first leaves its limit isn't known. So the border to use is 348 ppm for every quantity. What differs is where Earth-like air
+fails first (24 columns of the model's own Earth, all latitudes):
+
+| quantity | some group outside from | Earth columns outside from | Earth columns, rms / largest at 280, 180, 0 ppm | limit |
+|---|---|---|---|---|
+| outgoing longwave [W m⁻²] | 280 (hot planets), 180 (moist adiabats) | 10 | 6.4/9.5, 6.1/9.1, 7.2/22.1 | 6.6/12.5 |
+| down at the ground [W m⁻²] | 280 | **280** | 5.9/11.6, 6.5/11.6, 20.2/38.2 | 5.7/11.8 |
+| heating σ < 0.05 [K/day] | 280 | **280 and 180 only** | 1.73/3.20, 1.66/2.93, 0.23/0.32 | 1.54/2.91 |
+| heating σ 0.05–0.2 | 280 | **280 to 100** | 0.32/2.03, 0.49/2.36, 0.32/1.10 | 0.54/1.66 |
+| heating σ 0.2–0.5 | 280 (dry air, moist adiabats) | 10 | 0.20/0.58, 0.29/0.65, 1.23/4.88 | 0.61/1.16 |
+| heating σ > 0.5 | 280 (dry air) | 100 | 0.65/2.01, 0.65/2.12, 1.86/8.11 | 0.67/2.14 |
+
+- **At 280 ppm the misses are small** (Earth columns: 0.2 W m⁻² at the ground, 0.4 K/day in the largest single layer beyond the limit);
+  at 180 ppm the largest single layer is 0.7 K/day beyond it. Below 100 ppm they grow fast.
+- **The change with CO₂ is off as well:** from 0 to 348 ppm outgoing longwave of the Earth columns falls by 33.1 W m⁻², in RRTMG by 24.1.
+- **Outgoing longwave rises with CO₂** in 8 of 24 Earth columns in some step, in RRTMG in none: 1 column from 180 to 280 ppm, 6 from 280 to
+  348 (up to 0.5 W m⁻²), and also above: up to 4 columns per step, up to 1.1 W m⁻² from 560 to 800 ppm.
+- **Without CO₂ and with hot moist air aloft** (benchmark items 4 and 6): outgoing longwave 43 and 34 W m⁻² rms off, cooling at σ 0.053
+  2.0 and 1.4 K/day where RRTMG has 9.7 and 7.0. Both items are held; their numbers so far carry the note "with the fault"
+  (`docs/plans/hot-top-without-co2.md`).
