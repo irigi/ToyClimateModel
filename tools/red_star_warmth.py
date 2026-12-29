@@ -166,7 +166,7 @@ def figure(ours, models):
     ax[0].set_yticks(range(len(r)), [x[0] for x in r])
     ax[0].invert_yaxis()
     ax[0].axvline(0, color=soft, lw=0.8)
-    ax[0].legend(frameon=False, loc="lower right")
+    ax[0].legend(frameon=False, loc="upper left")
     ax[0].set_title("Hab 1: share of the light, or of the ground's heat")
     parts = ("clear-sky light", "clouds, light", "not in balance", "clear greenhouse", "clouds, heat")
     for j, (n, m) in enumerate(models.items()):
@@ -175,8 +175,8 @@ def figure(ours, models):
     ax[1].set_yticks(range(5), parts)
     ax[1].invert_yaxis()
     ax[1].axvline(0, color=soft, lw=0.8)
-    ax[1].legend(frameon=False, loc="lower right", title="compared with")
-    ax[1].set_title("Hab 1: where our extra warmth sits [K, right = warmer]")
+    ax[1].legend(frameon=False, loc="center left", bbox_to_anchor=(1, 0.5), title="ours less")
+    ax[1].set_title("Hab 1: where our extra warmth sits [K]")
     for x in ax:
         x.spines[["top", "right"]].set_visible(False)
         x.grid(axis="x", color=grid, lw=0.6)
