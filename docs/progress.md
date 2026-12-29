@@ -13859,6 +13859,9 @@ C2 humidity beyond its width counts as "worse" either way; C3 a row that cannot 
 Settling by the decided rule: **no**, trend -0.073 +- 0.051 K a year (limit 0.02); balance -0.02 W/m2 with the ice counted. Without the ice the loss is 2.83 W/m2: the heat of freezing. The warm night side is what the known fault of today's longwave would give; not shown by this run. No wind was read. Ten more years (3.8 h) are not run now: the judged run comes after the repairs and starts anew.
 `tools/thai_hab1.py` needs a code review before the judged run.
 
+**Low-cloud run at 54 degrees ended, 29 Dec 03:33** (`tilt-low-cloud`, information): rc 0, second continuation settled (trend -0.0036 K a year, balance -0.016 W/m2), the control repeats the earlier run byte for byte. Being read once by the limits written before the run.
+**Queue of the information runs of items 4, 5 and 6 started, 29 Dec 03:35** (4 threads, order of question 380, item 4 at 3000 K first). The coordinator's hold on the three item 4 runs is lifted because rule (d) is written (06babc1); their winds and Hab 1's stay unread until question 389 is answered.
+
 ## 2026-12-24 (vegetation-tuning-reading) — Vegetation, land evaporation and the tuning: plants have no resistance in plan or code; vegetation makes the land evaporate more (question 290; branch `vegetation-tuning-reading`)
 
 A reading: code, records, saved output, papers. Nothing built or run; steps 8–10 stay paused. All of it: `docs/plans/vegetation-tuning-reading.md`; tool `tools/vegetation_evaporation.py`.
