@@ -14411,3 +14411,12 @@ Plan and all numbers: `docs/plans/energy-smoothing-repair.md`, section 6d, writt
 - Reading tool `tools/energy_smoothing_earth.py`, tried on three known runs; it finds the 12 h run's known rain change (+0.210) again. Code review (medium) of both: three findings in the start script, mended in a copy for any second start (`tools/energy_smoothing_earth_again.sh`); none in the reading tool, three own points mended there (B11 now counts in the final word).
 - Not made: Held–Suarez with today's form (over an hour). Open, no search now: the small loss on worlds with land.
 - One line of the log (23:17, "PROOF FAILED") is void: compared before the second run had ended. The script now refuses that.
+
+## 2026-12-29 (energy-smoothing-repair, 5) — Stage C read: on three Earth years all rows hold except A0 as first written; A0b holds (questions 332, 352; branch `energy-smoothing-repair`) — CHECKPOINT 3
+
+Numbers: `docs/plans/energy-smoothing-repair.md`, sections 6e and 6f; whole sheet `docs/plans/energy-smoothing-earth-reading.txt`. Read once, no row changed.
+- **Made energy with the key:** −0.032, −0.032, −0.033 W m⁻² in years 7, 8, 9 (limit ±0.10; step 1 −0.018 and −0.020).
+- **13 rows of the plant years: 13 times "no change seen".** Runoff share only just (0.95 of its allowance). Largest Courant number 0.7987 (limit 0.8); today's model has reached 0.826.
+- Rows of P4 and P5: 24 of 24 kept. Water 5.6e-6 mm/day at most. Last waves of the wind as before. Left over 0.147 %.
+- *Information only, not explained:* net heat into the sea at 40° to 50° N −0.6 against +4.5 W m⁻².
+- **The key stays off.** Switching on is the owner's (question 352); what it would change is in section 6f. Branch taken up to origin/main (e0a44c4), whose changes are documents only; no pull request opened.

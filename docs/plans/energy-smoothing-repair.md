@@ -231,5 +231,36 @@ Figure `docs/figures/energy-smoothing/held_suarez_flux_form.png` (B2): one weste
 
 **Held–Suarez, Courant number 0.814:** the comparison run of today's form was **not made**. It would take over an hour on one thread (the run with the key took 1.47 h), and the order allowed it only below one hour. Saved runs help a little: at their rows every 10 days, the largest number was 0.733 and 0.709 with today's form (two older programs) and 0.765 with the key. Whether 0.814 between the rows is more than today's form reaches is **not known**.
 
+## 6e. Stage C, read once (2026-12-29)
+**All rows hold except A0 as first written; A0b holds.** No row is missed, none is "worse", none is undecided. The tool's whole sheet: `energy-smoothing-earth-reading.txt`. Years 7, 8 and 9 ended with code 0.
+
+| row | limit | with the key | control (step 1) |
+|---|---|---|---|
+| C1 made energy, years 8 and 9, W m⁻² | ±0.10 | −0.032; −0.033 (year 7: −0.032) | −0.018 (years 7 and 8); −0.020 |
+| C2 the 13 rows | none "worse" | 13 times "no change seen"; largest: runoff share **0.95 of its allowance**; the next two 0.36 | |
+| C3 section A; rows of P4 and P5 | none missed or lost | none; 24 of 24 kept | 24 |
+| C4 water, mm/day | 1e-3 | 5.3e-7; 5.6e-6 | 2.6e-6; 2.6e-6 |
+| C5 largest Courant number; steps above 1 | ≤ 0.8; 0 | **0.7987**; 0.733; 0.769 (years 7, 8, 9); 0 | 0.732; 0.708; 0 |
+| C6 last waves, 200 and 850 hPa | same words | "neither", "neither" | "neither", "neither" |
+| B11 left over | ≤ 1 % | 0.147 % | |
+
+- **Two rows hold only just.** *Courant 0.7987:* one jet of 133 m/s in year 7, day 2212.8, 43° N, 135° E. Today's model reaches such numbers too: 0.778 in the gate's six years and 0.826 in its viewer year. So one year's largest value says little about the key. *Runoff share:* the distance from the reference grew by 0.012, the allowance is 0.012.
+- **Energy:** −0.032 lies in the −0.03 to −0.05 expected before the run. On Earth T42 the key does not bring the record nearer to zero: today two small errors partly cancel there, and the key takes away one of them. The gain is on the other worlds (B3 to B6).
+- **Beside it, no weight:** all 18 values of jets, eddies, clouds and radiation "no change seen".
+- **Also seen, information only, looked for after the reading.** Of the 102 rows of the ladder's sheet, 11 moved by more than twice the scatter of two pairs of equal years. Two of them stand out: the net heat into the sea at 40° to 50° N, −0.6 against +4.5 W m⁻² (single years +0.9 and −2.1; control 5.1 and 3.8), and at 50° to 60° S, 19.8 against 17.9. Their scatter is known from two pairs only, and with 102 rows some must stand out by chance. **Not explained;** worth a look in the next Earth control.
+- **Time per step:** 0.229, 0.269 and 0.280 s in the three years, on 4 threads; the control took 0.257 and 0.199 s. The load of the machine differed, so this run cannot give the cost. The measured value stays **+4 %** of processor time (section 6c).
+
+## 6f. For the owner: switching it on
+**A pull request with the key off changes no result:** bit for bit the same model (A5, section 6d).
+
+**With the key on for good:**
+- **Cases:** every case of the full atmosphere model changes in its bits: 442 of the 465 case files name that model. In size: Earth T42 no change seen; high land loses +0.30 W m⁻² of made heat, the planet without land and Earth T21 about 0.12. On a planet with its own (slab) sea that is some tenths of a degree at most (*estimated*, 1 to 2 W m⁻² per degree).
+- **Restarts:** an older restart is then refused, so that no run changes its physics on the way. A chain that is to go on as it was needs `conserve_energy = false` in its case; a chain that is to change needs a labelled copy.
+- **Earth control:** for the Earth with prescribed sea, years 8 and 9 of this run can serve as the new control of step 1. Not run with the key: the T42 gate from its start (4.7 h on 6 threads), the T42 pair with slab sea (5.6 h), the T42 coupled chain (30 h).
+- **Earlier numbers:** all stay valid as records of the model with the key off. Earth T42 with prescribed sea can go on being compared, within the allowances. Verdicts on planets with high land or a slab sea are not transferred: such a row must be run again before it is called met with the key on. Dry-core tests were run with the key and hold (B1, B2).
+- **SPEC.md** needs a line in §9.8.
+
+**My proposal** *(the owner decides, question 352)*: merge with the key off now. Switch on once, together with the other repairs, just before the tuning, so that the new controls are made only once. Before that, the T42 gate and the slab pair with the key; the coupled chain after the tuning, which needs it anyway.
+
 ## 7. In plain words
-We blur the temperature a little at each step, to keep the model calm. Today's blurring treats thick and thin air alike, so it makes a little heat from nothing. The repair moves heat from place to place instead: what one place loses, its neighbour gains, counted by the weight of the air. A published paper shows that this keeps the energy; we carry it over to our stronger kind of blurring. On saved weather it works on all our worlds, and the correction CAM uses would have made mountains worse. Built and run on four worlds, it does so: on high land +0.30 watt per square metre became −0.03. One check of mine was set too strictly for the model's grid and stays on record as missed. The real Earth is still to be tried. On Earth we expect to see no difference in the climate.
+We blur the temperature a little at each step, to keep the model calm. Today's blurring treats thick and thin air alike, so it makes a little heat from nothing. The repair moves heat from place to place instead: what one place loses, its neighbour gains, counted by the weight of the air. A published paper shows that this keeps the energy; we carry it over to our stronger kind of blurring. On saved weather it works on all our worlds, and the correction CAM uses would have made mountains worse. Built and run on four worlds, it does so: on high land +0.30 watt per square metre became −0.03. One check of mine was set too strictly for the model's grid and stays on record as missed. On the real Earth, three years with the repair look like three years without it: jets, rain, clouds and temperatures stay within what the weather itself changes from year to year. Only the heat going into the sea at two bands of latitude moved more than we would expect; we do not know yet whether that is chance.
