@@ -138,3 +138,31 @@ The questions as they were asked:
 5. High land and few lowlands: record as a known limitation (proposal), or open the plate rules again later as their own work?
 6. Does the old-sea-floor limitation stay as recorded? The advisor and I propose yes.
 7. The generator panel: wanted at all, and when? Proposal: not now.
+
+## 8. Prices asked for at checkpoint C (2026-12-29)
+Hours as in section 5, all **[e]**. Nothing here is decided.
+
+### Shelf and water (step d of `p10-g2-relief.md`)
+| part | what | hours | machine | risk |
+|---|---|---|---|---|
+| d1 | Solve the fine map's sea level so that it holds the moment's water. Measured need: 29–31 m lower, land +0.1 to +0.2 points (seeds 1–3) | 1–2 | 5 min | low |
+| d2 | A shelf and a slope along the continents' edges, inside the margin cells | 3–5 | 20 min | medium: a cell is 235 km wide, the shelf must not show the cells |
+
+- **Need, measured:** the sea shallower than 200 m is 1.2–1.9 % of the sea on seeds 1–3.
+- **Source for the widths:** Harris, Macmillan-Lawler, Rupp & Baker (2014), "Geomorphology of the oceans", Marine Geology 352, 4–24,
+  read only through the authors' site (bluehabitats.org, pages 1660 and 1662), not the paper: shelf 88.2 km wide on passive margins, 31 km on active, 57 km in all;
+  slope 46, 35.6 and 41.5 km. This fits the history, which knows which margins are active.
+- **Missing:** the depth of the shelf's edge. The site gives only its range, 20–550 m ("commonly defined as 200 m"). Either the paper is found, or the depth is measured
+  on ETOPO with a reviewed tool (+1–2 h).
+- **To decide first:** whether a margin cell keeps its mean height (then the sea floor beside the shelf gets deeper) or the shelf may take water from the deep sea.
+
+### Opening the plate rules for the land's height
+| part | what | hours | machine | risk |
+|---|---|---|---|---|
+| h1 | Find the cause on the present rules: how much of the height comes from shrinking continents, from old deep sea floor, from the start | 2–3 | 15 min | low |
+| h2 | One rule at a time, each with a source, tests and the acceptance on ten seeds (about 35 min a pass, above this line's 5-minute bound) | 8–16 | 2–4 h | high: may not reach Earth's share of low land |
+
+- **Known so far** (`docs/progress.md`, 17 and 18 Dec): continents shrink while the water stays; the wearing-down took 1.2–1.6 times Clift's (2009) rate and the arcs
+  gave 0.22–0.29 of it (before the rules of 18 Dec); plates open at 0.5–0.8 of Bird's speed, so the sea floor is old and deep.
+- **Price beyond the hours:** every world of every seed changes; worlds made before can no longer be made again with the new program.
+- **Proposal:** h1 alone first; the owner decides on h2 with its numbers.

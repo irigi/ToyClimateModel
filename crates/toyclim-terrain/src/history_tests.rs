@@ -29,6 +29,7 @@ fn request(dir: &Path, name: &str, threads: usize, history_myr: Option<f64>) -> 
         threads,
         snapshots_myr: vec![50.0],
         history_myr,
+        fine: None,
     }
 }
 

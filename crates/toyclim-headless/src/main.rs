@@ -239,6 +239,10 @@ enum WorldCmd {
         /// plate-history mode (2.5 is one plate cell of the fastest plate; 66 MB for 500 Myr).
         #[arg(long, value_name = "MYR")]
         history: Option<f64>,
+        /// Fine relief as the world's heightmap: 0.25° with detail and erosion (as `world remap`), in place of
+        /// the map of the history's 235 km cells, which stays as heightmap_cells.npy (about 40 s more).
+        #[arg(long)]
+        fine: bool,
     },
     /// Remap a saved moment to fine relief (G2). Built: step a, the raster that keeps the area
     /// mean of every icosphere cell; writes <world>/relief/raster.npy and raster.json.
@@ -765,6 +769,7 @@ fn main() -> Result<()> {
                     threads,
                     snapshots,
                     history,
+                    fine,
                 },
         } => {
             use toyclim_terrain::{generate::GenerateSettings, world};
@@ -789,6 +794,7 @@ fn main() -> Result<()> {
                 threads,
                 snapshots_myr: snapshots,
                 history_myr: history,
+                fine: fine.then_some(toyclim_terrain::fine::NLAT),
             };
             let (w, r) = world::generate_world(&req).map_err(anyhow::Error::msg)?;
             eprintln!(

@@ -1115,6 +1115,29 @@ impl ClimateArchive {
         rf_image(r.width, r.height, &r.elev)
     }
 
+    /// Mean elevation \[m\] on a `width` × `height` grid of its own, for the drawn relief only; null without a
+    /// heightmap that has as many rows.
+    #[func]
+    fn get_fine_relief(&self, width: i64, height: i64) -> Option<Gd<Image>> {
+        crate::fine_relief(
+            self.ex.as_ref()?.archive.heightmap.as_deref()?,
+            width,
+            height,
+            false,
+        )
+    }
+
+    /// Land fraction of [`Self::get_fine_relief`].
+    #[func]
+    fn get_fine_land(&self, width: i64, height: i64) -> Option<Gd<Image>> {
+        crate::fine_relief(
+            self.ex.as_ref()?.archive.heightmap.as_deref()?,
+            width,
+            height,
+            true,
+        )
+    }
+
     /// Land fraction on the display grid (FORMAT_RF).
     #[func]
     fn get_land(&self) -> Option<Gd<Image>> {

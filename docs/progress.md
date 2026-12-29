@@ -14567,3 +14567,27 @@ Arrows show where the plates go, rings the hotspots, marks on the time slider th
 - **Review (three findings, all repaired):** at a triple junction a side could take the kind of another plate pair (now one record for each pair of a cell and
   a plate it touches, with a test of three plates); motion arrows vanished on the globe when zoomed in; the events' marks missed the slider's knob when the moments
   are not evenly spaced.
+
+## 2026-12-29 (world-fine) — P10, world side line piece 1: `generate --fine`, the viewer's relief at 0.25° (branch `world-fine`, on `world-history-edges`); prices for checkpoint C
+
+**In plain words:** one command now makes a world with fine relief: `toyclim world generate --seed N --fine`. Without `--fine` nothing changes, byte for byte.
+The viewer draws the relief of such a world twice as sharp as before.
+
+- **`--fine`** (`toyclim-terrain/src/fine.rs`): after the history the relief of the last moment (raster, detail, erosion; 0.25°, as `world remap`) becomes the world's
+  `heightmap.npy`; the map of the 235 km cells stays beside it as `heightmap_cells.npy`. `world.json` says so, with both land fractions. The coasts step stays off.
+- **Unchanged without the flag (measured, seed 2):** `heightmap.npy`, `plates.json`, `moment.csv` byte-identical to the world made before this work. With the flag
+  (seeds 1–3) `heightmap_cells.npy`, `plates.json` and `moment.csv` are byte-identical to the old worlds. A test holds both on a small world.
+- **Time:** 194, 125 and 107 s for seeds 1–3 at 2 threads, on a machine that was loaded by other work.
+- **Viewer:** relief, height colours and coast are drawn from the heightmap at 0.25° if it has that many rows; the climate maps and all numbers stay on the 0.5° grid.
+- **Figures** (`docs/figures/P10/side-line/fine/`, looked at): *viewer_quarter_degree*, the same place of seed 1 before and now: bays, islands and small valleys that
+  were rubbed out are there. *fine_s1_s2_s3*: the three worlds; the land is dimpled all over and the coasts have speckled patches at cell size, both known (pieces 6 and 5).
+- **Not done:** the case files say nothing of the fine map; no climate run was made on a fine world.
+
+### Measured for the prices (one-off count on the heightmaps, not a reviewed tool)
+| seed | land, cells | land, fine | sea level that holds the cells' water | land then | sea shallower than 200 m, share of the sea (cells / fine) | median land, cells |
+|---|---|---|---|---|---|---|
+| 1 | 0.277 | 0.286 | −29 m | 0.287 | 1.2 % / 1.2 % | 1341 m |
+| 2 | 0.319 | 0.328 | −29 m | 0.330 | 1.5 % / 1.9 % | 950 m |
+| 3 | 0.308 | 0.319 | −31 m | 0.321 | 1.2 % / 1.5 % | 1256 m |
+
+The prices are in `docs/plans/world-side-line.md`, section 8.

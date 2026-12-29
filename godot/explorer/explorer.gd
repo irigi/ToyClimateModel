@@ -17,6 +17,10 @@ const PANEL_W := 286.0
 ## Display grid of the products (0.5°).
 const DISPLAY_W := 720
 const DISPLAY_H := 360
+## The drawn relief (hill shading, height colours, coast) of a heightmap that has as many rows: 0.25°. The
+## climate maps and all numbers stay on the display grid.
+const RELIEF_W := 1440
+const RELIEF_H := 720
 ## Live snapshots: map → [model field, level (-1 = lowest), scale, offset, unit].
 const LIVE_FIELDS := {
 	"rainfall": ["precip", 0, 86400.0, 0.0, "mm/day"],
@@ -228,8 +232,7 @@ func open_archive(path: String) -> bool:
 	archive.set_storms(storms_switch)
 	model = null
 	info = archive.get_info()
-	_set_tex("relief", archive.get_relief())
-	_set_tex("land", archive.get_land())
+	_set_relief(archive, archive.get_relief(), archive.get_land())
 	_set_common(info.get("has_heightmap", false), float(info.get("radius", 6.371e6)))
 	ui.source.text = "%s (T%d, %s)" % [path.get_file(), info.truncation, info.get("planet", "")]
 	_set_star(info.get("substellar", null), info.get("substellar_source", ""))
@@ -259,8 +262,7 @@ func use_live(m: Node) -> void:
 	var r = m.get_relief_image(DISPLAY_W, DISPLAY_H)
 	var has_relief: bool = r != null
 	if has_relief:
-		_set_tex("relief", r)
-		_set_tex("land", m.get_land_image(DISPLAY_W, DISPLAY_H))
+		_set_relief(m, r, m.get_land_image(DISPLAY_W, DISPLAY_H))
 	_set_tex("surface", m.get_bare_surface_image(DISPLAY_W, DISPLAY_H))
 	_set_common(has_relief, 6.371e6)
 	ui.source.text = "live model"
@@ -292,6 +294,13 @@ func live_fields() -> PackedStringArray:
 		if not out.has(w):
 			out.append(w)
 	return out
+
+
+## The relief's textures: at 0.25° where `source` has a heightmap that fine, else the coarse pictures.
+func _set_relief(source: Object, coarse: Image, coarse_land: Image) -> void:
+	var fine: Image = source.get_fine_relief(RELIEF_W, RELIEF_H)
+	_set_tex("relief", fine if fine != null else coarse)
+	_set_tex("land", source.get_fine_land(RELIEF_W, RELIEF_H) if fine != null else coarse_land)
 
 
 func _set_common(has_relief: bool, radius: float) -> void:

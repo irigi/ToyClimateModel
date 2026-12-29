@@ -881,6 +881,7 @@ pub fn paint_world(req: &PaintRequest) -> Result<(crate::world::WorldFiles, Pain
     std::fs::create_dir_all(&files.dir).map_err(|e| format!("{}: {e}", files.dir.display()))?;
     // a world made again must not keep the old world's history
     crate::history::remove(&files.dir)?;
+    crate::fine::remove(&files.dir)?;
     toyclim_core::io::npy::write(&files.heightmap, &h.data, &[h.nlat, h.nlon])
         .map_err(|e| format!("{}: {e}", files.heightmap.display()))?;
     let json = serde_json::json!({
