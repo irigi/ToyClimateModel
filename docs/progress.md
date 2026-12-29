@@ -13973,6 +13973,25 @@ Two rows hold only just: Courant number (one jet of 133 m/s in year 7) and the r
 **29 Dec 16:06, question 396 read once (branch `energy-smoothing-repair`, f96a9a5): both bands "not seen again".** Heat into the open sea, years 10 and 11, key on less control: 50 to 60 S -0.58 W/m2 (needed +2.0; the sign turned), 40 to 50 N -1.86 (needed -5.6). Four-year change +0.67 +- 0.8 and -3.48 +- 2.4. A weak word, as said beforehand: a true change of the first size would be found only about every second time. Register line kept: "outside seven earlier years in years 8 and 9, not seen again in 10 and 11". The two rows that held only just look easier in the new years: Courant number of the repaired run 0.680 and 0.739 (control 0.727, 0.727), runoff share's distance 0.100 against 0.099. Made energy -0.032 against -0.018. The repair stays off until the owner's word (letter A of the list).
 **Follows from decisions 377 and 396:** the long T42 test of 12 h may now be prepared to its end and started, by its rule of 28 Dec, on the repaired program. Disk: a year writes 5.2 GB (3.4 of it `weather`); 61 GB are free, so the output is thinned first or fewer years kept, without losing a row of the reading.
 
+**OWNER'S ANSWERS TO THE LIST (question 397), 29 Dec, recorded 16:15, verbatim:**
+> A yes to both, once this afternoon's sea-heat check is in and does not call the difference real.
+> B yes.
+> C yes.
+> D yes, use the corrected comparison. If the tuning cannot reach it without harming other targets, record it as a known fault and do not force it.
+> E 3.
+> F agreed, all three.
+> G only the middle planet.
+
+What each letter means, as it was put to the owner:
+- **A:** the energy repair is switched on together with the other repairs, just before the tuning; the 30 h coupled run after the tuning is allowed. The condition is met: question 396 read "not seen again" in both bands at 16:06.
+- **B:** 2.4 h stays for now; aim 12 h on both grids; decided after the long T42 test (12 h there also needs a 10 min step).
+- **C:** the first rain form (step 3a) is switched on before the tuning.
+- **D (question 264):** E4n replaces E4 in the tuning's score, with the owner's limit: not forced at the cost of other targets, then a known fault.
+- **E:** tune first with today's longwave; beside it only the DESIGN of our own table for all planets, no build, almost no computing.
+- **F:** P7 is not judged now; item 7 gets the wind-driven ocean run at 54 degrees as information when the machine is free (11 to 15 h plus the ocean's cost); no new search for item 1 without a candidate.
+- **G (question 389):** the 59 m/s of item 4 binds only the intermediate (8.83-day) planet; the fast planet's wind is shown beside the published "over 40". The SPEC.md text goes into a PR. The readings of item 4 stay held by the longwave fault below 348 ppm CO2.
+**The computer is restarted this evening (about 22:00 proposed);** long runs start after it.
+
 ## 2026-12-24 (vegetation-tuning-reading) — Vegetation, land evaporation and the tuning: plants have no resistance in plan or code; vegetation makes the land evaporate more (question 290; branch `vegetation-tuning-reading`)
 
 A reading: code, records, saved output, papers. Nothing built or run; steps 8–10 stay paused. All of it: `docs/plans/vegetation-tuning-reading.md`; tool `tools/vegetation_evaporation.py`.
