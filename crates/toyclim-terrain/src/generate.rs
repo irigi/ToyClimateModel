@@ -422,28 +422,24 @@ pub fn time_step(h: &Plates, s: &GenerateSettings) -> f64 {
 
 /// Run the history from [`start`] to `s.myr`.
 pub fn history(seed: u64, s: &GenerateSettings, threads: usize) -> Plates {
-    history_with(seed, s, threads, &[], |_| {})
+    history_each(seed, s, threads, |_, _| {})
 }
 
-/// Run the history from [`start`] to `s.myr`, calling `at_time` after the first step that reaches
-/// each time of `times` \[Myr\] (in order).
-pub fn history_with(
+/// Run the history from [`start`] to `s.myr`, calling `each` with the number of steps done: at the start
+/// (0) and after every step.
+pub fn history_each(
     seed: u64,
     s: &GenerateSettings,
     threads: usize,
-    times: &[f64],
-    mut at_time: impl FnMut(&mut Plates),
+    mut each: impl FnMut(&mut Plates, usize),
 ) -> Plates {
     let mut h = start(seed, s, threads);
     let dt = time_step(&h, s);
     let steps = (s.myr / dt).round() as usize;
-    let mut next = 0;
-    for _ in 0..steps {
+    each(&mut h, 0);
+    for step in 1..=steps {
         h.evolve(dt);
-        while next < times.len() && h.time >= times[next] - 1e-6 {
-            at_time(&mut h);
-            next += 1;
-        }
+        each(&mut h, step);
     }
     h
 }

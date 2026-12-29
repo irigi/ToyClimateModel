@@ -889,6 +889,7 @@ dependencies = [
  "serde_json",
  "toml",
  "toyclim-core",
+ "toyclim-terrain",
 ]
 
 [[package]]

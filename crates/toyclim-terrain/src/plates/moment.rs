@@ -57,6 +57,7 @@ impl Plates {
             sea_level: 0.0,
             filled: 0,
             belt: Vec::new(),
+            plume: Vec::new(),
         };
         for ((psi, p), next, crust) in cells {
             // no piece has crust within two rings of the cell
@@ -75,6 +76,7 @@ impl Plates {
             m.belt.push(c.belt.unwrap_or(f64::NAN));
             m.continental.push(c.continental);
             m.thickness.push(c.thickness);
+            m.plume.push(c.plume);
             m.age.push(age);
             m.depth.push(if c.continental {
                 f64::NAN
