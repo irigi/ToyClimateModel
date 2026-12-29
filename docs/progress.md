@@ -14581,6 +14581,8 @@ The viewer draws the relief of such a world twice as sharp as before.
 - **Viewer:** relief, height colours and coast are drawn from the heightmap at 0.25° if it has that many rows; the climate maps and all numbers stay on the 0.5° grid.
 - **Figures** (`docs/figures/P10/side-line/fine/`, looked at): *viewer_quarter_degree*, the same place of seed 1 before and now: bays, islands and small valleys that
   were rubbed out are there. *fine_s1_s2_s3*: the three worlds; the land is dimpled all over and the coasts have speckled patches at cell size, both known (pieces 6 and 5).
+- **Review (three findings, all repaired):** a full disk could leave the world without a heightmap (the new files are now whole before the names change); a world
+  made again kept the old world's `relief/` folder; `world.json` still called the fine relief missing.
 - **Not done:** the case files say nothing of the fine map; no climate run was made on a fine world.
 
 ### Measured for the prices (one-off count on the heightmaps, not a reviewed tool)

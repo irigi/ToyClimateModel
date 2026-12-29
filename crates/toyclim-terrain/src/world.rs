@@ -244,7 +244,7 @@ pub fn generate_world(
         }
     });
     let wall = t0.elapsed().as_secs_f64();
-    let (z, nlat, nlon, m, report) = finish(&mut h, req.seed, &req.settings);
+    let (z, nlat, nlon, m, mut report) = finish(&mut h, req.seed, &req.settings);
     // acceptance row 2 (owner's ruling 1 of question 107): the start's land fraction on the icosphere
     // and on its map, and the water kept to 1e-9; a world that misses it is not written
     if report.water_error > 1e-9 {
@@ -329,7 +329,7 @@ pub fn generate_world(
         r.finish(&h, req.seed).write(&files.dir)?;
     }
     if let Some(nlat) = req.fine {
-        crate::fine::refine_world(&files, nlat, req.threads)?;
+        crate::fine::refine_world(&files, &mut report, nlat, req.threads)?;
     }
     Ok((files, report))
 }
