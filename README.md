@@ -135,7 +135,8 @@ values. All viewer options are listed under [Viewer](#viewer) below.
   coupled in 3-D.
 - **Local statistics, downscaling and biomes** (P8) are started but not accepted.
 - **Generated worlds** are not finished. The fine relief added to them still shows the edges of the coarser grid
-  and has too few plains (both recorded as not met). The energy budget of a high-relief world closes less well than
+  and has too few plains (both recorded as not met). Their land stands too high: in the one world counted, 5 % of it lies below
+  500 m, against 53 % on Earth. The energy budget of a high-relief world closes less well than
   Earth's.
 - **Not goals**: forecasting, reproducing Earth in detail, atmospheric chemistry, a carbon cycle, and atmospheres
   very different from Earth's (Mars-like or Venus-like) before milestone P11.

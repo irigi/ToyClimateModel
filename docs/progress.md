@@ -14460,3 +14460,90 @@ First piece of the screen tool for the Earth tuning (`docs/plans/earth-tuning-sc
 - **Model runs unchanged:** `scripts/regress --against 440afa3 --threads "1 2"`: all six cases and today's Earth identical, file by file, on 1 and 2 threads (run in full after the restart; the run cut at 17:59 does not count). `scripts/check` OK. `/code-review` (medium): no findings.
 - **Trap for tools:** a program older than this ignores `r_liquid` without a word. A tool must first check that 17 µm is refused.
 - *In plain words:* The small calculation that tries cloud settings before a model run could not change the size of the cloud droplets. Now it can. The model itself computes exactly as before.
+
+## 2026-12-29 (world-side-line-plan) — P10: a plan with prices for less blocky worlds and a plate-history mode; nothing built (branch `world-side-line-plan`, worktree `tcm-wt-worldplan`)
+
+Plan: `docs/plans/world-side-line.md`. No code, SPEC.md, default or criterion changed; no climate run.
+- **In plain words:** the owner's world looks blocky because `generate` stops at the plate model's 235 km tiles. The command for fine relief exists
+  but is not joined to it. It helps the coasts; it does not give plains.
+- **Measured** (binary of `tcm-wt-spec4`, sha256 57fb53ec…, same generator code as origin/main; 1 thread): seed 1, 500 Myr, with 99 earlier moments
+  114 s, 54 MB of CSV; `remap --coasts` 37 s; land 0.2768, after the remap 0.2875. Median land slope 0.0087 (ETOPO at 0.25° 0.0022), land flatter
+  than 10⁻³ 1.1 % (27.8 %). One-pixel islands: raster 0, after the coasts step 51, after the detail step 214, after erosion 207 (ETOPO 115).
+  Land below 500 m: 43 % at 5 Myr, 3 % at 250 Myr, 5 % at 500 Myr (ETOPO 53 %).
+- `run30_plates_s1` is no longer on this disk; today's seed 1 is another world (plate rules changed on 18 and 19 December).
+- **Figures (opened), `docs/figures/P10/side-line/`:** `globe_today_and_fine.png`: hexagonal coasts and one-colour land on the left; with the fine relief
+  irregular coasts and evenly bumpy land; 0.5° and 0.25° differ little at this distance. `closeup_today_and_fine.png`: the tiles, then single-pixel
+  speckle spread over the whole plateau; Earth beside it has wide flat lowlands and joined ranges.
+- **Not done:** the fine world was not opened in the viewer; the time for writing moments was not separated from the history; the counts come from one
+  world and a script without review (`out/worldplan/look.py`, git-ignored).
+
+## 2026-12-29 (world-side-line) — P10 side line, piece 0: the existing fine relief of seeds 1–3 in the real viewer — CHECKPOINT A (branch `world-side-line`, worktree `tcm-wt-worldplan`)
+
+**Owner (2026-12-29) on the plan** (`docs/plans/world-side-line.md`): pieces 0 to 4, one worker, 2 threads; piece 5 after the first pictures; plains later. SPEC.md
+addition as drafted (done: P10, G5). Finer coasts: decided at this checkpoint, off until then. Fine relief only with `--fine` until the coasts are mended.
+The high land is a known limitation (done: `docs/plans/p10-plates-design.md` section 4, README); opening the plate rules for it is priced after checkpoint C.
+Old sea floor stays as recorded. No generator panel now.
+
+**In plain words:** the fine relief that already exists takes away most of the steps on the coasts. The land then looks evenly bumpy, unlike Earth,
+which has wide lowlands beside joined mountain ranges. Switching the finer coasts on changes little at the viewer's present sharpness.
+
+- **Made** with existing commands, no code: `world generate --seed 1|2|3`, `world remap` with and without `--coasts`, `world import`; opened as live cases in
+  the viewer built from 440afa3, not run (day 0), software OpenGL. Binary sha256 57fb53ec…, generator code as on main.
+- **Measured:** generating seeds 2 / 3: 51 / 61 s on 2 threads (seed 1: 114 s on 1); remap 37 s (seed 1, 1 thread), 43 s (seed 2, 2 threads). Land share after `generate` 0.277 / 0.319 / 0.308;
+  fine relief without the finer coasts 0.286 / 0.328 / 0.319, with them 0.288 / 0.331 / 0.315 (water not yet held by the remap).
+- **Figures (all opened), `docs/figures/P10/side-line/`:** left today, middle fine relief with finer coasts, right Earth at the same camera distance.
+  - `viewer_globe_s{1,2,3}.jpg`: today hexagonal steps on every coast and flat one-colour land; after, irregular coasts, but a dimpled pattern of
+    equal bumps over all land and deep sea floor. Island chains stay strings of single tiles.
+  - `viewer_close_s{1,2,3}.jpg`: today staircases; after, smooth outlines whose bays and corners still have the size of a tile. High ranges are
+    plateaus with one steep rim, not ridges and valleys (seed 3). Land drops to the deep sea with hardly any shelf. Earth beside it: green lowlands,
+    a broad shelf, long joined ranges.
+  - `viewer_coasts_off_on.jpg`: finer coasts off and on. Large shapes alike; with them, more small capes, notches and islets, and some torn spots
+    (seed 1 upper left bay, seed 3 west tip). The staircases are gone in both.
+- The viewer averages to 0.5°, so pixel speckle of the 0.25° map hardly shows here; it will show more after piece 1.
+- **Not done:** no climate run of these worlds; no counts used as a check (their tool is not reviewed); no view at 0.25°.
+
+## 2026-12-29 (world-history-file) — P10 G5, piece 2: the moments of a plate history as files, `--history` (branch `world-history-file`, on `world-side-line`)
+
+**In plain words:** `toyclim world generate --history 2.5` now keeps 201 moments of the 500 million years beside the world. The world itself stays the
+same to the last bit. This is what the new viewer mode will show.
+
+- **Built:** `toyclim-terrain/src/history.rs` (recorder, writer, reader), `generate::history_each`, the flag. `worlds/<name>/history/`: `history.json` (times,
+  sea level, plates with pole and speed, which piece lies on top where two converge, joins, splits, hotspots) and eight float32 fields `[moment][tile]`:
+  piece, plate, crust kind, thickness, height, age, time since mountain building, hotspot crust. Values are rounded to the digits of `moment.csv` first,
+  so that G5 (b) holds as text (found by the review of PR #195: plain float32 would change about one last digit in a hundred).
+- **G5 (a), test at level 3 and measured on seed 2 at level 5:** `heightmap.npy`, `plates.json`, `moment.csv` byte-identical with and without `--history`
+  (seed 2 also against the program before this change); the history files byte-identical on 1 and 8 threads (level 3).
+- **G5 (b), test:** every number of the last moment, printed, is the text of `moment.csv`; the same for a moment on the way against `--snapshots`.
+- **Measured (seed 2, 2 threads, 2.5 Myr):** 67 s against 51 s without; 64 MB. A world made again removes the old `history/`.
+- **Review (medium) found three faults, mended:** two plates that joined in a step were still listed as converging at that moment (test added; it fails
+  without the repair); the start moment had all plates at rest (it now has the first step's motions); a failed writing of the history
+  would have left the world without its save (the history is now written last).
+- Refused: an interval that is not positive, a history above 4 GB, a folder of another format or with fields of the wrong shape.
+- **Read:** Bird (2003), G-cubed 4(3), 1027, paragraph 127 (p. 46): an edge is strike-slip if the relative velocity lies within ±20° of the edge's
+  direction, otherwise it diverges or converges. To be used by piece 4.
+
+## 2026-12-29 (world-history-mode) — P10 G5, piece 3: the plate-history mode, first version; CHECKPOINT B (branch `world-history-mode`, on `world-history-file`)
+
+**In plain words:** the viewer can now play a generated world's 500 million years: continents drift, collide and split, on the globe or a flat map. One can
+stop anywhere, choose among five layers and click a place for its values. It looks coarse, since the history's cells are 235 km wide; the picture says so.
+
+- **Built:** a fourth screen (`godot/history/history.gd`), opened from the start page or with `--history=<world>`; `PlateHistory` (`toyclim-godot`) and
+  `toyclim-terrain/src/history_view.rs` (which cell a pixel shows; heights blended between the three cell centres around it). Layers: relief, plates, crust
+  type, crust age, sea-floor age. Slider, play at 2.5–20 moments a second, globe, map, equal-area map, a clicked place's stored values.
+- **G5 (d), met (headless, `--history-check`, seed 1):** all 5 × 201 pictures draw; 20 places clicked on globe and maps give the values in the files (read from the
+  bytes; only the cell's number comes from the reader, which has its own Rust test) and the class drawn there; keys; one left panel at both window sizes.
+- **G5 (e), met (`--history-fps`, built-in Intel UHD, 1600 × 900, 2 threads, load 10 from other jobs, 6 s a layer):** 60 frames a second in all ten cases
+  (the desktop's cap) at 20 moments a second; median 16.7 ms, 99th percentile 17.6–27.1, longest 33.3. A world opens in 0.5 s.
+- **G5 (f), first five layers:** `docs/figures/P10/side-line/history/`, looked at:
+  - *relief*: smooth start, then belts of 4–6 km along collisions and a chain of hotspot islands at 500 Myr; steps of the cells show in every coast;
+    most land at 250 Myr stands at 1–2 km (the known high land), green lowland is only a rim.
+  - *plates*: 7 plates at each moment; at 250 Myr the ranges follow the edges; at 500 Myr one plate shows in three
+    separate areas. The first pictures gave plates 0 and 32 one colour; now no two plates of a moment share one (test).
+  - *crust type*: at the start continental crust reaches far beyond the coast; later the coast hugs its edge: hardly any shelf (step d of the relief design).
+  - *crust age, sea-floor age*: stripes parallel to the ridges, young to old; a new ridge at 500 Myr between two continents; single young cells at trembling edges.
+  - *maps and start page*: the plates on the map, relief and sea-floor age on flat maps, the world listed on the start page.
+- **Mended on the way (shared viewer code):** marks near the globe's rim were tested against the camera's place without its sideways shift, so a place just
+  behind the rim counted as visible (found by the click check).
+- **Not yet:** edges by kind, motion arrows, belts, hotspots, events (piece 4); G5 (c).
+- **Review (medium): three faults, mended, each now in `--history-check`:** a second, shorter world opened at its end; the clicked place of the world before stayed in the
+  panel; the Explorer's label of invented clouds could stay over the plates.
