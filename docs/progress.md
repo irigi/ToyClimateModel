@@ -14487,6 +14487,14 @@ Whole search with the expectations written beforehand: `docs/plans/earth-tuning-
 - Tests: all hold but S7, which stays missed as decided.
 - *In plain words:* The review found that our correction used the wrong hour of the day in one season. We mended that and measured again; today's Earth now comes out even closer. In single zones the small calculation is still off by up to 3 W/m², so only its global mean is trusted.
 
+## 2026-12-29 (tuning-screen-tool, 4) — Second code review of the tuning tools: three findings, none moves a measured number (branch `tuning-screen-tool`)
+- `/code-review` (medium), asked to look at time and angles, month and year borders, units and the joining of pieces: nothing found there. Three others, mended:
+  - **`conv_max up` cannot be computed** from the saved cloud cover, which is already cut at the run's own `conv_max`; the row would always have shown "no effect". It now says so. `conv_coef down` comes out too strong where the cover was cut (0.2–0.3 % of layer cells); the row carries a note. The candidates hold both constants and aren't touched.
+  - **Made energy** (±0.10 W/m²) is now a row of the sound run: 3a −0.019, step 1 −0.018 and −0.020, holds. The smoothing's own share (≤ 0.01) has no source in a run's output: printed as NOT READ, to be read by hand.
+  - **Round 2:** `--start` names the start run's score; H2 and the choice of picks are then read against the start run, not against the screened candidate.
+- Repeated: all tests as before (S7 stays missed as decided); the three checks of today's constants give the same output to the last digit. The whole screen was run once from start to end with every set replaced by today's constants; no candidate was computed.
+- *In plain words:* A second look at the tools found no further mistake in the calculations. One of the promised printouts can't be made from what a run saves, and the tool now says that instead of showing a false zero.
+
 ## 2026-12-29 (world-side-line-plan) — P10: a plan with prices for less blocky worlds and a plate-history mode; nothing built (branch `world-side-line-plan`, worktree `tcm-wt-worldplan`)
 
 Plan: `docs/plans/world-side-line.md`. No code, SPEC.md, default or criterion changed; no climate run.

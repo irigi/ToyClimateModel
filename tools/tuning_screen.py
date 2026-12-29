@@ -28,6 +28,10 @@ Terms that read sunlight by area: E1 (seven bands), E2 (20 S to 20 N) and, for i
 plus the offline difference to set 0, so an offset common to all sets cancels. NOT cancelled: an error proportional to the change, and a
 daily cycle that shifts with the constants (the factor above is the run's own for every set, also where a set has much more or less cloud).
 
+Round 2 screens the state of a candidate; the reference stays the start run (--start): H2, "J below the start's", "nearest today's
+constants" and the mark "without cloud water worse" are then read against it. Set 0, to which the offline differences are taken, is always
+the screened run.
+
 An older program ignores `r_liquid` without a word: the tool first asks the program for 17 um, which it must refuse.
 State: the first year of the run's climatology window, every second 5-day snapshot, every 8th longitude for the radiation.
 """
@@ -360,7 +364,7 @@ def apart(a, b):
 
 
 def choose(rows, own):
-    """[(name, reason)], at most three; `rows` are the candidate sets, `own` is set 0 (never a candidate)."""
+    """[(name, reason)], at most three; `rows` are the candidate sets, `own` the start run (its J and constants; never a candidate)."""
     ok = sorted((e for e in rows if e["allowed"]), key=lambda e: e["J"])
     picked = []
     for e in ok:
@@ -393,8 +397,8 @@ def gather(run, sets, spec, steps, stride, workers):
     return tot
 
 
-def results(run, score, names, sets, tot):
-    """Rows of all sets."""
+def results(run, score, names, sets, tot, start=None):
+    """Rows of all sets; H2 against the run `start` (a score) if given, else against the screened run."""
     p5, lat = score["p5"], np.asarray(run.lat)
     nk = len(sets)
     rows = pd.summarise(run, p5, [tuple(k[x] for x in pd.KEYS) + (True,) for k in sets],
@@ -408,7 +412,7 @@ def results(run, score, names, sets, tot):
         e["dq_rad"], e["p_est"] = dq, p5["precip"] + dq / q53.LV_RHO
         e["d_sw"] = d0 + pd.band_mean(lat, sw[:, ik] - sw[:, 0], -90, 90)
         e["d_sw_trop"] = score["energy"]["d_sw_trop"] + pd.band_mean(lat, sw[:, ik] - sw[:, 0], -20, 20)
-        e["h2"] = bool(abs(e["d_sw"]) <= abs(d0))
+        e["h2"] = bool(abs(e["d_sw"]) <= abs((start or score)["energy"]["d_sw"]))
     for ik, e in enumerate(rows):
         e["over"] = pd.band_mean(lat, tot["over"][:, ik] / tot["cnt"], -90, 90)
     if "water" in tot:
@@ -461,6 +465,7 @@ def main():
     ap.add_argument("--score", required=True, help="JSON of tools/tuning_score.py for this run")
     ap.add_argument("--exe", required=True)
     ap.add_argument("--own", help="JSON of the run's own constants, if its program is older than today's defaults")
+    ap.add_argument("--start", help="round 2: JSON of tools/tuning_score.py for the START run, the reference of H2 and of the choice")
     ap.add_argument("--workers", type=int, default=2)
     ap.add_argument("--check", action="store_true")
     ap.add_argument("--json")
@@ -495,21 +500,28 @@ def main():
     tot = gather(run, sets, spec, steps, 8, a.workers)
     if not check(run, score, tot | {"rad": tot["rad"][:, [0, len(sets)]]}, len(steps)):
         raise SystemExit("nothing is chosen")
-    rows = results(run, score, names, sets, tot)
+    start_run = json.loads(pathlib.Path(a.start).read_text()) if a.start else None
+    rows = results(run, score, names, sets, tot, start_run)
     base, single, cand = rows[0], rows[1:17], rows[17:]
-    picks, least = choose(cand, base), smallest_cloud_error(cand)
+    ref = base if start_run is None else {"J": start_run["J"], "J_without_C": start_run["J_without_C"], "knobs": own_set(Run(pathlib.Path(start_run["run"])))}
+    picks, least = choose(cand, ref), smallest_cloud_error(cand)
+    print("reference of H2 and of the choice: " + ("the screened run itself (round 1)" if start_run is None else f"the start run {start_run['run']}") + f", J {ref['J']:.2f}")
     print(f"set 0: {line(base)}\nsingle changes, information (change against set 0)")
     for e in single:
         k = e["name"].split()[0]
+        if e["name"] == "conv_max up":  # the saved cover is already cut at the run's own conv_max: a higher one cannot show
+            print(f"  {e['name']:22s} NOT COMPUTABLE from the saved cover (already cut at {own[k]:.3f})")
+            continue
         print(f"  {e['name']:22s} step {scaled(k, e['knobs'][k]) - scaled(k, own[k]):+.3f} of the range: J {e['J'] - base['J']:+.2f}, net {e['net_exact'] - base['net_exact']:+.2f}, "
-              f"cloud effect {e['sw_cre'] - base['sw_cre']:+.2f}/{e['lw_cre'] - base['lw_cre']:+.2f}, rain {e['p_est'] - base['p_est']:+.3f}")
+              f"cloud effect {e['sw_cre'] - base['sw_cre']:+.2f}/{e['lw_cre'] - base['lw_cre']:+.2f}, rain {e['p_est'] - base['p_est']:+.3f}"
+              + ("   (too strong where the saved cover was cut at conv_max)" if e["name"] == "conv_coef down" else ""))
     print(f"{len(cand)} sets, allowed {sum(e['allowed'] for e in cand)}; missed by: "
           + ", ".join(f"{w} {sum(not f(e) for e in cand)}" for w, f in (("energy rows", lambda e: e["crit12"]), ("cover", lambda e: e["cover"] >= 0.51),
                       ("rain", lambda e: 2.4 <= e["p_est"] <= 3.4), ("H2", lambda e: e["h2"]), ("N1", lambda e: e["n1"]), ("shape", lambda e: e["shape"]))))
     print(f"information: sunlight reflected beyond what comes in, at most {max(e['over'] for e in rows):.4f} W/m2 in any set (set 0: {base['over']:.4f})")
     by = {e["name"]: e for e in cand}
     for n, why in picks:
-        worse = "  WITHOUT CLOUD WATER WORSE THAN SET 0" if by[n]["J_without_C"] > base["J_without_C"] else ""
+        worse = "  WITHOUT CLOUD WATER WORSE THAN THE START RUN" if by[n]["J_without_C"] > ref["J_without_C"] else ""
         print(f"PICK {n} ({why}): {line(by[n])}{worse}\n     " + ", ".join(f"{k} {by[n]['knobs'][k]:.5g}" for k in TURNED))
         print(f"     rainy sea and ice outside their brackets ({OFF}): " + ("; ".join(by[n]["outside"]) or "none"))
     if len(picks) < 3:
@@ -519,7 +531,7 @@ def main():
     git = subprocess.run(["git", "-C", str(ROOT), "rev-parse", "HEAD"], capture_output=True, text=True).stdout.strip()
     pathlib.Path(a.json).write_text(json.dumps({
         "run": str(run.path), "commit": git, "tool_sha256": sha(__file__), "exe": spec["exe"], "exe_sha256": sha(spec["exe"]), "seed": SEED,
-        "steps": steps, "own": own, "picks": picks, "smallest_cloud_error": least, "sets": rows}, default=float))
+        "steps": steps, "own": own, "start": start_run and start_run["run"], "picks": picks, "smallest_cloud_error": least, "sets": rows}, default=float))
 
 
 if __name__ == "__main__":

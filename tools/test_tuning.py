@@ -52,6 +52,9 @@ def s9():
     assert names(worse) == ["a", "b"]  # none better than set 0: the two lowest J stay, no third
     held = [row("a", 5.0), row("b", 6.0, conv_max=0.8)]
     assert names(held) == ["a"]  # a held constant does not make two sets different
+    # round 2: the start run is the reference, not the screened candidate
+    start = {"J": 8.5, "knobs": OWN | {"r_liquid": 11.9}}
+    assert [n for n, _ in t.choose(far, start)] == ["a", "b", "d"] and [n for n, _ in t.choose(far, start | {"J": 6.5})] == ["a", "b"]
     info = t.smallest_cloud_error([row("a", 5.0), row("b", 6.0, d_sw=0.2), row("c", 7.0, allowed=False, d_sw=0.1)])
     assert info["all sets"] == ("c", 0.1, 7.0, 3, 3) and info["allowed sets"] == ("b", 0.2, 6.0, 2, 2)
 
@@ -139,6 +142,8 @@ def on_3a(exe):
     path = LADDER / "rain/cam3/years"
     r = ts.score([path])
     print(f"  S10: J {r['J']:.2f}, without C {r['J_without_C']:.2f}, E4n {r['E4n']:.2f}, exact {r['energy']['net_exact']:+.2f}, maps {r['energy']['net_maps']:+.2f}")
+    made = [x["made energy within +-0.10 W m-2"] for x in r["sound"]]
+    print(f"  3a, made energy {made}")
     assert (round(r["J_without_C"], 1), round(r["J"], 1), round(r["E4n"], 2), round(r["energy"]["net_exact"], 2), round(r["energy"]["net_maps"], 2)) == (13.9, 17.0, 3.99, 2.70, 3.02)
     run = t.Run(path)
     own = t.own_set(run)
@@ -158,6 +163,8 @@ def on_3a(exe):
     assert a == b, "S6"
     assert all(abs(a[k] - r["p5"]["p4"][k]) < 1e-12 for k in ("net_toa", "sw_cre", "lw_cre", "olr")) and a["p_est"] == r["p5"]["precip"]
     assert abs(a["J"] - r["J"]) < 1e-9 and a["net_exact"] == r["energy"]["net_exact"] and a["d_sw"] == r["energy"]["d_sw"]
+    better = r | {"energy": r["energy"] | {"d_sw": 0.5 * r["energy"]["d_sw"]}}  # a start run with half the error: H2 is read against it
+    assert a["h2"] and not t.results(run, r, ["own", "own"], [own, own], tot, better)[0]["h2"]
     assert a["s"] == r["e4n"]["s"], "S7: ratio 1"
     d = {x: tot["water"][0][j, i] / tot["water_saved"][j, i] - 1 for i, x in enumerate(t.sea_weights(run)[0]) for j in [int(x[1] == "band")]}
     lost = [f"{r}, {a} {v:+.3f}" for (r, a), v in d.items() if abs(v) > 0.05]

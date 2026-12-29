@@ -150,6 +150,9 @@ def sound(run):
     import ladder_sheet as ls
     with read_only():
         rows, _ = ls.health(ls.Run(run))
+    made = json.loads((run / "meta.json").read_text())["run_health"]["closure"]["energy_atm_W_m2"]
+    rows["made energy within +-0.10 W m-2"] = (bool(abs(made) <= 0.10), f"{made:+.3f}")
+    rows["the smoothing's own share <= 0.01 W m-2"] = (None, "NOT READ, no source in the run's output")
     return rows
 
 
