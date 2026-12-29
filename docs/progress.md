@@ -14093,6 +14093,8 @@ What each letter means, as it was put to the owner:
 
 **Pause for the owner's other project, 29 Dec 20:46:05 to 21:46:05 at the latest, on the owner's word;** all runs frozen in memory, nothing ended. #201 waits for its end.
 
+**Resumed 29 Dec 21:10:52, after 25 minutes;** both long runs go on whole. The other project runs checks beside us (4 cores, nice 19, some hours), so our run times of tonight are not timing measurements. #201 released to the merger; the RRTMG columns of the red star's planet have been ordered.
+
 ## 2026-12-24 (vegetation-tuning-reading) — Vegetation, land evaporation and the tuning: plants have no resistance in plan or code; vegetation makes the land evaporate more (question 290; branch `vegetation-tuning-reading`)
 
 A reading: code, records, saved output, papers. Nothing built or run; steps 8–10 stay paused. All of it: `docs/plans/vegetation-tuning-reading.md`; tool `tools/vegetation_evaporation.py`.
