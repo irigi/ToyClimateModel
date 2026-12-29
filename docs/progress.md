@@ -13903,6 +13903,12 @@ Every earlier number of items 4 and 6, the 69.6 m/s included, carries the note "
 **Questions 391 to 393** to the advisor: rows where today's form misses too; outgoing longwave with rising CO2; the rows of the two runs. The build goes on, nothing of the new form is read before the answer.
 Correction: the old 3000 K run already had the longwave fault; the new shortwave form made ours hot in addition.
 
+**Questions 391 to 393 decided by the advisor in the owner's place, 29 Dec 06:42** (before the repaired form was read):
+391: a row passes within its limit, or, where today's form misses it too, if no worse than today's; at 0 ppm the limit alone counts; the number of rows above the limit falls at every amount below 280 ppm and does not rise at 280; rows passed the second way are named as known faults. Final word: "repaired at zero CO2; between 10 and 280 ppm improved, with N rows still outside the limit". The wording of question 390 is loosened by this, after today's form was read.
+392: outgoing longwave must not rise with CO2 in the 42 dry, adiabat and Earth columns (RRTMG itself rises in others); the opacity's one-way run everywhere.
+393: both rows of the two runs as written; the distance itself and today's form are printed beside the 17 K.
+**Known fault for the register:** today's longwave misses 16 of 42 rows at 280 ppm, pre-industrial Earth, by the measure of its own worst at 348 to 800 ppm.
+
 ## 2026-12-24 (vegetation-tuning-reading) — Vegetation, land evaporation and the tuning: plants have no resistance in plan or code; vegetation makes the land evaporate more (question 290; branch `vegetation-tuning-reading`)
 
 A reading: code, records, saved output, papers. Nothing built or run; steps 8–10 stay paused. All of it: `docs/plans/vegetation-tuning-reading.md`; tool `tools/vegetation_evaporation.py`.
