@@ -1,6 +1,6 @@
-# The screen tool of the Earth tuning: what has to be built (list only, 2026-12-29)
+# The screen tool of the Earth tuning: what has to be built (2026-12-29)
 
-For `docs/plans/earth-tuning.md`, section 5, steps 2 to 6. **Nothing is built; it starts on the coordinator's word.** Read for it: the code of the December tools. *In plain words:* before any model run of the tuning, a small calculation tries about 1000 settings of the cloud constants on the saved air of the start run. The old calculation cannot vary the droplet size, does not know the new cloud water score, and still chooses by the old rule. This is the list of what it needs.
+For `docs/plans/earth-tuning.md`, section 5, steps 2 to 6. **Building ordered on 29 Dec, 17:24;** code on branch `tuning-screen`. Read for it: the code of the December tools. *In plain words:* before any model run of the tuning, a small calculation tries about 1000 settings of the cloud constants on the saved air of the start run. The old calculation cannot vary the droplet size, does not know the new cloud water score, and still chooses by the old rule. This is the list of what it needs.
 
 ## 1. What is there, and what it lacks
 | file | does | lacks |
@@ -24,6 +24,7 @@ Old tools stay as they are, because December's record rests on them. The new one
 - *Cloud water on the E4n areas:* the same cloud functions on **all** longitudes, without radiation. Liquid share as in the frozen tool. Region value of a set = the start run's own online value × (set / set 0). Then s for each of the five regions, C = root mean square of min(s, 2), E4n = largest s, and the brackets for rainy sea and ice.
 - *Result per set:* J with C, J without C, E4n, the five s, cloud effects, cover by band, net (= start run's exact net + offline change), rain estimate, H2, N1, shape.
 - *Choice (plan, step 4):* allowed = energy rows, 2.4 ≤ rain ≤ 3.4, H2, N1, shape. Two lowest J at least 0.05 apart in one scaled constant, then the set nearest today's with J below set 0. Fewer than three: the list stays short; **no filling up** as in December. Sets with J without C worse than set 0 are marked (letter D is judged on the runs).
+- *Trap:* an older program silently ignores the new input `r_liquid`. The tool first asks the program for a refused value (17 µm) and stops if it is accepted.
 - *Record:* checksum of program and tool, seed, state, all sets as JSON.
 
 **(3) `tools/tuning_score.py`** (new), for finished runs: calls `p5_score.score`, the functions of `cloud_water_limit` and `energy_diag`; prints J with C, J without C, E4n uncapped, the split, H2, **exact net and maps' net**, N1, "+2.1, what a model without aerosol should fairly keep (estimate)", the named rows of section 1, each year alone, and the chance rule between two runs.
@@ -65,5 +66,5 @@ Start state: `tools/earth_smoothing_long_start.py` (branch `earth-smoothing`) co
 **Code goes** through a normal PR; (1) leaves every model run unchanged bit for bit, which `scripts/regress` shows.
 
 ## 5. To settle before b starts
-- **A question for the advisor:** in December two extra picks existed (nearest today's constants, smallest cloud error). The plan has only the first. I keep to the plan.
+- **Decided (question 410, 29 Dec):** December's extra candidate "smallest cloud error" stays out. The screen prints that set and its place in J (rank among all sets, and among the allowed ones if it is allowed), as information, never as a pick.
 - The seed: proposed 20261230, written into the tool at step b.
