@@ -55,7 +55,7 @@ paragraph). Marks: **[m]** measured, **[e]** estimated, **[g]** guessed.
 | events | – | joins and splits with times: in the final `plates.json` only |
 | world | – | sea level; hotspot places are in `plates.json` |
 
-- **Size:** as plain `float32` arrays (the writer exists) about 0.33 MB a moment: **33 MB** at 5 Myr steps, 66 MB at 2.5 Myr **[e]**. Packed
+- **Size:** as plain `float32` arrays (the writer exists), rounded to the digits of `moment.csv` first so that acceptance (b) holds, about 0.33 MB a moment: **33 MB** at 5 Myr steps, 66 MB at 2.5 Myr **[e]**. Packed
   integers would take 0.13 MB, compressed 0.05 MB **[m]**; not worth a new format now.
 - **Step:** the simulation steps by 1.25 Myr. The fastest plates cross about two tiles in 5 Myr and one in 2.5 Myr. Proposal: 2.5 Myr.
 - **Time to write:** about 15 s more per world at 2.5 Myr **[e]**.
@@ -70,8 +70,8 @@ paragraph). Marks: **[m]** measured, **[e]** estimated, **[g]** guessed.
   joins, splits, hotspots; `.npy` fields `[moment][tile]`) → viewer. No exporter is needed. Older worlds are generated again.
 - **It will look tiled too**, since the history has 235 km tiles. Heights are blended between tile centres on screen; plate and
   crust type stay sharp. The caption says so. Fine relief for every moment would cost 1–2 h per world, so no.
-- **Edge kinds** come from the relative motion across each edge: apart, together, sideways. The dividing angle must be read from Bird (2003)
-  before coding. Colours follow the plate's number; a join or split shows as a marked event, since numbers change there.
+- **Edge kinds** come from the relative motion across each edge: apart, together, sideways. Sideways within ±20° of the edge (Bird 2003, p. 46).
+  Colours follow the plate's number; a join or split shows as a marked event, since numbers change there.
 - **Speed target:** 30 frames a second while playing at 1600 × 900 on the built-in Intel graphics; a world opens in 2 s; a moment is
   ready in 30 ms **[g]**. A plain Explorer frame took 1.8–2.3 ms there **[m, 17 Dec]**.
 - **Tested without a person:** Rust tests on a made-up world of two plates with known edge kinds; a headless check that opens a
