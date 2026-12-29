@@ -13885,6 +13885,17 @@ Not shown: the clouds' own part of the 2.1 K, what less low cloud would do, or w
 Shown on one event; a linear estimate agrees (its tool is not reviewed yet).
 **Decided by the coordinator:** if item 4 is repeated, 10-minute steps for all three planets from the start, nothing else changed (about 22 h in all, estimate). The other two item 4 runs are held. **The repeat waits for a new question: is the hot upper air of the planets without CO2 real or a fault of our radiation formulas?** The planet worker looks, offline first. One single-point wind (116.5 m/s, 30 N, health record) was printed by accident and used for nothing.
 
+**A fault of our longwave on planets without CO2, 29 Dec 06:15** (`planet-item-rules` b5f79d2, `docs/plans/hot-top-without-co2.md`; the coordinator checked the formula in `semigray.rs` and its numbers). It is in main's code since ee441d1 (15 Dec); before that the term had a worse fault.
+The CO2 amount enters as a logarithm. At zero CO2 it takes 45 from the strong band's opacity at every height, where the vapour at 50 hPa gives only about 13; the sum is cut at zero. The vapour high up then takes up starlight and can hardly give off heat.
+
+| temperature at sigma 0.053, one column | item 6 | item 4, 3000 K |
+|---|---|---|
+| our scheme | 309 K | 320 K |
+| RRTMG | 185 K | 195 K |
+
+Touched: items 4 and 6 (no CO2), every run so far. Not touched by it: Earth, items 2, 5, 7, 9 and Hab 1 (348 to 800 ppm). The new shortwave form adds to the heating there; how much the ground temperature moves is not known.
+**Done by the coordinator:** the item 6 run at 1200 W/m2 stopped in year 7 (own run; the six finished years are kept, not read), all item 6 and item 4 runs held; the queue goes on with item 5. **Question 390** to the advisor: may the repair be designed and built, off by default, beside the energy repair?
+
 ## 2026-12-24 (vegetation-tuning-reading) — Vegetation, land evaporation and the tuning: plants have no resistance in plan or code; vegetation makes the land evaporate more (question 290; branch `vegetation-tuning-reading`)
 
 A reading: code, records, saved output, papers. Nothing built or run; steps 8–10 stay paused. All of it: `docs/plans/vegetation-tuning-reading.md`; tool `tools/vegetation_evaporation.py`.
