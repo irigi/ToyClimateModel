@@ -13211,6 +13211,22 @@ Reading only; tables with page numbers in `docs/plans/investigation-dry-planet.m
 
 **In plain words.** We laid our set-ups beside those of the papers. The dry planet follows its recipe closely; the big difference, heat radiation, is known. For the tilted planets the papers differ from us in many parts nobody has tried. And the target number itself comes from our own plan. One paper supports it roughly: at that tilt its poles and equator are about equally warm, while our poles are far warmer.
 
+## 2026-12-29 (tilt-low-cloud-read) — Item 7 at 54° with `low_cloud = "rh"`: the contrast falls by 2.1 of 16.2 K, "less than a quarter"; the low-cloud rule is not the main cause (questions 360–362; branch `tilt-low-cloud`)
+
+Information only: no verdict, no default, no new run. Read once by section R of `docs/plans/investigation-dry-planet.md`, limits unchanged; all rows in R1.
+
+- **Codes and health:** 0 three times; Courant 0.43 / 0.45, control 0.60 (0.8); energy closure 0.04 / 0.04, control 0.05 W m⁻² (0.3). The control repeats `_c2` byte for byte.
+- **Settling (§9.5.2 as amended):** years 31–40 not settled (−0.271 K/yr, −2.755 W m⁻²); years 41–50 settled (−0.0036 K/yr, −0.016 W m⁻²). Read on years 41–50 alone.
+- **Contrast** (limit for "a share": −4.05 K): +16.22 → +14.09 K, **−2.13 ± 0.24**. Mean T_s 293.3 → 289.6 K (−3.68 ± 0.04), no ice. Word: **"less than a quarter (falls), on a planet 3.7 K colder"**.
+- **From where** (year 1, poles less equator −12.8, limit 9.8 W m⁻²): **"from both"**.
+- **Heat account, poles less equator:** clouds in sunlight −24.5, clouds in longwave +10.0, transport +13.2 W m⁻². The air makes up for most of the shading. The clouds' longwave part of the present planet is now measured: +28.9 (estimated before: +28).
+- **Cloud over the poles:** in the settled state the gain is middle and high cloud, not low.
+- **Not shown:** the part of the clouds alone (the planet is colder too); what *less* low cloud would do; the sign change with `"rh"` (only 54° was run).
+- **Item 7's miss:** the low-cloud rule explains a small part at most. Poles still 14 K warmer than the equator; Ferreira et al. have about −5 K.
+- **Figure** `docs/figures/P7/q360_low_cloud_rh_o54.png`, opened; described in R1.
+
+**In plain words.** We gave the tilted planet another rule for low clouds. It became cloudier and almost 4 degrees colder, and its poles lost a little more warmth than its equator. But the poles are still far too warm. So this rule is not the main reason for the miss. It does not clear the higher clouds, because this test left their rule alone.
+
 ## 2026-12-28 (tilt-low-cloud) — Item 7 at 54° with `low_cloud = "rh"` is running; limits written before the first step (questions 360–362; branch `tilt-low-cloud`)
 
 Ordered by the owner as information only. Plan with limits and words: `docs/plans/investigation-dry-planet.md`, section R. No status, no verdict, no proposal for a default. **No result yet.**

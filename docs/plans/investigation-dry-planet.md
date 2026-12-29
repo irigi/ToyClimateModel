@@ -766,3 +766,54 @@ Beside it, no word: the push split into clear sky, clouds in sunlight and clouds
 Also printed for the settled piece: the account poles less equator (clear sunlight, clear longwave, clouds in both, transport). With clear-sky fluxes now saved, the +28 W m-2 of section P4 is measured for the first time; a difference to the estimate is reported.
 
 **Expected (guess):** more low cloud, most of it in sinking air; planet 1 to 6 K colder; contrast changed by less than 4 K, sign unknown. Most likely word: "less than a quarter".
+
+### R1. Result (read once, 2026-12-29; limits of a1d13e5 unchanged; tool as reviewed in the commit after it; output `out/tilt_low/reading.txt`)
+**Return codes:** 0 for both pieces and the control. **Health:** Courant number 0.434 and 0.449, control 0.604 (limit 0.8); energy closure 0.039, 0.038, control 0.050 W m-2 (limit 0.3); no step above the program's own limits; mean T_s inside its tested range (285 to 302 K). In the control the *vertical* Courant number once reached 0.86 (7 steps above the program's warning, none above its limit); the run stays at 0.52. The control repeats `_c2` byte for byte (daily rows and 303 arrays).
+**Settling (SPEC.md 9.5.2 as amended on 28 December):** years 31 to 40 (`_c1`) **not settled**, -0.271 K/yr and -2.755 W m-2. Years 41 to 50 (`_c2`) **settled**: -0.0036 K/yr (95 % ± 0.011, printed only), -0.016 W m-2; no ice, none removed at the cap. One repetition was used, as the amended rule allows. **Everything below is read on `_c2` alone;** only the push of question 362 uses year 1 of `_c1`, as planned.
+
+| row | limit | control | run | change ± se |
+|---|---|---|---|---|
+| **361 contrast, item 7's rows [K]** | falls by 4.05 = "a share" | +16.22 | **+14.09** | **-2.13 ± 0.24** |
+| mean T_s [K] | 2 K is named with the word | 293.32 | 289.65 | -3.68 ± 0.04 |
+| largest yearly ice cover of a row | 0.01 | 0 | 0 | |
+| **362 push, poles less equator, year 1 [W m-2]** | u = 9.77 | | | **-12.8** (poles -19.7, equator -6.9, globe -11.6) |
+| longwave out, poles less equator | none | -16.5 | -26.8 | -10.2 ± 0.6 |
+| absorbed sunlight, globe | none | 217.4 | 203.8 | -13.6 ± 0.3 |
+| absorbed sunlight, poles less equator | none | -3.2 | -27.9 | -24.8 ± 1.1 |
+| cloud cover / low cloud, globe | none | 0.809 / 0.662 | 0.891 / 0.740 | +0.082 / +0.078 (± 0.002 / 0.003) |
+
+**Words. 361: "less than a quarter (falls), on a planet 3.7 K colder".** All changes with a se are significant (2.8 se). 6 K is not passed. **362: "from both"**, poles and equator (their distances from the globe are 8.1 and 4.7, a ratio of 1.7; 2 was asked for one side).
+
+*Bands (control → run)*
+
+| band | T_s [K] | absorbed sunlight | longwave out | cover | low | middle | high |
+|---|---|---|---|---|---|---|---|
+| 0-10° | 288.1 → 285.0 | 233.8 → 228.4 | 226.2 → 218.4 | 0.85 → 0.91 | 0.60 → 0.74 | 0.15 → 0.13 | 0.63 → 0.66 |
+| 10-30° | 289.0 → 286.4 | 218.1 → 214.4 | 223.4 → 217.5 | 0.82 → 0.84 | 0.70 → 0.76 | 0.18 → 0.20 | 0.43 → 0.39 |
+| 30-60° | 295.7 → 291.5 | 207.8 → 188.1 | 211.6 → 192.1 | 0.79 → 0.92 | 0.68 → 0.76 | 0.44 → 0.59 | 0.46 → 0.55 |
+| 60-80° | 302.5 → 297.4 | 220.5 → 193.3 | 208.2 → 190.3 | 0.78 → 0.91 | 0.64 → 0.64 | 0.51 → 0.63 | 0.58 → 0.65 |
+| 80-90° | 304.4 → 299.4 | 230.7 → 200.4 | 209.7 → 191.6 | 0.77 → 0.91 | 0.59 → 0.57 | 0.51 → 0.63 | 0.59 → 0.66 |
+
+*Account poles less equator, W m-2, + favours warm poles*
+
+| | sunlight, clear sky | clouds, sunlight | longwave, clear sky | clouds, longwave | transport |
+|---|---|---|---|---|---|
+| control | +1.3 | -4.5 | -12.4 | **+28.9** | -12.4 |
+| run | +1.1 | -29.0 | -12.2 | +38.9 | +0.8 |
+| change | -0.3 | **-24.5** | +0.2 | **+10.0** | **+13.2** |
+
+**What it shows**
+1. The contrast answers to this rule, by 2.1 of 16.2 K. The poles cool by 5.0 K, the equator by 3.2 K, the planet by 3.7 K.
+2. More cloud over the poles shades them (-24.5) and also keeps their heat in (+10.0). Together the clouds' help for warm poles falls from +24 to +10. **The air makes up for most of it:** it no longer carries heat out of the caps (+13.2).
+3. At first the added cloud is low, everywhere (+0.13 to +0.15 in year 1). In the settled state low cover over the poles is as before; it sits lower down, and **the gain there is middle and high cloud** (+0.13 and +0.07), which the key does not touch. That is an answer of the changed planet.
+4. The +28 W m-2 of section P4 was an estimate; measured it is +28.9.
+
+**What it does not show**
+- *Not* that the clouds as a whole are innocent. The run adds low cloud and takes none away, and the longwave effect of the polar clouds grew.
+- *Not* how much of the 2.1 K is the clouds' own: the planet is also 3.7 K colder, and we have no run that separates the two.
+- *Not* where the sign change of item 7 would lie with `"rh"`: only 54° was run. As a rough sum only, with 23.5° taken from the present rule, it would move from 42.1 to about 43°.
+
+**Does the low cloud explain the miss of item 7?** Not in the main; at most a small part. With the other rule the poles are still 14 K warmer than the equator at 54°. Ferreira et al. have about -5 K there (read from their figure), so 2 of about 21 K go away. This is information, no verdict; item 7 stays as it was, and it says nothing about which rule is better.
+
+**The guess before the run** (1 to 6 K colder, contrast changed by less than 4 K, "less than a quarter") came out.
+**Figure** `docs/figures/P7/q360_low_cloud_rh_o54.png`, opened. a: ground temperature, the same bowl shape with warm poles, 3 to 5 K lower. b: total cover rises to about 0.91 poleward of 35°; low cover rises between 60° S and 60° N and hardly beyond. c: absorbed sunlight falls by 20 to 30 W m-2 poleward of 30°, the longwave by nearly as much; little change at the equator. d: a new cloud layer at σ 0.87, strongest within 25° of the equator (above +0.4); less at 0.7 to 0.8; more at 0.25 to 0.65 poleward of 30°.
