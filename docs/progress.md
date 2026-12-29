@@ -14020,6 +14020,8 @@ What each letter means, as it was put to the owner:
 
 **#194 merged, 29 Dec: main = 440afa3.** Main's own check still running then. No merge order is open.
 
+**Design of the own longwave table done, stage A read once (branch `longwave-table-design`, f921ae1; read by the coordinator 29 Dec 16:52, numbers checked against the raw output; no table in git).** Not a table for all planets but for nitrogen air like ours and somewhat beyond (0.3 to 3 bar, CO2 0 to 1 %, dry to very moist): that holds every P7 planet that uses the full longwave, Ben 1 included. The published RRTMGP table, 128 terms, as information: 4 of 110 counting rows beyond their limit (today's scheme 80), 9 of 42 at zero CO2 (today 36). **It misses moist air:** heat to the ground +4.4 W/m2 at 20 to 40 kg/m2 of vapour (limit 1.5), +9.0 above 40 (limit 2.1); about nine tenths fits its older water continuum, which would have to be renewed first. Price 11 to 21 h of work, 25 to 55 machine hours, and a new tuning; odds two in five (guess). **Questions: 403** (publishing, the owner's); **407** (numbers of the newer continuum from a paper; called 348 in the design); **408** (line by line as the judge of the low-CO2 rows; called 347 there). Nothing further is ordered.
+
 ## 2026-12-24 (vegetation-tuning-reading) — Vegetation, land evaporation and the tuning: plants have no resistance in plan or code; vegetation makes the land evaporate more (question 290; branch `vegetation-tuning-reading`)
 
 A reading: code, records, saved output, papers. Nothing built or run; steps 8–10 stay paused. All of it: `docs/plans/vegetation-tuning-reading.md`; tool `tools/vegetation_evaporation.py`.
