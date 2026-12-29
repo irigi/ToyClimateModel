@@ -50,6 +50,9 @@ const EBERT_CURRY: [[f64; 6]; 4] = [
 /// Band edges of the four Slingo bands \[m\].
 pub const EDGES: [f64; 5] = [0.25e-6, 0.69e-6, 1.19e-6, 2.38e-6, 4.0e-6];
 
+/// Range of the liquid effective radius the Slingo (1989) fit is valid for \[µm\] (§2).
+pub const R_LIQUID_FIT: [f64; 2] = [4.2, 16.0];
+
 /// Mass extinction \[m² kg⁻¹\], single-scattering albedo and asymmetry of one band.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct BandOptics {
@@ -122,7 +125,7 @@ impl CloudOpticsParams {
     /// ×1.44 at 3400 K, ×2.54 at 2600 K (`tools/cloud_optics_cause.py`). The repair is separate
     /// near-IR cloud bands, `[radiation] cloud_nir_bands = "separate"` ([`super::cloud_bands`]).
     pub fn new(r_liquid: f64, r_ice: f64, k_lw_liquid: f64, spectrum: &Spectrum) -> Self {
-        let rl = r_liquid.clamp(4.2, 16.0);
+        let rl = r_liquid.clamp(R_LIQUID_FIT[0], R_LIQUID_FIT[1]);
         let ri = r_ice.clamp(13.0, 130.0);
         let w: Vec<f64> = (1..4)
             .map(|i| spectrum.fraction_between(EDGES[i], EDGES[i + 1]).max(1e-12))

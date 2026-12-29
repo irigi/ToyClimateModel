@@ -14451,6 +14451,16 @@ Numbers: `docs/plans/energy-smoothing-repair.md`, sections 6e and 6f; whole shee
 - **Question 396, decided:** years 10 and 11 of both runs, rule fixed before the start (section 6g). The key-on run began at 08:09, the control follows by itself. The long smoothing test starts only after its word.
 - **The key stays off.** Switching on is the owner's (question 352); what it would change is in section 6f. Branch taken up to origin/main (1adceb8), whose changes are documents only.
 
+## 2026-12-29 (tuning-screen) — The offline radiation takes the droplet size (branch `tuning-screen`; plan and list on branch `tuning-plan`)
+
+First piece of the screen tool for the Earth tuning (`docs/plans/earth-tuning-screen.md` on `tuning-plan`, limits pushed there before, 4cf3618). No default changed, nothing tuned.
+- **New input:** a column of `toyclim radiation` may carry `r_liquid` (µm), as `[clouds] r_liquid` in the model. Absent = 10 µm. Outside the fit of Slingo (1989), 4.2 to 16 µm, it is refused; the model clamps it.
+- **S1, same bits:** 1000 saved cloudy columns (5 snapshots of `out/q53/t42_base_both`), program before (440afa3) and after, with the code's default shortwave form and with that of today's Earth (`star_bands` + `separate`): the printed fluxes are identical, without the input and with 10.0.
+- **S2 to S4** (test `droplet_size`, a made-up column, both shortwave forms): reflected sunlight falls from 8 to 10 to 14 µm, longwave fluxes keep their bits; 4.0, 17.0 and NaN are refused, also in a clear column; at 8 and 14 µm the optics equal those the model builds from its own key.
+- **Model runs unchanged:** `scripts/regress --against 440afa3 --threads "1 2"`: all six cases and today's Earth identical, file by file, on 1 and 2 threads (run in full after the restart; the run cut at 17:59 does not count). `scripts/check` OK. `/code-review` (medium): no findings.
+- **Trap for tools:** a program older than this ignores `r_liquid` without a word. A tool must first check that 17 µm is refused.
+- *In plain words:* The small calculation that tries cloud settings before a model run could not change the size of the cloud droplets. Now it can. The model itself computes exactly as before.
+
 ## 2026-12-29 (world-side-line-plan) — P10: a plan with prices for less blocky worlds and a plate-history mode; nothing built (branch `world-side-line-plan`, worktree `tcm-wt-worldplan`)
 
 Plan: `docs/plans/world-side-line.md`. No code, SPEC.md, default or criterion changed; no climate run.

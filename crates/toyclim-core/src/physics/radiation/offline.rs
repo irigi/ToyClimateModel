@@ -5,15 +5,16 @@
 //! column may carry `cloud`, the cloud memory the diagnostic clouds leave for the radiation,
 //! `[fraction | liquid path | ice path]` per layer (3 L values, paths in kg m⁻²), evaluated with
 //! the cloud optics of the `[clouds]` defaults (r_liquid 10 µm, r_ice 30 µm, k_lw_liquid
-//! 0.090361 m² g⁻¹, the values every P4 case uses) and the model's cloud overlap, so that the
+//! 0.090361 m² g⁻¹, the values every P4 case uses; the column's `r_liquid` replaces the first) and the model's cloud overlap, so that the
 //! cloud radiative effect of a layer group can be computed from saved snapshots. `mu_min`
 //! overrides the offline floor of the cos zenith (1e-3; the model's is 0.05).
 
-use super::cloud_optics::CloudOpticsParams;
+use super::cloud_optics::{CloudOpticsParams, R_LIQUID_FIT};
 use super::semigray::SemiGray;
 use super::solver::{CloudOptics, Fluxes};
 use super::spectrum::Spectrum;
 use super::TwoStream;
+use crate::physics::clouds::R_LIQUID_DEFAULT;
 use crate::physics::column::{ColumnCtx, ColumnState, SurfaceExchange};
 use crate::planet::Planet;
 use crate::surface::{Tile, TileKind};
@@ -43,6 +44,11 @@ pub struct Column {
     /// \[kg m⁻²\]); none = clear sky.
     #[serde(default)]
     pub cloud: Option<Vec<f64>>,
+    /// Effective radius of the liquid droplets \[µm\], as `[clouds] r_liquid` (absent = its default,
+    /// 10). It acts on the shortwave only. Outside the fit ([`R_LIQUID_FIT`]) it is an error; the
+    /// model clamps it.
+    #[serde(default)]
+    pub r_liquid: Option<f64>,
     /// Floor of the cos zenith (default 1e-3).
     #[serde(default)]
     pub mu_min: Option<f64>,
@@ -90,6 +96,18 @@ pub fn evaluate(knobs: &toml::Table, cols: &[Column]) -> std::result::Result<Vec
             one(&base, c, &spectrum)
         })
         .collect()
+}
+
+/// The cloud optics of a column.
+fn optics(c: &Column, spectrum: &Spectrum) -> std::result::Result<CloudOpticsParams, String> {
+    let r = c.r_liquid.unwrap_or(R_LIQUID_DEFAULT);
+    if !(R_LIQUID_FIT[0]..=R_LIQUID_FIT[1]).contains(&r) {
+        return Err(format!(
+            "r_liquid {r} µm: outside the fit, {} to {} µm",
+            R_LIQUID_FIT[0], R_LIQUID_FIT[1]
+        ));
+    }
+    Ok(CloudOpticsParams::new(r, 30.0, 0.090361, spectrum))
 }
 
 fn one(base: &SemiGray, c: &Column, spectrum: &Spectrum) -> std::result::Result<Result, String> {
@@ -145,13 +163,14 @@ fn one(base: &SemiGray, c: &Column, spectrum: &Spectrum) -> std::result::Result<
     };
     let mut scheme = TwoStream::new(Box::new(sg), spectrum);
     scheme.mu_min = c.mu_min.unwrap_or(1e-3);
+    let params = optics(c, spectrum)?; // also without clouds, so that a bad radius never passes
     let mut cl = CloudOptics::default();
     let mut cloudy = false;
     if let Some(m) = &c.cloud {
         if m.len() != 3 * l {
             return Err(format!("cloud memory: {} values for {} layers", m.len(), l));
         }
-        scheme.clouds = Some(CloudOpticsParams::new(10.0, 30.0, 0.090361, spectrum));
+        scheme.clouds = Some(params);
         sfc.cloud = m.clone();
         cloudy = scheme.cloud_optics(&sfc, l, &mut cl);
     }
@@ -191,6 +210,7 @@ mod tests {
             co2_ppm: 400.0,
             gravity: None,
             cloud,
+            r_liquid: None,
             mu_min: None,
             spectrum: None,
         }
@@ -232,6 +252,65 @@ mod tests {
         assert!(r[3].sw_up_top > r[2].sw_up_top);
         assert!(r[4].olr < r[0].olr - 5.0, "{} {}", r[4].olr, r[0].olr);
         assert!(evaluate(&k, &[column(Some(vec![0.0; 5]))]).is_err());
+    }
+
+    /// The droplet size of the offline column (docs/plans/earth-tuning-screen.md on branch
+    /// `tuning-plan`, tests S1 to S4): absent is 10 µm, bit for bit; a liquid cloud of the same
+    /// water with larger droplets reflects less, its longwave fluxes keep their bits; the optics
+    /// are those the model builds from `[clouds] r_liquid`; a size outside the fit is refused.
+    #[test]
+    fn droplet_size() {
+        let l = 10;
+        let mut mem = vec![0.0; 3 * l];
+        (mem[8], mem[l + 8]) = (0.6, 0.05);
+        (mem[2], mem[2 * l + 2]) = (0.3, 0.01);
+        let at = |r: Option<f64>| Column {
+            r_liquid: r,
+            ..column(Some(mem.clone()))
+        };
+        let bits = |x: &[f64]| x.iter().map(|v| v.to_bits()).collect::<Vec<_>>();
+        for keys in [
+            "",
+            "sw_form = \"star_bands\"\ncloud_nir_bands = \"separate\"",
+        ] {
+            let k: toml::Table = toml::from_str(keys).unwrap();
+            let r = evaluate(&k, &[None, Some(10.0), Some(8.0), Some(14.0)].map(at)).unwrap();
+            let sw = |x: &Result| [&[x.sw_up_top, x.sw_down_sfc, x.sw_atm], &x.sw_net[..]].concat();
+            assert_eq!(bits(&sw(&r[0])), bits(&sw(&r[1])));
+            for x in &r {
+                assert_eq!(bits(&x.lw_up), bits(&r[0].lw_up));
+                assert_eq!(bits(&x.lw_down), bits(&r[0].lw_down));
+            }
+            let up = [2, 0, 3].map(|i: usize| r[i].sw_up_top);
+            assert!(up[0] > up[1] && up[1] > up[2], "{keys}: {up:?}");
+        }
+        for r in [4.0, 17.0, f64::NAN] {
+            let e = evaluate(&toml::Table::new(), &[at(Some(r))]).unwrap_err();
+            assert!(e.contains("r_liquid"), "{e}");
+            let clear = Column {
+                r_liquid: Some(r),
+                ..column(None)
+            };
+            assert!(evaluate(&toml::Table::new(), &[clear]).is_err());
+        }
+        let sun = Spectrum::Blackbody(5772.0);
+        let env = crate::physics::RadiationEnv {
+            spectrum: sun.clone(),
+            ..Default::default()
+        };
+        let water = crate::physics::condensation::Condensable::water();
+        for r in [None, Some(8.0), Some(14.0)] {
+            let mut t = toml::Table::new();
+            if let Some(r) = r {
+                t.insert("r_liquid".into(), toml::Value::Float(r));
+            }
+            let model = crate::physics::clouds::diagnostic_clouds(&t, Some(&water), &env)
+                .unwrap()
+                .1;
+            // the printed form of an f64 is its shortest exact one: equal text, equal bits
+            let ours = optics(&at(r), &sun).unwrap();
+            assert_eq!(format!("{ours:?}"), format!("{model:?}"));
+        }
     }
 
     /// Shortwave cost per column call (owner decision on questions 48–52, step 3; no profiler
