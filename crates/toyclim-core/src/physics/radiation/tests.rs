@@ -458,6 +458,137 @@ fn low_co2_is_transparent() {
     }
 }
 
+/// Longwave optical depths of a column (all bands, layer by layer).
+fn lw_tau(sg: &SemiGray, ts: f64, rh: f64) -> Vec<f64> {
+    let geo = Geometry::l26();
+    let (t, q) = moist_adiabat(&geo, ts, rh);
+    let planet = Planet::earth();
+    let ctx = geo.ctx(&planet, None, 1800.0);
+    let st = state(&t, Some(&q));
+    let mut o = LayerOptics::new(q.len(), sg.sw_bands(), sg.lw_bands());
+    sg.layer_optics(&ctx, &st, &mut o);
+    o.lw_tau
+}
+
+/// `lw_low_co2 = "chord"` (question 390, docs/plans/longwave-low-co2.md): from 348 ppm up every
+/// optical depth is today's bit for bit; below, no band of any layer loses opacity against today's
+/// form or gains any as CO₂ falls, nothing jumps, and without CO₂ the vapour's own part is left
+/// (up to the 0.0022 per unit of p/p₀ the window's CO₂ term is below zero at 348 ppm).
+#[test]
+fn chord_below_348_ppm() {
+    let with = |co2_ppm: f64, on: bool| SemiGray {
+        co2_ppm,
+        lw_low_co2_chord: on,
+        ..SemiGray::default()
+    };
+    for (ts, rh) in [
+        (230.0, 0.0),
+        (260.0, 0.75),
+        (288.0, 0.0),
+        (288.0, 0.75),
+        (310.0, 0.9),
+    ] {
+        for c in [348.0, 348.0f64.next_up(), 400.0, 560.0, 800.0, 1e4, 1e6] {
+            let (a, b) = (
+                lw_tau(&with(c, false), ts, rh),
+                lw_tau(&with(c, true), ts, rh),
+            );
+            assert!(a.iter().zip(&b).all(|(a, b)| a.to_bits() == b.to_bits()));
+        }
+        // no carbon dioxide: the vapour alone, as with the CO₂ and dry coefficients at zero
+        let d = SemiGray::default();
+        let vapour = SemiGray {
+            lw_rest_strong: [0.0, d.lw_rest_strong[1], d.lw_rest_strong[2], 0.0],
+            lw_window: [0.0, d.lw_window[1], d.lw_window[2], 0.0],
+            ..with(0.0, false)
+        };
+        let (v, z) = (lw_tau(&vapour, ts, rh), lw_tau(&with(0.0, true), ts, rh));
+        for (v, z) in v.iter().zip(&z) {
+            assert!(*z <= v + 1e-12 && v - z < 0.0023, "{z} against {v}");
+        }
+        // downwards from the border in fine steps, then in decades to nothing
+        let mut c = 348.0;
+        let mut last = lw_tau(&with(c, true), ts, rh);
+        while c > 0.0 {
+            let next = if c > 0.25 {
+                c - 0.25
+            } else if c > 1e-12 {
+                c / 3.0
+            } else {
+                0.0
+            };
+            let (now, old) = (
+                lw_tau(&with(next, true), ts, rh),
+                lw_tau(&with(next, false), ts, rh),
+            );
+            for ((n, l), o) in now.iter().zip(&last).zip(&old) {
+                assert!(*n <= l + 1e-13, "{next} ppm: {n} after {l}");
+                assert!(*n >= o - 1e-13, "{next} ppm: {n} under today's {o}");
+                // no jump: the largest step seen is that of the first 0.25 ppm next to zero
+                assert!(l - n < 0.02, "{next} ppm: jump from {l} to {n}");
+            }
+            last = now;
+            c = next;
+        }
+    }
+}
+
+/// The same term alone, at every pressure from 0.001 Pa to 3 bar (the columns above end near 3 hPa):
+/// D + lift falls or stays as CO₂ falls, is at least the chord, ends at zero (or at its value at
+/// 348 ppm where that is below zero), and joins D(348 ppm) without a jump.
+#[test]
+fn chord_term_at_all_heights() {
+    let sg = SemiGray::default();
+    let f = |c: f64| {
+        let with = SemiGray {
+            co2_ppm: c,
+            lw_low_co2_chord: true,
+            ..sg.clone()
+        };
+        (with.co2_log(), with.chord_lift())
+    };
+    assert!(f(348.0).1.is_none());
+    let f0 = f(348.0).0;
+    for (a, d) in [
+        (sg.lw_rest_strong[0], sg.lw_rest_strong[3]),
+        (sg.lw_window[0], sg.lw_window[3]),
+    ] {
+        for i in 0..=85 {
+            let p = 1e-3 * 10f64.powf(f64::from(i) * 0.1);
+            let dry = a * (p / 1e5).powf(sg.lw_n);
+            let d0 = dry + d * f0;
+            let mut last = d0;
+            for j in (0..34_800).rev() {
+                let c = f64::from(j) * 0.01;
+                let (fc, lift) = f(c);
+                let now = dry + d * fc + lift.unwrap()(dry, d);
+                assert!(now <= last + 1e-12, "{p} Pa, {c} ppm: {now} after {last}");
+                assert!(
+                    last - now < 0.01 * d0.max(d) + 1e-12,
+                    "{p} Pa, {c} ppm: jump"
+                );
+                assert!(now >= d0.min(0.0) - 1e-12 && now >= d0 * c / 348.0 - 1e-12 || d0 < 0.0);
+                last = now;
+            }
+            assert!(
+                (last - d0.min(0.0)).abs() < 1e-12,
+                "{p} Pa: {last} without CO2"
+            );
+        }
+    }
+}
+
+/// The key of the same: "chord" or absent, nothing else.
+#[test]
+fn chord_key() {
+    let get = |s: &str| crate::physics::world::semigray(&s.parse().unwrap(), 0.0);
+    assert!(!get("").unwrap().lw_low_co2_chord);
+    assert!(get("lw_low_co2 = \"chord\"").unwrap().lw_low_co2_chord);
+    for bad in ["\"off\"", "true", "1.0"] {
+        assert!(get(&format!("lw_low_co2 = {bad}")).is_err(), "{bad}");
+    }
+}
+
 /// Test 6: Clear-sky shortwave, Sun, cos zenith 0.5, 25 kg m⁻² of water, ocean albedo:
 /// atmospheric absorption 17–24 %, planetary albedo within 0.015 of RRTMG for the same
 /// column (restated 2026-11-18, open question 9). Earth configuration: the calibrated

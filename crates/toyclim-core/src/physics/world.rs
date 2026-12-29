@@ -180,6 +180,11 @@ pub fn semigray(p: &toml::Table, co2_ppm: f64) -> Result<radiation::semigray::Se
             .transpose()?,
         lw_n_co2: num(p, "lw_n_co2", d.lw_n_co2)?,
         lw_co2_curvature: num(p, "lw_co2_curvature", d.lw_co2_curvature)?,
+        lw_low_co2_chord: match p.get("lw_low_co2") {
+            None => false,
+            Some(v) if v.as_str() == Some("chord") => true,
+            _ => return Err("[radiation] lw_low_co2: expected \"chord\" (absent = off)".into()),
+        },
         lw_co2_band: array(p, "lw_co2_band", d.lw_co2_band)?,
         lw_co2_strat: p
             .contains_key("lw_co2_strat")

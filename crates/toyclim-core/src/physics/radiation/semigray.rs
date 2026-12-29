@@ -41,6 +41,14 @@
 //! - ln(CO₂/360) stands for L + κL² (`lw_co2_curvature`, 0 in Geen's form) from 100 ppm, the
 //!   lowest CO₂ of the fit, upwards, and for its tangent at 100 ppm below (the parabola turns
 //!   at L = −1/(2κ), 39 ppm, and gave a planet without CO₂ an opaque CO₂ greenhouse; 2026-12-14);
+//! - optionally (`lw_low_co2 = "chord"`, absent = off; question 390, docs/plans/longwave-low-co2.md)
+//!   the well-mixed part D(c) = (p/p_ref)^n a + (p/p_ref)^n_c d (L + κL²) of the `strong` and
+//!   `window` bands is held up below c₀ = 348 ppm ([`CO2_CHORD`]), where the form above turns
+//!   negative and is paid for with the vapour's opacity. The effective optical depth of a
+//!   well-mixed gas, −ln of the band-mean transmission, is concave in the amount and 0 without
+//!   the gas (Hölder's inequality), so it lies above its chord: D(c) ≥ D(c₀) c/c₀. Used is
+//!   max(D(c), D(c₀) c/c₀), and max(D(c), D(c₀)) where D(c₀) ≤ 0. No fitted constant; nothing
+//!   changes from c₀ upwards;
 //! - each clamped at ≥ 0, divided by the diffusivity 1.66 (the solver's τ is vertical).
 //!
 //! The pressure factors extend Geen's Earth form (n = 0, no p in the q² term) to other
@@ -272,6 +280,9 @@ pub struct SemiGray {
     /// Pressure exponent of the CO₂ terms and the curvature κ of their amount dependence.
     pub lw_n_co2: f64,
     pub lw_co2_curvature: f64,
+    /// Below [`CO2_CHORD`] ppm the well-mixed part of the strong and the window band stays above
+    /// its chord to zero CO₂ (`lw_low_co2 = "chord"`, see the module doc); false = off (the default).
+    pub lw_low_co2_chord: bool,
     /// Optional CO₂ band (see the module doc): l \[cm⁻¹\] (0 = off), c_ref \[ppm\],
     /// κ₀ \[m² kg⁻¹\], c_win \[ppm\].
     pub lw_co2_band: [f64; 4],
@@ -330,6 +341,7 @@ impl Default for SemiGray {
             lw_n_window: None,
             lw_n_co2: 0.0,
             lw_co2_curvature: 0.223756,
+            lw_low_co2_chord: false,
             lw_co2_band: [0.0, 1.0, 50.0, 1.0],
             lw_co2_strat: None,
             lw_ozone_band: None,
@@ -406,13 +418,31 @@ impl SemiGray {
     /// 290 K column). The parabola holds in the range of the fit; below [`CO2_FIT_MIN`] it goes
     /// on along its tangent there, so less CO₂ never adds opacity.
     pub(super) fn co2_log(&self) -> f64 {
-        let l = (self.co2_ppm.max(1e-9) / 360.0).ln();
+        self.co2_log_at(self.co2_ppm)
+    }
+    fn co2_log_at(&self, ppm: f64) -> f64 {
+        let l = (ppm.max(1e-9) / 360.0).ln();
         let k = self.lw_co2_curvature;
-        if self.co2_ppm >= CO2_FIT_MIN {
+        if ppm >= CO2_FIT_MIN {
             return l + k * l * l;
         }
         let l1 = (CO2_FIT_MIN / 360.0).ln();
         l1 + k * l1 * l1 + (1.0 + 2.0 * k * l1).max(0.0) * (l - l1)
+    }
+    /// What `lw_low_co2 = "chord"` adds to a band whose well-mixed part is
+    /// D = `dry` + `d_pc` · F(CO₂); `None` (nothing is added, bit for bit) when off or from
+    /// [`CO2_CHORD`] upwards. Never negative.
+    pub(super) fn chord_lift(&self) -> Option<impl Fn(f64, f64) -> f64> {
+        if !self.lw_low_co2_chord || self.co2_ppm >= CO2_CHORD {
+            return None;
+        }
+        let (f, f0) = (self.co2_log(), self.co2_log_at(CO2_CHORD));
+        let share = (self.co2_ppm / CO2_CHORD).max(0.0);
+        Some(move |dry: f64, d_pc: f64| {
+            let d0 = dry + d_pc * f0;
+            let floor = if d0 > 0.0 { d0 * share } else { d0 };
+            (floor - (dry + d_pc * f)).max(0.0)
+        })
     }
     fn co2_band_on(&self) -> bool {
         self.lw_co2_band[0] > 0.0
@@ -516,6 +546,9 @@ impl SemiGray {
 /// Lowest CO₂ \[ppm\] of the columns the longwave was fitted to (SPEC.md P3 acceptance 2;
 /// `tools/calibrate_radiation.py`).
 const CO2_FIT_MIN: f64 = 100.0;
+/// Amount \[ppm\] below which `lw_low_co2 = "chord"` acts: the lowest CO₂ of the Earth cases, the
+/// border set in question 390 (not fitted).
+pub(super) const CO2_CHORD: f64 = 348.0;
 /// Band centre of the CO₂ band \[m⁻¹\] (Jeevanjee et al. 2021, Table 1: 667.5 cm⁻¹).
 const CO2_NU0: f64 = 66_750.0;
 /// Reference pressure of κ₀ \[Pa\] and the paper's diffusivity factor (Table 1, eq. 2).
@@ -547,6 +580,7 @@ impl Opacity for SemiGray {
         let g = ctx.planet.gravity;
         let q = st.humidity();
         let lc = self.co2_log();
+        let lift = self.chord_lift();
         let [a, b, c, d] = self.lw_rest;
         let [aw, bw, cw, dw] = self.lw_window;
         let [a2, b2, c2, d2] = self.lw_rest_strong;
@@ -641,9 +675,15 @@ impl Opacity for SemiGray {
             let pd = pr.powf(self.lw_n);
             let pc = pr.powf(self.lw_n_co2) * lc;
             let rest = (pd * (a + b * (c * qk).ln_1p()) + d * pc).max(0.0);
-            let strong = (pd * (a2 + b2 * (c2 * qk).ln_1p()) + d2 * pc).max(0.0);
+            let mut strong = pd * (a2 + b2 * (c2 * qk).ln_1p()) + d2 * pc;
             let pdw = self.lw_n_window.map_or(pd, |n| pr.powf(n));
-            let win = (pdw * (aw + bw * qk) + dw * pc + cw * qk * qk * pr).max(0.0);
+            let mut win = pdw * (aw + bw * qk) + dw * pc + cw * qk * qk * pr;
+            if let Some(lift) = &lift {
+                let pn = pr.powf(self.lw_n_co2);
+                strong += lift(pd * a2, d2 * pn);
+                win += lift(pdw * aw, dw * pn);
+            }
+            let (strong, win) = (strong.max(0.0), win.max(0.0));
             out.lw_tau[k] = win * x / DIFFUSIVITY + win_o3;
             out.lw_tau[l + k] = rest * x / DIFFUSIVITY;
             out.lw_tau[2 * l + k] = strong * x / DIFFUSIVITY;
@@ -805,6 +845,7 @@ pub const KEYS: &[&str] = &[
     "lw_n_window",
     "lw_n_co2",
     "lw_co2_curvature",
+    "lw_low_co2",
     "lw_co2_band",
     "lw_co2_strat",
     "lw_ozone_band",

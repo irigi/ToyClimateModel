@@ -75,6 +75,35 @@ def run(binary, cols, co2, knobs):
     return [(n, o, float(n[-1] + 5.670374419e-8 * x["ts"] ** 4)) for n, o, x in zip(net, olr, cols)]
 
 
+def verdict(res, today, lim, got, got_today):
+    """The frozen rule of docs/plans/longwave-low-co2.md, section 5, points 3 and 4: today's form beside the new one."""
+    fails, known, below = [], [], [c for c in LOW if c < 348]
+    over = lambda x, n, c, r, i: x[n][c][r][i] > lim[n][r][i] + 1e-9
+    print("\nPASS RULE (section 5)")
+    for c in below:
+        count = [sum(any(over(x, n, c, r, i) for i in (0, 1)) for n in lim for r in lim[n]) for x in (today, res)]
+        ok = count[1] <= count[0] if c == 280 else count[1] < count[0]
+        print(f"{c:>4} ppm: rows above the limit today {count[0]}, now {count[1]} of {sum(map(len, lim.values()))}: {'ok' if ok else 'NOT MET'}")
+        if not ok:
+            fails.append(f"{c} ppm: number of rows")
+        for n in lim:
+            for r in lim[n]:
+                room, bad = 0.05 if r in ("OLR", "down") else 0.01, [i for i in (0, 1) if over(res, n, c, r, i)]
+                if not bad:
+                    continue
+                way2 = c > 0 and all(over(today, n, c, r, i) and res[n][c][r][i] <= today[n][c][r][i] + room for i in bad)
+                f2 = lambda v: f"{v[0]:.2f}/{v[1]:.2f}"
+                (known if way2 else fails).append(f"{c} ppm, {n}, {r}: now {f2(res[n][c][r])}, today {f2(today[n][c][r])}, limit {f2(lim[n][r])}")
+    for n in ("dry", "adiabat", "earth"):
+        o, t = (np.diff([[x[1] for x in g[n][c]] for c in LOW], axis=0) for g in (got, got_today))
+        for k, i in zip(*np.where(o > 1e-6)):
+            line = f"OLR rises, {n} column {i}, {LOW[k]} to {LOW[k + 1]} ppm: {o[k, i]:.3f} W/m2, today {t[k, i]:.3f}"
+            (known if t[k, i] > 1e-6 and o[k, i] <= t[k, i] + 0.05 else fails).append(line)
+    for name, x in (("FAILED", fails), ("KNOWN FAULTS, no worse than today's form (not 'passed')", known)):
+        print(f"\n{name}: {len(x)}")
+        print("\n".join("  " + y for y in x))
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("cmd", choices=["reference", "score"])
@@ -93,10 +122,14 @@ def main():
         return
     d = json.loads(f.read_text())
     knobs = pathlib.Path(a.knobs).read_text() if a.knobs else ""
-    got = {n: {c: run(a.bin, cols, c, knobs) for c in AMOUNTS} for n, cols in d["columns"].items()}
-    res, limf = {}, out / "limits.json"
-    for n, cols in d["columns"].items():
-        res[n] = {c: score(got[n][c], d["rrtmg"][n][str(c)], cols) for c in AMOUNTS}
+    if a.knobs and not knobs.strip():
+        sys.exit("--knobs is empty: that is today's form")
+    limf = out / "limits.json"
+
+    def evaluate(knobs):
+        got = {n: {c: run(a.bin, cols, c, knobs) for c in AMOUNTS} for n, cols in d["columns"].items()}
+        return got, {n: {c: score(got[n][c], d["rrtmg"][n][str(c)], cols) for c in AMOUNTS} for n, cols in d["columns"].items()}
+    got, res = evaluate(knobs)
     if not a.knobs:  # today's form sets the limits, once
         lim = {n: {r: [max(res[n][c][r][i] for c in HIGH) for i in (0, 1)] for r in res[n][400]} for n in res}
         if limf.exists() and json.loads(limf.read_text()) != lim:
@@ -129,6 +162,13 @@ def main():
         for c in (0, 348, 400):
             m = lambda src: np.mean([heating(np.array(x[0]), y)[k] for x, y in zip(src, d["columns"][n])])
             print(f"{n} sigma 0.053, {c} ppm: cooling form {m(got[n][c]):.2f}, RRTMG {m(d['rrtmg'][n][str(c)]):.2f} K/day")
+
+
+    if a.knobs:
+        got_today, today = evaluate("")
+        same = all(np.array_equal(x[0], y[0]) and x[1] == y[1] for n in got for c in HIGH for x, y in zip(got[n][c], got_today[n][c]))
+        print(f"\n348, 400, 560 and 800 ppm, every column the same to the last digit as today's form: {same}")
+        verdict(res, today, lim, got, got_today)
 
 
 if __name__ == "__main__":
