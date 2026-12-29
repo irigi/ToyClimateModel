@@ -25,3 +25,8 @@ From the hourly stream (`clt`, `clwvi`) of 3a and step 1: cloud water and cover 
 
 ## Comparison 3: the maps themselves
 The maps are means of 6-hourly moments: four sun positions a day for each longitude. Their absorbed sunlight against the exact sum over all steps (`diagnostics.csv`) gives their own error; the net was 0.3 W/m² too high in the maps. It can explain at most about that much.
+
+## Comparison 4 (question 411, asked before any result): sunlight offset by area beside the cloud water error
+The 15 areas of S7, 3a year 8: offset of the clouds' effect on sunlight (offline minus the maps) beside offline / saved cloud water.
+- **One fault:** the offset grows with the water error over the 15 areas; the four missed areas (ice 15–40° N, tropics, 15–40° S; tropical rainy sea) carry most of it, and it is near zero where the water agrees.
+- **Two faults:** the offset is there also where the water agrees within 1 %, and with the snapshots' own clouds (water error zero) it stays. *Known before writing this:* globally it does stay with the snapshots' own clouds (−2.69 against −2.18).
