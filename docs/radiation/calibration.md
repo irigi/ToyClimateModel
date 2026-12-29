@@ -44,3 +44,15 @@ dry_abs = [1.028057878423081e-11, 0.40552740134934484]
 | OLR at T_s 290 K, 400 ppm | 250.0 | 255.1 |
 | ΔOLR 400 → 800 ppm at 290 K | 4.91 | 4.12 |
 | dOLR/dT_s 270–300 K [W m⁻² K⁻¹] | 1.68 | 1.92 |
+
+## Known faults below 348 ppm CO₂ (2026-12-29, written by hand; question 391)
+
+Clear columns against RRTMG, 42 rows; limit of a row = the largest error of the same form at 348 to 800 ppm
+(`docs/plans/longwave-low-co2.md`, `docs/plans/longwave-low-co2-today.txt`).
+
+- **Rows above their limit:** 36 at 0 ppm, 28 at 10, 22 at 50, 19 at 100 and at 180, **16 at 280 ppm, the air before
+  industry**.
+- **No CO₂, hot moist air aloft:** outgoing longwave 43 W m⁻² rms off, cooling at σ 0.053 2.0 against 9.7 K/day. The CO₂ term
+  is negative there and takes away the vapour's opacity.
+- **Outgoing longwave rises with CO₂** in 8 of 24 Earth columns in some step (by up to 1.1 W m⁻², 560 to 800 ppm); in RRTMG in none.
+- A repair (`lw_low_co2 = "chord"`) failed its rule and stays off.

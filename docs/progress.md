@@ -13295,6 +13295,20 @@ Plan: `docs/plans/longwave-low-co2.md`. **Checkpoint before anything of the repa
 
 **In plain words.** We wrote down how the mistake on planets without carbon dioxide is to be mended, and what the mended formula must show, before looking at what it does. The mend uses a law of nature and no adjustable number. Earth stays exactly as it is.
 
+## 2026-12-29 (lw-low-co2, 2) — The repair of the longwave at low CO2 fails its rule; it stays off (questions 390 to 393)
+
+Plan and result: `docs/plans/longwave-low-co2.md`, section 7. Key `[radiation] lw_low_co2 = "chord"`, off by default. No default or criterion changed.
+- **Not met: 94 rows.** All 30 rows still above the limit at 0 ppm, and 16, 14, 13, 12, 9 rows worse than today's at 10, 50, 100, 180, 280 ppm. Earth columns, outgoing longwave at 0 ppm: 27.1 W/m2 rms (today 7.2, limit 6.6).
+- Rows above the limit, today / repaired: 36/30, 28/21, 22/17, 19/16, 19/17, 16/16 of 42 at 0, 10, 50, 100, 180, 280 ppm.
+- **The hot layer is not cured:** cooling at sigma 0.053, item 4 columns 19.1 K/day (today 2.0, RRTMG 9.7), item 6 14.2 (1.4, 7.0).
+- **Why (inference from measured changes):** from 0 to 348 ppm outgoing longwave of the Earth columns falls by 24.1 W/m2 in RRTMG, 33.1 today, only 4.3 with the repair. The scheme lets vapour cover CO2 at every wavelength; today's negative term stands in for the gap that opens without CO2.
+- **Met:** bit for bit from 348 ppm up (170 columns; Earth, Hab 1, items 2 and 9, 1395 files; items 2 and 9 use the gray scheme, which has no CO2 term); opacity falls one way; one small rise of outgoing longwave left (0.016 W/m2, today 0.493).
+- **A finding of its own:** today's form misses 16 of 42 rows at 280 ppm, Earth's air before industry, by the measure of its own worst error at 348 to 800 ppm. Entered in `docs/radiation/calibration.md`, "Known faults".
+- Code review: three findings, all repaired before the score (rule point 1 now counts in the verdict; tool tied to the frozen limits; weak band covered). Today's form scored again: no number changed.
+- **Not started:** the two runs of section 6. Items 4 and 6 stay held.
+
+**In plain words.** Our mend for planets without carbon dioxide doesn't work, and we don't use it. It protects the water vapour as intended, but then carbon dioxide hardly warms moist air any more. The mistake sits deeper: the formula mixes the two gases into the same colours of heat light, while in nature each has its own. Earth's results are untouched. The next step needs a new decision.
+
 ## Open questions for the owner
 
 294. **What is "the strength of the trigger as in the source" inside our convection, and is it still wanted?** (`docs/plans/convection-trigger.md`; entries "2026-12-25 (convection-trigger)".) **Decided 2026-12-25 by the advisor in the owner's place: the repair is NOT built, no form R1 to R3, no rule.** Reason: in the cloudy column the upper layer closes the trigger, and for that layer the source has an on/off too. **Read since (section 7, no switch proposed):** with the trigger off the cloudy column loses 105 W/m² of sunlight, and the convective cloud carries all of it; without that cloud nothing is lost (+9). Two published candidates are listed with their risks: a cover linear in the strength of convection (GA8), a slower boundary layer in convection (Betts & Miller 1993). **Decided 2026-12-25 (advisor in the owner's place): no repair now, neither of the two; "showers and convective cloud" goes to the owner with the tuning decision.** **Size on the globe (section 8, 60 days without the trigger):** convective cloud takes −14 W/m² of sunlight, the other clouds give +14 to +16 back; net −0.9 ± 1.4 and −0.5 ± 0.8 at 15 and 7.5 min, within chance. Convective rain 0.5 → 2.1 mm/day. Showers become hours long but still shorten with the time step.

@@ -2,6 +2,8 @@
 29 Dec 2026, branch `lw-low-co2`. Design and rule written before any number of the repaired form was read; **the rule is frozen** as decided in questions 391 to 393 (section 5). No default changed. The fault: `docs/plans/hot-top-without-co2.md` (branch `planet-item-rules`).
 *Not blind in one respect:* the diagnosis read a test with the CO2 term switched off (the opacity of 360 ppm) at 0 ppm. It isn't the form below, but close to it for moist air high up.
 
+**Result, 29 Dec 2026: the repair FAILS its rule (section 7). It stays off; the runs of section 6 are not started.**
+
 ## 1. What the term means
 Opacity of a band per unit of p/p0 (`semigray.rs`, `layer_optics`; fit of `tools/calibrate_radiation.py` to RRTMG, 17 Nov 2026, columns from 100 ppm up, `docs/radiation/calibration.md`; form after Geen et al. 2016):
 
@@ -106,3 +108,30 @@ At 0 ppm they differ by 1.0 (i4) and 0.5 K/day (i6); the limits there are 3.5 an
 - **Item 6, 1200 W/m2, 150 days** from the saved day 1800, key on. *Row:* the global-mean temperature at sigma 0.053, mean of days 120 to 150, lies within **17 K** of the balance RRTMG gives in the one-column calculation with the run's own mean vapour and lower air (`hot_top_columns.py --equilibrium`). **Where 17 comes from:** today's form against RRTMG at 400 ppm in the same calculation (199 against 182 K). With the vapour of day 1800 that balance is 185 K at 0 ppm. Printed beside it: the drift over the last 30 days. If it still moves by more than 5 K in 30 days, the row reads "not settled", not "failed". **Printed beside the 17 K (393):** the distance itself, and what today's form has in the same run (saved year 5 and its own one-column balance). *Not blind:* the diagnosis had 199 K for the form without CO2 term.
 - **3000 K planet, 1200 s, from day 0 to day 300**, key on. *Holds:* finite to day 300 and, by `semi_implicit_stability.py`, no column above 1.01 on days 150 and 300: item 4 keeps 1200 s. *Breaks off, or columns above 1.01:* 600 s.
 - Neither run is a judgement of item 4 or 6.
+
+## 7. Result: not met
+Program 4c60fee (sha256 383bdf70...), scored once; all numbers in `longwave-low-co2-chord.txt`.
+
+| rows above the limit, of 42 | 0 ppm | 10 | 50 | 100 | 180 | 280 |
+|---|---|---|---|---|---|---|
+| today | 36 | 28 | 22 | 19 | 19 | 16 |
+| repaired | 30 | 21 | 17 | 16 | 17 | 16 |
+| of these worse than today's (at 0 ppm: every one counts) | **30** | **16** | **14** | **13** | **12** | **9** |
+
+- **Point 4 fails in 94 rows.** The count of rows falls as asked, but outgoing longwave and longwave at the ground get worse in moist air at every amount: Earth columns, outgoing, rms at 0 ppm **27.1 W/m2 (today 7.2, limit 6.6)**, at 280 ppm 6.63 (6.37).
+- **The layer that started all this is not cured, it errs the other way:** cooling at sigma 0.053, 0 ppm: item 4 columns 19.1 K/day (today 2.0, RRTMG 9.7), item 6 columns 14.2 (today 1.4, RRTMG 7.0).
+- *Better:* outgoing longwave of the hot columns (i4 42.8 to 17.3, i6 33.5 to 22.7, limits 2.8 and 16.7) and most heating rows.
+- **Met:** point 1 (bit for bit from 348 ppm: 170 columns at four amounts; Earth 498 files, Hab 1 323, items 2 and 9 292 and 282); point 2 (tests `chord_below_348_ppm`, `chord_term_at_all_heights`); point 3 (one rise left, earth column 23, 280 to 348 ppm, 0.016 W/m2, today 0.493: known fault).
+
+**Why** [measured; the reading of it is an inference]. Mean change when CO2 goes from 0 to 348 ppm, W/m2:
+
+| | outgoing: RRTMG | today | repaired | at the ground: RRTMG | today | repaired |
+|---|---|---|---|---|---|---|
+| dry | -21.7 | -30.6 | -16.2 | 37.7 | 66.9 | 16.0 |
+| adiabat | -17.6 | -29.4 | -2.4 | 14.0 | 17.4 | 0.4 |
+| earth | -24.1 | -33.1 | -4.3 | 20.8 | 15.7 | 0.0 |
+| hab1 | -17.6 | -25.9 | -10.8 | 22.2 | 16.1 | -0.5 |
+
+With the vapour left whole, CO2 hardly matters any more in moist air. The scheme puts CO2 and vapour into the same gray bands, so vapour covers CO2 at every wavelength. In nature CO2 absorbs around 15 um, where vapour is weak, and without CO2 that part of the spectrum opens. So the vapour's coefficients, fitted with CO2 present, hold opacity that belongs to CO2's wavelengths, and **today's negative term stands in for the opening of that gap**: roughly right for Earth-like columns, far off for hot air aloft. The law of section 2 is right for one gas; the split of the fit into "vapour" and "CO2" isn't.
+
+**What follows:** no cap on this term can cure it. It needs CO2 in wavelengths of its own (the scheme has an optional CO2 band, `lw_co2_band`, off; not tried here), which would touch 348 ppm and above or need a fit. That is a new design and a new decision.
