@@ -50,6 +50,7 @@ func run() -> int:
 	await _clicks(n)
 	await _layout()
 	_keys(n)
+	_reopen(n)
 	print("toyclim history-check: %d failed" % bad)
 	return bad
 
@@ -161,6 +162,19 @@ func _keys(n: int) -> void:
 	key.keycode = KEY_TAB
 	host.get_viewport().push_input(key)
 	_report("tab leaves the mode as it is", host.mode == "history")
+
+
+## Another world opened after this one: from its start, without this one's clicked place, and without
+## the explorer's label of invented clouds.
+func _reopen(n: int) -> void:
+	h.ui.slider.max_value = n + 49
+	h.ui.slider.set_value_no_signal(n + 49)
+	h.pick(10.0, 0.0)
+	host.explorer.detail_labelled = true
+	var ok: bool = host.open_history(h.world)
+	_report("a shorter world opens at its start", ok and h.moment == 0 and h.ui.slider.value == 0.0, "moment %d" % h.moment)
+	_report("the last world's place is gone", h.ui.point.text == "")
+	_report("no label of drawn clouds over the plates", not host.explorer.ui.detail_label.visible)
 
 
 func fps() -> int:

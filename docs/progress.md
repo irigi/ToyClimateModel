@@ -14535,3 +14535,5 @@ stop anywhere, choose among five layers and click a place for its values. It loo
 - **Mended on the way (shared viewer code):** marks near the globe's rim were tested against the camera's place without its sideways shift, so a place just
   behind the rim counted as visible (found by the click check).
 - **Not yet:** edges by kind, motion arrows, belts, hotspots, events (piece 4); G5 (c).
+- **Review (medium): three faults, mended, each now in `--history-check`:** a second, shorter world opened at its end; the clicked place of the world before stayed in the
+  panel; the Explorer's label of invented clouds could stay over the plates.

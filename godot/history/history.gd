@@ -86,6 +86,8 @@ func open_world(path: String) -> bool:
 	picked = null
 	moment = 0
 	ui.play.text = "▶"
+	# before the new end: a slider beyond it would move, and choose the last moment
+	ui.slider.set_value_no_signal(0)
 	ui.slider.max_value = info.times.size() - 1
 	ui.source.text = "%s (seed %d), %d moments every %s Myr" % [path.get_file(), info.seed, info.times.size(), String.num(info.every_myr)]
 	_set_param("has_relief", true)
@@ -221,8 +223,7 @@ func _sync_ui() -> void:
 	if ui.legend.get_meta("layer", "") != layer:
 		ui.legend.set_meta("layer", layer)
 		_build_legend()
-	if picked != null:
-		_show_point()
+	_show_point()
 
 
 func _build_legend() -> void:
