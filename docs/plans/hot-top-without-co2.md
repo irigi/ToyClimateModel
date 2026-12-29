@@ -41,13 +41,14 @@ Our scheme alone gives the 3-D profile of item 6 within 2 to 3 K above 100 hPa. 
 - **Kopparapu et al. (2017), Fig. 4b** (item 4's paper, no CO2), 3000 K, 8.8 days: about 4e-5 by volume at 1 hPa [figure]. Ours at 2 hPa: 70 mg/kg, 1.1e-4. No temperature profile of this planet is printed; their text names up to about 210 K for other warm cases.
 
 ## Which change made it
-Not the spectrum: a blackbody makes the balance up to about 8 K *warmer*. Two commits, both after the old scouting run: **ee441d1 (15 Dec, CO2 term below 100 ppm) and c7d21f0 (18 Dec, new shortwave form).** Taking back either one alone cools sigma 0.05 by 80 to 90 K. The old run was cold aloft for a wrong reason: its longwave treated "no CO2" as a huge CO2 greenhouse, which ee441d1 rightly removed. Its test looks only at the heat leaving the top, not at the heating of single layers.
+Not the spectrum: a blackbody makes the balance up to about 8 K *warmer*. **Between the old scouting run and ours it is c7d21f0 alone (18 Dec, new shortwave form).** The old run (`hm18_fix`, 15 Dec) already had the longwave fault: its own program gives the same outgoing longwave as today's on its last state (291.58 W/m2), but 0.36 instead of 2.37 K/day of sunlight at sigma 0.053. Its air settled where too little cooling met too little sunlight. The longwave fault came in with ee441d1 (15 Dec, before that run); before it, no CO2 counted as a huge CO2 greenhouse, a larger fault. Taking back either change alone cools sigma 0.05 by 75 to 90 K. The test of ee441d1 looks only at the heat leaving the top, not at single layers.
+*Corrected on 29 Dec:* a first version said that both commits came after the old run and that it was cold because of the older fault. That was wrong; I had read the commit in its record, not that its program carried the change already.
 
 ## What it can touch
 | rows | CO2 | touched? |
 |---|---|---|
 | item 4, all three planets; item 6, all sunlights | none | **yes, all rows**: heat to space, cloud and vapour high up, winds, and the time-step break-off |
-| the old scouting runs of items 4 and 6 | none | yes, by the older fault |
+| the old scouting runs of items 4 and 6 | none | yes: the 1800-day runs by this fault, the two that broke off on days 263 and 304 by the older one |
 | items 2, 5, 9 and Hab 1 | 400 ppm | not by the CO2 term; the shortwave form is a separate, smaller question |
 | item 7 | 380 ppm | no |
 | Earth | 348 to 800 ppm | no (at 348 ppm the term is -0.1) |

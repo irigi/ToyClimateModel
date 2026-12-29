@@ -40,7 +40,7 @@ cloud set is eligible, stopped at checkpoint 2. Question 56 (2026-12-17): one re
 Second ruling (2026-12-17): one corrected fit, **passes with 12 terms**; screen 8 eligible; T42 baseline and four candidates running.
 Owner rulings of 2026-12-17 (step 5 order): the MACv2 aerosol stays off; **both shortwave keys stay on, one model for Earth and
 exoplanets, no fallback** (a rain row that cannot be met is recorded NOT MET for the owner); the winner's T42 gate run may start
-without waiting (not an adoption). **Known limitation:** the Yang et al. (2013) case's planetary albedo (about 0.40 against
+without waiting (not an adoption). **Known limitation:** the Yang et al. (2013) case's planetary albedo ([run with the fault of the longwave at zero CO2] about 0.40 against
 0.48) is not tuned. **PR #65** (clouds that carry their own water, key off) stays an unmerged draft until after the final Earth run
 (owner, 2026-12-23: it may join the preparation of 23–26 December on its conditions, entry "2026-12-23 (8)").
 **Owner answer to checkpoint 4 (2026-12-18):** the gate run of x81 kept H1–H3 and N1 (rain 3.386 mm/day, net TOA +3.15),
@@ -783,6 +783,8 @@ No code, no run, no figure, no tuning change.
 - Left over: the surface longwave is up to 27 W m⁻² off below 100 ppm (270 K column, 0.1 ppm).
 
 ### The two cases with the fix (records, not acceptance; stopped for the checks at day 400, then continued)
+*Note 29 Dec 2026: run with the fault of the longwave at zero CO2 (`docs/plans/hot-top-without-co2.md`).*
+
 | | abort before | day 400: global T_s / warmest [K] | ASR / OLR [W m⁻²] | planetary albedo | paper |
 |---|---|---|---|---|---|
 | Yang 2013, 3400 K, 1600 W m⁻² | day 262.8 | 288.6 / 313.4 | 295.6 / 283.2, still warming slowly | 0.26 (0.16 at the abort) | 0.53; 246 K |
@@ -905,7 +907,7 @@ target; (6) one line in the PV item 3 list; (7) at most 16 threads. No default c
     W m⁻² of absorption from the surface into the atmosphere (towards RRTMG) and *lowers* the reflected flux by 1–2.4 W m⁻²: a small
     error in where the starlight is absorbed, not in how much is reflected. (A first fit over 250–340 K gave 0.72 / 0.70; the hot
     columns, off for another reason, dominated it; corrected in review.)
-- **The Yang 2013 run's own day side** (`yang_fix`, days 1500 and 1800, 928 sunlit ice-free columns, clear sky, N₂ only, weighted by
+- **The Yang 2013 run's own day side** [run with the fault of the longwave at zero CO2] (`yang_fix`, days 1500 and 1800, 928 sunlit ice-free columns, clear sky, N₂ only, weighted by
   the incident flux; fractions of the incident flux):
 
   | | albedo | absorbed above σ 0.5 | absorbed in the atmosphere |
@@ -976,7 +978,7 @@ RRTMG gets the model's own cloud (cover, liquid and ice path from `cl` and `cldw
 maximum-random overlap, McICA; r_liq 10 µm, r_ice 30 µm) under the case's star, on the day-side columns (cos zenith > 0.05).
 Reflected flux per unit incident = albedo; CRE_SW = clear − all-sky reflected; W m⁻² of the columns' mean incident flux.
 Hab 1: a 30-day continuation of the scouting run with 3-D fields (`out/q39b/hab1_3d`, 5 snapshots, 2320 columns, 1595 icy with the
-broadband ice albedo inverted from the run's clear-sky ASR). Yang: `p7/yang_fix`, 4 snapshots, 1856 columns. Earth control:
+broadband ice albedo inverted from the run's clear-sky ASR). Yang [run with the fault of the longwave at zero CO2]: `p7/yang_fix`, 4 snapshots, 1856 columns. Earth control:
 P5 gate A (T42), 4 snapshots, 1903 ice-free ocean columns (25 % of the incident flux on land or ice left out).
 
 | case (incident) | albedo: run / model offline / RRTMG, same cloud | CRE_SW model / RRTMG (vis, NIR) | cover | day-side cloud water path |
@@ -1140,7 +1142,7 @@ Measured on the saved cloud fields (sunlit columns of 4–5 snapshots; CRE_SW in
 | Case (run) | R0 RRTMG own optics | R1 published optics per RRTMG band | R2 the model's two sets in RRTMG | M the model |
 |---|---|---|---|---|
 | Hab 1, 2600 K (`out/q39b/hab1_3d`, 2320 columns, 480.7 W m⁻²) | −48.19 (albedo 0.248) | −50.56 (0.253) | −19.92 (0.189) | −18.77 (0.203) |
-| Yang, 3400 K (`yang_fix`, 1856 columns, 854.6) | −219.28 (0.298) | −232.48 (0.313) | −161.29 (0.230) | −167.38 (0.236) |
+| Yang [run with the fault of the longwave at zero CO2], 3400 K (`yang_fix`, 1856 columns, 854.6) | −219.28 (0.298) | −232.48 (0.313) | −161.29 (0.230) | −167.38 (0.236) |
 | Earth gate A, Sun (`out/p5/H/gates/gate_a`, 3941 columns, 825.1) | −188.63 (0.335) | −195.74 (0.343) | −172.73 (0.315) | −171.39 (0.317) |
 
 R1 vs R2 isolates the combination (same solver, same cloud, same band properties): ×2.54 at 2600 K, ×1.44 at 3400 K, ×1.13
@@ -1368,8 +1370,8 @@ Cases `cases/bench/q46/` (header names the keys and the reason). Fields saved: `
 |---|---|---|---|---|---|---|---|
 | Hab 1 (ice 0.25), keys off (`out/q43/step4/hab1k_off`) | days 5490–7320 | 0.157 | 0.077 | −18.1 | −1.8 | 251.1 | noisy: half-windows 248.3–252.5 K, net TOA −3.1 to +0.8 |
 | Hab 1, both keys | days 5490–7320 | 0.197 | 0.070 | −28.4 | −0.2 | 246.8 | near: last half-windows 247.0 / 246.7 K, net TOA +0.7 / −0.6 |
-| Yang s1600, keys off | days 1080–1800 | 0.246 | 0.039 | −82.4 | +10.4 | 293.9 | **no**: warming 1.6 K per 360 d |
-| Yang s1600, both keys | days 1080–1800 | 0.399 | 0.051 | −139.2 | −6.4 | 269.1 | **no**: T_s steady (269.0 / 269.2) but net TOA −5.6 / −6.7 |
+| Yang s1600 [run with the fault of the longwave at zero CO2], keys off | days 1080–1800 | 0.246 | 0.039 | −82.4 | +10.4 | 293.9 | **no**: warming 1.6 K per 360 d |
+| Yang s1600 [run with the fault of the longwave at zero CO2], both keys | days 1080–1800 | 0.399 | 0.051 | −139.2 | −6.4 | 269.1 | **no**: T_s steady (269.0 / 269.2) but net TOA −5.6 / −6.7 |
 
 Yang deep convection (global means over the window): `conv_active` 0.0048 with both keys against 0.0020 key off; convective
 share of precipitation 0.299 against 0.295.
@@ -13095,9 +13097,9 @@ The smooth-snow year runs now, on top of step 1, still "not passed" by its own r
 All of it: `docs/plans/planet-item-rules.md`. **Proposals, no verdict.** No model code, default, criterion or SPEC.md changed.
 
 - **Hab 1, rule** (pushed before the run, 874f793): global / day / night T_s 224.6 to 252.6 / 257.6 to 270.0 / 191.6 to 235.1 K, albedo 0.19 to 0.31, cloud cover 0.03 to 1.02 (so that row can't fail). Night and cloud numbers from the four models' public files (CC BY).
-- **By 9.5.2 as written Hab 1 can never be judged:** ice growing on the dark side leaves -2.3 W/m² after 20 years (old run), where 0.3 is allowed. The Yang planet of item 6 (-5.9) and the 3000 K planet of item 4 (-1.3) show the same: loss and stored heat agree. An own check is proposed (question 366, the owner's).
+- **By 9.5.2 as written Hab 1 can never be judged:** ice growing on the dark side leaves -2.3 W/m² after 20 years (old run), where 0.3 is allowed. The Yang planet of item 6 (-5.9; both [run with the fault of the longwave at zero CO2]) and the 3000 K planet of item 4 (-1.3) show the same: loss and stored heat agree. An own check is proposed (question 366, the owner's).
 - **The paper's albedo is another quantity than ours was:** the mean of each lit point's own albedo. Repeated from the files: 0.242 / 0.218 / 0.274 / 0.281, as printed. The old run has 0.220 that way, not 0.197 to 0.205.
-- **Item 4:** three marks from the winds. The old 3000 K run has a zonal wind of 70 m/s where the paper's has at most about 14, so it would not get the paper's name. SPEC.md's words for the fast planets (mid-latitude jets) are not this paper's.
+- **Item 4:** three marks from the winds. The old 3000 K run [run with the fault of the longwave at zero CO2] has a zonal wind of 70 m/s where the paper's has at most about 14, so it would not get the paper's name. SPEC.md's words for the fast planets (mid-latitude jets) are not this paper's.
 - **Item 6:** the paper never says that cloud cover grows with sunlight; ours is already 0.94 on the day side. That row will probably be undecided [guess].
 - **Item 5:** both stars first at 82.5 % of 1360 W/m²; frozen = ice on 99 % for five years. AD Leo's measured spectrum fetched, no licence stated, not in git.
 - **Hab 1 information run:** `cases/bench/thai/hab1_info_t21.toml`, main aa0e175, 4 threads, 7320 days, started 16:29, measured 2.6 s per model day, end expected about 22:00. Output `out/hab1/info`. No numbers read yet.
@@ -13116,15 +13118,15 @@ All of it: `docs/plans/planet-item-rules.md`. **Proposals, no verdict.** No mode
 - **Missing input files:** a case whose star spectrum is not there is listed as "missing input", not as a case that does not parse (815a868; the GitHub check had failed on it). `scripts/check` now names every such case at its end, as a notice: 26 in this folder, `thai/ben1_t21` among them (`out/scout/thai_all_land.npy`). A gate without its input reads "not run". The review found one fault, mended: a mistyped path to a committed file would have passed; the test now accepts only files under `reference/` and `out/` as missing.
 
 - **Items 4, 5 and 6 as information (questions 376, 378 to 380), ready, not started:** eight cases `cases/bench/info46/`, queue `tools/info46_queue.sh`, reading `tools/planet_items.py` (prints no verdict word), what each result would and would not mean in `docs/plans/planet-item-rules.md`. Trial in days: all eight run; one thread takes about 12 s per model day; cut, killed and doubled starts behave as meant. The review found six real faults, all mended (a weak reversal near the rising air ended a cell; a short piece still got a yes or no from `own_settling.py`; one missing run stopped the reading of an item; a trial could write into the real folder; exactly 90° counted as below; steps got no drift warning). The old 69.6 m/s is repeated by the new tool.
-- **Second source for item 4's wind (information, no rule changed):** the four THAI Hab 1 models have 43.8, 42.8, 39.6 and 35.1 m/s in the quantity of mark 2 (`tools/thai_hab1_winds.py`), all above the limit of 24, which rests on one model. Our old 69.6 m/s is still 1.6 times the highest. Noda et al. (2017) has about 40 m/s over the equator for this period.
+- **Second source for item 4's wind (information, no rule changed):** the four THAI Hab 1 models have 43.8, 42.8, 39.6 and 35.1 m/s in the quantity of mark 2 (`tools/thai_hab1_winds.py`), all above the limit of 24, which rests on one model. Our old 69.6 m/s [run with the fault of the longwave at zero CO2] is still 1.6 times the highest. Noda et al. (2017) has about 40 m/s over the equator for this period.
 - **Hab 1 information run, read 29 Dec (not the gate, no verdict):** T_s 248.6 whole planet, 267.1 day, 230.1 night, cloud 0.528, albedo 0.231; all five inside the accepted ranges, but the planet is 3 K and its dark side 6 K warmer than the warmest of the four models. Not settled: −0.073 ± 0.051 K/yr against 0.02; balance −0.02 W/m² with the ice counted. The loss of 2.83 W/m² is the heat of growing ice. Ten more "years" cost about 3.8 h.
 - *Figure `docs/figures/hab1_info.png`:* left, our three temperatures at the warm end of the accepted bars, right of all four models; middle, the yearly temperature falling fast to 250 K in five years, then flattening near 248.4; right, heat lost to space and heat set free by freezing, on top of each other from year 3 on.
 - **Item 4, the owner's rule of 28 Dec (d):** eastward over the equator, speed at most 59 m/s, growing from slow to fast; exact in `docs/plans/planet-item-rules.md`, written before any wind of a new run was read. The options were in `docs/plans/item4-options.md`; `tools/planet_items.py` prints no wind of the item 4 runs or of our Hab 1 run until released by name. Review of `tools/thai_hab1_winds.py`: no findings; its table repeats.
 - **New spectra, not in git:** BT-Settl 3000 K and 3700 K, log g 5.0 (`tools/star_spectra.py`). Of its light, the 3000 K star has 2 % below 0.7 µm, a blackbody 8 %.
 
-- **The 3000 K run of item 4 broke off on day 137.7; why (29 Dec, diagnosis, `docs/plans/i4-crash.md`):** repeated to the same step. No rain storm and no simple crossing of the Courant limit: a zigzag of temperature from level to level at 85-140 hPa grows for 12 hours while the vertical Courant number is still 0.25-0.5. With `t_ref` 301 K it breaks as well (step 9920), with 400 K the same state runs on to day 150. So the implicit time step isn't stable over the strong inversion there (`tools/semi_implicit_stability.py`, linear estimate: growth 1.04 per step at 1200 s, 1.000 at 600 s). The old run was some 90 K colder aloft; which change made ours warm isn't known. With 600 s from day 0 it reaches day 150 over equally layered air.
+- **The 3000 K run of item 4 broke off on day 137.7; why (29 Dec, diagnosis, `docs/plans/i4-crash.md`):** repeated to the same step. No rain storm and no simple crossing of the Courant limit: a zigzag of temperature from level to level at 85-140 hPa grows for 12 hours while the vertical Courant number is still 0.25-0.5. With `t_ref` 301 K it breaks as well (step 9920), with 400 K the same state runs on to day 150. So the implicit time step isn't stable over the strong inversion there (`tools/semi_implicit_stability.py`, linear estimate: growth 1.04 per step at 1200 s, 1.000 at 600 s). The old run was some 90 K colder aloft; the new shortwave form is what differs (see below). With 600 s from day 0 it reaches day 150 over equally layered air.
 
-- **The hot air high up on planets without CO2 is a fault of our formulas (29 Dec, offline, `docs/plans/hot-top-without-co2.md`):** the longwave CO2 term, at zero CO2, takes 45 off the strong band's opacity at every height and so switches off the vapour's own emission above about 500 hPa. At sigma 0.05 our cooling is 2.0 K/day, RRTMG's 9.4 (3000 K planet). In one column our scheme settles at 309 K there (3-D run 310), RRTMG at 185 K (item 6). The star's spectrum isn't the cause; ee441d1 and the new shortwave form (c7d21f0) together are. Touches all rows of items 4 and 6, not items 2, 5, 7, 9, Hab 1 or Earth. No repair built.
+- **The hot air high up on planets without CO2 is a fault of our formulas (29 Dec, offline, `docs/plans/hot-top-without-co2.md`):** the longwave CO2 term, at zero CO2, takes 45 off the strong band's opacity at every height and so switches off the vapour's own emission above about 500 hPa. At sigma 0.05 our cooling is 2.0 K/day, RRTMG's 9.4 (3000 K planet). In one column our scheme settles at 309 K there (3-D run 310), RRTMG at 185 K (item 6). The star's spectrum isn't the cause; the longwave fault (ee441d1, already in the old scouting run) and the new shortwave form (c7d21f0, not in it) together are. Touches all rows of items 4 and 6, not items 2, 5, 7, 9, Hab 1 or Earth. No repair built.
 
 **In plain words.** We wrote down what each of the four planet tests must show before we run them. Two of them look hard already: one planet blows five times harder than in the study, and in another the clouds have almost no room left to grow. Planets with a dark side also freeze so slowly there that our own rule for "settled" can never be met, so someone must decide how to judge them. One planet's test run broke down after 138 days: high up lies hot air on top of cold air, and our way of stepping forward in time cannot follow that with 20-minute steps. The rain and the wind were not to blame. And the hot air itself is our mistake: on planets without carbon dioxide our formula forgets that water vapour can cool the high air.
 
@@ -13135,7 +13137,7 @@ No run, no build, no verdict, no changed criterion. All of it, first page for th
 - **Confirmed: no acceptance run and no verdict on any of the four.** The guide's "Hab 1 passes" is its own reading of a scouting run, not a verdict.
 - **Cases:** item 4 has 1 of 3; item 5 none, and no paper note; item 6 has one sunlight (1600 W/m2) of at least 2, so its trend is unknown; Hab 1 has one, on older settings.
 - **Hours at T21 (estimate, from item 7's wall times, 2.3 to 4.9 h per 10 years on 4 threads):** at 20 years per run, item 4 14 to 30 h, item 5 9 to 20 h for two runs, item 6 14 to 30 h for three, Hab 1 5 to 8 h. At 80 years four times as much, except Hab 1 (10 to 16 h for 40 years). A 50 m ocean run passes 24 h at about 49 years at the slow rate; at T42 already within 20 years.
-- **Scouting numbers, not judged:** item 4 282.4 K, albedo 0.19; item 6 albedo 0.40 against 0.49, 269 against 246 K, day-side cover already 0.94; Hab 1 246.8 K, albedo 0.197 (lower edge 0.19), drifting -0.5 +/- 0.2 K/yr over its last ten years. None was settled.
+- **Scouting numbers, not judged:** items 4 and 6 [run with the fault of the longwave at zero CO2]: item 4 282.4 K, albedo 0.19; item 6 albedo 0.40 against 0.49, 269 against 246 K, day-side cover already 0.94; Hab 1 246.8 K, albedo 0.197 (lower edge 0.19), drifting -0.5 +/- 0.2 K/yr over its last ten years. None was settled.
 - **Papers read** (now in `out/papers`): Shields 2013, Yang 2013, Haqq-Misra 2018, Kopparapu 2017, Sergeev 2022. Shields: frozen over at 92 % (Sun) and 73 % (AD Leo). Yang's text gives albedo 0.53 at 1600 W/m2, its Table 1 0.48 to 0.49; 0.53 is the table's value for 2200.
 - **Counting:** SPEC.md counts items; Hab 1 is a case of item 3, which has failed through Ben 1. As written it counts once. The guide's question on this was never answered as far as found.
 

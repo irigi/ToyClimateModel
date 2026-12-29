@@ -23,7 +23,7 @@ or ±3°; one model, other physics → ±30 %, ±6 K, ±6°; sweeps → sign and
 | 3 THAI | Ben 1: 228.2 K, albedo 0.253. Hab 1, both keys: 246.8 K, 0.197 | **Ben 1 fails** (widened 209.5–223.5 K; 0.255–0.315). **Hab 1 passes** both (224.6–252.6 K; 0.19–0.31) | Hab 1 day, night, cloud cover |
 | 4 Regimes | one period (8.83 d), ran 1800 d, not classified | open | slow and fast rotators |
 | 5 Shields | **not run** | open | everything |
-| 6 Yang | one instellation, both keys: albedo 0.399, 269.1 K, not in balance | **cannot be judged**: the criterion is a trend | a second and third point |
+| 6 Yang | one instellation, both keys [run with the fault of the longwave at zero CO2]: albedo 0.399, 269.1 K, not in balance | **cannot be judged**: the criterion is a trend | a second and third point |
 | 7 Obliquity | 60°: poles 308.4 (≈ 308), equator 288.0 (≈ 300). 90° aborts by default, finishes with `star_bands` (equator 281.4, poles 311) | 90° has the right sign only with the key | 0°, 23.5°, 54° |
 | 8 Eccentric, 3:2 | **not run** | record only | everything |
 | 9 Pressure | 0.3 / 1 / 3 bar: 290.2 / 297.4 / 303.7 K; equator − pole 62.4 / 59.8 / 59.1 (paper 46 / 42 / 37) | signs right; 1 → 3 bar only −0.7 K | right insolation, full length |

@@ -135,8 +135,8 @@ Anything else is undecided. *Item met* = both rows met and all three runs settle
 
 - **Paper, Table 1 (p. 7), CAM3:** albedo 0.45, 0.49, 0.51: steps of only 0.04 and 0.02. T_s 230, 246, 266 K. These are printed beside ours, not judged. The text (p. 3) gives 0.53 at 1600 where the table has 0.49.
 - **Row B is not in this paper** (later papers by the same authors: section "For the owner"). It says that high clouds cover about 60 % and low ones 80 % of the day side (at 1400 W/m²), and explains the rising albedo by stronger convection. It nowhere says that the cover grows. SPEC.md attributes it to the paper (P-3 asks to report this). Question 372.
-- **Row B is at its ceiling in our model:** 0.94 in the old run at 1600. It will probably come out undecided [guess], and then item 6 can't pass.
-- *Tried once* (q46, 1600 W/m², not settled): albedo 0.400 (the other definition gives 0.397, so the choice hardly matters here), day-side cover 0.94, T_s 269 K.
+- **Row B is at its ceiling in our model:** 0.94 in the old run at 1600 [run with the fault of the longwave at zero CO2]. It will probably come out undecided [guess], and then item 6 can't pass.
+- *Tried once* (q46, 1600 W/m², not settled) [run with the fault of the longwave at zero CO2]: albedo 0.400 (the other definition gives 0.397, so the choice hardly matters here), day-side cover 0.94, T_s 269 K.
 
 ### Set-up against the paper (pp. 2 and 7)
 | | paper | ours | difference |
@@ -154,7 +154,7 @@ Anything else is undecided. *Item met* = both rows met and all three runs settle
 
 ## Item 4: wind patterns at three rotation periods
 ### The rule (owner, 28 Dec 2026: rule (d) of `item4-options.md`)
-Written with our old run's numbers known (speed 69.6, not settled; it fails row 2) and before any wind of a new run was read. It replaces the decision on question 370.
+Written with our old run's numbers known [run with the fault of the longwave at zero CO2] (speed 69.6, not settled; it fails row 2) and before any wind of a new run was read. It replaces the decision on question 370.
 
 **Three planets** as in "Which runs": slow (44.33 days), intermediate (8.83), fast (4.51). All numbers are the eastward wind on pressure levels, averaged over time and over all longitudes, then over pressure in the layer, then over area in the belt.
 
@@ -269,7 +269,7 @@ AD Leo's measured quiet spectrum, the file the paper names (p. 12; Segura et al.
 
 - **Order (380):** 4 (3000 K), 6 (1200, 2000, 1600 W/m²), 4 (2600 K, 3700 K), 5 (Sun, AD Leo).
 - **Length (378):** items 4 and 6 ten "years" (355 to 366 days), the last five read. **Too short for the settling rule, so nothing here is settled.** Drift and balance stand beside every number. If five-year mean and mean plus ten more years of the same drift lie on different sides of a limit, the tool says "drift could change it" and gives the hours for ten more years. Item 5: until the rule's "frozen" or "open", at most 40 years.
-- **Known beforehand:** the old 3000 K run (69.6 m/s) and the old 1600 W/m² run (albedo 0.40, day-side cover 0.94). So these are not blind.
+- **Known beforehand:** the old 3000 K run (69.6 m/s) and the old 1600 W/m² run (albedo 0.40, day-side cover 0.94), both [run with the fault of the longwave at zero CO2]. So these are not blind.
 - **For all:** the program is the one with the made energy, the 2.4 h smoothing and the dim cloud deck not repaired. A number here can't say which of them is behind it, and the gate runs may come out differently.
 
 **What each result would and would not mean**
@@ -303,7 +303,7 @@ AD Leo's measured quiet spectrum, the file the paper names (p. 12; Segura et al.
 - *Both frozen or both open, or neither after 40 years:* no sign. No further pair is started; I ask.
 - The year in which a planet freezes is not compared between the two: a start from the same warm ocean says nothing on thresholds.
 
-**The old 70 m/s and the new number.** Old: `climatology/zonal_u.npy` of the run `hm18_fix` (time and zonal mean on the model's own levels, days 900 to 1800), mass mean of the levels with sigma 0.2 to 0.3 (about 200 to 300 hPa), area mean from 60° S to 60° N: 69.6 m/s. The new tool repeats it (`planet_items.py old`: 69.6). The paper's quantity is the same kind, the zonal-mean wind of its Fig. 9 (p. 31), on pressure levels and also for the halves east and west of the star. The tool prints both ways for every planet. Two differences stay: the paper's "at most about 14" is read off a colour scale, and its figure shows the warmer planet of the star (7.65 days, 1575 W/m²), not ours (8.83 days, 1299 W/m²).
+**The old 70 m/s and the new number.** Old [run with the fault of the longwave at zero CO2]: `climatology/zonal_u.npy` of the run `hm18_fix` (time and zonal mean on the model's own levels, days 900 to 1800), mass mean of the levels with sigma 0.2 to 0.3 (about 200 to 300 hPa), area mean from 60° S to 60° N: 69.6 m/s. The new tool repeats it (`planet_items.py old`: 69.6). The paper's quantity is the same kind, the zonal-mean wind of its Fig. 9 (p. 31), on pressure levels and also for the halves east and west of the star. The tool prints both ways for every planet. Two differences stay: the paper's "at most about 14" is read off a colour scale, and its figure shows the warmer planet of the star (7.65 days, 1575 W/m²), not ours (8.83 days, 1299 W/m²).
 
 **Second source for the winds of the 3000 K planet (read 28 Dec before any wind of our Hab 1 run; the 24 m/s named here are the withdrawn limit).** The four THAI Hab 1 models, Sergeev et al. (2022, Planet. Sci. J. 3, 212, doi 10.3847/PSJ/ac6cf2), Fig. 10 (p. 18 of arXiv:2109.11459), a contour picture with lines every 10 m/s, so good to about 5 m/s. Their published fields give the same quantity directly (`tools/thai_hab1_winds.py`; at 250 hPa it repeats the picture's contours):
 
@@ -318,7 +318,7 @@ AD Leo's measured quiet spectrum, the file the paper names (p. 12; Segura et al.
 - **All four lie above item 4's limit of 24 m/s**, and three of four fail mark 3. The limit rests on one model.
 - **How far that goes:** Hab 1 turns in 6.1 days, between item 4's intermediate planet (8.83) and its fast one (4.51), and has the star of the fast one, for which Haqq-Misra has over 40 m/s. So the four models don't prove its "14" wrong. Noda's winds are about a quarter lower at 8.83 than at 6.1 days; the four models scaled that way would have about 27 to 34 m/s [estimate], still above 24.
 - A like planet, not the same: Hab 1 has a 2600 K star, 6.1 days, 900 W/m², 400 ppm CO₂, 0.91 Earth radii, 9.12 m/s²; item 4's has 3000 K, 8.83 days, 1299 W/m², no CO₂, Earth's size and gravity.
-- **Reading, fixed now that the spread is known:** 35 to 44 m/s is "inside the spread", no fault shown. 24 to 35 m/s lies between the two published answers, no fault shown either. Above 44 m/s is above all five models; the old 69.6 m/s is 1.6 times the highest. Since the owner's rule this is description only; the rule's limit is 59 m/s.
+- **Reading, fixed now that the spread is known:** 35 to 44 m/s is "inside the spread", no fault shown. 24 to 35 m/s lies between the two published answers, no fault shown either. Above 44 m/s is above all five models; the old 69.6 m/s [run with the fault of the longwave at zero CO2] is 1.6 times the highest. Since the owner's rule this is description only; the rule's limit is 59 m/s.
 
 **Noda et al. (2017, Icarus 282, 1–18, doi 10.1016/j.icarus.2016.09.004).** Another quantity, so only for the size: wind over the equator at sigma 0.17 (Fig. 4c, p. 5, good to about 3 m/s; finer grids Fig. A.1, p. 16) and the mean of the whole air mass (Fig. 7, p. 9, about 1 m/s; finer grids Fig. A.2, p. 16). Ω* is Earth's day over the planet's; between its runs I drew a straight line.
 

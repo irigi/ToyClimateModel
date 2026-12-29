@@ -14,6 +14,8 @@ Diagnosis and proposal only: no model code, default, criterion or 3-D run. Tools
 4. **No sound remedy is ready.** Record it as a limitation. The published way forward is prognostic cloud water, a milestone
    of its own that replaces two of the Earth cloud knobs. The Earth retuning goes on; the coupled run need not wait.
 
+*Note 29 Dec 2026: run with the fault of the longwave at zero CO2 (`docs/plans/hot-top-without-co2.md`). All Yang numbers in this file.*
+
 ## 1. The day side, Yang, both keys (days 900–1800; T_s steady, net TOA −6.4 W m⁻²: not in equilibrium)
 
 | Degrees from substellar point | albedo | SW cloud effect | cover total / high / mid / low | cloud water g m⁻² | rain (convective) mm d⁻¹ | deep convection active |

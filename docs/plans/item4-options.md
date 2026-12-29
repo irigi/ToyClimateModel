@@ -18,7 +18,7 @@ Mean eastward wind, m/s. Speed: 200–300 hPa, 60° S to 60° N. Jets: 300–400
 | Noda 2017, slow | 44.3 days, simple grey air, no clouds | whole air 4–5 | not given | about 8 |
 | – intermediate | 8.83 days | whole air 17–23 | jet over the equator, no number | 34–40 |
 | – fast | 4.51 days | whole air about 33 | jet over the equator, no number | about 59 |
-| **our old run, not settled** | 3000 K, 8.83 days | **69.6** | **+2** | 64 |
+| **our old run, not settled** [run with the fault of the longwave at zero CO2] | 3000 K, 8.83 days | **69.6** | **+2** | 64 |
 
 Haqq-Misra and Noda are read off figures, Noda between its runs. Noda gives no wind for the "speed" layer, only for the whole air mass, and over the equator at about 170 hPa (the others: 100–250 hPa).
 
@@ -34,7 +34,7 @@ Haqq-Misra and Noda are read off figures, Noda between its runs. Noda gives no w
 | **(d) Only what all share:** eastward over the equator (intermediate and fast planet); wind grows from slow to fast; speed at most 59. The rest is drawn, not judged | pass | pass; one planet, so "grows" can't be tested | as left | pass; speed can't be tested | **fails**, speed |
 
 - **The widening in (c) and (d) is not mine.** It is the plan's spread rule P-2: the published range plus half its width on each side. (c) takes the four THAI models, 35.1 to 43.8. (d) adds Haqq-Misra, 14 to 43.8.
-- **Said openly:** any rule now is made with our 69.6 and +2 known. A limit 1.6 times the highest model would let 69.6 pass; I found no reason for one.
+- **Said openly:** any rule now is made with our 69.6 and +2 known [run with the fault of the longwave at zero CO2]. A limit 1.6 times the highest model would let 69.6 pass; I found no reason for one.
 - **(b) has a gap:** Noda's jets in middle latitudes begin only at about 1.4 days. None of our three planets turns that fast.
 - **(d) is mild:** it would not notice wrong jets, or a wind that is too weak on the intermediate planet.
 

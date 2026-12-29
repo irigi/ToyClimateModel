@@ -27,5 +27,5 @@ repository and CORE links returned HTML instead of the PDF; not read.
 ## Scouting result (2026-12-13, record)
 
 `hm18_3000k_t21` aborted at day 303.8 on the dilute-moisture guard (q > 0.1 kg/kg for 101 steps) after warming
-3.5 K per 100 days with a planetary albedo falling to 0.084 under 80 % cloud cover. See
+[run with the fault of the longwave at zero CO2] 3.5 K per 100 days with a planetary albedo falling to 0.084 under 80 % cloud cover. See
 `docs/scouting/p7_scouting_2026-12-13.md`.

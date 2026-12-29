@@ -43,7 +43,7 @@
    - *The rule for naming a regime, before the runs.* The paper uses two lengths against the planet's radius: Rossby (eq. 8) and Rhines (eq. 9, from the day side's surface wind, p. 14). The first is nearly fixed by the period alone: 2.6 / 1.2 / 0.8 for 44 / 8.8 / 4.5 days (my arithmetic at 280 K). It would agree almost by itself, so the test must rest on the winds.
    - *Output:* the present case does not save the surface wind as a map.
    - *Known limits:* air without CO2 lies outside the longwave fit (an extension is used); 2600 K lies outside the shortwave fit (3000 to 3400 K).
-4. **Hint, not judged:** 282.4 K, day / night 291.8 / 273.0 K, albedo 0.19, still losing about 3 W/m2. Its winds were never compared with the paper.
+4. **Hint, not judged** [run with the fault of the longwave at zero CO2]: 282.4 K, day / night 291.8 / 273.0 K, albedo 0.19, still losing about 3 W/m2. Its winds were never compared with the paper.
 
 ## Item 5: star and ice
 1. **SPEC.md:** "the instellation at which an aquaplanet freezes over is lower for an M-dwarf spectrum than for a G star (sign required; magnitude by the spread rule)." Number of runs not stated.
@@ -62,7 +62,7 @@
 2. **Exists:** `yang2013/yang13_s1600_t21.toml`, and two copies in `q46/` (new shortwave keys on and off). First run aborted on day 262.8; three later runs of 1800 days. Only 1600 W/m2 was ever run, **so the trend is unknown**.
 3. **Missing:** the other sunlights and settled runs. *Known faults:* the cloud deck under the star is too dim, and no repair is ready (`docs/plans/cloud-deck-diagnosis.md`, which asks for one more sunlight first); no CO2, as in item 4. SPEC.md's ceiling is 2042 W/m2.
 4. **Paper** (Yang et al. 2013, Table 1, CAM3 with ice): albedo 0.45 / 0.49 / 0.51 at 1200 / 1600 / 2000 W/m2, only 0.06 from end to end. Its text gives 0.53 at 1600 (p. 3), which is the table's value for 2200. No table of cloud cover.
-5. **Hints, not judged:** with both keys albedo 0.40, 269 K (paper 246 K), still losing about 6 W/m2. Day-side cover is already 0.94, so little room is left for it to rise.
+5. **Hints, not judged** [run with the fault of the longwave at zero CO2]: with both keys albedo 0.40, 269 K (paper 246 K), still losing about 6 W/m2. Day-side cover is already 0.94, so little room is left for it to rise.
 6. **Possible saving:** in the paper the depth of the ocean hardly matters (1 m: 229.0 K and 0.45; 100 m: 230.0 K and 0.45). A shallow ocean might settle sooner; Hab 1, with 1 m, did not do so quickly.
 
 ## THAI Hab 1

@@ -730,7 +730,7 @@ Moved unchanged from `docs/progress.md` on 2026-12-05 (question 16, with the own
 ## Closed on 2026-12-15 by the owner decision on questions 39 and 42 (moved unchanged from `docs/progress.md`, the ruling added)
 
 39. **P7: hot, convection-free atmospheres under red stars** (2026-12-14; entry "P7, first scouting item"). With the CO₂ defect fixed the M-star cases
-    stay in the supported range, but the planetary albedo is 0.26 against 0.53 in Yang et al. (2013).
+    stay in the supported range, but the planetary albedo [run with the fault of the longwave at zero CO2] is 0.26 against 0.53 in Yang et al. (2013).
     - Seen: near-infrared starlight heats the vapour aloft, the column is stable, deep convection runs in about 1 % of columns or fewer, and no thick cloud forms over the substellar point.
     - Two suspects, neither tested: (i) the near-infrared absorption by well-mixed gases (`dry_abs`, 0.41) is Earth's O₂, CO₂ and CH₄ and does not follow the planet's
       composition, so it also acts in pure N₂; (ii) the near-infrared band shares are fitted to the Sun and the same for every star.
