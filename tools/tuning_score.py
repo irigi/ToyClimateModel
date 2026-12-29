@@ -86,12 +86,15 @@ def join(out, pieces):
     meta["joined_from"] = [str(p) for p in pieces]
     (out / "meta.json").write_text(json.dumps(meta))
     (out / "fields").mkdir()
-    dt = float(meta["config"]["dt"])
+    dt, every = float(meta["config"]["dt"]), float(meta["output_interval_s"])
     for i, p in enumerate(pieces):
         for f in sorted((p / "fields").iterdir()):
             step = f.stem.rsplit("_", 1)[-1]
             # the snapshot of the joint belongs to the piece that ends there; what lies before the first piece's window is no part of it
             if step.isdigit() and (int(step) * dt < starts[i] or (i and int(step) * dt <= starts[i])):
+                continue
+            # a run also saves its last step; off the 5-day beat, one long run would not have it in the middle
+            if step.isdigit() and i < len(pieces) - 1 and int(step) * dt % every:
                 continue
             to = out / "fields" / f.name
             if not to.exists():

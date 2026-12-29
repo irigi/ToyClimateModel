@@ -266,7 +266,7 @@ def finish(e, k, score, value, table):
     e["C"], e["E4n"] = ts.capped(list(e["s"].values())), max(e["s"].values())
     e["old_E4"] = e["E"].pop("E4")
     e["J"], e["J_without_C"] = ts.totals(e["E"], list(e["s"].values()))
-    e["net_exact"] = score["energy"]["net_exact"] + e["net_toa"] - p4["net_toa"]
+    e["net_exact"] = score["energy"]["net_exact"] + (e["net_toa"] - p4["net_toa"])
     e["n1"] = bool(N1[0] <= e["net_exact"] <= N1[1])
     f = score["p5"]["filters"]
     e["allowed"] = bool(e["crit12"] and e["cover"] >= 0.51 and f["closure"] and f["map_corr"] and 2.4 <= e["p_est"] <= 3.4

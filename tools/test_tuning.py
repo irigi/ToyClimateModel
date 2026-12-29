@@ -130,20 +130,49 @@ def on_3a(exe):
     assert max(map(abs, d)) <= 0.05
 
 
+def shared_maps(tmp, runs):
+    """Links to the runs with the maps both hold: year 9 of step 1 was run with two more (tauu_sea, tauv_sea)."""
+    info = [json.loads((r / "climatology/sums.json").read_text()) for r in runs]
+    keep = [m for m in info[0]["maps"] if all(m in i["maps"] for i in info)]
+    out = []
+    for r, i in zip(runs, info):
+        d = pathlib.Path(tmp) / r.name
+        (d / "climatology").mkdir(parents=True)
+        for f in r.iterdir():
+            if f.name != "climatology":
+                (d / f.name).symlink_to(f)
+        for f in (r / "climatology").iterdir():
+            if f.name != "sums.json":
+                (d / "climatology" / f.name).symlink_to(f)
+        (d / "climatology/sums.json").write_text(json.dumps(i | {"maps": keep}))
+        out.append(d)
+    return out
+
+
 def s11():
     p = [LADDER / "sea/years", LADDER / "sea/year9"]
     with tempfile.TemporaryDirectory() as tmp:
+        try:
+            ts.join(pathlib.Path(tmp) / "unlike", p)
+        except SystemExit:
+            pass
+        else:
+            raise AssertionError("pieces with different maps were joined")
+        p = shared_maps(tmp, p)
         out = ts.join(pathlib.Path(tmp) / "joined", p)
         n = [int(json.loads((x / "climatology/sums.json").read_text())["count"]) for x in p]
         maps = sorted(f.name for f in (out / "climatology").glob("mean_*.npy"))
         for f in maps:
             a, b, c = (np.load(x / "climatology" / f).astype(float) for x in (*p, out))
             hand = (n[0] * a + n[1] * b) / sum(n)
-            assert np.allclose(hand, c, rtol=2e-6, atol=1e-12, equal_nan=True), f
+            # equal to the rounding of the saved 4-byte means (a mean near zero is made of larger numbers)
+            size = np.maximum(np.maximum(abs(a), abs(b)), abs(c))
+            assert ((abs(hand - c) <= 2**-22 * size) | (np.isnan(hand) & np.isnan(c))).all(), f
         steps = sorted(int(f.stem.split("_")[1]) for f in (out / "fields").glob("cl_[0-9]*.npy"))
         days = np.array(steps) * 900 / 86400
         first, second = ((days > a * 365.25) & (days <= (a + 1) * 365.25) for a in (7, 8))
-        assert first.sum() == 73 and second.sum() == 73 and days.min() >= 7 * 365.25 and len(steps) - len(set(steps)) == 0
+        # 73 in each year on the 5-day beat; the last step of the last piece is saved too, that of the first (day 2922) left out
+        assert first.sum() == 73 and second.sum() == 74 and days.min() >= 7 * 365.25 and len(steps) - len(set(steps)) == 0
         assert (out / "fields" / f"cl_{steps[0]:06d}.npy").exists()
         e = ts.water(out)
         one = [ts.water(x)["s"] for x in p]
