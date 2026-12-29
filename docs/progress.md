@@ -13941,6 +13941,22 @@ For line 13 of the list: a table of this kind would open items 4 and 6.
 **Energy repair, stage C: the three Earth years ended with return code 0, 29 Dec 07:42**; being read once against the frozen rows.
 **Merge order #192, 29 Dec 07:51** (head 3484e7b, documents only, checks green, read by the coordinator; question 394): the known fault of the longwave below 348 ppm CO2 in `docs/radiation/calibration.md` and `docs/tested-range.md`. The model gives no warning when a case starts below 348 ppm; a warning would be code and is noted for later.
 
+**#192 merged** (1adceb8, main's check green): known fault of the longwave below 348 ppm CO2.
+
+**Energy repair, stage C (three Earth years at T42) read once, 29 Dec 08:02: all rows hold. Of the whole rule all rows hold except A0 as first written, which stays recorded as MISSED; A0b holds** (`energy-smoothing-repair` 384ac3b; made energy and Courant numbers repeated by the coordinator from the run folders). The key stays off; switching on is the owner's.
+
+| row | limit | with the repair | control |
+|---|---|---|---|
+| made energy, years 8 and 9, W/m2 | 0.10 | -0.032, -0.033 | -0.018, -0.020 |
+| the 13 Earth rows | none worse | 13 times "no change seen" | |
+| largest Courant number | 0.8 | 0.799 | 0.732 |
+| water, mm/day | 0.001 | 0.000006 | 0.000003 |
+
+Two rows hold only just: Courant number (one jet of 133 m/s in year 7) and the runoff share of land rain (0.95 of its allowance). On Earth at T42 the repair brings no gain; the gain is on other worlds (high land 0.30 to -0.03). Not explained, information: heat into the sea at 40 to 50 N -0.6 against +4.5 W/m2, at 50 to 60 S 19.8 against 17.9; to be looked at in the next Earth control.
+**What switching on would mean:** all runs with the full atmosphere change in their bits; earlier numbers stay valid as records with the key off; planets with high land or a slab sea are run again before they count. Proposal for the list: switch on once, together with the other repairs, just before the tuning.
+**Ordered:** PR with the key off, after a review of the lines not yet reviewed.
+*Mishap:* the worker wrote 2.8 GB of loose objects into the shared Git store by mistake and removed exactly those; the coordinator's `git fsck` is clean, all worktrees and stashes are whole.
+
 ## 2026-12-24 (vegetation-tuning-reading) — Vegetation, land evaporation and the tuning: plants have no resistance in plan or code; vegetation makes the land evaporate more (question 290; branch `vegetation-tuning-reading`)
 
 A reading: code, records, saved output, papers. Nothing built or run; steps 8–10 stay paused. All of it: `docs/plans/vegetation-tuning-reading.md`; tool `tools/vegetation_evaporation.py`.
