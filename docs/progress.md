@@ -14069,6 +14069,8 @@ What each letter means, as it was put to the owner:
 
 **Questions 411 and 412 DECIDED (advisor in the owner's place, 29 Dec 19:33).** 411: the limits stay; cause found: mended and the check repeated once; not found: back to the advisor; until then the screen compares no settings. To be tested: whether the areas with the cloud water error also carry the sunlight offset (then it is one fault). 412: S7 recorded as MISSED as written; the screen may be used for the five areas in J, the ten others are printed with "offline off by up to 8 %" and steer nothing; the screen only narrows the choice, every candidate is judged by a real run; if it is one fault, 412 is looked at again.
 
+**Merge order for #198 (3dd256a) sent, after #197 (29 Dec 19:35):** droplet size as an input of the offline radiation; checks green, diff read, model runs bit for bit the same. #195 and #196 are merged.
+
 ## 2026-12-24 (vegetation-tuning-reading) — Vegetation, land evaporation and the tuning: plants have no resistance in plan or code; vegetation makes the land evaporate more (question 290; branch `vegetation-tuning-reading`)
 
 A reading: code, records, saved output, papers. Nothing built or run; steps 8–10 stay paused. All of it: `docs/plans/vegetation-tuning-reading.md`; tool `tools/vegetation_evaporation.py`.
