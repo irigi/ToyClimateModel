@@ -1641,4 +1641,19 @@ forcing = { type = "held_suarez" }
         .unwrap();
         check_restart_numerics(&old, &pinned).unwrap();
     }
+
+    /// `[diffusion] conserve_energy`: the echo names it only when on, so a restart from before
+    /// the key continues with it off; switching it at a restart is refused both ways.
+    #[test]
+    fn restart_with_the_energy_keeping_smoothing() {
+        let off = Config::parse(CASE).unwrap();
+        let on = Config::parse(&format!("{CASE}[diffusion]\nconserve_energy = true\n")).unwrap();
+        let echo = |c: &Config| serde_json::to_value(c).unwrap();
+        assert!(echo(&off)["diffusion"].get("conserve_energy").is_none());
+        assert_eq!(echo(&on)["diffusion"]["conserve_energy"], true);
+        check_restart_numerics(&echo(&off), &off).unwrap();
+        check_restart_numerics(&echo(&on), &on).unwrap();
+        assert!(check_restart_numerics(&echo(&off), &on).is_err());
+        assert!(check_restart_numerics(&echo(&on), &off).is_err());
+    }
 }

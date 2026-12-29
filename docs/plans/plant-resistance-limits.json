@@ -1,0 +1,405 @@
+{
+ "control": {
+  "T months": 2.42315040336316,
+  "T summer": 0.3087873758815781,
+  "T summer warm": 0.3087873758815781,
+  "rain land": 0.32395878619801904,
+  "rain driest": 0.9606279540669187,
+  "rain regions": 0.4865780166251408,
+  "rain map": 0.1956185015424151,
+  "P land": 85.82657694427812,
+  "net top value": 3.0773908624053945,
+  "net top": 2.059728066467173,
+  "LE land": 59.577286154383614,
+  "H land": 21.73452234066498,
+  "LE months": 30.16664418351852,
+  "H regions": 31.973163914082438,
+  "LE wet by region": [
+   -0.5840673464369956,
+   -0.5293415446052023
+  ],
+  "LE wet tropics": 0.5573765047160559,
+  "runoff share": 0.2846779592885475,
+  "runoff": 0.09016812819102832,
+  "regions": {
+   "Sahara": {
+    "LE": 14.991164170129782,
+    "LE ref": 3.0334633656242653,
+    "H": 76.88026144606546,
+    "P": 15.12520515840049,
+    "P ref": 4.111141434206653,
+    "T error": {
+     "DJF": 4.182453713017057,
+     "MAM": 2.3783953103176874,
+     "JJA": 1.9027966200220983,
+     "SON": 1.6318645356920303
+    }
+   },
+   "Arabia": {
+    "LE": 24.490241086606016,
+    "LE ref": 6.18481417438107,
+    "H": 76.7527755239638,
+    "P": 23.84062378932262,
+    "P ref": 6.726686474703527,
+    "T error": {
+     "DJF": -0.7278385896357958,
+     "MAM": 0.11982288996247262,
+     "JJA": 1.7283633681590989,
+     "SON": 1.2783469672377616
+    }
+   },
+   "central Asia": {
+    "LE": 41.19220200723874,
+    "LE ref": 19.350655875354708,
+    "H": 29.680685525325966,
+    "P": 46.40557557130711,
+    "P ref": 24.310506173026884,
+    "T error": {
+     "DJF": 2.503741616631369,
+     "MAM": 0.5965478132836501,
+     "JJA": 0.858799013903564,
+     "SON": 1.3171656474623548
+    }
+   },
+   "Australia": {
+    "LE": 32.00622699860637,
+    "LE ref": 20.72783222492656,
+    "H": 65.54719499187237,
+    "P": 33.394626292954264,
+    "P ref": 25.444227331920356,
+    "T error": {
+     "DJF": -1.0739149879194605,
+     "MAM": -0.26287049665245793,
+     "JJA": -1.6334471257388459,
+     "SON": -0.3647573504911052
+    }
+   },
+   "SW US": {
+    "LE": 34.53901833907422,
+    "LE ref": 24.293081704384903,
+    "H": 52.57381236367152,
+    "P": 34.32315801067652,
+    "P ref": 25.39754910772593,
+    "T error": {
+     "DJF": -2.367892439513766,
+     "MAM": -3.205897579058027,
+     "JJA": 1.618244241408198,
+     "SON": 0.08331107396980746
+    }
+   },
+   "southern Africa": {
+    "LE": 29.299214109414446,
+    "LE ref": 30.572031163248752,
+    "H": 65.40979572105826,
+    "P": 30.95014952958917,
+    "P ref": 33.40660193360973,
+    "T error": {
+     "DJF": 1.1109799143893124,
+     "MAM": 1.3982331939245882,
+     "JJA": 1.5653143315078244,
+     "SON": 0.18955016781359327
+    }
+   },
+   "Amazon": {
+    "LE": 94.29702831095413,
+    "LE ref": 94.88109565739113,
+    "H": 21.525941106934248,
+    "P": 156.8826327174335,
+    "P ref": 193.61790239939018,
+    "T error": {
+     "DJF": -0.393420072958651,
+     "MAM": -0.6263153952186877,
+     "JJA": 1.1483255232050962,
+     "SON": 1.0026262220231617
+    }
+   },
+   "Congo": {
+    "LE": 93.32873953601441,
+    "LE ref": 93.85808108061961,
+    "H": 17.341319331700962,
+    "P": 165.31330812600876,
+    "P ref": 134.91782634213934,
+    "T error": {
+     "DJF": -1.4568402133272678,
+     "MAM": -1.8148755713349622,
+     "JJA": -0.250824668811898,
+     "SON": -0.4460598592120018
+    }
+   },
+   "India": {
+    "LE": 88.35439651421049,
+    "LE ref": 56.53744683783031,
+    "H": 24.358507307976353,
+    "P": 158.51994151660705,
+    "P ref": 88.01381507950857,
+    "T error": {
+     "DJF": -1.2807027937600879,
+     "MAM": 1.2725120053522199,
+     "JJA": 0.16043990338509462,
+     "SON": -0.2207280268670182
+    }
+   },
+   "Europe": {
+    "LE": 81.7100939866336,
+    "LE ref": 36.895517221044386,
+    "H": -23.83876679415586,
+    "P": 107.41190895277465,
+    "P ref": 68.51534167293903,
+    "T error": {
+     "DJF": 5.103151934472604,
+     "MAM": -0.35623200502968866,
+     "JJA": -1.0834441518048132,
+     "SON": 1.488407639755006
+    }
+   },
+   "eastern US": {
+    "LE": 90.56425744340179,
+    "LE ref": 55.19542870068857,
+    "H": -1.4485237291252813,
+    "P": 115.64835284005747,
+    "P ref": 100.5358524864649,
+    "T error": {
+     "DJF": 0.20160481197106506,
+     "MAM": -0.01032652664366025,
+     "JJA": 3.4795531664408603,
+     "SON": 1.8382799200591444
+    }
+   },
+   "boreal Asia": {
+    "LE": 48.823153137224025,
+    "LE ref": 21.416651027473783,
+    "H": -17.51328569294543,
+    "P": 69.71711497893952,
+    "P ref": 45.519867440371485,
+    "T error": {
+     "DJF": 4.721154735115609,
+     "MAM": -0.34918208305735365,
+     "JJA": 0.2995725887625519,
+     "SON": 4.569911926270636
+    }
+   },
+   "boreal America": {
+    "LE": 50.40469843304525,
+    "LE ref": 21.369420776100327,
+    "H": -16.360129798607097,
+    "P": 56.25840268258498,
+    "P ref": 36.09931152513849,
+    "T error": {
+     "DJF": 5.505680483162681,
+     "MAM": 0.9417771254527412,
+     "JJA": 2.109569184894839,
+     "SON": 4.60584189494476
+    }
+   }
+  },
+  "Europe LE by month": [
+   48.58333317696349,
+   77.7354524138479,
+   75.67692773986924,
+   109.63223738551879,
+   123.26803631591454,
+   141.69818988865,
+   111.6516523869378,
+   78.46369228308309,
+   64.53098790829704,
+   50.853707685387036,
+   50.54953305356312,
+   47.87737760157117
+  ],
+  "Europe LE ref": [
+   5.359470515090182,
+   8.08700867004323,
+   17.333668316343253,
+   37.7444496965853,
+   61.90678431307782,
+   83.0265640555952,
+   85.51547219455227,
+   67.63448294991656,
+   40.8528509126802,
+   20.604370526351545,
+   9.466463375170955,
+   5.214621127126216
+  ],
+  "humidity": 0.32250964168682084,
+  "A": {
+   "exit code 0": true,
+   "no abort (steps in a row above the limit)": true,
+   "no non-finite value": true,
+   "energy closure of the air <= 0.5 W m-2": true,
+   "water closure <= 1e-3 mm/day": true,
+   "humidity fixer <= 1 % per day": true,
+   "storm index G <= 2.0": true,
+   "spectral Courant number < 1": true,
+   "vertical Courant number < 1": true
+  },
+  "A text": {
+   "exit code 0": "0 and 0",
+   "no abort (steps in a row above the limit)": "0 of 24 and 0 of 24",
+   "no non-finite value": "none and none",
+   "energy closure of the air <= 0.5 W m-2": "0.019 and 0.020",
+   "water closure <= 1e-3 mm/day": "4.5e-07 and 2.7e-06",
+   "humidity fixer <= 1 % per day": "0.130 and 0.131",
+   "storm index G <= 2.0": "1.44 and 1.61",
+   "spectral Courant number < 1": "0.732 and 0.708",
+   "vertical Courant number < 1": "0.709 and 0.669"
+  },
+  "values": {
+   "albedo": 0.282945756109519,
+   "olr": 240.60680057901453,
+   "net top": 3.0773908624053945,
+   "sw cloud": -45.04422888990487,
+   "lw cloud": 23.102918309565766,
+   "cloud cover": 0.5602257167497997,
+   "rain globe": 3.2887697707658137,
+   "rain zonal corr": 0.9155968924305744,
+   "rain map corr": 0.7894631864585067
+  },
+  "gate rows": {
+   "planetary albedo 0.27-0.33": true,
+   "OLR 228-250 W/m\u00b2": true,
+   "net TOA within \u00b18 W/m\u00b2": true,
+   "SW cloud radiative effect -30 to -60 W/m\u00b2": true,
+   "LW cloud radiative effect +15 to +35 W/m\u00b2": true,
+   "total cloud cover 0.5-0.75": true,
+   "cloud maxima in the ITCZ and storm tracks, subtropical minima": true,
+   "energy closure (atmosphere) within 0.5 W/m\u00b2": true,
+   "global-mean precipitation 2.4\u20133.4 mm/day": true,
+   "zonal-mean precipitation vs GPCP: correlation \u2265 0.85": true,
+   "tropical peak 5\u20139 mm/day between 10\u00b0S and 12\u00b0N": true,
+   "subtropical minima < 2.5 mm/day in both hemispheres": true,
+   "annual precipitation map pattern correlation \u2265 0.60": true,
+   "land 2 m temperature RMSE \u2264 4.5 K (lapse-rate corrected)": true,
+   "July \u2212 January land 2 m temperature: correlation \u2265 0.90": true,
+   "July \u2212 January land 2 m temperature: amplitude ratio 0.75\u20131.3": true,
+   "sea-level pressure DJF and JJA, 60\u00b0S\u201360\u00b0N: correlation \u2265 0.60 each": true,
+   "winter jets at 200 hPa: 30\u201355 m/s at 25\u201345\u00b0 in each hemisphere": true,
+   "monsoon: JJA \u2212 DJF precipitation 10\u201325\u00b0N, 70\u201390\u00b0E \u2265 3 mm/day": true,
+   "K\u00f6ppen main group vs Beck et al.: \u2265 60% of land area agrees": true,
+   "named regions have their majority class": true,
+   "diurnal 2 m range: Sahara 10\u201322 K, open tropical ocean < 1.5 K": true,
+   "NH snow cover: February 35\u201358 million km\u00b2, August < 10 million km\u00b2": false,
+   "G \u2264 2.0": true,
+   "water closure within 1e-3 mm/day": true,
+   "cost \u2264 30 min per model year (T42 L26, 8 threads)": false
+  },
+  "years": [
+   8,
+   9
+  ],
+  "plants": null,
+  "info evaporation globe": 3.2885891189759073,
+  "info convective share": 0.1403128058248915,
+  "info stations maximum": 17.482036916738636,
+  "info stations minimum": 9.959787776357768,
+  "info T land winter": 274.60094216146877,
+  "info snow February": 28.747033529937184,
+  "info low": 0.35737900011835666
+ },
+ "reference LE land": 38.70167698658759,
+ "reference net top": 1.0176627959382216,
+ "E": 20.87560916779602,
+ "chance error": 0.892906787527696,
+ "judgeable": true,
+ "contributes from": 4.2,
+ "main cause from": 10.4,
+ "scatter": {
+  "LE land": {
+   "pairs": 0.892906787527696,
+   "gate years 2-6": null,
+   "used": 0.892906787527696
+  },
+  "H land": {
+   "pairs": 0.7447978019438727,
+   "gate years 2-6": null,
+   "used": 0.7447978019438727
+  },
+  "P land": {
+   "pairs": 0.8800805379402852,
+   "gate years 2-6": 2.2410068366660796,
+   "used": 2.2410068366660796
+  },
+  "runoff share": {
+   "pairs": 0.006226292198008787,
+   "gate years 2-6": null,
+   "used": 0.006226292198008787
+  },
+  "T summer": {
+   "pairs": 0.03393741425262864,
+   "gate years 2-6": 0.1902151552682787,
+   "used": 0.1902151552682787
+  },
+  "net top value": {
+   "pairs": 0.28216056663797745,
+   "gate years 2-6": 0.15249403875781575,
+   "used": 0.28216056663797745
+  },
+  "LE months": {
+   "pairs": 0.8361239519083097,
+   "gate years 2-6": null,
+   "used": 0.8361239519083097
+  },
+  "H regions": {
+   "pairs": 0.48689062080501305,
+   "gate years 2-6": null,
+   "used": 0.48689062080501305
+  },
+  "LE wet tropics": {
+   "pairs": 2.530509799418298,
+   "gate years 2-6": null,
+   "used": 2.530509799418298
+  },
+  "runoff": {
+   "pairs": 0.006226292198008787,
+   "gate years 2-6": null,
+   "used": 0.006226292198008787
+  },
+  "T months": {
+   "pairs": 0.2553612384182386,
+   "gate years 2-6": 0.27234688200179463,
+   "used": 0.27234688200179463
+  },
+  "T summer warm": {
+   "pairs": 0.03393741425262864,
+   "gate years 2-6": 0.1902151552682787,
+   "used": 0.1902151552682787
+  },
+  "rain land": {
+   "pairs": 0.010065391762011247,
+   "gate years 2-6": 0.02448618813695638,
+   "used": 0.02448618813695638
+  },
+  "rain regions": {
+   "pairs": 0.03504135961976162,
+   "gate years 2-6": 0.061256821321052105,
+   "used": 0.061256821321052105
+  },
+  "rain driest": {
+   "pairs": 0.07490616369410968,
+   "gate years 2-6": 0.09549114848360417,
+   "used": 0.09549114848360417
+  },
+  "rain map": {
+   "pairs": 0.011389777463102888,
+   "gate years 2-6": 0.015000566325314555,
+   "used": 0.015000566325314555
+  },
+  "net top": {
+   "pairs": 0.28216056663797745,
+   "gate years 2-6": 0.15249403875781575,
+   "used": 0.28216056663797745
+  }
+ },
+ "allowance": {
+  "LE months": 1.6722479038166194,
+  "H regions": 0.9737812416100261,
+  "LE wet tropics": 5.061019598836596,
+  "runoff": 0.012452584396017574,
+  "T months": 0.5446937640035893,
+  "T summer warm": 0.3804303105365574,
+  "rain land": 0.04897237627391276,
+  "rain regions": 0.12251364264210421,
+  "rain driest": 0.19098229696720834,
+  "rain map": 0.03000113265062911,
+  "net top": 0.5643211332759549
+ }
+}

@@ -14372,3 +14372,62 @@ control gate (2026-12-04); both gates pass (2026-12-05). 16 P7 numerical safety 
 - **This record holds documents and readings only.** Tools, tables of strengths and four outputs stay on the branch `longwave-ozone`. The six branches with such tables carry a notice since today: sources, AER's terms word for word, research use only, not under the MIT licence.
 - **For the owner:** wait or tune now. Proposal: read the published table for half a day first, then decide.
 - *In plain words:* We closed the last attempt with a one-page verdict. Then we read how the European weather centre builds fast heat-radiation formulas. Its formula for the Earth is free to use and could be tried on our practice columns in half a day. It would not serve thick or very wet air, and a version for all our planets would take a week or two. The owner decides whether the tuning waits.
+
+## 2026-12-28 (energy-smoothing-repair) — A temperature smoothing that keeps the energy: form found, pass rule written, nothing built (questions 332, 350–352; branch `energy-smoothing-repair`) — CHECKPOINT 1
+
+Owner's decision 3 of 28 December. Papers and saved states only; no build, no run, no default changed. Plan and rule: `docs/plans/energy-smoothing-repair.md`; tool `tools/energy_smoothing_forms.py` (no code review yet), with `made_energy_restart.py` and `made_energy_read.py` from branch `investigation-dry-planet`.
+
+- **Form:** the smoothing written as a flux weighted with surface pressure (Becker and Burkhardt 2007, eq. 38, p. 1443). Its extension from their ∇² to our ∇⁸ is ours. No constant, nothing of Earth, any smoothing time.
+- **Offline, last smoothing step of saved states, energy made in W m⁻² (today / CAM's correction / flux form):** high land +0.320 / +0.598 / −0.0001; no land +0.103 / +0.003 / 0; rotation 4 +0.365 / +0.324 / 0; Earth T42 +0.016 and +0.028 / +0.130 and +0.200 / 0.
+- **So CAM's pressure-surface correction, the one first named for this repair, does not keep energy** and would make high land worse.
+- **The added term is small** (0.2 to 2 % of the smoothing) and the smoothing alone has no growing mode, from 1 s to 12 h and with relief × 3.
+- **Expected on Earth T42:** −0.018 becomes −0.03 to −0.05 (estimated); two small faults partly cancel there today. The rest of the made energy stays unexplained.
+- **Cost:** about +8 to 10 % time per step on Earth T42, +20 % for the dry core (estimated by counting; my "a few %" was too low).
+- **Open:** 350 (this form in place of CAM's), 351 (one false word on the Earth sheet), 352 (owner, later: longer Earth runs and SPEC.md line before a default).
+
+**In plain words.** Blurring the temperature made a little heat, because thin air was counted like thick air. In the new way the heat only moves from one place to its neighbour, so none can appear. On saved weather of all our worlds it works. Now it has to be built and tried inside the model.
+
+## 2026-12-28 (energy-smoothing-repair, 2) — The flux form is built, switched off; stage A stopped at its first missed row, A0 (questions 350, 351, 353; branch `energy-smoothing-repair`)
+
+Plan frozen first (10ef249). Numbers: `docs/plans/energy-smoothing-repair.md`, sections 6a and 6b. No 3-D run except the 5-day resting test. No code review, no `scripts/regress` yet.
+
+- **Built:** `[diffusion] conserve_energy` (default off) in `primitive/tdiff.rs`.
+- **Energy per level holds clearly:** 0.014 to 0.016 % of what today's form makes (12 h, 2.4 h, 10 min), 0.098 % on a CO₂ planet of 3 bar with steep relief; limit 1 %. Resting air over a mountain 0.553 m/s (today 0.555).
+- **A0 missed: 2.3e-8 against 1e-9.** Measured reason: the sum over the model's grid is not exact for p_s. On a grid twice as fine it is 2e-16. The limit was mine and was wrong for this grid. Nothing was adjusted; the test is left failing. Question 353 to the coordinator.
+- **Vapour:** Earth and the high-land world do not smooth it at all, so no water is made there. Test cases with humidity in waves make 0.0005 to 0.0007 mm/day (limit 1e-3).
+
+**In plain words.** The new blurring is in the program, switched off, and in its energy test it does what it should. One of my checks asked for more digits than the coarse grid can give, so it failed. The rule says stop and ask, not change the check myself.
+
+## 2026-12-28 (energy-smoothing-repair, 3) — The repair does what it should on four worlds: all rows of stages A and B hold except A0 as first written; A0b holds (questions 332, 353; branch `energy-smoothing-repair`) — CHECKPOINT 2
+
+Rule changed before any test was touched (bd0b792): A0 stays missed, A0b and B11 added, no bare "PASSED" possible. All numbers: `docs/plans/energy-smoothing-repair.md`, section 6c. The key stays off by default; the Earth run (stage C) is not started.
+
+- **Energy made in the air, W m⁻², before → with the repair (limit ±0.10):** high land +0.299 → −0.027; heights × 0.15 +0.087 → −0.022; no land +0.121 → +0.005; Earth T21 +0.110 → +0.006. As foreseen.
+- **The smoothing's own share:** at most 0.0001 (limit 0.01; this row decides).
+- **Dry core:** all SPEC.md M4 and M5 tests hold with the key on. Held–Suarez jets 32.4 and 33.0 m/s at 43°.
+- **Key off:** bit for bit main (2225 files, today's Earth included); an older restart continues bit for bit.
+- **High land stays calm:** no step above Courant 0.8 (largest 0.32), noise near steep land as before.
+- **Cost:** +4 % per step on Earth T42.
+- **Code review:** four findings in the reading tools, mended before the runs.
+- **Not explained:** the small loss that is now visible on land worlds (−0.02 to −0.03).
+
+**In plain words.** The air of our worlds no longer gets warm from the blurring. What is left is a loss about ten times smaller, whose reason we do not know. The usual tests of the bare air pass as before, and the program is hardly slower. The real Earth over three years comes next.
+
+## 2026-12-28 (energy-smoothing-repair, 4) — The Earth years of stage C are ready and started; nothing read yet (question 332; branch `energy-smoothing-repair`)
+
+Plan and all numbers: `docs/plans/energy-smoothing-repair.md`, section 6d, written before the run.
+- **Key off, three days: bit for bit step 1's program** (615 files, 304 s and 284 s on one thread). Step 1's years 8 and 9 stay the control.
+- Case: step 1's with the one key. Start script `tools/energy_smoothing_earth.sh`: three runs of one year, 4 threads, after the end of the hab1 run.
+- Reading tool `tools/energy_smoothing_earth.py`, tried on three known runs; it finds the 12 h run's known rain change (+0.210) again. Code review (medium) of both: three findings in the start script, mended in a copy for any second start (`tools/energy_smoothing_earth_again.sh`); none in the reading tool, three own points mended there (B11 now counts in the final word).
+- Not made: Held–Suarez with today's form (over an hour). Open, no search now: the small loss on worlds with land.
+- One line of the log (23:17, "PROOF FAILED") is void: compared before the second run had ended. The script now refuses that.
+
+## 2026-12-29 (energy-smoothing-repair, 5) — Stage C read: on three Earth years all rows hold except A0 as first written; A0b holds (questions 332, 352; branch `energy-smoothing-repair`) — CHECKPOINT 3
+
+Numbers: `docs/plans/energy-smoothing-repair.md`, sections 6e and 6f; whole sheet `docs/plans/energy-smoothing-earth-reading.txt`. Read once, no row changed.
+- **Made energy with the key:** −0.032, −0.032, −0.033 W m⁻² in years 7, 8, 9 (limit ±0.10; step 1 −0.018 and −0.020).
+- **13 rows of the plant years: 13 times "no change seen".** Runoff share only just (0.95 of its allowance). Largest Courant number 0.7987 (limit 0.8); today's model has reached 0.826.
+- Rows of P4 and P5: 24 of 24 kept. Water 5.6e-6 mm/day at most. Last waves of the wind as before. Left over 0.147 %.
+- *Information only:* net heat into the sea, 40° to 50° N −0.6 against +4.5 W m⁻² (1.5 chance errors, reads as weather); 50° to 60° S 19.8 against 17.9 (1.6 chance errors, but above all comparable years on disk: open).
+- **Question 396, decided:** years 10 and 11 of both runs, rule fixed before the start (section 6g). The key-on run began at 08:09, the control follows by itself. The long smoothing test starts only after its word.
+- **The key stays off.** Switching on is the owner's (question 352); what it would change is in section 6f. Branch taken up to origin/main (1adceb8), whose changes are documents only.

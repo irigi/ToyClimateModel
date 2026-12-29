@@ -1,0 +1,51 @@
+C1 made energy, W m-2: -0.032, -0.033 (control -0.018, -0.020; year 7 -0.032): holds
+
+C2: holds
+| row | test | control | change | allowance | share | word |
+|---|---|---|---|---|---|---|
+| evaporation by region and month, error, W m-2 | 30.1 | 30.2 | -0.1 | 1.7 | 0.05 | no change seen |
+| sensible heat by region, error, W m-2 | 32.3 | 32.0 | +0.3 | 1.0 | 0.36 | no change seen |
+| evaporation of Amazon and Congo, year, error, W m-2 | 1.3 | 0.6 | +0.7 | 5.1 | 0.14 | no change seen |
+| runoff share of land rain, distance from the reference | 0.102 | 0.090 | +0.012 | 0.012 | 0.95 | no change seen |
+| 2 m temperature by region and month, error, K | 2.48 | 2.42 | +0.06 | 0.54 | 0.11 | no change seen |
+| 2 m temperature, local summer, all land, excess above the stations' map, K | 0.36 | 0.31 | +0.05 | 0.38 | 0.13 | no change seen |
+| |ln(rain/GPCP)|, all land | 0.320 | 0.324 | -0.004 | 0.049 | 0.08 | no change seen |
+| |ln(rain/GPCP)|, mean of the 13 boxes | 0.496 | 0.487 | +0.010 | 0.123 | 0.08 | no change seen |
+| |ln(rain/GPCP)|, driest class below 60 deg | 0.993 | 0.961 | +0.032 | 0.191 | 0.17 | no change seen |
+| 1 - map correlation of rain | 0.200 | 0.196 | +0.004 | 0.030 | 0.15 | no change seen |
+| net balance at the top, distance from CERES, W m-2 | 2.04 | 2.06 | -0.01 | 0.56 | 0.03 | no change seen |
+| humidity on rainless days, driest class | 0.320 | 0.323 | -0.003 | 0.024 | 0.11 | no change seen |
+| evaporation of land less the reference, W m-2 | 21.5 | 20.9 | +0.6 | 1.8 | 0.36 | no change seen |
+
+C3 section A missed: none; rows of P4 and P5 (24 held) lost: none, gained: none: holds
+C4 water closure, mm/day: 5.3e-07, 5.6e-06: holds
+C5 return codes [['0'], ['0'], ['0']], largest Courant 0.799, 0.733, 0.769 (control 0.732), steps above 1: 0: holds
+C6 last waves of the wind, rule (A) on monthly means:
+  200 hPa: test: last three / power law 0.211, / the three before 0.45, 'neither'; control: last three / power law 0.208, / the three before 0.45, 'neither'
+  850 hPa: test: last three / power law 0.128, / the three before 0.44, 'neither'; control: last three / power law 0.126, / the three before 0.44, 'neither'
+  holds
+B11 left over by the flux form in the end state, share of today's form: 0.147 %: holds
+
+BESIDE, no weight
+| value | test | control | change | allowance | reading |
+|---|---|---|---|---|---|
+| jet, north, Dec-Feb, 200 hPa, m/s | 38.6 | 38.9 | -0.3 | 4.63 | no change seen |
+| its latitude, deg | 37.7 | 37.7 | +0.0 | 4.99 | no change seen |
+| jet, south, Jun-Aug, 200 hPa, m/s | 45.3 | 44.6 | +0.6 | 2.97 | no change seen |
+| its latitude, deg | -33.5 | -34.9 | +1.4 | 3.06 | no change seen |
+| eddy kinetic energy, globe, mass mean, m2/s2 | 71.0 | 70.2 | +0.7 | 1.17 | no change seen |
+| the same, 30-60N, m2/s2 | 103.4 | 102.6 | +0.7 | 3.27 | no change seen |
+| the same, 30-60S, m2/s2 | 104.6 | 103.7 | +0.9 | 1.68 | no change seen |
+| kinetic energy lost by the smoothing, W m-2 | 1.716 | 1.708 | +0.008 | 0.0310 | no change seen |
+| rain, globe, mm/day | 3.288 | 3.289 | -0.001 | 0.0195 | no change seen |
+| latent heat, globe, W m-2 | 94.8 | 94.8 | -0.0 | 0.57 | no change seen |
+| convective share of the rain | 0.143 | 0.140 | +0.002 | 0.0100 | no change seen |
+| cloud cover | 0.563 | 0.560 | +0.003 | 0.0036 | no change seen |
+| low cloud | 0.358 | 0.357 | +0.000 | 0.0035 | no change seen |
+| middle cloud | 0.192 | 0.191 | +0.001 | 0.0018 | no change seen |
+| high cloud | 0.367 | 0.364 | +0.003 | 0.0053 | no change seen |
+| cloud water and ice, g m-2 | 55.6 | 55.1 | +0.5 | 0.71 | no change seen |
+| outgoing longwave, W m-2 | 240.3 | 240.6 | -0.3 | 0.34 | no change seen |
+| absorbed sunlight, W m-2 | 243.7 | 244.0 | -0.3 | 0.60 | no change seen |
+
+STAGE C: all rows hold except A0 as first written; A0b holds
