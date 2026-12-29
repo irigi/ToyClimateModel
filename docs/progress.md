@@ -14032,6 +14032,25 @@ What each letter means, as it was put to the owner:
 
 **World side line: plan with prices ready (branch `world-side-line-plan`, ff164e8), put to the owner 29 Dec 17:09 as J (may pieces 0 to 4 start after the restart) and K (SPEC.md addition, G5 plate-history mode).** Blockiness: tiles of 235 km painted onto a 0.5 degree map; the fine relief exists (37 s) and is not joined up. Pieces 0 to 5: 12 to 17 h of agent work. Advisor agrees, and adds: only 5 % of the land lies below 500 m (Earth 53 %), which is also a boundary condition for the climate; record now, and price "the plate rules and the land's height" as a later piece after checkpoint C, not as closed. Limits are fixed by the coordinator before the first number; the new counts need a reviewed tool.
 
+**OWNER'S ANSWERS, 29 Dec, recorded 17:18, verbatim:**
+> World side line:
+> 1 yes: pieces 0 to 4 after the restart, one worker, 2 threads; piece 5 after the first pictures; plains later.
+> 2 yes, the SPEC.md addition as drafted.
+> 3 decide at checkpoint A; off until then.
+> 4 only with --fine until the coasts are mended.
+> 5 record as a known limitation now, and price "open the plate rules for the land's height" as a later piece of its own after checkpoint C.
+> 6 stays as recorded.
+> 7 not now.
+>
+> Physics:
+> H yes, on with the other repairs before the tuning.
+> I way A, neither forced. A free-ocean Earth that ends too warm is recorded as a miss with its cause and not mended by brighter clouds.
+> The two runs of the long smoothing test may run to their end if load takes them past 24 hours.
+
+- The world numbers are those of `docs/plans/world-side-line.md` (ff164e8), section 7: (3) finer coasts, (4) fine relief in `generate`, (5) high land, (6) old sea floor, (7) generator panel.
+- **Question 398 DECIDED: yes** (sea roughness repair on, with the energy repair and rain form 3a, before the tuning). **Question 399 DECIDED: neither forced.** Switching on happens with the tuning's start state, after the whole plan has been approved.
+- Long T42 test: the flag `owner_said_go_on` is set; it starts after the restart.
+
 ## 2026-12-24 (vegetation-tuning-reading) — Vegetation, land evaporation and the tuning: plants have no resistance in plan or code; vegetation makes the land evaporate more (question 290; branch `vegetation-tuning-reading`)
 
 A reading: code, records, saved output, papers. Nothing built or run; steps 8–10 stay paused. All of it: `docs/plans/vegetation-tuning-reading.md`; tool `tools/vegetation_evaporation.py`.
