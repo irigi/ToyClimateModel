@@ -13864,6 +13864,16 @@ Settling by the decided rule: **no**, trend -0.073 +- 0.051 K a year (limit 0.02
 
 **Item 4 at 3000 K, information run: BROKE DOWN on day 137.7, 29 Dec 03:42** (rc 1, non-finite state; vertical Courant number 8963 at level 9, sigma 0.118, 8 S 202 E; 20-minute steps). Not a verdict on item 4. Cause not known. The run is kept with its crash state. The queue was started again at 03:44 without it (item 6 at 1200 W/m2 next); the planet worker looks for the cause. No setting is changed for the judged run by this.
 
+**Item 7, low-cloud run at 54 degrees read once, 29 Dec 03:47** (`tilt-low-cloud` eb6c30b, section R1; information, limits written beforehand; the coordinator compared the report with the tool's saved output and the figure, no own calculation). Read on the second continuation, which is settled.
+
+| | today's low cloud | `low_cloud = "rh"` | change |
+|---|---|---|---|
+| poles less equator, K | +16.22 | +14.09 | -2.13 +- 0.24 |
+| whole planet, K | 293.32 | 289.65 | -3.68 +- 0.04 |
+
+Word by the rule: **"less than a quarter (falls), on a planet 3.7 K colder"** (a share would need -4.05 K). The low-cloud rule is not the main cause of the miss of item 7: the poles stay 14 K warmer than the equator, Ferreira et al. have them about 5 K colder (read from a figure). More cloud shades the poles (-24.5 W/m2), and the air, which stops carrying heat away from there, makes up for +13.2.
+Not shown: the clouds' own part of the 2.1 K, what less low cloud would do, or whether the middle and high polar clouds are at fault. No default changes; no further run is ordered. The way on for item 7 goes into the list for the owner.
+
 ## 2026-12-24 (vegetation-tuning-reading) — Vegetation, land evaporation and the tuning: plants have no resistance in plan or code; vegetation makes the land evaporate more (question 290; branch `vegetation-tuning-reading`)
 
 A reading: code, records, saved output, papers. Nothing built or run; steps 8–10 stay paused. All of it: `docs/plans/vegetation-tuning-reading.md`; tool `tools/vegetation_evaporation.py`.
