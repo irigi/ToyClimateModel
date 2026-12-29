@@ -14079,6 +14079,8 @@ What each letter means, as it was put to the owner:
 
 **Merge order for #198 at its new head 9992199 (29 Dec 20:13);** #195 to #197 are in main (3172cb3), checks passed. Second code review of the screen tools (`tuning-screen-tool` 30b6e64): three findings, mended, none moves a measured number; the three checks of today's constants repeat bit for bit. **Limit of the screen, to be shown to the owner with the tuning plan:** the effect of raising `conv_max` (a held constant) cannot be computed from saved air; the plan had promised it. No model run is ordered for it. The reading of item 5 has been ordered.
 
+**World side line, checkpoint C (29 Dec 20:32): pieces 4 and 1 done.** Merge order sent for **#199 (f1cf30a), then #200 (a770e02)**; decision: the owner's yes to pieces 0 to 4. G5: (c) met on two-plate worlds (cells near the turning poles and near the dividing angle left out and said), (d) met; **(e) open again**: must be measured in a window on the owner's screen (1.5 minutes, announced beforehand); (f) the owner's look. Without `--fine` the files are byte-identical. Prices: shelf 1 to 2 h (sea level) and 3 to 7 h (shelf and slope); land's height 2 to 3 h (cause), then 8 to 16 h (rules). The worker rests; **piece 5 and the priced parts wait for the owner.**
+
 ## 2026-12-24 (vegetation-tuning-reading) — Vegetation, land evaporation and the tuning: plants have no resistance in plan or code; vegetation makes the land evaporate more (question 290; branch `vegetation-tuning-reading`)
 
 A reading: code, records, saved output, papers. Nothing built or run; steps 8–10 stay paused. All of it: `docs/plans/vegetation-tuning-reading.md`; tool `tools/vegetation_evaporation.py`.
