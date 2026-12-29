@@ -14051,6 +14051,8 @@ What each letter means, as it was put to the owner:
 - **Question 398 DECIDED: yes** (sea roughness repair on, with the energy repair and rain form 3a, before the tuning). **Question 399 DECIDED: neither forced.** Switching on happens with the tuning's start state, after the whole plan has been approved.
 - Long T42 test: the flag `owner_said_go_on` is set; it starts after the restart.
 
+**Question 410 DECIDED (advisor in the owner's place, 29 Dec 17:23):** December's fourth kind of candidate, the set with the smallest cloud error, stays out of the tuning's rule; the screen prints it as information. The plan (4cf3618) has 398 and 399 closed. **The screen tool is being built** (list `docs/plans/earth-tuning-screen.md`; a small Rust change makes droplet size an input of the offline radiation, normal PR); no set but today's is computed on any Earth before the plan is approved and the start run is read.
+
 ## 2026-12-24 (vegetation-tuning-reading) — Vegetation, land evaporation and the tuning: plants have no resistance in plan or code; vegetation makes the land evaporate more (question 290; branch `vegetation-tuning-reading`)
 
 A reading: code, records, saved output, papers. Nothing built or run; steps 8–10 stay paused. All of it: `docs/plans/vegetation-tuning-reading.md`; tool `tools/vegetation_evaporation.py`.
