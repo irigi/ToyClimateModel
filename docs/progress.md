@@ -14016,6 +14016,8 @@ What each letter means, as it was put to the owner:
 
 **Merge order #194, 29 Dec 16:42** (head bf98a07, checks green, diff read by the coordinator): SPEC.md, P7 item 4, the owner's wind rule (28 Dec, rule (d); 29 Dec, "G only the middle planet."). Nothing else in SPEC.md. Items 4 and 6 stay held by the longwave fault.
 
+**Tuning plan now ad66544 (29 Dec):** nets by the exact sum (3a +2.70, gate +2.84; maps +3.02, +3.15); N1 is read on the exact sum. Question 399 with these: neither forced 292.8 to 293.7 K, clouds at least 3.1 too bright; aim at +1 291.7 K, clouds 6.1 too bright; real Earth 287.9 K. Advice unchanged. The plan waits for the owner (398, 399, then the whole plan after the long 12 h test).
+
 ## 2026-12-24 (vegetation-tuning-reading) — Vegetation, land evaporation and the tuning: plants have no resistance in plan or code; vegetation makes the land evaporate more (question 290; branch `vegetation-tuning-reading`)
 
 A reading: code, records, saved output, papers. Nothing built or run; steps 8–10 stay paused. All of it: `docs/plans/vegetation-tuning-reading.md`; tool `tools/vegetation_evaporation.py`.
