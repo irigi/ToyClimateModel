@@ -14028,6 +14028,8 @@ What each letter means, as it was put to the owner:
 
 **Question 409 DECIDED (advisor in the owner's place, 29 Dec 16:53): yes,** the Zenodo record 10909710 (CC BY 4.0) may be opened when the table is taken up again; its script is read, not run, until looked through; no retrieval of our own without the owner's word. **Main's check after #194 passed (440afa3).**
 
+**Side line beside the physics, world generator P10 (owner's order to PLAN, passed on by the advisor 29 Dec 16:55; not yet an order to build).** The owner: "This one feels a bit blocky and also I am missing a way to visualize the plate tectonics evolution. [...] I do not want to disrupt the physics, it should continue as is needed and get the attention." and, on the advisor's plan: "The plate tectonics plan looks good. Can you hand it to orchestrator?" Limits: the physics has the machine and the first claim; at most 2 threads, no long run; checkpoints with screenshots; plan and prices to the owner before anything is built; a small SPEC.md addition is the owner's; TropoPlate is neither opened nor copied. A worker writes the plan with prices (branch `world-side-line-plan`).
+
 ## 2026-12-24 (vegetation-tuning-reading) — Vegetation, land evaporation and the tuning: plants have no resistance in plan or code; vegetation makes the land evaporate more (question 290; branch `vegetation-tuning-reading`)
 
 A reading: code, records, saved output, papers. Nothing built or run; steps 8–10 stay paused. All of it: `docs/plans/vegetation-tuning-reading.md`; tool `tools/vegetation_evaporation.py`.
