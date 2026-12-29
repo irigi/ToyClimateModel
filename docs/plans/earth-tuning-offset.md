@@ -74,3 +74,11 @@ Why: the mend was found and tried on the same year (3a, year 8). Same tool, unch
 - **Expected if the mend is general:** both checks hold, and in both years the sunlight moves by about +1 (between +0.5 and +1.6; 3a: +1.05), to about −0.7 and −0.4; the albedo falls by about 0.003; heat unchanged.
 - **It speaks against the mend** if the sunlight moves by less than +0.5 or the other way in either year, even if the limits hold.
 - **A miss of a limit** goes to the advisor. No second mend.
+
+**Result: confirmed.** All rows of both checks hold.
+
+| step 1 | sunlight before | after | expected | albedo after | heat | water, five areas |
+|---|---|---|---|---|---|---|
+| year 8 | −1.77 | **−0.79** (moved +0.98) | −0.7 | +0.0017 | −0.20 | −3.7 to +3.2 % |
+| year 9 | −1.45 | **−0.42** (moved +1.03) | −0.4 | +0.0004 | −0.38 | −3.2 to +2.5 % |
+
