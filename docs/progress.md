@@ -13862,6 +13862,8 @@ Settling by the decided rule: **no**, trend -0.073 +- 0.051 K a year (limit 0.02
 **Low-cloud run at 54 degrees ended, 29 Dec 03:33** (`tilt-low-cloud`, information): rc 0, second continuation settled (trend -0.0036 K a year, balance -0.016 W/m2), the control repeats the earlier run byte for byte. Being read once by the limits written before the run.
 **Queue of the information runs of items 4, 5 and 6 started, 29 Dec 03:35** (4 threads, order of question 380, item 4 at 3000 K first). The coordinator's hold on the three item 4 runs is lifted because rule (d) is written (06babc1); their winds and Hab 1's stay unread until question 389 is answered.
 
+**Item 4 at 3000 K, information run: BROKE DOWN on day 137.7, 29 Dec 03:42** (rc 1, non-finite state; vertical Courant number 8963 at level 9, sigma 0.118, 8 S 202 E; 20-minute steps). Not a verdict on item 4. Cause not known. The run is kept with its crash state. The queue was started again at 03:44 without it (item 6 at 1200 W/m2 next); the planet worker looks for the cause. No setting is changed for the judged run by this.
+
 ## 2026-12-24 (vegetation-tuning-reading) — Vegetation, land evaporation and the tuning: plants have no resistance in plan or code; vegetation makes the land evaporate more (question 290; branch `vegetation-tuning-reading`)
 
 A reading: code, records, saved output, papers. Nothing built or run; steps 8–10 stay paused. All of it: `docs/plans/vegetation-tuning-reading.md`; tool `tools/vegetation_evaporation.py`.
