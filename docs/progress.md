@@ -13295,6 +13295,25 @@ Documents only; no code, default or criterion changed. The repair and its tools 
 
 **In plain words.** With less carbon dioxide than the air had in the late 1980s our heat formula makes mistakes: small ones for the air before industry, large ones for planets without any. We tried to mend it and it didn't work. Now the documents say so where one would look before starting such a planet or an ice-age Earth. The Earth of today isn't touched.
 
+## 2026-12-29 (spec-item4-winds) — SPEC.md, P7 item 4: the owner's wind rule (questions 370, 388, 389)
+
+Only the text of item 4 in SPEC.md changed; no other criterion, no code, no run, no verdict.
+- **The owner, 28 December, about 23:00** (passed on by the advisor): "Yes to all four as you advise, pass it on". The first of the four was rule (d) for item 4: eastward wind over the equator on the intermediate and the fast planet; wind growing from the slow planet to the fast one; speed at most 59 m/s; jets, gyres and overturning drawn and described, not judged; no speed limit for the slow planet. The owner was told that the rule is mild: it would not notice wrong jets or a too weak wind.
+- **The owner, 29 December** (question 389, whether the 59 also binds the fast planet): "G only the middle planet." So the 59 binds the 8.83-day planet alone. The fast planet's speed is shown beside the published "over 40", which has no upper end; it stays bound by the other two rows.
+
+| row | planets | read from the time- and zonal-mean eastward wind on pressure levels | met | not met |
+|---|---|---|---|---|
+| (a) eastward over the equator | 8.83 and 4.51 d | 100–250 hPa, 10° S–10° N | above 0 by more than its error | below 0 by more than its error |
+| (b) speed | **8.83 d only** | 200–300 hPa, 60° S–60° N | at or below 59 m/s by at least its error | above 59 by more than its error |
+| (c) grows from slow to fast | all three | the number of (b) | both steps up, each larger than its error | either step down by more than its error |
+
+- **The rest of the reading:** last ten "years" (whole orbits nearest to 365 days), 95 % error from their spread; straight lines between the saved pressure levels, the model's latitude weights. Item met = all rows met and all three runs settled (§9.5.2); not met = settled and a row not met; anything else undecided.
+- **59:** 43.8 − 14 = 29.8, half of it 14.9, 43.8 + 14.9 = 58.7, rounded by the owner to 59. 14 is Haqq-Misra et al. (2018), 43.8 the largest of the four THAI Hab 1 models (ExoCAM; Sergeev et al. 2022), a planet of 6.1 days.
+- **Known when the rule was set:** our old 3000 K run (8.83 d) with 69.6 m/s, not settled and run with the fault of the longwave at zero CO2; it fails (b). No wind of a new run had been read, neither on 28 December nor at the change on the 29th, with one exception: the largest single wind (116.5 m/s) in the health record of a crash test of the same planet, seen by accident on the 29th. It is not a number of this rule, and the limit of that planet did not change. The fast planet had never been run.
+- **Item 4 stays held:** no run and no reading while the longwave has its fault below 348 ppm CO2 (`docs/radiation/calibration.md`).
+
+**In plain words.** We compare how the wind blows on three planets that always show the same side to their star. The scientific papers disagree on the details, so the rule asks only for what they share: the wind blows eastward over the equator, it gets stronger the faster the planet turns, and on the middle planet it is not stronger than 59 m/s. For the fastest planet no paper gives an upper number, so there is none here either.
+
 ## Open questions for the owner
 
 294. **What is "the strength of the trigger as in the source" inside our convection, and is it still wanted?** (`docs/plans/convection-trigger.md`; entries "2026-12-25 (convection-trigger)".) **Decided 2026-12-25 by the advisor in the owner's place: the repair is NOT built, no form R1 to R3, no rule.** Reason: in the cloudy column the upper layer closes the trigger, and for that layer the source has an on/off too. **Read since (section 7, no switch proposed):** with the trigger off the cloudy column loses 105 W/m² of sunlight, and the convective cloud carries all of it; without that cloud nothing is lost (+9). Two published candidates are listed with their risks: a cover linear in the strength of convection (GA8), a slower boundary layer in convection (Betts & Miller 1993). **Decided 2026-12-25 (advisor in the owner's place): no repair now, neither of the two; "showers and convective cloud" goes to the owner with the tuning decision.** **Size on the globe (section 8, 60 days without the trigger):** convective cloud takes −14 W/m² of sunlight, the other clouds give +14 to +16 back; net −0.9 ± 1.4 and −0.5 ± 0.8 at 15 and 7.5 min, within chance. Convective rain 0.5 → 2.1 mm/day. Showers become hours long but still shorten with the time step.

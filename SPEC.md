@@ -1651,10 +1651,13 @@ figure that mirrors the paper's key figure. Minimum set:
    full physics and a 2600 K star. Global-mean, day-side and night-side surface
    temperatures, cloud cover and planetary albedo within the multi-model range widened per
    P-2. (Ben2/Hab2 are CO₂-dominated: outside the envelope, skip.)
-4. **Circulation regimes of synchronous rotators**, Haqq-Misra et al. (2018) or
-   Noda et al. (2017): three rotation periods spanning their slow, intermediate and fast
-   regimes; the circulation pattern (day–night overturning vs. superrotation and
-   stationary Rossby gyres vs. mid-latitude jets) matches the regime the paper assigns.
+4. **Winds of synchronous rotators** (owner, 2026-12-28 and 29): planets of 44.33, 8.83 and 4.51 d
+   (Kopparapu et al. 2017, ApJ 845, 5, Table 1). Zonal-mean wind (a) eastward at 100–250 hPa,
+   10° S–10° N, on the 8.83 and 4.51 d planets; (b) at most 59 m/s at 200–300 hPa, 60° S–60° N, on
+   the 8.83 d planet only; (c) the speed of (b) grows from the slowest to the fastest. 59 = P-2 on
+   14 (Haqq-Misra et al. 2018) to 43.8 m/s (Sergeev et al. 2022, four models); (c) as in Haqq-Misra
+   and Noda et al. (2017). Jets, gyres and overturning are drawn, not judged. Set with our old run's
+   69.6 m/s known and before any new run was read (`docs/progress.md`, 2026-12-29 (spec-item4-winds)).
 5. **Stellar type and ice**, Shields et al. (2013): the instellation at which an aquaplanet
    freezes over is lower for an M-dwarf spectrum than for a G star (sign required;
    magnitude by the spread rule).
