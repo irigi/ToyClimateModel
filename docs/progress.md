@@ -14026,6 +14026,8 @@ What each letter means, as it was put to the owner:
 
 **Question 409 (advisor, no hurry):** the supplement of Mlawer et al. 2024 can't be read automatically and probably holds no table; the paper's data (Zenodo 10909710, CC BY 4.0) may hold the numbers. May they be opened when the table is taken up again? Without numbers stage B can't start. Design now 4b98143; the line of work rests.
 
+**Question 409 DECIDED (advisor in the owner's place, 29 Dec 16:53): yes,** the Zenodo record 10909710 (CC BY 4.0) may be opened when the table is taken up again; its script is read, not run, until looked through; no retrieval of our own without the owner's word. **Main's check after #194 passed (440afa3).**
+
 ## 2026-12-24 (vegetation-tuning-reading) — Vegetation, land evaporation and the tuning: plants have no resistance in plan or code; vegetation makes the land evaporate more (question 290; branch `vegetation-tuning-reading`)
 
 A reading: code, records, saved output, papers. Nothing built or run; steps 8–10 stay paused. All of it: `docs/plans/vegetation-tuning-reading.md`; tool `tools/vegetation_evaporation.py`.
