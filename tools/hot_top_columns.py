@@ -100,6 +100,9 @@ def model(binary, cols, knobs="", cloud=False, **over):
 
 
 def rrtmg(c, shares, co2):
+    # RRTMG turns pressure into mass with Earth's gravity; scaling the gases gives the planet's own vapour and CO2 mass per layer
+    # (the air between them, which only broadens and scatters, stays at Earth's)
+    mass = 9.80665 / c["gravity"]
     import climlab
     from climlab.domain.axis import Axis
     from climlab.domain.domain import Atmosphere, SlabOcean
@@ -107,11 +110,11 @@ def rrtmg(c, shares, co2):
     atm = Atmosphere(axes=Axis(axis_type="lev", bounds=np.array(c["p_half"]) / 100.0))
     st = {"Tatm": Field(np.array(c["t"]), domain=atm),
           "Ts": Field([c["ts"]], domain=SlabOcean(axes={"depth": Axis(axis_type="depth", bounds=[0, 1.0])}))}
-    r = climlab.radiation.RRTMG(state=st, specific_humidity=np.array(c["q"]), albedo=0.06, insolation=c["s0"], coszen=c["mu0"],
+    r = climlab.radiation.RRTMG(state=st, specific_humidity=np.array(c["q"]) * mass, albedo=0.06, insolation=c["s0"], coszen=c["mu0"],
                                 isolvar=-1, bndsolvar=shares / KURUCZ, emissivity=1.0)
     for k in list(r.absorber_vmr):
         r.absorber_vmr[k] = 0.0 * np.asarray(r.absorber_vmr[k])
-    r.absorber_vmr["CO2"] = co2 * 1e-6
+    r.absorber_vmr["CO2"] = co2 * 1e-6 * mass
     r.compute_diagnostics()
     f = lambda n: np.asarray(r.diagnostics[n]).ravel()
     return f("SW_flux_net_clr"), f("LW_flux_down_clr") - f("LW_flux_up_clr"), float(f("LW_flux_up_clr")[0])

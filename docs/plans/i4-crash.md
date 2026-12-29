@@ -38,3 +38,5 @@ What doesn't shrink with the step (the last three rows) isn't this instability. 
 **b (600 s) reached day 150**, vertical Courant at most 0.115. Alone that proves neither, as written above. But its air on day 150 is just as layered (320-328 K at 40-70 hPa): stepped with 1200 s, 19 % of its columns would be above 1.01 (largest 1.041); with 600 s that column has 1.000 [linear estimate]. So it didn't escape by milder air on that day. 900 s leaves a rest (1.005-1.014).
 
 **Not tested:** 600 s from the very state of day 136 (a restart refuses another step); either remedy for longer than 150 days; the 2600 K planet of item 4. The air aloft was still warming on day 150.
+
+**After the code review:** `tools/semi_implicit_stability.py` now reads a saved state itself (`RESTART_DIR --dt 1200 600`); before, the driver behind the table above was not in git. It repeats the 1200 s rows checked: 1.043 and 9.4 % (day 136), 1.041 and 18.6 % (b, day 150), 1.011 and 1.4 % (Hab 1), 1.001 and 0 % (item 6). At 600 s the largest in *any* column is 1.001, 1.001, 1.006 and 1.001. Written for T21 only.

@@ -1,23 +1,23 @@
 # Why the air high up is so hot on planets without CO2 (29 Dec 2026)
-Diagnosis, offline; no 3-D run, no formula, default or limit changed, nothing repaired, no wind read. Tool: `tools/hot_top_columns.py` (128 columns per state, clear sky unless said; RRTMG through climlab, only run, nothing fitted or copied; no code review yet).
+Diagnosis, offline; no 3-D run, no formula, default or limit changed, nothing repaired, no wind read. Tool: `tools/hot_top_columns.py` (128 columns per state, clear sky unless said; RRTMG through climlab, only run, nothing fitted or copied). The code review found one fault: RRTMG counted vapour with Earth's gravity. Mended and redone; item 6 moved by up to 16 %, the conclusion not.
 
 **Result: a fault of our formulas, not physics.** On a planet without CO2 the longwave cancels the vapour's own opacity high up, so the vapour there takes up starlight but can hardly give off heat.
 
 ## The two terms
 1. **Longwave, the main one** (`semigray.rs`, `layer_optics`): the opacity of the strong band is (p/p_ref)^0.45 [7.8 + 30.9 ln(1 + 19262 q)] + 3.84 L, not below 0. L is the logarithm of CO2 / 360 ppm. For no CO2 it is set at 1e-9 ppm, and the CO2 part is then **-45 at every height**. The vapour part at 50 hPa and q = 0.15 g/kg is +13. The sum is cut to 0: no emission in the strong water lines down to about 500 hPa. The window band has the same fault. At 380 and 400 ppm the CO2 part is about +0.2 to +0.4: no effect.
-2. **Shortwave, needed as well:** the new star-following form (default since 18 Dec) heats this air at 1.3 to 2.1 K/day where the old form had 0.25 to 0.4 and RRTMG has 0.9 to 1.2. Its CO2-like "dry" part, which stays on without CO2, is only 0.06 K/day of it.
+2. **Shortwave, needed as well:** the new star-following form (default since 18 Dec) heats this air at 1.3 to 2.1 K/day where the old form had 0.25 to 0.4 and RRTMG has 0.8 to 1.2. Its CO2-like "dry" part, which stays on without CO2, is only 0.06 K/day of it.
 
 ## Heating and cooling, global means, K/day
 | state | sigma | T | vapour, mg/kg | sunlight ours / RRTMG | longwave ours / RRTMG | longwave ours without the CO2 term |
 |---|---|---|---|---|---|---|
 | 3000 K, day 150 | 0.053 | 327 | 174 | +2.1 / +1.2 | -2.0 / -9.4 | -20 |
 | 3000 K, day 150 | 0.101 | 290 | 254 | +1.9 / +1.6 | -1.9 / -6.7 | -8.6 |
-| item 6, 1200 W/m2, day 1800 | 0.014 | 335 | 141 | +1.0 / +1.6 | -1.1 / -12.8 | -15 |
-| item 6, 1200 W/m2, day 1800 | 0.053 | 310 | 144 | +1.3 / +0.9 | -1.4 / -8.1 | -16 |
-| Hab 1, last day | 0.053 | 169 | 0.0 | +0.06 / +0.16 | +0.13 / -0.02 | +0.12 |
+| item 6, 1200 W/m2, day 1800 | 0.014 | 335 | 141 | +1.0 / +1.4 | -1.1 / -11.0 | -15 |
+| item 6, 1200 W/m2, day 1800 | 0.053 | 310 | 144 | +1.3 / +0.8 | -1.4 / -7.1 | -16 |
+| Hab 1, last day | 0.053 | 169 | 0.0 | +0.06 / +0.17 | +0.13 / -0.02 | +0.12 |
 
 Sunlight and longwave balance each other within about 0.1 K/day over most of sigma 0.02 to 0.14 in item 6 (0.3 in the 3000 K planet). Cloud changes at most 0.2 there. So mixing, sponge and made energy aren't needed to explain it; they were not measured. The sponge damps winds above sigma 0.02 only and gives their energy back as heat.
-Outgoing longwave of the same air: 290.6 against RRTMG's 334.2 W/m2 (3000 K), 210.3 against 247.7 (item 6), 187.9 against 189.7 (Hab 1).
+Outgoing longwave of the same air: 290.6 against RRTMG's 334.2 W/m2 (3000 K), 210.3 against 242.5 (item 6), 187.9 against 189.1 (Hab 1).
 
 ## Where each scheme settles: one mean column, vapour and all below sigma 0.2 held, no motion
 | temperature at sigma 0.007 / 0.024 / 0.053 / 0.101 | item 6 | 3000 K |
@@ -25,7 +25,7 @@ Outgoing longwave of the same air: 290.6 against RRTMG's 334.2 W/m2 (3000 K), 21
 | the 3-D run | 345 / 327 / 310 / 289 | 298 / 323 / 327 / 290 (still warming) |
 | **our scheme** | **342 / 327 / 309 / 287** | 349 / 340 / 320 / 287 |
 | ours without the longwave CO2 term | 197 / 196 / 199 / 208 | 199 / 202 / 208 / 220 |
-| **RRTMG** | **192 / 177 / 186 / 204** | 210 / 187 / 195 / 215 |
+| **RRTMG** | **194 / 177 / 185 / 201** | 210 / 187 / 195 / 215 |
 | ours without the "dry" shortwave part | 339 / 324 / 306 / 284 | 345 / 337 / 317 / 285 |
 | ours, blackbody star | the same (its star is one) | 357 / 347 / 326 / 292 |
 | ours, longwave from before ee441d1 | 170 / 201 / 217 / 226 | 181 / 213 / 228 / 236 |
