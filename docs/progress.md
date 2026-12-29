@@ -13909,6 +13909,18 @@ Correction: the old 3000 K run already had the longwave fault; the new shortwave
 393: both rows of the two runs as written; the distance itself and today's form are printed beside the 17 K.
 **Known fault for the register:** today's longwave misses 16 of 42 rows at 280 ppm, pre-industrial Earth, by the measure of its own worst at 348 to 800 ppm.
 
+**The repair of the longwave at low CO2 MISSED its pass rule, 29 Dec 07:14** (`lw-low-co2` 46e0ef0, scored once, nothing adjusted; off, not merged). Told to the owner at once.
+
+| rows above the limit, of 42 | 0 ppm | 10 | 50 | 100 | 180 | 280 |
+|---|---|---|---|---|---|---|
+| today | 36 | 28 | 22 | 19 | 19 | 16 |
+| repaired | 30 | 21 | 17 | 16 | 17 | 16 |
+| of these failed | 30 | 16 | 14 | 13 | 12 | 9 |
+
+The hot layer now cools too strongly in place of too weakly (item 4 columns 19.1 K a day, today 2.0, RRTMG 9.7); outgoing longwave of Earth columns at 0 ppm is 27.1 W/m2 rms off (today 7.2). From 348 ppm up bit for bit, as asked.
+*Why (inference):* CO2 and vapour share the same gray bands, so the vapour's fitted opacity holds part of CO2's; today's negative term stands in for the gap that opens without CO2. No cap on it can cure this. The coordinator had read the design as sound and did not see it.
+Items 4 and 6 stay held. **Question 394:** what follows (advised: known fault; CO2 in wavelengths of its own comes with the own table after the tuning). **Question 395:** the existing few-band form scored once on the same columns, as information.
+
 ## 2026-12-24 (vegetation-tuning-reading) — Vegetation, land evaporation and the tuning: plants have no resistance in plan or code; vegetation makes the land evaporate more (question 290; branch `vegetation-tuning-reading`)
 
 A reading: code, records, saved output, papers. Nothing built or run; steps 8–10 stay paused. All of it: `docs/plans/vegetation-tuning-reading.md`; tool `tools/vegetation_evaporation.py`.
