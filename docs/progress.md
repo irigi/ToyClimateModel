@@ -13926,6 +13926,18 @@ Items 4 and 6 stay held. **Question 394:** what follows (advised: known fault; C
 395: the existing few-band form (54 terms, and attempt B1 as frozen) is read once on the same columns, as information; not an attempt; its tables are not pushed.
 **The list for the owner before the tuning gets a line 13:** tune first, or our own longwave table first, now that the planet milestone needs it (items 3, 4 and 6); with the price of each order in days and machine hours and what blocks the own table today. The owner had decided "tune first" without knowing this.
 
+**Question 395 read once, 29 Dec 07:25: the few-band longwave does not fail at zero CO2** (`lw-low-co2` 437b463, section 8; information, no verdict, not an attempt; tables not pushed).
+
+| rows above the limit, of 42 | 0 ppm | 10 | 50 | 100 | 180 | 280 | 348 |
+|---|---|---|---|---|---|---|---|
+| today | 36 | 28 | 22 | 19 | 19 | 16 | 0 (by construction) |
+| failed repair | 30 | 21 | 17 | 16 | 17 | 16 | 0 |
+| few-band, 54 terms | 13 | 13 | 15 | 14 | 15 | 16 | 17 |
+| few-band, B1 | 13 | 13 | 14 | 14 | 15 | 16 | 17 |
+
+Cooling at sigma 0.053 without CO2: item 4 columns 8.85 K a day (RRTMG 9.74, line by line 10.6, today 2.0), item 6 columns 6.55 (7.02, 7.5, 1.4). So CO2 in wavelengths of its own is enough there. Not clean in general: 13 to 17 rows are above the limit at every amount, mostly in very moist or hot air; cause not looked for, part may be RRTMG. These 170 columns have been read once more.
+For line 13 of the list: a table of this kind would open items 4 and 6.
+
 ## 2026-12-24 (vegetation-tuning-reading) — Vegetation, land evaporation and the tuning: plants have no resistance in plan or code; vegetation makes the land evaporate more (question 290; branch `vegetation-tuning-reading`)
 
 A reading: code, records, saved output, papers. Nothing built or run; steps 8–10 stay paused. All of it: `docs/plans/vegetation-tuning-reading.md`; tool `tools/vegetation_evaporation.py`.
