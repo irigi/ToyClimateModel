@@ -82,3 +82,9 @@ Why: the mend was found and tried on the same year (3a, year 8). Same tool, unch
 | year 8 | −1.77 | **−0.79** (moved +0.98) | −0.7 | +0.0017 | −0.20 | −3.7 to +3.2 % |
 | year 9 | −1.45 | **−0.42** (moved +1.03) | −0.4 | +0.0004 | −0.38 | −3.2 to +2.5 % |
 
+
+# CORRECTION (found by the code review, written before the numbers are computed again)
+When the sun's position was moved from `tuning_offset.py` into `tuning_screen.py`, `% TAU` became `% 2 * math.pi`, which Python reads as `(x % 2) * pi`. For about a quarter of the year the sun then stood 3 to 4 hours off.
+- **Not touched:** comparisons 1, 2 and 4 (made before the move; 4 uses the day's mean sun).
+- **Made with the wrong sun, so void:** comparison 5, the check after the mend on 3a (−1.13), the confirmation on step 1 (−0.79, −0.42). That the confirmation met its expectation says nothing.
+- **Now:** the mend exactly as it was written, with the right sun; the same three checks and comparison 5 again, limits unchanged. This is no second mend. The expectation of the confirmation stands as written: both checks hold, sunlight moves by +0.5 to +1.6. The mean of r is lower with the right sun (0.988 against 0.991), so a somewhat larger movement is likely.

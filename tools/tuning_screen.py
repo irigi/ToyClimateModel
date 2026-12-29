@@ -164,7 +164,7 @@ def sun(orb, rate, time):
         x -= (x - e * math.sin(x) - m) / (1 - e * math.cos(x))
     # the full turns of the orbit are kept in ls - l0 only modulo a turn: enough for a longitude
     ls = 2 * math.atan2(math.sqrt(1 + e) * math.sin(x / 2), math.sqrt(1 - e) * math.cos(x / 2)) + peri
-    red = lambda a: (math.atan2(math.cos(eps) * math.sin(a), math.cos(a)) - a + math.pi) % 2 * math.pi - math.pi  # noqa: E731
+    red = lambda a: (math.atan2(math.cos(eps) * math.sin(a), math.cos(a)) - a + math.pi) % (2 * math.pi) - math.pi  # noqa: E731
     r = 1 - e * math.cos(x)
     lon = math.radians(orb["substellar_lon"]) - rate * time + (ls - l0) + red(ls) - red(l0)
     return math.asin(math.sin(eps) * math.sin(ls)), orb["instellation"] / r**2, lon
