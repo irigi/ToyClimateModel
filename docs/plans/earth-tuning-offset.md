@@ -30,3 +30,25 @@ The maps are means of 6-hourly moments: four sun positions a day for each longit
 The 15 areas of S7, 3a year 8: offset of the clouds' effect on sunlight (offline minus the maps) beside offline / saved cloud water.
 - **One fault:** the offset grows with the water error over the 15 areas; the four missed areas (ice 15–40° N, tropics, 15–40° S; tropical rainy sea) carry most of it, and it is near zero where the water agrees.
 - **Two faults:** the offset is there also where the water agrees within 1 %, and with the snapshots' own clouds (water error zero) it stays. *Known before writing this:* globally it does stay with the snapshots' own clouds (−2.69 against −2.18).
+
+# Results, comparisons 1, 2 and 4 (step 3a, year 8; `tools/tuning_offset.py`)
+**1. Column by column nothing is wrong.** 13 snapshots, 26 624 columns.
+- Clear sky, open sea: with the sun one step (15 min) before the snapshot +0.003 W/m², rms 0.022. With the sun of the snapshot rms 33. So the saved flux is that of one instant, the last step; no mean, no old radiation (no interval is set).
+- With the saved clouds, true sun: all columns +0.31, open sea +0.07, warm land −0.15. No sign by layers, sun height or cloud kind above 4 W/m² in classes that scatter by 20 to 50 (the clouds in the file are one step newer than those the flux saw). With the clouds diagnosed by the tool: +0.43.
+- `cl` x `cldwp` summed is the saved `clwvi` to the last digit: in-cloud water, as assumed.
+- Sea ice, clear: +4.6 (the tool's ice without snow is too dark); 0.4 in the global mean, the other sign than the offset.
+- **T, R, O refuted; S present but small and of the other sign. D is left.**
+
+**2. Clouds are fewer while the sun shines.** Every hour of a year, cover weighted with the sun of the hour against the plain mean: **−3.2 % (3a), −3.1 %, −3.1 % (step 1)**; land −5 %, sea −2.5 %; middle clouds −7 %. Cloud water −0.8, +0.3, +0.6 %. An effect that goes with the cover would be 3.1 % of about 50 W/m² = 1.6 too strong (*estimate*); the offset is 1.7 to 2.0.
+
+**4. The area test: two faults, not one.** Water error and offset over the 15 areas: correlation −0.5 (diagnosed clouds), −0.4 (saved clouds, whose water error is zero). Tropical rainy sea has −1.0; the tropical ice band −5.5, but its sea parts only +0.5 and −1.0: it is the land in it. N subtropics, clear: water within 0.2 %, offset +6.0. So 412 stands.
+**Longitudes:** all 128: −1.77; every 8th, by the choice of the first: −1.2 to −2.1. Part of the scatter, not the cause.
+
+## Comparison 5, a direct test of D (written before it is computed)
+An old T42 Earth run has two days with a snapshot every 6 h (`ToyClimateModel/out/p5/G/bitwise/ref`, days 2191.5 to 2193.5, older constants; only its *saved* clouds are used). Same 8 snapshots, two ways: (A) the saved `asr - asr_cs`; (B) saved clouds with the day's mean sun, as the screen does.
+- **D right:** B − A between −1 and −3 W/m², and with the true sun of the step the difference is near zero (below 0.5).
+- **D wrong:** B − A near zero.
+
+## The mend of the tool (written before it is tried)
+Wanted: the clouds while the sun shines, from snapshots that are always at 0 h UTC. Each column's effect of clouds on sunlight is multiplied by r = (cover weighted with the sun of the hour) / (cover at 0 h UTC), both from the hourly `clt_now` of the same run, cell and month (r = 1 where the cover at 0 h is below 0.02 or there is no sun). Assumption: the effect goes with the cover at given in-cloud water. Nothing is fitted; the offset does not enter. The same r for all sets. A run without the hourly stream (December, S5) is computed as before.
+Then **once**: the check on 3a, year 8, with the limits as they are, and S5.
