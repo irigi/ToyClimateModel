@@ -14431,3 +14431,12 @@ Numbers: `docs/plans/energy-smoothing-repair.md`, sections 6e and 6f; whole shee
 - *Information only:* net heat into the sea, 40° to 50° N −0.6 against +4.5 W m⁻² (1.5 chance errors, reads as weather); 50° to 60° S 19.8 against 17.9 (1.6 chance errors, but above all comparable years on disk: open).
 - **Question 396, decided:** years 10 and 11 of both runs, rule fixed before the start (section 6g). The key-on run began at 08:09, the control follows by itself. The long smoothing test starts only after its word.
 - **The key stays off.** Switching on is the owner's (question 352); what it would change is in section 6f. Branch taken up to origin/main (1adceb8), whose changes are documents only.
+
+## 2026-12-29 (energy-smoothing-repair, 6) — Years 10 and 11: the change of the heat into the sea is not seen again (question 396; branch `energy-smoothing-repair`)
+
+Rule fixed before the runs, read once: `docs/plans/energy-smoothing-repair.md`, sections 6g and 6h. Only the new years count.
+- **50° to 60° S: "not seen again"** (−0.58 W m⁻², needed +2.0). **40° to 50° N: "not seen again"** (−1.86, needed −5.6). All four years, information: +0.67 ± 0.8 and −3.48 ± 2.4.
+- **For the register:** south, "outside seven earlier years in years 8 and 9, not seen again in 10 and 11". The word is weak: a true change of that size would be caught only about every second time.
+- Key on, years 10 and 11: made energy −0.032 and −0.032 W m⁻² (control −0.018 and −0.018); largest Courant number 0.739, vertical 0.742; no step above 0.8.
+- Runoff share, only just inside its allowance in years 8 and 9: no difference in the new years (distance from the reference 0.100 against 0.099).
+- PR #193 is merged (22512a3), the key off by default. Nothing of this line is running.

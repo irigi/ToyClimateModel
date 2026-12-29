@@ -296,5 +296,30 @@ TEST_ONLY_C_control_year10/11 -> TEST_ONLY_C_year10/11.toml        [diffusion] +
 ```
 *Tried* (six hours of each year-10 case): both write the same 399 kinds of files as year 9, the surface fluxes among them.
 
+## 6h. Question 396, read once (2026-12-29): **south "not seen again", north "not seen again"**
+All four years ended with code 0 and hold the same files as year 9. Net heat into the open sea, W m⁻², key on less control:
+
+| band | years 10; 11, key on | control | change | needed | word | *information:* years 8 and 9 | *all four years* |
+|---|---|---|---|---|---|---|---|
+| 50° to 60° S | 14.9; 17.5 | 18.0; 15.5 | **−0.58** | +2.0 | **not seen again** | +1.92 | +0.67 ± 0.8 |
+| 40° to 50° N | 3.4; −0.0 | −1.6; 8.8 | **−1.86** | −5.6 | **not seen again** | −5.10 | −3.48 ± 2.4 |
+
+± is one chance error. *Information:* the 12 h run, years 8 and 9: south 19.7, north −2.4.
+
+- **South:** the sign turned round.
+- **North:** the same sign, a third of the size. The control's own two new years differ by 10 W m⁻².
+- **For the register:** south, "outside seven earlier years in years 8 and 9, not seen again in 10 and 11".
+- "Not seen again" is a weak word (section 6g): it does not show that the key does nothing here.
+
+| years 10; 11 | key on | control |
+|---|---|---|
+| made energy, W m⁻² | −0.032; −0.032 | −0.018; −0.018 |
+| largest Courant number, horizontal | 0.680; 0.739 | 0.727; 0.727 |
+| the same, vertical | 0.612; 0.742 | 0.714; 0.611 |
+| steps above 0.8, both directions | 0; 0 | 0; 0 |
+| runoff share of land rain | 0.271; 0.279 | 0.277; 0.274 |
+
+*Runoff share, information only:* its distance from the reference over years 10 and 11 is 0.100 with the key and 0.099 without. In years 8 and 9 it was 0.102 against 0.090, 0.95 of the allowance.
+
 ## 7. In plain words
-We blur the temperature a little at each step, to keep the model calm. Today's blurring treats thick and thin air alike, so it makes a little heat from nothing. The repair moves heat from place to place instead: what one place loses, its neighbour gains, counted by the weight of the air. A published paper shows that this keeps the energy; we carry it over to our stronger kind of blurring. On saved weather it works on all our worlds, and the correction CAM uses would have made mountains worse. Built and run on four worlds, it does so: on high land +0.30 watt per square metre became −0.03. One check of mine was set too strictly for the model's grid and stays on record as missed. On the real Earth, three years with the repair look like three years without it: jets, rain, clouds and temperatures stay within what the weather itself changes from year to year. The heat going into the sea moved in two bands of latitude. In the north that looks like ordinary weather; in the far south we cannot tell yet, so two more years are being run.
+We blur the temperature a little at each step, to keep the model calm. Today's blurring treats thick and thin air alike, so it makes a little heat from nothing. The repair moves heat from place to place instead: what one place loses, its neighbour gains, counted by the weight of the air. A published paper shows that this keeps the energy; we carry it over to our stronger kind of blurring. On saved weather it works on all our worlds, and the correction CAM uses would have made mountains worse. Built and run on four worlds, it does so: on high land +0.30 watt per square metre became −0.03. One check of mine was set too strictly for the model's grid and stays on record as missed. On the real Earth, three years with the repair look like three years without it: jets, rain, clouds and temperatures stay within what the weather itself changes from year to year. The heat going into the sea moved in two bands of latitude. We ran two more years of both to see whether that comes again. It did not: in the south it even turned round. So it was most likely weather, though a small effect could still hide in it.
