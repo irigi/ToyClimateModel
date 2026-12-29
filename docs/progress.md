@@ -13201,6 +13201,22 @@ Paper: Shields et al. (2013), Fig. 8, p. 51, read from the drawing (about 1 K, 1
 
 **In plain words.** We checked whether our planet at the red star is too warm because our model handles light and heat rays wrongly. It is not: against a much finer program the error is only a tenth of what would be needed, and it is the same at the Sun. Two errors of about three watts each cancel almost completely. So the cause lies elsewhere: in the clouds our model makes, in the winds, or in the study itself. There is a hint for the last: the older radiation program behind the study is known to be too cold at red stars.
 
+## 2026-12-29 (planet-item-rules, 4) — The paper's red star planet beside ours at equal temperature: the open 18 W/m² sit in air and clouds, not in the ice
+
+**Reading and saved files only; no run, no verdict, no criterion touched, nothing here is a reference value.** Everything with pages: `docs/plans/red-star-warmth.md`, last part. Tool `tools/red_star_clouds.py` (reads no wind).
+
+- **CAM4's radiation is CAM3's:** by Kopparapu et al. (2017), pp. 7 and 12, and the forum reply. The CAM4 description itself could not be read (sign-in, check for persons).
+- **Yang et al. (2016)** has no flux table and nothing on ice or open ground.
+- **Better radiation, same planet:** none found for a red star with a 24 h day at 82.5 %. Nearest: one side always lit, 3400 K star, 247 to 252 K with clouds, 291 to 302 K without; Sun 290 to 289 K (Yang et al. 2019, Tables 2, 3). ExoCAM freezes the Sun's planet between 86 and 88 % (Ji & Abbot 2025, p. 5), the paper at 92 %.
+- **Shields et al. (2019), same model and star, ice weighted with the star's light:** about 280 K at 82.5 % (off the figure, between runs) against 270 K in 2013; ours 289 K.
+- **Its budget at 287 K against ours at 289 K:** scaled to our light and temperature theirs keeps about 8 W/m² less light and loses about 11 more heat, together about 19 of the open 18 [computed, after the fact]. The ground sends back the same share (6.8 and 7.4 %). Radiation and clouds are not separated by this.
+- **Our clouds by latitude, years 16 to 25:** cover 0.57 to 0.69; net −11.2, −5.2, −10.6, −8.5, +1.4, +8.9 W/m² in belts of 15° from the equator; globe 0.63 and −7.8. The papers show no like planet beside it, so our clouds are neither blamed nor cleared.
+- **Item 5:** the sign does not hang on the paper's radiation, but is an easy test. The size (19 points) belongs to one model with one choice of ice. The rule stays as written.
+
+*Figure `docs/figures/red_star_clouds.png`:* described in the plan.
+
+**In plain words.** Our planet at the red star is warmer than the one in the paper. The same authors later used darker ice and their planet became about ten degrees warmer too. What remains comes from the air and the clouds: theirs send back more light and let more heat out. Their light and heat calculation is known to be off in just that direction, but how much of the gap that explains, and how much our clouds, nobody has measured. No one has published this planet with a better calculation.
+
 ## 2026-12-28 (planet-items-unjudged) — P7 items 4, 5, 6 and THAI Hab 1 were never judged: what each needs (reading; branch `planet-items-unjudged`)
 
 No run, no build, no verdict, no changed criterion. All of it, first page for the owner's end report: `docs/plans/planet-items-unjudged.md`.

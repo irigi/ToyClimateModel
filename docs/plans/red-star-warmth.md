@@ -169,3 +169,65 @@ All of it cools, and the part in light only at a red star. The authors say it to
 *Limits:* one moment of the year (equinox, 0 h); within a band the light keeps the Sun's shape; RRTMG is a reference, not the truth; the push is counted with all else held.
 
 *Figure `docs/figures/red_star_columns.png`:* left, at the top: red star (dots) and Sun (diamonds) lie almost on each other in every row; clear-sky heat to the right (+3), clouds and heat to the left (−3 and −2), the sums at +1.7 and +1.4. Right, at the ground: clouds send down 2 to 3 W/m² too little heat in both, the sums are −2.3 and −4.4.
+
+# Last reading for this question (29 Dec, evening): the paper's radiation, later runs, clouds by latitude
+Reading and saved files only. "Paper" = read in the full text; "figure" = read off a drawing. Nothing here is a reference value or a target: another one would be the owner's decision. No criterion is touched.
+
+## a. Is CAM4's radiation that of CAM3?
+- **The CAM4 description was not read.** NCAR's own copy asks for a sign-in (401) and its library (http://n2t.net/ark:/85065/d7xk8k2b) for a check that a person is asking; neither was passed. So no page and words from it.
+- **A published paper says it instead** (paper): Kopparapu et al. (2017, arXiv:1705.10362), p. 12: "the native CAM radiative transfer scheme found in versions 3 and 4 of the model (Briegleb 1992)"; p. 7: that native code "significantly underestimates absorption by water vapor in both the longwave and in the shortwave". Together with the forum reply quoted above: **yes, by two second-hand sources, one of them printed.**
+
+## b. Yang et al. (2016) once more (paper)
+- **No table of fluxes;** Table 1 lists the codes. The text gives only spans over all seven codes: loss of heat 5 / 10 / 17 / 25 W/m² at 250 / 300 / 320 / 360 K (p. 7); light below 300 K "less than 15 W m−2". CAM3's own error stands only in the drawings (table above).
+- **Ice or open ground: nothing.** All codes have one ground albedo of 0.25 and air without clouds. AD Leo and a 3400 K black body differ by at most about 7 W/m² in the light sent back, so the 3400 K numbers may be used for AD Leo.
+
+## c. Runs with better radiation, and the same planet in several models
+**For this very case (red star, a day of 24 h, 82.5 % of the light) no run with better radiation was found.** Kopparapu et al. (2017) ran such a planet at AD Leo, but show its winds and spectrum only (Figs. 9, 11), without a temperature. The nearest ones:
+
+| what | old radiation | better radiation | source |
+|---|---|---|---|
+| 3400 K star, **always the same side lit**, 60 days, 1360 W/m², no ice, clouds on | 247 K (CAM4), 246 (CAM3) | 252 K (CAM4_Wolf) | Yang et al. 2019, Table 3, p. 11 (paper) |
+| the same, clouds off | 291 / 288 | 302 | same |
+| Sun, 24 h, no ice, clouds on | 290 / 287 | 289 | same, Table 2, p. 7 (paper) |
+| 3400 K star, same side lit, with ice, about 1360 W/m² | "similar temperatures"; more light: much warmer with the new one | | Kopparapu et al. 2017, p. 13, Fig. 2 (paper) |
+| **Sun, 24 h, slab sea: freezes over at** | 92 % (Shields 2013) | **between 86 and 88 %** (ExoCAM) | Ji & Abbot 2025, arXiv:2509.08994, p. 5 (paper) |
+
+Other models of the first row: LMD-G 262 and 272 K. CAM4_Wolf also has other levels and another grid than CAM4 (Table 1). CAM4_Wolf takes up too much red light in warm moist air (Wolf et al. 2022, p. 4), so its +5 K is rather an upper value. The ExoCAM threshold is not the radiation alone: no ozone, no tilt (with 23° "little effect", p. 9), other grid. **No such threshold was found for a red star.**
+
+**The authors' own later paper is the most useful one** (Shields, Bitz & Palubski 2019, arXiv:1909.07418): same model, same star, 24 h, only the ice is weighted with the star's light (visible / near-infrared: ice 0.69 / 0.18, snow 0.97 / 0.49; before 0.67 / 0.30, 0.80 / 0.68; ours 0.73 / 0.33, 0.96 / 0.68).
+- The red star's planet has 287 K at 88 % (p. 3). At 82.5 % the line between its runs at 73 and 87 % gives **about 280 K** (figure 1a, no run there), **against 270 K in 2013**. So ten of the 19 K hang on the paper's choice of ice alone.
+- At 63 %, the lowest run, it has about 237 K; the paper does not say whether that is frozen over. The Sun's planet still falls at 92 to 93 %. So the distance between the stars, 19 points in 2013, is wider there, by the drawing perhaps 29 or more [inference].
+- **It prints the budget the 2013 paper lacks** (Table 2, p. 5), nearly at our temperature:
+
+| red star | theirs, 88 %, 287 K | ours, 82.5 %, 289 K |
+|---|---|---|
+| light arriving | 299 | 280.5 |
+| sent back, share | 0.209 | 0.180 |
+| taken by air / ground, share | 0.34 / 0.45 | 0.41 / 0.41 |
+| of the light at the ground, sent back | 6.8 % | 7.4 % |
+| heat lost, share of the ground's heat | 0.604 | 0.576 |
+
+At our light and our ground temperature their planet would keep **about 8 W/m² less light and lose about 11 W/m² more heat: together about 19, the size of the open 18** [computed; found after the fact]. The ground sends back the same share in both, so ice is not in it: **the gap sits in their air and clouds against ours, a little under half in light, the rest in heat.** Their air takes a smaller share of red light. Both signs are those of CAM3's radiation error in clear air (light +8 to +10, heat +4 to +8). It does not separate radiation from clouds: their own Sun planet, with the same radiation, loses 8 W/m² less heat than their red one at 1 K more.
+
+## d. Clouds by latitude, our red star's planet, years 16 to 25
+Tool `tools/red_star_clouds.py` (reads no wind; its area means repeat the table of part 2: 0.63, −36.2, +28.5, −7.8).
+
+| belt, both halves | cover | light | heat | net, W/m² | ice |
+|---|---|---|---|---|---|
+| 0–15° | 0.68 | −39.3 | +28.2 | −11.2 | 0 |
+| 15–30° | 0.58 | −31.4 | +26.2 | −5.2 | 0 |
+| 30–45° | 0.60 | −39.4 | +28.8 | −10.6 | 0 |
+| 45–60° | 0.69 | −45.0 | +36.5 | −8.5 | 0 |
+| 60–75° | 0.57 | −19.8 | +21.2 | +1.4 | 0.41 |
+| 75–90° | 0.57 | −9.9 | +18.8 | +8.9 | 0.80 |
+
+Single years scatter by about 0.01 in cover and below 1 W/m² in net; north and south agree within 0.012 and 0.7 W/m².
+
+**What the papers show beside it: nothing like for like.** Shields 2013, Fig. 13 (p. 56) has only a difference, red star at 90 % less Sun at 100 %, by height: up to about 0.05 less cloud in most of the air, up to 0.1 more near 870 hPa at the equator and toward the poles. Shields 2014 (arXiv:1403.3695, Fig. 2, p. 17) has cover and net effect by latitude, but of frozen planets in one season; there the red star's planet is the least cloudy (p. 8). The 2019 paper shows no clouds. Our Sun's planet is frozen, so we cannot form their difference either. **Whether our clouds are the cause stays open.**
+
+*Figure `docs/figures/red_star_clouds.png`:* left, cover: red star (thick) with humps at the equator (0.75) and at 45 to 50° (0.7), dips near 30° (0.5); the frozen Sun's planet (thin) has 0.9 at the equator. Middle, net effect: red between −3 (25°) and −14 (10° and 45°), above zero over the ice, +10 at the poles; the frozen planet near 0 to +1. Right, red star's planet: heat +20 to +40 (purple), light −10 to −50 (orange), net (red).
+
+## What this means for item 5
+**Sign row.** *For it:* every source points the same way. At 82.5 % the Sun's planet is frozen in the paper (below 92 %) and also with ExoCAM's better radiation (below 86 to 88 %), and the red star's planet is open in the paper; better radiation or darker ice makes it warmer still. The row does not hang on the paper's radiation. *Against it:* for the same reason it tests little, a model too warm at red stars passes it easily; and the evidence with better radiation at a red star is from planets with one side always lit. **Size row.** *For it:* it is a difference of two thresholds, and the heat error, equal at both stars, partly cancels in it. *Against it:* the light error exists only at the red star and does not cancel; the 19 points belong to one model with one choice of ice, and with other ice the same model gives a wider distance; with better radiation only the Sun's side is known, 4 to 6 points lower. If our distance came out too wide, this alone could not tell our fault from the paper's. That is a limit of what a result would teach, not a reason to change the row: the rule stays as written.
+
+**A fair comparison would need:** the paper's ice (key of question 374, not built), its gases and tilt (we have them), both thresholds and not one light; budget and clouds at equal ground temperature, not only at equal light; and one published or offline count of the paper's radiation on the same columns, under both stars, with clouds. A second model with checked radiation at AD Leo, 24 h, with both thresholds, does not exist as far as found.
