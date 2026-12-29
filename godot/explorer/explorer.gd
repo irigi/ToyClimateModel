@@ -183,6 +183,8 @@ var far_side := false
 ## Ocean map of a run with its own currents: the whole moving layer (true) or the mixed
 ## layer (false, the default).
 var ocean_layer := false
+## The map shown needs the label of drawn detail (visible only with the explorer).
+var detail_labelled := false
 ## _scale_has answers for the open run (reset when a run is opened).
 var scale_cache := {}
 
@@ -715,6 +717,7 @@ func refresh() -> void:
 	# drawn detail only when this refresh uploads it (an early return below leaves it off)
 	_set_param("has_detail", false)
 	detail_shown = false
+	detail_labelled = false
 	ui.detail_label.visible = false
 	var flow_on := false
 	var iso_on := false
@@ -835,8 +838,9 @@ func refresh() -> void:
 	detail_shown = det
 	_set_param("has_detail", det)
 	_set_param("detail_out", DETAIL_MAPS.get(map_id, 0))
-	ui.detail_label.visible = det or _drawn_chosen()
-	if ui.detail_label.visible:
+	detail_labelled = det or _drawn_chosen()
+	ui.detail_label.visible = detail_labelled and panel.visible
+	if detail_labelled:
 		ui.detail_text.text = _detail_label_text(det)
 	_set_param("style", mat_style)
 	if mat_style in [1, 2, 3]:
@@ -1330,6 +1334,11 @@ func _class_colours(c: Dictionary) -> PackedColorArray:
 
 
 func _apply_classes(c: Dictionary) -> void:
+	apply_classes_to(c, _set_param)
+
+
+## Class edges and colours as shader parameters, set through `set_param(name, value)`.
+func apply_classes_to(c: Dictionary, set_param: Callable) -> void:
 	var edges := PackedFloat32Array()
 	for e in c.get("edges", []):
 		edges.append(float(e))
@@ -1337,9 +1346,9 @@ func _apply_classes(c: Dictionary) -> void:
 	edges.resize(32)
 	var cols_full := cols.duplicate()
 	cols_full.resize(33)
-	_set_param("n_edges", c.get("edges", []).size())
-	_set_param("edges", edges)
-	_set_param("colors", cols_full)
+	set_param.call("n_edges", c.get("edges", []).size())
+	set_param.call("edges", edges)
+	set_param.call("colors", cols_full)
 
 
 # ---------------------------------------------------------------- legend
@@ -1833,7 +1842,7 @@ func _build_ui(layer: CanvasLayer) -> void:
 	dl.text = "DRAWN DETAIL, INVENTED: clouds and rain inside the model cells are made up; each cell's mean is the model's"
 	dl.add_theme_font_size_override("font_size", 13)
 	ui.detail_label.add_child(dl)
-	ui.detail_label.visible = false
+	ui.detail_label.hide()
 	layer.add_child(ui.detail_label)
 
 	ui.marks = Control.new()
@@ -2016,6 +2025,7 @@ func set_visible(on: bool) -> void:
 	bar.visible = on
 	ui.marks.visible = on
 	ui.notice_box.visible = on and ui.notice.text != ""
+	ui.detail_label.visible = on and detail_labelled
 	if not on:
 		_flow_off()
 
