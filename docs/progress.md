@@ -14071,6 +14071,8 @@ What each letter means, as it was put to the owner:
 
 **Merge order for #198 (3dd256a) sent, after #197 (29 Dec 19:35):** droplet size as an input of the offline radiation; checks green, diff read, model runs bit for bit the same. #195 and #196 are merged.
 
+**411: cause found, in the tool and not in the model (29 Dec 19:43; `tuning-screen-tool` 8b1ea93, `docs/plans/earth-tuning-offset.md`).** The screen put the day's mean sun on clouds always seen at 0 h UTC; in the model cover is 3.1 to 3.2 % lower while the sun shines. Mended from the run's own hourly cover, nothing fitted. Check repeated once on 3a, year 8, limits unchanged: albedo +0.0032 (0.005), sunlight -1.13 W/m2 (2), heat -0.35 (2): **HOLDS**; half of the offset stays unexplained. Area test read as two faults, so 412 should stand; confirmation asked. Ordered: the mended check once on step 1, years 8 and 9 (independent years), then code review. The start run needs hourly `clt_now` and `precip` (about 2.5 GB in all). #198 waits for #197, then takes main in (conflict only in docs/progress.md).
+
 ## 2026-12-24 (vegetation-tuning-reading) — Vegetation, land evaporation and the tuning: plants have no resistance in plan or code; vegetation makes the land evaporate more (question 290; branch `vegetation-tuning-reading`)
 
 A reading: code, records, saved output, papers. Nothing built or run; steps 8–10 stay paused. All of it: `docs/plans/vegetation-tuning-reading.md`; tool `tools/vegetation_evaporation.py`.
