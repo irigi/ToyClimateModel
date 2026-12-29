@@ -1,5 +1,5 @@
 # Longwave below 348 ppm CO2: design and pass rule (question 390)
-29 Dec 2026, branch `lw-low-co2`. **Step A: written before any number of the repaired form was read.** Nothing is built, no default changed. The fault: `docs/plans/hot-top-without-co2.md` (branch `planet-item-rules`).
+29 Dec 2026, branch `lw-low-co2`. Design and rule written before any number of the repaired form was read; **the rule is frozen** as decided in questions 391 to 393 (section 5). No default changed. The fault: `docs/plans/hot-top-without-co2.md` (branch `planet-item-rules`).
 *Not blind in one respect:* the diagnosis read a test with the CO2 term switched off (the opacity of 360 ppm) at 0 ppm. It isn't the form below, but close to it for moist air high up.
 
 ## 1. What the term means
@@ -86,16 +86,23 @@ At 0 ppm they differ by 1.0 (i4) and 0.5 K/day (i6); the limits there are 3.5 an
 ## 5. The pass rule
 1. **348 ppm and above, bit for bit.** All columns at 348, 400, 560 and 800 ppm, key on and off, program before and after; and short 3-D runs, every output file: today's Earth, one case each of items 2 and 9, Hab 1.
 2. **Below, by test:** D_new continuous; no band's opacity rises as CO2 falls, at any height, 0 to 348 ppm in fine steps; the vapour's part is untouched.
-3. **Outgoing longwave falls as CO2 rises**, see decision B.
-4. **Every row at every amount within its limit**, see decision A.
-5. No row is dropped or moved, no constant tried. If it fails, it is reported; no second form without a word.
+3. **Outgoing longwave does not rise with CO2** in the 42 dry, adiabat and earth columns, in any step from 0 to 348 ppm (392). Printed for the other groups: where the air aloft is warmer than below, more CO2 radiates more, and RRTMG rises too (all i4 and i6 columns, 16 of 32 cool, 4 of 32 hab1; none of the 42).
+4. **Rows** (391), each amount below 348 ppm, 42 rows, two numbers per row (rms and largest):
+   - *way 1:* both numbers within the limit;
+   - *way 2, only from 10 ppm up:* a number above its limit where **today's form is above it too**, and no worse than today's (0.05 W/m2 or 0.01 K/day of rounding allowed). At **0 ppm only the limit counts**;
+   - the number of rows above the limit **falls at every amount below 280 ppm and does not rise at 280**: below 36, 28, 22, 19, 19 at 0, 10, 50, 100, 180 ppm; at most 16 at 280;
+   - rows passed by way 2 are **known faults, by name, not "passed"**.
+5. No row is dropped or moved, no constant tried. Scored once. If it fails, it is reported; no second form without a word.
 
-**Three points to decide before the repaired form is read**
-- **A. The strict rule can hardly be passed by any form that keeps the border.** At 280 ppm today's form is above its limit in 16 rows, often by a little (i4 outgoing, rms 3.10 against 2.82; dry, heating below sigma 0.5, largest 0.76 against 0.59). Part of this comes from below 300 hPa, where the law asks for no change until far lower amounts. *Proposed:* a row passes if it is within its limit **or**, where today's form is above the limit too, no worse than today's (0.05 W/m2 or 0.01 K/day of rounding allowed). At **0 ppm**, the reason for the repair, only the limit counts. (Not at 10 ppm: near the ground the repair acts only from 8 to 37 ppm down, so today's error there stays.) Every row passed the second way is named. *Strict:* the rule as in 390; I expect it to fail [guess].
-- **B. Outgoing longwave doesn't fall with rising CO2 in every column, in RRTMG either.** Where the air aloft is warmer than below, more CO2 radiates more: RRTMG rises in all i4 and i6 columns, in 16 of 32 cool and 4 of 32 hab1 columns. *Proposed:* required in dry, adiabat and earth (RRTMG: never a rise in these 42 columns; today's form rises in 8 of 24 earth columns), printed for the rest. The opacity itself must behave everywhere (point 2).
-- **C. c0 = 348 ppm** sits on the border exactly. It acts from the first ppm below it; at 340 ppm the change at 50 hPa is 0.04 of 1.8.
+**The final word is never a bare "passed"**, but: "repaired at zero CO2; between 10 and 280 ppm improved, with N rows still outside the limit", N for each amount.
+
+**Said openly:**
+- **The rule was loosened here** (391, 392) after today's form was read and before the repaired one. The first wording (390) asked for every row within its limit and for falling outgoing longwave in every column. The first can hardly be met by a form that leaves 348 ppm alone, because today's form is above its limit in 16 rows at 280 ppm already; the second is false in RRTMG.
+- **My reading of point 3, written before the score:** today's form rises in earth columns at 180 to 280 ppm (1 column, 0.13 W/m2) and 280 to 348 (6 columns, up to 0.49). The answer to 392 asks to name it if the repaired form still does it there. So a rise in the same column and step, no larger than today's (0.05 W/m2), is **named as a known fault**; any new or larger rise **fails** the point. Above 348 ppm (up to 4 columns per step, up to 1.08) nothing changes by order, so those rises are a known fault of today's form whatever the repair does.
+- 348 ppm sits on the border exactly. The repair acts from the first ppm below it; at 340 ppm the change at 50 hPa is 0.04 of 1.8.
+- **Items 2 and 9 use the gray scheme**, which has no CO2 term and does not know the key. Their proof is old program against new; key on and off is shown on Earth and Hab 1.
 
 ## 6. The two runs afterwards (step C), rows fixed now
-- **Item 6, 1200 W/m2, 150 days** from the saved day 1800, key on. *Row:* the global-mean temperature at sigma 0.053, mean of days 120 to 150, lies within **17 K** of the balance RRTMG gives in the one-column calculation with the run's own mean vapour and lower air (`hot_top_columns.py --equilibrium`). **Where 17 comes from:** today's form against RRTMG at 400 ppm in the same calculation (199 against 182 K). With the vapour of day 1800 that balance is 185 K at 0 ppm. Printed beside it: the drift over the last 30 days. If it still moves by more than 5 K in 30 days, the row reads "not settled", not "failed". *Not blind:* the diagnosis had 199 K for the form without CO2 term.
+- **Item 6, 1200 W/m2, 150 days** from the saved day 1800, key on. *Row:* the global-mean temperature at sigma 0.053, mean of days 120 to 150, lies within **17 K** of the balance RRTMG gives in the one-column calculation with the run's own mean vapour and lower air (`hot_top_columns.py --equilibrium`). **Where 17 comes from:** today's form against RRTMG at 400 ppm in the same calculation (199 against 182 K). With the vapour of day 1800 that balance is 185 K at 0 ppm. Printed beside it: the drift over the last 30 days. If it still moves by more than 5 K in 30 days, the row reads "not settled", not "failed". **Printed beside the 17 K (393):** the distance itself, and what today's form has in the same run (saved year 5 and its own one-column balance). *Not blind:* the diagnosis had 199 K for the form without CO2 term.
 - **3000 K planet, 1200 s, from day 0 to day 300**, key on. *Holds:* finite to day 300 and, by `semi_implicit_stability.py`, no column above 1.01 on days 150 and 300: item 4 keeps 1200 s. *Breaks off, or columns above 1.01:* 600 s.
 - Neither run is a judgement of item 4 or 6.
