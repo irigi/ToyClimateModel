@@ -14101,6 +14101,8 @@ What each letter means, as it was put to the owner:
 
 **Advisor on the red star's planet (29 Dec 21:51):** agrees; no criterion changed; the reading of CAM4's radiation is put beside the 73 % row of item 5 when the judged pair is read, and the advisor says then whether the owner is asked. Another reference value would be the owner's matter. Added: cloud cover and clouds' net effect by latitude from saved files.
 
+**Red star's planet, last reading (29 Dec 22:06; `planet-item-rules` 75d69fb): closed until the judged pair of item 5.** The same model with other ice (Shields et al. 2019) has about 280 K at 82.5 % (read off between two runs), the 2013 paper 270 K, ours 289 K: about 10 of the 19 K hang on the paper's choice of ice. At equal ground temperature the rest lies in air and clouds, not in the ground (computed after the fact); the paper's radiation and our clouds cannot be told apart. CAM4's radiation is CAM3's by a printed second-hand source only (Kopparapu et al. 2017, p. 12). No published number with better radiation for this very case. Item 5: rule unchanged; the sign row is an easy test, the size row may come out too wide for reasons on either side; a fair comparison needs the paper's ice (374), both thresholds and budgets at equal ground temperature.
+
 ## 2026-12-24 (vegetation-tuning-reading) — Vegetation, land evaporation and the tuning: plants have no resistance in plan or code; vegetation makes the land evaporate more (question 290; branch `vegetation-tuning-reading`)
 
 A reading: code, records, saved output, papers. Nothing built or run; steps 8–10 stay paused. All of it: `docs/plans/vegetation-tuning-reading.md`; tool `tools/vegetation_evaporation.py`.
