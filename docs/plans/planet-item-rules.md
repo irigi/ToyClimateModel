@@ -153,7 +153,9 @@ Anything else is undecided. *Item met* = both rows met and all three runs settle
 **Case to write:** `yang13_s1600_t21.toml` brought up to date, and copies at 1200 and 2000. The known dim cloud deck (`cloud-deck-diagnosis.md`) is not repaired; it lowers the albedo, not necessarily the trend.
 
 ## Item 4: wind patterns at three rotation periods
-### The rule (owner, 28 Dec 2026: rule (d) of `item4-options.md`)
+### The rule (owner, 28 Dec 2026: rule (d) of `item4-options.md`; row 2 changed by the owner on 29 Dec 2026)
+**Changed on 29 Dec 2026 by the owner (question 389, in their words: "G only the middle planet."):** the 59 m/s of row 2 bind the intermediate planet only. Until then row 2 also held for the fast planet. The fast planet's speed is shown beside the published "over 40" (no upper number exists) and stays bound by rows 1 and 3. **When it was changed, no wind of a new run had been read,** and the fast planet had never been run. One exception, on the intermediate planet, whose limit didn't change: on 29 Dec I saw by accident the largest single wind (116.5 m/s) in the health record of a crash test at 3000 K; it is not a number of this rule.
+
 Written with our old run's numbers known [run with the fault of the longwave at zero CO2] (speed 69.6, not settled; it fails row 2) and before any wind of a new run was read. It replaces the decision on question 370.
 
 **Three planets** as in "Which runs": slow (44.33 days), intermediate (8.83), fast (4.51). All numbers are the eastward wind on pressure levels, averaged over time and over all longitudes, then over pressure in the layer, then over area in the belt.
@@ -161,14 +163,14 @@ Written with our old run's numbers known [run with the fault of the longwave at 
 | row | planet | measured | met | not met |
 |---|---|---|---|---|
 | **1. Eastward over the equator** | intermediate and fast | 100 to 250 hPa, 10° S to 10° N | above 0 by more than its error | below 0 by more than its error |
-| **2. Speed** | intermediate and fast | 200 to 300 hPa, 60° S to 60° N | at or below **59 m/s** by at least its error | above 59 m/s by more than its error |
+| **2. Speed** | **intermediate only** (29 Dec) | 200 to 300 hPa, 60° S to 60° N | at or below **59 m/s** by at least its error | above 59 m/s by more than its error |
 | **3. Grows from slow to fast** | all three | the number of row 2 | both steps up (slow to intermediate, intermediate to fast), each larger than its error | either step down by more than its error |
 
 - **59:** SPEC.md's spread rule P-2. Published range 14 (Haqq-Misra et al. 2018) to 43.8 (ExoCAM in Sergeev et al. 2022); 43.8 − 14 = 29.8; half of it 14.9; 43.8 + 14.9 = 58.7, rounded to 59. The lower end (−0.9) limits nothing.
 - **Time and error:** the last ten "years", error 95 % from their spread, as in "Common". The information runs read their last five.
 - **Weights:** pressure: straight lines between the saved levels (100, 150, 200, 250, 300 hPa). Area: the model's own latitude weights; a latitude row counts if its middle lies in the belt.
 - *Item met* = all rows met and all three runs settled. *Not met* = settled and a row not met. Anything else is undecided.
-- **The slow planet has no limit of its own**, only its place in row 3.
+- **The slow planet has no limit of its own**, only its place in row 3. **The fast planet has none for its speed**, only rows 1 and 3.
 - **Drawn and described, not judged:** jets, gyres, overturning, the halves east and west of the star.
 - **Weakness, known to the owner:** the rule is mild. It would not notice wrong jets, or a wind too weak on the intermediate planet.
 
@@ -177,7 +179,7 @@ Written with our old run's numbers known [run with the fault of the longwave at 
 2. "Grows" = all three in order, by any amount beyond the error, as in item 6. No size is asked.
 3. Pressure levels, because the published range was computed on them. The old run had only model levels (sigma 0.2 to 0.3).
 4. The limit is 59.0, the owner's number, not 58.7.
-5. **Row 2 also holds for the fast planet**, because the owner exempted only the slow one. **A doubt:** the range 14 to 43.8 was put together for the intermediate planet. For the fast one Haqq-Misra has "over 40" with no upper end, so a fast planet as in that paper could fail row 2. To be confirmed before the 2600 K run is read.
+5. *Decided (question 389, 29 Dec): row 2 does not hold for the fast planet.* I had read it so, because the owner had exempted only the slow one, and had marked the doubt: the range 14 to 43.8 was put together for the intermediate planet.
 
 *What follows down to "Set-up against the paper", except "Which runs", is the withdrawn proposal of question 370, kept on record. Its marks are drawn, not judged.*
 
@@ -284,8 +286,8 @@ AD Leo's measured quiet spectrum, the file the paper names (p. 12; Segura et al.
 | | row 1 westward | against every source; a fault to look for | which cause it is |
 | | row 1 eastward | as every source | much: it is the mildest row |
 | **4, 2600 K** | row 1 | as for 3000 K | as for 3000 K |
-| | row 2 above 59 m/s | too fast by the rule as written; the published "over 40" has no upper end, so it is a weaker sign than at 3000 K | a fault as clear as at 3000 K |
-| **4, 3700 K** | any speed | counts only in row 3; the published values are about 3 (Haqq-Misra), about 4 to 5 for the whole air (Noda) | a failure by itself |
+| | row 2's speed, any value | counts only in row 3 (owner, 29 Dec); shown beside the published "over 40", which has no upper end; below 40 is said | a failure by itself |
+| **4, 3700 K** | row 2's speed, any value | counts only in row 3; the published values are about 3 (Haqq-Misra), about 4 to 5 for the whole air (Noda) | a failure by itself |
 | **4, all three** | both steps up, larger than their error | the wind answers to the period as in both papers with three planets | that its size is right |
 | | a step down, larger than its error | our wind doesn't follow the period as published; a fault to look for | which planet is wrong |
 | | a step within its error | nothing | "no change" |

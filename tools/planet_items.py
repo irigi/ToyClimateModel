@@ -231,6 +231,11 @@ def held(name, released):
 
 
 SPEED_LIMIT = 59.0  # P-2: 14 to 43.8 is 29.8 wide, half of it 14.9, 43.8 + 14.9 = 58.7; the owner's number is 59
+# item 4, limits of rows 1 and 2 by planet (row 3 binds all three). Owner, 28 Dec 2026: rule (d), no limits for the slow planet;
+# 29 Dec 2026, question 389, "G only the middle planet.": the 59 binds the intermediate planet only
+LIMITS = {"i4_3700k": (None, None), "i4_3000k": (0.0, SPEED_LIMIT), "i4_2600k": (0.0, None)}
+NO_LIMIT = {"i4_3700k": "the slow planet has no limit in rows 1 and 2; its speed counts in row 3",
+            "i4_2600k": "the fast planet has no limit in row 2 (owner, 29 Dec 2026): the published 'over 40' has no upper end; rows 1 and 3 bind it"}
 
 
 def judged(maps, lat, w):
@@ -274,12 +279,12 @@ def item4(out, released=()):
         sub = r.meta["config"]["orbit"]["substellar_lon"]
         maps = {y: np.stack([r.map(y, f"u{p}") for p in LEVELS]) for y in r.years[-N:]}
         rows = np.array([judged(maps[y], lat, w) for y in r.years[-N:]])
-        print("  THE RULE (owner, 28 Dec 2026):")
-        slow = name == "i4_3700k"
-        line("row 1: eastward over the equator, 100-250 hPa, 10S-10N [m/s]", rows[:, 0], None if slow else 0)
-        speed[name] = line("row 2: speed, 200-300 hPa, 60S-60N [m/s]", rows[:, 1], None if slow else SPEED_LIMIT)
-        if slow:
-            print("    the slow planet has no limit in rows 1 and 2; its speed counts in row 3")
+        print("  THE RULE (owner, 28 and 29 Dec 2026):")
+        low, high = LIMITS[name]
+        line("row 1: eastward over the equator, 100-250 hPa, 10S-10N [m/s]", rows[:, 0], low)
+        speed[name] = line("row 2: speed, 200-300 hPa, 60S-60N [m/s]", rows[:, 1], high, paper="" if high else p2)
+        if name in NO_LIMIT:
+            print("    " + NO_LIMIT[name])
         print("  DRAWN, NOT JUDGED:")
         print(f"  Haqq-Misra et al. call this planet {regime}: mark 1 {m1}, mark 2 {m2}, mark 3 {m3} (its figures show a warmer planet of "
               "the same star)")
@@ -421,6 +426,10 @@ def self_test():
     psi = walker(u, lat, 1.0e6, 10.0)
     assert abs(psi[-1].max() / (math.pi * 1e6 * 1e5 / 10.0) - 1) < 0.01, psi[-1].max()
     assert abs(belt(on_levels(u[:, :, :1].mean(axis=2) * 0 + 7.0, None, 200, 300), lat, np.ones(32), 0, 60) - 7) < 1e-12
+    # item 4's limits: the speed binds the intermediate planet alone, the equator row the intermediate and the fast one
+    assert set(LIMITS) == set(ITEM4) and [n for n in ITEM4 if LIMITS[n][1] is not None] == ["i4_3000k"] and LIMITS["i4_3000k"][1] == 59
+    assert [n for n in ITEM4 if LIMITS[n][0] is not None] == ["i4_3000k", "i4_2600k"] and LIMITS["i4_2600k"][0] == 0
+    assert set(NO_LIMIT) == {n for n in ITEM4 if LIMITS[n][1] is None}
     # item 4's rows: the right layer, belt and weight, and the three answers of a step
     p = np.array(LEVELS, float)
     ones = np.ones((len(LEVELS), 32, 64))
