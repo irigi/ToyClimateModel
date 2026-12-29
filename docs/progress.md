@@ -14428,5 +14428,6 @@ Numbers: `docs/plans/energy-smoothing-repair.md`, sections 6e and 6f; whole shee
 - **Made energy with the key:** −0.032, −0.032, −0.033 W m⁻² in years 7, 8, 9 (limit ±0.10; step 1 −0.018 and −0.020).
 - **13 rows of the plant years: 13 times "no change seen".** Runoff share only just (0.95 of its allowance). Largest Courant number 0.7987 (limit 0.8); today's model has reached 0.826.
 - Rows of P4 and P5: 24 of 24 kept. Water 5.6e-6 mm/day at most. Last waves of the wind as before. Left over 0.147 %.
-- *Information only, not explained:* net heat into the sea at 40° to 50° N −0.6 against +4.5 W m⁻².
-- **The key stays off.** Switching on is the owner's (question 352); what it would change is in section 6f. Branch taken up to origin/main (e0a44c4), whose changes are documents only; no pull request opened.
+- *Information only:* net heat into the sea, 40° to 50° N −0.6 against +4.5 W m⁻² (1.5 chance errors, reads as weather); 50° to 60° S 19.8 against 17.9 (1.6 chance errors, but above all comparable years on disk: open).
+- **Question 396, decided:** years 10 and 11 of both runs, rule fixed before the start (section 6g). The key-on run began at 08:09, the control follows by itself. The long smoothing test starts only after its word.
+- **The key stays off.** Switching on is the owner's (question 352); what it would change is in section 6f. Branch taken up to origin/main (1adceb8), whose changes are documents only.
