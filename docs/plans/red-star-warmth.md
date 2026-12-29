@@ -82,3 +82,45 @@ Where our extra warmth sits (ground's emission temperature, K): clear greenhouse
 **What would decide it (not started, needs an order):** columns of the saved year 25 of the red star's planet, clear and cloudy, through RRTMG with AD Leo's spectrum, about 128 columns at one thread. It would give the errors in light, clouds and heat for exactly this planet. It uses no 3-D run and is never a target of tuning.
 
 *Figure `docs/figures/red_star_warmth.png`:* left, each row's four models as grey dots on a bar, ours as a blue diamond: inside the bar for the light and the clouds, to the right of all four in the three greenhouse rows. Right, our extra warmth against each model by place: the clear greenhouse lies on the warm side for all four (2 to 6 K), and so does, much smaller, the heat of growing ice (0.4 to 1.7 K, "not in balance"); clouds and light scatter from −4 to +6 K.
+
+---
+# Our radiation against RRTMG on this very planet (ordered 29 Dec; this part written before any column was computed)
+**Information, never a target of tuning.** Offline columns, no 3-D run. Tool: `tools/red_star_columns.py`, reviewed before the first number is read. RRTMG as installed (climlab 0.9.2); only printed fluxes leave the machine.
+
+**Columns**
+- *Main set:* 128 of the 2048 columns of the red star's last year (restart of year 25): all 32 latitudes, 4 longitudes a quarter turn apart in each, the first one shifted from row to row by the golden ratio, so day and night come in their true share. Weight = area of the row / 4.
+- *Seasons:* there are none. Only the year's end is saved, and every year ends at the same moment: day 365, 0 h, equinox. As a measure of chance, the same 128 places at the ends of years 16 to 24.
+- *Control:* the Sun's planet, end of year 1, the same places.
+- *Whole-planet check of our side:* all 2048 columns with our own radiation against the run's last saved row (outgoing heat, light taken up, clear and cloudy, heat down at the ground). Limit 1.5 W/m² per number (the row belongs to the clouds of one step earlier). Outside it, I stop.
+- *Sun:* its true place at the last step (time less one step of 1200 s, `system/orbit.rs`), not a daily mean. Path floor cos 0.05 in both codes, as in the model.
+- *Ground:* open water 0.06; ice and snow in two bands from the saved thickness, snow and temperature by the model's formula; RRTMG gets the same two values. Emissivity 1.
+
+**Clouds: the same cloud in both.** Our model folds each cloudy column into a clear part and one cloudy part with total cover C, layer paths thinned by c/C. RRTMG gets exactly these two parts, each overcast or clear, so its random overlap plays no role. It gets our optics too: light by Slingo (1989) for 10 µm drops and Ebert & Curry (1992) for 30 µm ice, in each RRTMG band the class it overlaps most; heat by our gray absorption (liquid 0.0904, ice 0.0383 m²/g).
+- What stays different: gases, bands, layers, scattering solver. **That is the radiation error.**
+- *Beside it, not added to it:* b) RRTMG's own maximum-random overlap (mean of 8 random seeds); c) in addition its own drop and ice optics at the same sizes. They show what our cloud description does.
+
+**Gases of RRTMG:** CO₂ 400 ppm, O₂ 0.21, no ozone, in three versions: *P* like the paper, with CH₄ at 1650 ppb (its amount is not printed: assumed); *S* without CH₄, as our case says; *E* with CH₄ and N₂O (306 ppb), as our constants were fitted. **Question (4) is answered with P.**
+
+**AD Leo's light:** RRTMG has 14 bands of sunlight. Each band is multiplied by (AD Leo's share in it) / (the Sun's share in it), `bndsolvar`; the shares come from the same spectrum file our model reads. Within a band the light keeps the Sun's shape: a limit of the method. An older comparison with line-by-line values from a paper (3400 K star) agreed within about 2 W/m² of 340.
+*Checks first, any miss stops the reading:*
+  1. all factors 1 = RRTMG untouched, within 0.01 W/m²;
+  2. the Sun's own file (TSIS-1) through the same way = RRTMG untouched within 2 W/m² at the top and 3 at the ground, per 340 W/m² arriving (the two solar spectra differ a little);
+  3. light arriving is the same in both codes within 0.1 W/m².
+
+**What each outcome would mean.** Error = ours less RRTMG in the heat the planet keeps (light taken up less heat lost), W/m², globe; plus = ours too warm. Needed: about 20.
+
+| | size | meaning |
+|---|---|---|
+| sum of all four terms, red star | 15 or more | our radiation explains most of the 19 K |
+| | 5 to 15 | a part; the rest lies in the clouds themselves, in the air's motion, or in the paper's model |
+| | below 5 | not our radiation |
+| heat, clear | +4 to +6 | the known error, as I estimated |
+| | below +2 | my "about a quarter" was wrong |
+| light, clear | within ±1.5 | expected from older checks; red light in vapour is cleared for this moist planet too |
+| light, clouds | red star at least 5 more than the Sun's planet | our clouds send back too little *red* light: a fault that shows only at red stars |
+| | both alike within 3 | no red fault in the cloud radiation |
+| heat, clouds | above +3 | clouds hold back too much heat; it would show on Earth as well |
+| b) and c) | 5 or more | the description of clouds matters as much as the radiation: named, not counted |
+
+- A term counts as different from zero only if it is larger than twice the scatter of the ten year ends divided by the root of ten.
+- "Explained" is an instant push with all else held. How far the planet then warms is not computed.
