@@ -13090,6 +13090,23 @@ The smooth-snow year runs now, on top of step 1, still "not passed" by its own r
 
 **Longwave information year: started 18:27:07** on the coordinator's word after both rain runs had ended (exit code 0): 6 threads, limit 20 h, 38 s per model day, end expected about 02:30 to 03:30 on 26 Dec [estimate]. Program sha256 d42bd3fe…, built from a673e03, whose code is that of 531c819 (as the worker reports).
 
+## 2026-12-28 (planet-gate-rules) — SPEC.md: settling with growing ice, item 6, grid of the planet gates (questions 366, 168 b, 372; branch `spec-planet-gates`)
+
+Decided by the advisor in the owner's place on 2026-12-28. The coordinator had put the four questions to the owner, who answered: "Please ask any decisions from Fable advisor". Docs only; no run, no verdict changed.
+- **Settling (9.5.2), for every planet and the Earth:** both numbers unchanged; heat that goes into growing ice, snow and ice removed above a cap is counted in the balance; ice removed at more than 0.3 W m⁻² stands in the verdict; "year" = whole orbits nearest to 365 days, ten of them; no weaker check for short runs. Earlier verdicts stay.
+- **Withdrawn first form, on record:** the trend *with* its 95 % error below 0.02 K/yr. It was withdrawn after its numbers had been seen (5 of 6 judged gates would have read "undecided"), because ten years of ordinary weather leave an error of 0.01 to 0.05 K/yr, more than the limit. The ice part changes no verdict given so far.
+- **Item 4: nothing changed.** The decision on question 370 (patterns of Haqq-Misra et al. 2018) is suspended (question 388, the same evening): the four published models of THAI Hab 1, a like planet, blow 35 to 44 m/s where that one study has at most about 14, and the old sentence of SPEC.md follows Noda et al. (2017). The rule is the owner's; until then item 4 has none.
+- **Item 6:** the cloud-cover row stays, sign only; second source Yang & Abbot (2014), p. 4.
+- **Grid:** items 1, 2 and 9 at T42, 7 at T21, 3 to 6 at T21 (T42 only if undecided). **Item 9's judged grid was changed after an information run on that grid had been seen** at −3.1 K against an edge of −3.0. It is judged by a new, longer run with its error fixed beforehand, the paper's sunlight and phases, and only the smoothing that is that grid's default on that day.
+- **Item 2 is judged anew at T42 at the same time and loses its pass if it misses.** All after the repairs; a single run over 24 h needs the owner's word.
+
+**In plain words.** A planet on which ice keeps growing gives off heat for centuries although its climate no longer changes. We now count that heat separately, so such a planet can be judged at all. One sentence of the plan got its missing source. And we fixed on which grid each planet test is judged, for the test this may help and for the one it may hurt.
+
+## 2026-12-28 (settling-repetition) — SPEC.md 9.5.2: one repetition of the settling test for every planet
+
+The owner's decision of 2026-12-28, given to the advisor ("Yes to all four as you advise, pass it on"). Docs only. A run that misses the settling test may go on once for ten more "years", fixed beforehand and read alone; both pieces are reported; never a third. Verdicts given before stay as they are.
+*Why:* a planet without any trend misses the 0.02 K/yr by chance in about 7 % of cases if its yearly means scatter by 0.1 K, and in about 36 % at 0.2 K. *What it costs:* a planet that still drifts has two chances of being called settled in place of one; that is why both pieces are reported.
+
 ## 2026-12-24 (vegetation-tuning-reading) — Vegetation, land evaporation and the tuning: plants have no resistance in plan or code; vegetation makes the land evaporate more (question 290; branch `vegetation-tuning-reading`)
 
 A reading: code, records, saved output, papers. Nothing built or run; steps 8–10 stay paused. All of it: `docs/plans/vegetation-tuning-reading.md`; tool `tools/vegetation_evaporation.py`.
@@ -13102,6 +13119,14 @@ A reading: code, records, saved output, papers. Nothing built or run; steps 8–
 - The four ways (without vegetation; held map; responding; resistance first) stand side by side in the plan, facts only. **The choice is the owner's.**
 
 **In plain words.** In our model plants drink from a deeper store but never close their pores. So a green Earth evaporates even more than our bare one, and the bare one already evaporates too much. A simple published brake exists. How much it would help over a whole year, we do not know yet.
+
+## 2026-12-28 (licences-of-the-longwave-tables) — question 386 decided by the owner
+
+The owner, on the coordinator's proposal: "Yes, record it that way. Please add to the roadmap to ping me about it at the very end." Docs only.
+- The tables of longwave strengths computed from AER's and HITRAN's data stay where they are, on six public working branches (`lw-few-band`, `lw-dry-repair`, `lw-info-year`, `longwave-ozone`, `tilt-low-cloud`, `investigation-dry-planet`), with `LONGWAVE_TABLES_NOTICE.md` beside them. None is on `main`; the default longwave does not use them.
+- Any new table uses openly licensed sources wherever possible (SPEC.md P11).
+- **To be asked again at the very end of the plan** (SPEC.md, after P11).
+- *Known so far, not checked in depth:* lines of CO2, methane and N2O could come from HITRAN (free, asks to be cited, no statement on commercial use found) or ExoMol (CC BY-SA 4.0); the vapour continuum is the hard part, since the usual model, MT_CKD, is AER's.
 
 ## 2026-12-24 (plant-resistance-year) — A resistance of plants would lower the year's evaporation of land, by 5 to 14 of an excess of 24 W m⁻²: by the rule "undecided" (question 292; branch `vegetation-tuning-reading`)
 
@@ -14297,6 +14322,46 @@ control gate (2026-12-04); both gates pass (2026-12-05). 16 P7 numerical safety 
 - **Step dependence:** as a share, convective rain hangs much less on the step (−23 % → −3 %); in amounts this is not shown (−0.11 ± 0.04 → −0.06 ± 0.06 mm/day). **The length of a shower still does:** 208 min at 15 min, 121 min at 7.5 min; two thirds of the showers still end after one or two steps, now by the other on/off tests. For the radiation 60 days cannot tell.
 - **Hadley cells:** all changes within the scatter; not shown by 60 days.
 - *In plain words:* We ran the whole globe for two months without the rule that cuts tropical showers short. The showers then make much more cloud, which keeps sunlight out. But the air gets drier, and the other clouds shrink by almost the same amount, so the heat balance of the globe hardly moves. Rain falls as much as before, only four times as much of it now comes from showers. Without the rule the amount of shower rain changes by a few per cent with the time step, not by a quarter. But showers still get shorter with a shorter step, so the rule is not the only reason for that.
+
+## 2026-12-28 (longwave-ozone) — Design of the last attempt at the longwave, with the ozone (questions 340–345; branch `longwave-ozone`)
+- **Design only:** `docs/plans/longwave-ozone.md`, readings `longwave-ozone-readings.txt`. No physics code, no 3-D run, no unseen column opened, no default, criterion or tuning changed. The rule is a proposal; the coordinator freezes it. The form is still NOT PASSED.
+- **Misses, causes (measured, seen columns):** CO₂ 1600 → 3200 ppm in moist tropical air +0.71 of 0.70 W/m²: one CO₂ strength per interval in 850–1080 cm⁻¹ (+0.35 and +0.55). Cooling above 50 hPa on the 104 design columns, 0.66 of 0.5 K/day: two thin, hot, wet columns carry 60 % of the squares, reason unknown.
+- **Main finding:** the 54 terms are partly right by errors that cancel. Three CO₂ strengths in the window cure the doubling (−0.40) but show an error of −4.8 and −4.7 W/m² in 500–580 and 760–850 cm⁻¹; dry largest then 9.3 of 8 and 13.4 of 12.
+- **Proposed:** finer only in those intervals, about 75 terms (cap 80), cuts from spectra alone, two candidates, no adjustment. First stop 4 January. Chance of passing all by 25 January about one in three (a guess). Cost 2.5 to 2.8 times today's step (estimate).
+- **Ozone:** the sunlight heating at 7 hPa is 0.45 against 2.74 K/day in RRTMG. Place and strength are both wrong; eight published bands (Chou & Suarez 1999) at the real height give 2.67, nothing fitted. On the information year's own columns ozone in sunlight and longwave adds +0.52 K/day at 23 hPa, very roughly +14 K of the 19 K missing there, and about +2 K at 50 hPa.
+- **For the owner before the rule is frozen:** SPEC P3 criterion 2 is missed by line by line itself, 8.35 of 8 W/m² (question 340); whether the 104 design columns may stop counting (341).
+- *In plain words:* We looked for the reason why the new heat-radiation formula just failed its practice. Part of it is found: in one part of the spectrum the formula treats strong and weak carbon dioxide lines as if they were all alike. Mending only that shows a second error that it had been hiding, so both must be mended together, and the formula gets slower. The ozone in our model sits too low and absorbs too little ultraviolet light; a published table repairs that almost exactly. We propose one more week of work with a firm stop on 4 January. One limit in the plan is missed even by the exact calculation, and only the owner can decide about it.
+
+## 2026-12-28 (longwave-ozone, 2) — Ozone lines, cuts from spectra, reviewed tools; the rule text ready to be frozen (questions 340–345 decided; branch `longwave-ozone`)
+- **The rule is NOT frozen.** Text: `docs/plans/longwave-ozone.md`, section 6, with the advisor's decisions of 17:43. No column, seen or unseen, was read with the new cuts.
+- **Ozone lines: here** (HITRAN2024, 950–1200 cm⁻¹, 67 152 lines, not in git). The first report was wrong that the download broke off: the file was complete.
+- **Cuts of B1 (75 terms) and B2 (69), from spectra alone, 17:48** (`tools/lw_b_cuts.json`). The error of the CO₂ transmission falls from 1.39 / 1.13 / 0.52 to 0.18 / 0.16 / 0.13 W/m² in the window and from 1.44 / 1.07 to 0.24 / 0.20 in 500–580 and 760–850 cm⁻¹.
+- **Do the first numbers repeat?** All tables digit for digit, but for what the code review repaired (six findings; plan, section 10). One row turned: three CO₂ strengths in the window miss the heat to the ground at 20–40 kg/m², −1.526 of 1.515 (before: −1.494, met).
+- **Today's scheme against line by line on the 378 columns of P3:** 8.73 of 8 W/m² outgoing, missed; 6.83 down, met. The 54 terms 2.96 and 2.78.
+- **On the 104 design columns the 54 terms are worse than today's scheme in 4 of 74 measures,** two of them real steps back (CO₂ 1600 → 3200 ppm), one where today's scheme is right by chance to 0.01 W/m².
+- **Earth gate, one year, known runs:** today's scheme and the 54 terms both pass 17 of 19 rows of P5 (snow and cost missed). No counted row could be tripped by −2.5 W/m² at the top.
+- **Ben 1 for ten "years":** 4026 days, about 21 h at 2 threads with 75 terms (estimate); fits before 22 January.
+- *In plain words:* We now have what the next step needs: the ozone data, and the new division of the carbon dioxide lines, made without looking at a single test column. We ran all of today's first, hasty calculations again with cleaned and checked programs. Nearly every number came out the same; one that had just passed now just fails, and we say so. The rules for passing or stopping are written down and wait for the last look before they are fixed.
+
+## 2026-12-28 (longwave-ozone, 3) — The last longwave attempt misses two counted entry rows: stop (rule frozen as 6fdcb37; branch `longwave-ozone`)
+- **Read once for each candidate, B1 (75 terms) and B2 (69), tools and tables committed before (7457dc3), nothing adjusted.** Full table: `docs/plans/longwave-ozone.md`, section 11; output as it came: `docs/plans/longwave-ozone-entry/`. The unseen columns were not opened. No default, criterion or tuning changed.
+- **Missed, E2:** in 46.1 % (B1) and 42.5 % (B2) of 2000 redrawn samples of the seen columns a row of the owner's four parts breaks; limit 15 %; the 54 terms 32.9 %. The rows are the heat to the ground at 20–40 kg/m² of vapour (B1 −0.91, B2 −1.45 of 1.515 W/m²) and above 40 (+2.01, +1.42 of 2.083).
+- **Missed, O2:** longwave heating by ozone at 7 hPa, +0.17 K/day on the globe and +0.19 in the tropics against RRTMG, limit 0.15; the same for both. Cause not known (an explanation given here first is withdrawn, see entry 4).
+- **Met by both:** all 110 rows of the judging on the seen columns (the doubling row now −0.29 of 0.70, was +0.71), K1 (0 of 71 missed), polar columns of the 54 degree planet, Ben 1's air (+0.63, −0.45 W/m²), air of 137 K. O1 met (largest 0.105 K/day). O3 not tested, no ozone in the program.
+- **Tables** reach down to 116 K; the 54 terms' own values came out again at three states in each interval. On made-up air down to 125 K they change the heating by at most 0.019 K/day. Ozone from 67 152 lines, three classes; 892 lines had no width in air and got the mean one.
+- **Code review (medium):** six findings, five repaired before the reading; the sixth (the judging tool cannot build B1 or B2 yet) matters only if a judging is ever ordered.
+- **Known weakness:** thin, hot, very wet air above 50 hPa, 0.66 K/day rms, unchanged, cause unknown. **Open road:** a new form with few terms by the published method (Hogan & Matricardi 2022).
+- *In plain words:* We tried the last repair of the heat-radiation formula. On our practice columns it now passes every single test, for the first time. But for the heat that moist air sends to the ground it passes so narrowly that with a slightly different set of practice columns it would fail almost every second time. The rule, fixed beforehand, allows one in seven. So we stop here and do not open the columns kept aside for the final judgment.
+
+## 2026-12-28 (longwave-ozone, 4) — Final word of the longwave attempt; choice D read from the papers alone (branches `longwave-ozone`, `longwave-ozone-record`)
+- **Final word** at the head of `docs/plans/longwave-ozone.md`: verdict, cured, cost, known weakness, changed rows, open road. The stop is confirmed; the unseen columns stay closed.
+- **Choice D** (`docs/plans/longwave-choice-d.md`), Hogan & Matricardi 2022. No column of ours computed. From the paper: 32 terms give 0.11 K/day rms from the ground to 4 hPa and 1.38 W/m² rms for the heat sent to the ground; more terms gain little. Speed about 1.6 times today's step (estimate).
+- **Found:** a finished table with 32 terms is published with ecRad (Apache 2.0). It ends at 1.1 bar and 32 g/kg of vapour, and is trained on Earth's air with CO₂ up to 2240 ppm.
+- **Cost (estimates):** half a day to read that table on the seen columns; 2 to 3 worker days and 15 to 20 machine hours to have it in the model; a table for all our planets 6 to 10 days and 50 to 150 h more (guess). The authors' own data (700 GB) do not fit on our disk.
+- **Correction (code review of `tools/lw_ozone_why.py`, three findings):** the statement that the miss of O2 is RRTMG's side and not the form's is withdrawn. The check behind it had the opposite sign (form 0.21 K/day below RRTMG in bare air; 0.19 above in row O2), so it looked at something else. The cause of the 0.17 K/day at 7 hPa is not known. The verdict does not change.
+- **This record holds documents and readings only.** Tools, tables of strengths and four outputs stay on the branch `longwave-ozone`. The six branches with such tables carry a notice since today: sources, AER's terms word for word, research use only, not under the MIT licence.
+- **For the owner:** wait or tune now. Proposal: read the published table for half a day first, then decide.
+- *In plain words:* We closed the last attempt with a one-page verdict. Then we read how the European weather centre builds fast heat-radiation formulas. Its formula for the Earth is free to use and could be tried on our practice columns in half a day. It would not serve thick or very wet air, and a version for all our planets would take a week or two. The owner decides whether the tuning waits.
 
 ## 2026-12-28 (energy-smoothing-repair) — A temperature smoothing that keeps the energy: form found, pass rule written, nothing built (questions 332, 350–352; branch `energy-smoothing-repair`) — CHECKPOINT 1
 
