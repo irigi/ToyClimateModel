@@ -185,6 +185,7 @@ fn star_bands_triples(cols: &[FxColumn], star: &FxStar) -> Vec<[f64; 3]> {
             co2_ppm: c.co2_ppm,
             gravity: None,
             cloud: None,
+            r_liquid: None,
             mu_min: None,
             spectrum: spectrum.clone(),
         })
