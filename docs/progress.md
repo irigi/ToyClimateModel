@@ -13992,6 +13992,8 @@ What each letter means, as it was put to the owner:
 - **G (question 389):** the 59 m/s of item 4 binds only the intermediate (8.83-day) planet; the fast planet's wind is shown beside the published "over 40". The SPEC.md text goes into a PR. The readings of item 4 stay held by the longwave fault below 348 ppm CO2.
 **The computer is restarted this evening (about 22:00 proposed);** long runs start after it.
 
+**Question 398, 29 Dec 16:16:** the sea roughness repair (ladder step 1) had been left out of the list by the coordinator. Advisor and coordinator advise: on, together with A and C, before the tuning, because A, B and C were all measured on top of it. **A default, so it waits for the owner's answer (line H).** The plan of the tuning names at its top every key that will then differ from main, with its pass rule's result, so that the owner approves the whole starting state once. A draft of that plan is being written (branch `tuning-plan`).
+
 ## 2026-12-24 (vegetation-tuning-reading) — Vegetation, land evaporation and the tuning: plants have no resistance in plan or code; vegetation makes the land evaporate more (question 290; branch `vegetation-tuning-reading`)
 
 A reading: code, records, saved output, papers. Nothing built or run; steps 8–10 stay paused. All of it: `docs/plans/vegetation-tuning-reading.md`; tool `tools/vegetation_evaporation.py`.
