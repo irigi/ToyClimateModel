@@ -140,7 +140,7 @@ With the vapour left whole, CO2 hardly matters any more in moist air. The scheme
 Questions 394 and 395, 29 Dec 2026: the fault of today's form is left as a known fault, no further form. One reading follows, **as information: no verdict, no attempt, nothing changed.** Tool `tools/lw_low_co2_few_band.py`.
 
 **What is read, each form once:**
-- **the 54 terms as they stand** (`lw_strengths_full54.json`; the program's own `lw_form = "few_band"` beside it as a check that both are the same form). *They are not on main:* PR #184 is open; they are taken from branch `longwave-ozone` (d515db3);
+- **the 54 terms as they stand** (`lw_strengths_full54.json`; the program's own `lw_form = "few_band"` beside it as a check that both are the same form; program of the information year, a673e03). *They are not on main:* PR #184 is open; they are taken from branch `longwave-ozone` (d515db3);
 - **B1 as frozen, 75 terms** (`lw_strengths_fullB1.json`, commit 7457dc3).
 - The files are checked by sha256, read only, and stay on this machine. Air of vapour, CO2 and nitrogen; no methane, nitrous oxide, ozone.
 - The same 170 columns, 42 rows, limits and seven amounts as section 3, and the layer at sigma 0.053. No other column; `unseen` stays closed.
@@ -157,3 +157,5 @@ Questions 394 and 395, 29 Dec 2026: the fault of today's form is left as a known
 | 30 or more | **it fails at zero CO2 too**; an own table needs more than CO2 in terms of its own |
 
 The number of all rows above the limit is given at every amount as well, beside today's form and the failed repair. The limits come from today's form, so they are wide in hot air (section 3): few rows above them doesn't mean "right".
+
+*A first call broke off before any score was shown or saved:* the program named in the tool (built from 560a695) doesn't know `lw_form`. Only the program was exchanged.

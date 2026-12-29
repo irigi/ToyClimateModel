@@ -29,7 +29,7 @@ SHA = {
     "calibrate_radiation.py": "0212acf7aa0a2e737d0d84b7700518f250334933275f283af90f15de12a06e70",
     "../out/lwfix/hitran/N2-N2_2021.cia": "f0525f75c667802e8dbbfd7054a0a7e07863d8a4ffdb449fe80666bc658c849d",
 }
-PROGRAM = "0bbd4eb39f085a0ded73f6a45b311635adc590eee1d68712bd657d0e805f002e"
+PROGRAM = "d42bd3feb7d24b42d3f5db279a04274aa85fd376c6ac4771accc51586605ce24"  # a673e03, the information year's
 CHORD = {0: 30, 10: 21, 50: 17, 100: 16, 180: 17, 280: 16, 348: 0}  # rows above the limit, the failed repair (longwave-low-co2-chord.txt)
 LBL = {("i4", 0): 10.6, ("i6", 0): 7.5, ("i4", 348): 17.6, ("i6", 348): 12.8}  # line by line at sigma 0.053, K/day, mean column (section 4)
 sha = lambda p: hashlib.sha256(pathlib.Path(p).read_bytes()).hexdigest()
