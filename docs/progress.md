@@ -13209,6 +13209,21 @@ Plan, limits and the first line of the report were pushed before the start: `doc
 
 *In plain words:* two copies of our Earth now run on the coarse grid. They differ only in how fast the smallest swirls are rubbed out. Tomorrow we compare ten years with ten years.
 
+## 2026-12-29 (earth-smoothing) — Earth at T21, smoothing time 12 h against 2.4 h, read: clear gain and clear harm (owner's order; branch `earth-smoothing`)
+
+Information only, no proposal. Tables: `docs/plans/earth-smoothing-t21.md`, section 6. Ten years against ten on today's defaults; allowances pushed (7ca08ae) before the 12 h years were opened.
+
+- **First line by the rule fixed beforehand: clear gain and clear harm.** Gain: rain of the 13 regions, error 0.589 → 0.481 (allowance 0.043). Harm: evaporation of land, 18.8 → 21.5 W m⁻² too much (0.86), and rain of all land, 0.255 → 0.300 (0.021; only just over the bar).
+- **Within the bar, beyond the allowance:** 2 m temperature by region better, 3.36 → 2.94 K; driest land worse, 352 → 375 mm/yr. P4/P5 22 of 25 in both, none lost or gained.
+- **Stable:** largest Courant number 0.553 against 0.534, vertical 0.561 against 0.471, no step above 0.8. **Same speed** (93 min a year, 1 thread).
+- **Spectra: 2.4 h is "too strong" at T21** at 200 and 850 hPa: at l 16–21 it leaves 0.11 and 0.13 of the energy of our T42 Earth, 12 h leaves 0.71 and 0.83. Nothing piles up with 12 h.
+- **Made energy:** +0.083 → +0.010 W m⁻². At T42 the step went the same way, but there from −0.02 to −0.055.
+- **As at T42:** more high, less low and middle cloud, wetter driest land. **Only at T21:** stronger eddies and jets, more rain on the globe (+0.10 mm/day).
+- **Looked at afterwards:** two thirds of the gain is India (0.36 → 0.94 of the observed rain), a box of three cells. Cause unknown, as for the wetter land.
+- The long T42 test is not started; it waits for question 396.
+
+*In plain words:* on the coarse grid our usual smoothing rubs out swirls that the grid could carry. With weaker smoothing the storms are livelier, India gets its monsoon rain, and temperatures fit better. But the land, already too wet, gets a little wetter still. So it is a trade, not a plain win.
+
 ## 2026-12-24 (vegetation-tuning-reading) — Vegetation, land evaporation and the tuning: plants have no resistance in plan or code; vegetation makes the land evaporate more (question 290; branch `vegetation-tuning-reading`)
 
 A reading: code, records, saved output, papers. Nothing built or run; steps 8–10 stay paused. All of it: `docs/plans/vegetation-tuning-reading.md`; tool `tools/vegetation_evaporation.py`.

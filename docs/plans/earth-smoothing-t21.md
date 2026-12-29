@@ -75,3 +75,112 @@ With four years the slope rests on four points and its error is itself uncertain
 - *It is weak:* four years against two have 0.87 of the chance error of two against two, so hardly less than the T42 reading had. A change of the balance at the top below about 0.5 W m⁻² or of the driest land's rain below about a sixth would not be seen. "No change seen" is then no proof that the step does nothing.
 
 **Decided:** questions 355 and 356 in all points; the vertical limit and the 5 K are accepted as written.
+
+## 6. Result (read once on 2026-12-29; information only, no proposal)
+Both runs ended with return code 0 after 12 years, in 18.8 h. The allowances were pushed at 11:22 (7ca08ae), before the 12 h years were opened. Halves of the unchanged run against each other: 0 of 39 rows beyond.
+
+**First line by the rule of section 4: CLEAR GAIN AND CLEAR HARM. Gain: rain of the 13 regions. Harm: too much evaporation of land; too much rain on land.**
+
+### 6.1 Rows of the Earth sheet
+Errors, smaller is better:
+
+| row | 2.4 h | 12 h | change | allowance | word | chance error 2.4 h; 12 h |
+|---|---|---|---|---|---|---|
+| evaporation by region and month, W m-2 | 29.3 | 30.6 | +1.3 | 1.49 | no change seen | 0.47; 0.39 |
+| sensible heat by region, W m-2 | 31.0 | 31.0 | -0.0 | 1.08 | no change seen | 0.34; 0.35 |
+| evaporation of Amazon and Congo, W m-2 | 1.3 | 2.8 | +1.5 | 1.54 | no change seen | 0.48; 0.59 |
+| evaporation of land, distance from the reference, W m-2 | 18.8 | 21.5 | +2.7 | 0.86 | **worse beyond the allowance** | 0.27; 0.34 |
+| runoff share of land rain | 0.106 | 0.106 | -0.000 | 0.0089 | no change seen | 0.0028; 0.0045 |
+| 2 m temperature by region and month, K | 3.36 | 2.94 | -0.42 | 0.232 | **better beyond the allowance** | 0.072; 0.100 |
+| too warm in local summer, all land (may be negative: colder), K | 1.09 | 1.07 | -0.03 | 0.220 | no change seen | 0.069; 0.076 |
+| rain, all land, \|ln\| | 0.255 | 0.300 | +0.045 | 0.0212 | **worse beyond the allowance** | 0.0066; 0.0090 |
+| rain, 13 regions, \|ln\| | 0.589 | 0.481 | -0.108 | 0.0431 | **better beyond the allowance** | 0.0135; 0.0115 |
+| rain, driest class, \|ln\| | 1.094 | 1.159 | +0.064 | 0.0392 | **worse beyond the allowance** | 0.0123; 0.0276 |
+| rain map, 1 - correlation | 0.254 | 0.240 | -0.014 | 0.0155 | no change seen | 0.0049; 0.0087 |
+| net balance at the top, W m-2 | 0.54 | 0.26 | -0.28 | 0.376 | no change seen | 0.118; 0.045 |
+
+Values:
+
+| row | 2.4 h | 12 h | change | allowance | word | chance error 2.4 h; 12 h |
+|---|---|---|---|---|---|---|
+| jet, north, Dec-Feb, 200 hPa, m/s | 39.2 | 41.5 | +2.3 | 0.97 | **higher** | 0.30; 0.41 |
+| its latitude, deg | 33.5 | 33.4 | -0.0 | 1.32 | no change seen | 0.41; 0.32 |
+| jet, south, Jun-Aug, m/s | 41.5 | 44.7 | +3.2 | 1.17 | **higher** | 0.37; 0.30 |
+| its latitude, deg | -33.0 | -32.8 | +0.2 | 1.19 | no change seen | 0.37; 0.22 |
+| eddy kinetic energy, globe, m2/s2 | 64.8 | 70.3 | +5.5 | 1.19 | **higher** | 0.37; 0.42 |
+| the same, 30-60N, m2/s2 | 81.9 | 89.5 | +7.6 | 2.72 | **higher** | 0.85; 0.39 |
+| the same, 30-60S, m2/s2 | 73.1 | 84.3 | +11.2 | 2.04 | **higher** | 0.64; 0.43 |
+| kinetic energy lost by the smoothing, W m-2 | 3.059 | 2.530 | -0.529 | 0.0389 | **lower** | 0.0122; 0.0078 |
+| energy made in the air (minus: lost), W m-2 | 0.0827 | 0.0095 | -0.0732 | 0.00414 | **lower** | 0.00130; 0.00050 |
+| rain, globe, mm/day | 3.218 | 3.318 | +0.100 | 0.0187 | **higher** | 0.0058; 0.0037 |
+| rain, driest class, mm/yr | 352 | 375 | +23 | 13.8 | **higher** | 4.3; 10.4 |
+| latent heat, globe, W m-2 | 92.8 | 95.7 | +2.9 | 0.55 | **higher** | 0.17; 0.12 |
+| sensible heat, globe, W m-2 | 7.2 | 6.2 | -1.1 | 0.18 | **lower** | 0.06; 0.06 |
+| sensible heat, open sea, W m-2 | 2.5 | 2.0 | -0.5 | 0.22 | **lower** | 0.07; 0.10 |
+| latent heat, open sea, W m-2 | 113.6 | 117.4 | +3.8 | 1.04 | **higher** | 0.32; 0.21 |
+| convective share of the rain | 0.179 | 0.171 | -0.008 | 0.0028 | **lower** | 0.0009; 0.0016 |
+| cloud cover | 0.610 | 0.611 | +0.001 | 0.0015 | no change seen | 0.0005; 0.0008 |
+| low cloud | 0.410 | 0.396 | -0.014 | 0.0027 | **lower** | 0.0008; 0.0005 |
+| middle cloud | 0.242 | 0.226 | -0.016 | 0.0017 | **lower** | 0.0005; 0.0004 |
+| high cloud | 0.401 | 0.417 | +0.016 | 0.0024 | **higher** | 0.0007; 0.0009 |
+| cloud water and ice, g m-2 | 70.2 | 70.1 | -0.1 | 0.32 | no change seen | 0.10; 0.13 |
+| outgoing longwave, W m-2 | 233.8 | 234.9 | +1.1 | 0.32 | **higher** | 0.10; 0.08 |
+| absorbed sunlight, W m-2 | 235.8 | 236.6 | +0.8 | 0.18 | **higher** | 0.06; 0.11 |
+| cloud effect on sunlight, W m-2 | -53.9 | -53.2 | +0.7 | 0.22 | **higher** | 0.07; 0.10 |
+| cloud effect on longwave, W m-2 | 28.9 | 27.8 | -1.0 | 0.14 | **lower** | 0.04; 0.05 |
+| humidity on rainless days, driest class | 0.389 | 0.385 | -0.004 | 0.0100 | no change seen | 0.0031; 0.0035 |
+| grid-point storm index | 1.75 | 1.68 | -0.07 | 0.188 | no change seen | 0.059; 0.033 |
+
+P4/P5: 22 of 25 rows pass in both; none lost, none gained.
+
+- **The harm on land rain is close to the bar:** 2.1 allowances, the bar is 2. The evaporation of land has 3.1, the gain in the regions 2.5.
+- Better by one to two allowances: 2 m temperature by region (1.8). Worse by one to two: rain on the driest land (1.6).
+- 5 of 12 error rows and 21 of 27 values change. About two of 39 would by chance.
+
+### 6.2 Stability and speed, years 3 to 12
+| | 2.4 h | 12 h |
+|---|---|---|
+| largest horizontal Courant number; median day | 0.534; 0.343 | 0.553; 0.361 |
+| largest vertical; median day | 0.471; 0.200 | 0.561; 0.233 |
+| steps above 0.8; above 1 (both numbers) | 0; 0 | 0; 0 |
+| skin, K | 181.0–334.8 | 187.3–333.7 |
+| air, K (snapshots) | 162.7–316.9 | 162.2–317.1 |
+| minutes a year, 1 thread | 92.7 | 93.0 |
+
+### 6.3 Spectra, last waves l 19–21
+| | 2.4 h | 12 h |
+|---|---|---|
+| 200 hPa: / power law; / three before; word | 0.06; 0.15; "cut hard" | 0.35; 0.41; "neither" |
+| 850 hPa: the same | 0.05; 0.15; "cut hard" | 0.36; 0.40; "neither" |
+| l 16–21 / our T42 Earth, 200 hPa; 850 hPa | 0.11; 0.13 | 0.71; 0.83 |
+
+- **By the frozen rule the smoothing with 2.4 h is "too strong" at T21,** at both heights. No energy piles up with 12 h.
+- With 2.4 h the loss reaches far down: at l = 15 only 0.43 (200 hPa) of the T42 energy is left, with 12 h 0.90.
+- Both T21 runs have more energy than T42 in the longest waves (l 1–7 at 200 hPa); with 12 h somewhat less.
+
+### 6.4 Made energy
+**+0.083 W m⁻² with 2.4 h, +0.010 with 12 h** (made, in every one of the ten years). The step from 2.4 h to 12 h goes the same way as at T42 (there from −0.02 to −0.055, energy lost). So the nearly closed balance at 12 h may be two errors that cancel; it was not taken apart here.
+
+### 6.5 Beside T42
+| | T21, ten years against ten | T42, two against two |
+|---|---|---|
+| the same direction, beyond the allowance in both | high cloud +0.016, low −0.014, middle −0.016; driest land wetter (352 → 375 mm/yr) | +0.021, −0.011, −0.008; 303 → 375 (observed 116) |
+| the same sign, at T42 within the allowance | evaporation of land +2.7 W m⁻² | +1.0 ± 0.9 |
+| only at T21 | eddies +5.5 m² s⁻², jets +2.3 and +3.2 m/s, rain of the globe +0.10 mm/day | no change seen |
+| not the same sign | rain of the regions better | +0.045 ± 0.061, no change seen |
+
+### 6.6 Added afterwards, no words (`tools/earth_smoothing_t21_after.py`)
+- Land: rain 996 → 1042 mm/yr (reference 772); latent heat 58.4 → 61.1 W m⁻² (39.5). Both were too high and rise further.
+- **The gain in the regions is mostly India:** rain 0.36 → 0.94 of the observed, about two thirds of the gain of the row. Australia (1.77 → 1.14) and southern Africa (2.07 → 1.48) help too. Central Asia (2.00 → 2.50) and Europe (1.12 → 1.30) get worse.
+- 2 m temperature: India +3.8 → +2.3 K, eastern US +4.3 → +2.5; Europe +2.1 → +2.8.
+- Years 3–7 and 8–12 taken alone give the same signs in all five rows looked at (evaporation of land, rain of land, regions and driest land, temperature).
+
+### 6.7 What it does not show
+- Whether 12 h is the best value: no third value was run. Whether a longer step or another order of the smoothing would do better.
+- An answer of the ocean: the sea surface is prescribed.
+- **Why** land gets wetter and India gains its rain: cause unknown. Nothing was tested.
+- T21 and T42 differ also in the roughness of the sea (repaired at T42 only), so "only at T21" may partly come from that.
+- Not read: daily station rows, storms, 10 m air over the sea. The regions have 3 to 25 cells; India, Australia, southern Africa, Arabia and SW US have only 3 each, so the gain rests on few cells.
+- The energy repair was in neither run. It changes the smoothing itself, so these numbers belong to the smoothing of today.
+
+*Expected and found:* "too strong", more energy near the cut-off, a little higher Courant number and the clouds came as expected. **Not as expected:** I guessed no sign for rain and temperature, and both changed. The smoothing takes less kinetic energy out (3.06 → 2.53), as at T42 (1.71 → 1.31).
