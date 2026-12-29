@@ -13130,6 +13130,46 @@ All of it: `docs/plans/planet-item-rules.md`. **Proposals, no verdict.** No mode
 
 **In plain words.** We wrote down what each of the four planet tests must show before we run them. Two of them look hard already: one planet blows five times harder than in the study, and in another the clouds have almost no room left to grow. Planets with a dark side also freeze so slowly there that our own rule for "settled" can never be met, so someone must decide how to judge them. One planet's test run broke down after 138 days: high up lies hot air on top of cold air, and our way of stepping forward in time cannot follow that with 20-minute steps. The rain and the wind were not to blame. And the hot air itself is our mistake: on planets without carbon dioxide our formula forgets that water vapour can cool the high air.
 
+## 2026-12-29 (planet-item-rules) — Item 5, information pair read: the Sun's planet freezes, the red star's stays open; the expected sign, which says little (questions 374, 379, 381)
+
+**Information, not the judged run; no verdict.** T21, 1122 W/m² (82.5 %), our own ice and snow, program aa0e175. Read once with the frozen rule (`tools/planet_items.py item5`); all numbers agree with `out/info46/done.txt`, 13 + 25 whole years, all with exit code 0. The further numbers come from `tools/item5_reading.py`, written after the rule's result was seen. No rule, default or program changed, no run started. origin/main (3172cb3) taken in, both sides' entries kept.
+
+- **By the rule's words:** Sun *frozen* (ice on at least 99 % in years 9 to 13). Red star *open*: ten-year trend +0.0164 K/yr (limit 0.02), balance +0.246 W/m² (0.3), ice at most 6.2 %, nothing thrown away at the ice cap.
+
+| last year, whole planet | Sun, ours (year 13) | Sun, paper | red star, ours (year 25) | red star, paper |
+|---|---|---|---|---|
+| T_s | 206.8 K, still falling 0.6 K/yr | about 210 K | 289.1 K | **about 270 K** |
+| ice | 100 % | 100 % | 6.2 %, as one cap per pole down to 70° | cap down to about 38° |
+| albedo at the top | 0.710 | – | 0.178 | – |
+| net at the top | −9.6 W/m² | – | +1.0 (ten years: +0.19) | – |
+
+Paper: Shields et al. (2013), Fig. 8, p. 51, read from the drawing (about 1 K, 1°) and drawn straight between its points at 80 and 85 %, because it has none at 82.5 %.
+
+- **The red star's planet is about 19 K warmer than the paper's, with far less ice.** At 82.5 % it looks like the paper's at 90 % (288 K, 59°). Our brighter ice can't be the reason: it cools. **Cause unknown.** Meaning for the *size* [guess]: if this lead of about 7 points lasts down to the freezing point, the red star's planet freezes near 65 % instead of 73 %, and the distance could exceed the accepted 25 points. The Sun's threshold in our model is unknown too; only that it lies above 82.5 %.
+
+**What differs from the paper, and which way it pushes**
+
+| | effect | how known |
+|---|---|---|
+| ice and snow, Sun | ours is brighter: albedo at the ground of the frozen planet 0.757, with the paper's values 0.679, so 20 W/m² less sunlight taken up. Makes the freezing **easier** | 0.757 measured from the saved surface fluxes; the rest computed from it with the snow cover in the restart |
+| ice and snow, red star | at most 0.14 W/m² (0.3 with very clear air): hardly anything, only 5 % of its light is visible and little ice is there | upper estimate |
+| would the Sun's planet freeze with the paper's values? | probably yes, some years later: in years 1 to 7 it loses 153 W/m² × years, the extra light is at most 58. The frozen planet would settle near 211 K, far below melting | upper estimate from the saved maps; the run may still answer otherwise |
+| ocean | 50 m, no currents, as in the paper | no difference |
+| longwave | fitted at 260 to 300 K; the Sun's planet leaves that range in year 5, when half of it is already ice. So it can matter for the last part of the freezing and for 207 K, less for the start | range against the run's T_s: measured; size of the effect: not known |
+| grid, smoothing | 5.6°, 26 levels, ∇⁸ 2.4 h; the ice edge moves in steps of 5.6° | effect not measured; T42 not run |
+| length | paper 40 years, ours 13 and 25, ended by the rule | our Sun's planet is still cooling |
+| CH₄ | in the paper, not in ours: ours a little colder | guess |
+
+- **Did the red star pass by scatter? No, the trend falls.** Year by year from year 10: 0.297, 0.238, 0.190, 0.153, 0.130, 0.104, 0.091, 0.077, 0.069, 0.063, 0.058, 0.050, 0.044, 0.033, 0.023, 0.016 K/yr: smaller every time. The last five years alone: −0.001 ± 0.060. A smooth approach fitted to all years (time 5.2 years, end 289.05 K) crosses the limit in years 24 to 25 as well; it falls a little too fast in years 18 to 23. The scatter of single years (0.055 K) moves a ten-year trend by about 0.006 K/yr, so chance decides only *which* year passes, by one or two.
+  - What is less firm: the error of the last trend is ±0.019, so with the error counted it would not pass; the rule judges the error for nothing (366). The balance went from +0.115 to +0.246 in one year, because year 25 alone had +1.0 W/m² at the top.
+- **What the judged pair needs:** (1) the key for the paper's ice and snow, specified in six points, not built; it changes the program, so a new frozen binary with the old bits when off; (2) two new cases; (3) a queue that allows 49 years, today's has 40; (4) the repairs and the tuning first, as decided.
+- **Hours** (measured: 1196 s per year for the Sun, 1064 s for the red star, 4 threads; this pair 4.3 + 7.4 h): Sun 15 to 25 years = 5 to 8 h, red star 25 to 35 years = 7 to 10 h [estimates]; at the limit of 49 years 16 and 14.5 h. The size afterwards, about 8 runs: 50 to 80 h [guess; close to the threshold they are slow].
+- **Unclear in the rule (381; nothing changed):** a) the table has no line for *one planet frozen or open, the other undecided* after 49 years. b) A planet settled with ice between 90 and 99 % is neither open nor frozen; it ends as undecided, and a) applies. c) "Settled" is looked at after every year and the first pass counts; several looks make a pass by luck easier. Here it did no harm. *Recommended:* a) and b) "undecided, no next pair, ask"; c) leave it, but print the trends of all years beside the pass. To be decided before the judged run.
+
+*Figure `docs/figures/item5_info_pair.png`:* top left, the Sun's planet falls from 283 to 207 K in 13 years, the red star's climbs from 286 to 289 K and flattens, well above the paper's dashed 270 K. Top right, ice: the Sun's grows ever faster to 100 % in year 9, the red star's shrinks from 9 to 6 %. Bottom left, the red star's ten-year trend with error bars falls into the grey band of the limit in year 25. Bottom right, the heat the Sun's planet loses (solid) stays above the most that the paper's darker ice could give back (dashed) until year 8, when it is nearly frozen over; there the lines meet, because a frozen planet with darker ice would settle warmer.
+
+**In plain words.** We gave the same water planet the same amount of light, once from the Sun and once from a small red star. Under the Sun it froze over completely in nine years; under the red star it stayed open, as in the study. But our ice is whiter than the study's, which helps this result, so it proves little; the real test needs the study's ice. By our estimate the Sun's planet would freeze even then, only later. One thing we did not expect: our planet at the red star is about 19 degrees warmer than the study's, and we do not know why.
+
 ## 2026-12-28 (planet-items-unjudged) — P7 items 4, 5, 6 and THAI Hab 1 were never judged: what each needs (reading; branch `planet-items-unjudged`)
 
 No run, no build, no verdict, no changed criterion. All of it, first page for the owner's end report: `docs/plans/planet-items-unjudged.md`.

@@ -304,6 +304,7 @@ AD Leo's measured quiet spectrum, the file the paper names (p. 12; Segura et al.
 - *The Sun's planet frozen and AD Leo's open:* the expected sign. **It says little**, and is not written down as support for the model.
 - *Both frozen or both open, or neither after 40 years:* no sign. No further pair is started; I ask.
 - The year in which a planet freezes is not compared between the two: a start from the same warm ocean says nothing on thresholds.
+- **Read on 29 Dec (information, no verdict; nothing above changed):** the Sun's planet froze over (year 9; five years in a row by year 13), AD Leo's stayed open and settled (year 25). The expected sign, so by the line above it says little. Numbers, albedo, hours and unclear wording: `docs/progress.md`, "2026-12-29 (planet-item-rules)".
 
 **The old 70 m/s and the new number.** Old [run with the fault of the longwave at zero CO2]: `climatology/zonal_u.npy` of the run `hm18_fix` (time and zonal mean on the model's own levels, days 900 to 1800), mass mean of the levels with sigma 0.2 to 0.3 (about 200 to 300 hPa), area mean from 60° S to 60° N: 69.6 m/s. The new tool repeats it (`planet_items.py old`: 69.6). The paper's quantity is the same kind, the zonal-mean wind of its Fig. 9 (p. 31), on pressure levels and also for the halves east and west of the star. The tool prints both ways for every planet. Two differences stay: the paper's "at most about 14" is read off a colour scale, and its figure shows the warmer planet of the star (7.65 days, 1575 W/m²), not ours (8.83 days, 1299 W/m²).
 
