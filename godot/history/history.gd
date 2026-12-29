@@ -8,7 +8,7 @@ extends Node
 ## The pictures' raster: 0.25°, finer than a screen pixel of the whole globe is not needed.
 const RASTER_W := 1440
 const RASTER_H := 720
-const ORDER := ["relief", "plates", "crust", "crust_age", "seafloor_age"]
+const ORDER := ["relief", "plates", "crust", "crust_age", "seafloor_age", "belts"]
 const AGE_RAMP := ["#8c1d18", "#d9482b", "#f4a259", "#f7e08a", "#b5d99c", "#5fb3a1", "#3a7ca5", "#2f4b8a", "#3b2a63"]
 const LAYERS := {
 	"relief": {"title": "Relief",
@@ -21,7 +21,16 @@ const LAYERS := {
 		"caption": "Time since the crust was made (Myr), cells as they are. All continental crust is given an age of 2000 Myr at the start."},
 	"seafloor_age": {"title": "Sea-floor age", "edges": [10, 20, 40, 60, 80, 100, 150, 200, 300], "ramp": AGE_RAMP, "land": "#9a9a94",
 		"caption": "Age of the oceanic crust (Myr), cells as they are; continental crust is grey. Young floor lies along the spreading ridges."},
+	"belts": {"title": "Mountain belts", "edges": [5, 20, 50, 100, 200, 400], "ramp": ["#5a1a10", "#a3341d", "#d9693a", "#eda565", "#f3cf9b", "#e6dcc0", "#cfc9b4"],
+		"land": "#9a9a94", "sea": "#4b6b8a",
+		"caption": "Time since the last mountain building (Myr), cells as they are: where continental crust collided. Grey: continental crust never folded; blue: sea floor."},
 }
+## Edge kinds in the order of Rust's numbers: at rest, spreading, sinking, sliding.
+const EDGE_COLOURS := ["#9a9a9a", "#ff4d3d", "#2454ff", "#ffd23f"]
+const EDGE_NAMES := ["", "spreading: plates part", "sinking: plates converge", "sliding: plates pass"]
+const EDGE_NOTE := "Edges: Bird (2003), sliding if the motion is within 20° of the edge's direction, which is taken over three cells around. Lines are drawn 90 km wide."
+## Arrows show where the plate would carry a place in this time.
+const ARROW_MYR := 10.0
 const SPEEDS := [2.5, 5.0, 10.0, 20.0]  # moments per second
 
 var host: Node  # main.gd
@@ -40,6 +49,12 @@ var projection := 0
 var playing := false
 var speed := 2
 var play_clock := 0.0
+var show_edges := true
+var show_motion := false
+var show_hotspots := true
+var arrows := PackedFloat64Array()
+var hotspots := PackedFloat64Array()
+var events := []
 var picked = null  # Vector2(lat, lon) or null
 ## "" when the last picture was drawn, else what failed.
 var last_status := ""
@@ -82,6 +97,9 @@ func open_world(path: String) -> bool:
 		return false
 	world = path
 	info = history.get_info()
+	hotspots = history.get_hotspots()
+	events = history.get_events()
+	ui.ticks.queue_redraw()
 	playing = false
 	picked = null
 	moment = 0
@@ -101,6 +119,7 @@ func open_world(path: String) -> bool:
 func set_visible(on: bool) -> void:
 	panel.visible = on
 	bar.visible = on
+	ui.marks.visible = on
 	ui.label_box.visible = on and layer == "relief"
 	if not on:
 		playing = false
@@ -131,6 +150,8 @@ func toggle_play() -> void:
 
 ## Play: the moment follows the clock; a slow machine leaves moments out, not frames. Stops at the end.
 func process(dt: float) -> void:
+	if show_motion or show_hotspots:
+		ui.marks.queue_redraw()  # the globe may have turned
 	if not playing:
 		return
 	play_clock += dt * SPEEDS[speed]
@@ -177,8 +198,9 @@ func colours(id: String) -> PackedColorArray:
 			out.append(Color(c))
 	elif d.has("edges"):
 		out = host.explorer._ramp(d["ramp"], d["edges"].size() + 1)
-		if d.has("land"):
-			out.append(Color(d["land"]))
+		for extra in ["land", "sea"]:
+			if d.has(extra):
+				out.append(Color(d[extra]))
 	return out
 
 
@@ -209,6 +231,16 @@ func refresh() -> void:
 		cols.resize(33)
 		_set_param("colors", cols)
 		_set_param("style", 2)
+	_set_param("has_particles", show_edges)
+	if show_edges:
+		var lines: Image = history.get_edges(moment, PackedColorArray(EDGE_COLOURS.map(func(c): return Color(c))))
+		if lines == null:
+			last_status = "no edges for moment %d" % moment
+		else:
+			_set_tex("edges", ["particles"], lines)
+	if show_motion:
+		arrows = history.get_arrows(moment, ARROW_MYR)
+	ui.marks.queue_redraw()
 	ui.status.text = last_status
 	_sync_ui()
 
@@ -218,17 +250,44 @@ func _sync_ui() -> void:
 	ui.slider.set_value_no_signal(moment)
 	ui.time.text = "%s of %s Myr" % [String.num(info.times[moment]), String.num(info.times[-1])]
 	ui.now.text = "%d plates. Sea level %+.0f m against the start." % [info.plates[moment], info.sea_level[moment] - info.sea_level[0]]
-	ui.caption.text = LAYERS[layer]["caption"]
+	ui.caption.text = LAYERS[layer]["caption"] + ("\n" + EDGE_NOTE if show_edges else "")
+	ui.event.text = _event_text()
 	ui.label_box.visible = panel.visible and layer == "relief"
-	if ui.legend.get_meta("layer", "") != layer:
-		ui.legend.set_meta("layer", layer)
+	var key := "%s %s %s %s" % [layer, show_edges, show_motion, show_hotspots]
+	if ui.legend.get_meta("key", "") != key:
+		ui.legend.set_meta("key", key)
 		_build_legend()
 	_show_point()
+
+
+## The last join or split up to the moment shown.
+func _event_text() -> String:
+	var last = null
+	for e in events:
+		if e["time"] > info.times[moment] + 1e-6:
+			break
+		last = e
+	if last == null:
+		return "No plates joined or split yet."
+	var what: String = {"join": "plate %d joined plate %d", "suture": "plate %d broke off plate %d along an old seam",
+			"cut": "plate %d split off plate %d", "transform": "plate %d broke off plate %d along old sea floor, which now sinks"}[last["kind"]]
+	return "Last event, %s Myr: %s." % [String.num(last["time"]), what % [last["other"], last["plate"]]]
 
 
 func _build_legend() -> void:
 	for c in ui.legend.get_children():
 		c.queue_free()
+	_build_layer_legend()
+	if show_edges:
+		for k in [1, 2, 3]:
+			_legend_row(Color(EDGE_COLOURS[k]), EDGE_NAMES[k])
+	if show_hotspots:
+		_legend_row(HOTSPOT_COLOUR, "ring: hotspot (does not move)")
+	if show_motion:
+		_legend_row(Color.WHITE, "arrow: the plate's way in %d Myr" % ARROW_MYR)
+
+
+func _build_layer_legend() -> void:
 	if layer == "plates":
 		return
 	var cols: PackedColorArray
@@ -256,7 +315,9 @@ func _build_legend() -> void:
 			t = "%d – %d" % [edges[k - 1], edges[k]]
 		_legend_row(cols[k], t)
 	if LAYERS[layer].has("land"):
-		_legend_row(Color(LAYERS[layer]["land"]), "continental crust")
+		_legend_row(Color(LAYERS[layer]["land"]), "other continental crust" if layer == "belts" else "continental crust")
+	if LAYERS[layer].has("sea"):
+		_legend_row(Color(LAYERS[layer]["sea"]), "sea floor")
 
 
 func _legend_row(c: Color, text: String) -> void:
@@ -267,6 +328,54 @@ func _legend_row(c: Color, text: String) -> void:
 	row.add_child(sw)
 	row.add_child(_label(text, 12, false))
 	ui.legend.add_child(row)
+
+
+# ---------------------------------------------------------------- marks over the picture
+
+const HOTSPOT_COLOUR := Color(1.0, 0.35, 0.95)
+
+
+## Hotspots and motion arrows, at their places on the globe or map.
+func _draw_marks() -> void:
+	var m: Control = ui.marks
+	if show_motion:
+		for i in range(0, arrows.size(), 4):
+			var a = _at(arrows[i], arrows[i + 1])
+			var b = _at(arrows[i + 2], arrows[i + 3])
+			# not across the seam of a flat map
+			if a == null or b == null or a.distance_to(b) > 200.0:
+				continue
+			for style in [[Color.BLACK, 4.0], [Color.WHITE, 1.8]]:
+				m.draw_line(a, b, style[0], style[1], true)
+				if a.distance_to(b) > 3.0:
+					var back: Vector2 = (a - b).normalized() * 7.0
+					m.draw_line(b, b + back.rotated(0.5), style[0], style[1], true)
+					m.draw_line(b, b + back.rotated(-0.5), style[0], style[1], true)
+	if show_hotspots:
+		for i in range(0, hotspots.size(), 2):
+			var p = _at(hotspots[i], hotspots[i + 1])
+			if p != null:
+				m.draw_arc(p, 7.0, 0.0, TAU, 24, Color.BLACK, 5.0, true)
+				m.draw_arc(p, 7.0, 0.0, TAU, 24, HOTSPOT_COLOUR, 2.5, true)
+
+
+## The place on the screen, or null behind the globe or under the panel.
+func _at(lat: float, lon: float):
+	var p = host.lat_lon_to_screen(lat, lon)
+	return null if p == null or p.x < host.CONTENT_LEFT else p
+
+
+## Ticks over the slider: joins above, splits below.
+func _draw_ticks() -> void:
+	var t: Control = ui.ticks
+	if info.is_empty() or info.times[-1] <= 0.0:
+		return
+	# the slider's knob keeps half its width from the ends
+	var knob: float = ui.slider.get_theme_icon("grabber").get_width()
+	for e in events:
+		var x: float = knob / 2.0 + e["time"] / info.times[-1] * (t.size.x - knob)
+		var join: bool = e["kind"] == "join"
+		t.draw_line(Vector2(x, 1.0 if join else t.size.y - 8.0), Vector2(x, 8.0 if join else t.size.y - 1.0), Color(EDGE_COLOURS[2 if join else 1]).lightened(0.25), 2.0)
 
 
 # ---------------------------------------------------------------- a clicked place
@@ -294,6 +403,11 @@ func _show_point() -> void:
 		lines.append("of it %.1f km from a hotspot" % (d["plume"] / 1000.0))
 	if not is_nan(d["belt"]):
 		lines.append("last mountain building %.1f Myr before" % d["belt"])
+	if d.has("speed_cm_per_yr"):
+		lines.append("the plate moves %.1f cm a year here" % d["speed_cm_per_yr"])
+	if d.has("edge_kind"):
+		lines.append("edge with plate %d, %s, %.1f cm a year (%.0f° to the edge)" % [d["edge_other"],
+				["at rest", "spreading", "sinking", "sliding"][d["edge_kind"]], d["edge_speed_cm_per_yr"], absf(d["edge_angle"])])
 	ui.point.text = "\n".join(lines)
 
 
@@ -341,20 +455,38 @@ func _build_ui(ui_layer: CanvasLayer) -> void:
 		ui.proj.add_item(n)
 	ui.proj.item_selected.connect(set_projection)
 	box.add_child(ui.proj)
+	for c in [["edges", "Plate edges by kind", func(on): show_edges = on; refresh()],
+			["motion", "Plate motion", func(on): show_motion = on; refresh()],
+			["hotspots", "Hotspots", func(on): show_hotspots = on; refresh()]]:
+		var b := CheckBox.new()
+		b.text = c[1]
+		b.toggled.connect(c[2])
+		ui[c[0]] = b
+		box.add_child(b)
+	ui.edges.set_pressed_no_signal(show_edges)
+	ui.hotspots.set_pressed_no_signal(show_hotspots)
 	ui.now = _label("", 12)
 	box.add_child(ui.now)
+	ui.event = _label("", 12)
+	box.add_child(ui.event)
 	ui.legend = VBoxContainer.new()
 	ui.legend.add_theme_constant_override("separation", 1)
 	box.add_child(ui.legend)
+	ui.point = _label("", 13)
+	box.add_child(ui.point)
 	ui.caption = _label("", 12)
 	ui.caption.modulate = Color(1, 1, 1, 0.8)
 	box.add_child(ui.caption)
-	ui.point = _label("", 13)
-	box.add_child(ui.point)
 	ui.status = _label("", 13)
 	ui.status.add_theme_color_override("font_color", Color(1, 0.5, 0.4))
 	box.add_child(ui.status)
 	box.add_child(_label("Click a place for its values. Space plays, arrows step, M globe/map.", 11))
+
+	ui.marks = Control.new()
+	ui.marks.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	ui.marks.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	ui.marks.draw.connect(_draw_marks)
+	ui_layer.add_child(ui.marks)
 
 	# on the picture itself, so that it is in every screenshot
 	ui.label_box = PanelContainer.new()
@@ -392,6 +524,12 @@ func _build_ui(ui_layer: CanvasLayer) -> void:
 	ui.slider.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	ui.slider.value_changed.connect(func(v): set_moment(int(v)))
 	row.add_child(ui.slider)
+	ui.ticks = Control.new()
+	ui.ticks.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	ui.ticks.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	ui.ticks.draw.connect(_draw_ticks)
+	ui.slider.add_child(ui.ticks)
+	ui.slider.tooltip_text = "Marks above: plates joined; below: a plate split"
 	ui.time = _label("", 14, false)
 	ui.time.custom_minimum_size = Vector2(150, 0)
 	ui.time.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT

@@ -40,19 +40,53 @@ func run() -> int:
 	var n: int = h.info.times.size()
 	for id in h.ORDER:
 		var failed := []
+		var t0 := Time.get_ticks_usec()
 		for t in n:
 			h.layer = id
 			h.set_moment(t)
 			if h.last_status != "":
 				failed.append(h.last_status)
-		_report("%s: %d moments draw" % [id, n], failed.is_empty(), "; ".join(failed.slice(0, 3)))
+		_report("%s: %d moments draw" % [id, n], failed.is_empty(),
+				"; ".join(["%.1f ms each on the processor" % ((Time.get_ticks_usec() - t0) / 1000.0 / n)] + failed.slice(0, 3)))
 	_report("a moment that does not exist gives nothing", h.history.get_relief(n) == null and h.history.get_point(n, 0.0, 0.0).is_empty())
+	_marks(n)
 	await _clicks(n)
 	await _layout()
 	_keys(n)
 	_reopen(n)
 	print("toyclim history-check: %d failed" % bad)
 	return bad
+
+
+## Edges, arrows, hotspots and events of every moment.
+func _marks(n: int) -> void:
+	var cols := PackedColorArray(h.EDGE_COLOURS.map(func(c): return Color(c)))
+	var no_lines := []
+	var short_arrows := []
+	for t in n:
+		var img: Image = h.history.get_edges(t, cols)
+		if img == null or img.get_used_rect().size.x < 100:
+			no_lines.append(t)
+		var a: PackedFloat64Array = h.history.get_arrows(t, 10.0)
+		if a.size() != 4 * 162:
+			short_arrows.append(t)
+	_report("edges: %d moments draw" % n, no_lines.is_empty(), str(no_lines.slice(0, 5)) if not no_lines.is_empty() else "")
+	_report("motion: 162 arrows at every moment", short_arrows.is_empty(), str(short_arrows.slice(0, 5)) if not short_arrows.is_empty() else "")
+	_report("hotspots and events read", h.hotspots.size() == 20 and h.events.size() > 0, "%d hotspots, %d events" % [h.hotspots.size() / 2, h.events.size()])
+	h.set_moment(n - 1)
+	# a click on a line names the edge
+	var lines: Image = h.history.get_edges(n - 1, cols)
+	var named := 0
+	for x in range(0, h.RASTER_W, 40):
+		for y in range(60, h.RASTER_H - 60):
+			if lines.get_pixel(x, y).a == 1.0:
+				h.pick(90.0 - (y + 0.5) * 180.0 / h.RASTER_H, (x + 0.5) * 360.0 / h.RASTER_W)
+				if not h.ui.point.text.contains("edge with plate"):
+					named = -1000000
+				named += 1
+				break
+	_report("a click on an edge names it", named > 10, h.ui.point.text.get_slice("\n", h.ui.point.text.get_slice_count("\n") - 1))
+	_report("the last event is the history's last", h._event_text().contains(String.num(h.events[-1]["time"])), h._event_text())
 
 
 func _click(at: Vector2) -> void:
@@ -118,6 +152,12 @@ func _clicks(n: int) -> void:
 						want += 1 if centre["age"] >= e else 0
 					if id == "seafloor_age" and centre["continental"] > 0.0:
 						want = edges.size() + 1
+					elif id == "belts":
+						want = 0
+						for e in edges:
+							want += 1 if centre["belt"] >= e else 0
+						if is_nan(centre["belt"]):
+							want = edges.size() + (1 if centre["continental"] > 0.0 else 2)
 			if int(img.get_pixel(x, y).r) != want:
 				wrong.append("%s: %s drawn as %d, not %d" % [where, id, img.get_pixel(x, y).r, want])
 	_report("20 clicked places give the files' values and classes", done == 20 and wrong.is_empty(), "; ".join(["%d clicked" % done] + wrong.slice(0, 4)))
