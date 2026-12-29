@@ -1330,6 +1330,11 @@ func _class_colours(c: Dictionary) -> PackedColorArray:
 
 
 func _apply_classes(c: Dictionary) -> void:
+	apply_classes_to(c, _set_param)
+
+
+## Class edges and colours as shader parameters, set through `set_param(name, value)`.
+func apply_classes_to(c: Dictionary, set_param: Callable) -> void:
 	var edges := PackedFloat32Array()
 	for e in c.get("edges", []):
 		edges.append(float(e))
@@ -1337,9 +1342,9 @@ func _apply_classes(c: Dictionary) -> void:
 	edges.resize(32)
 	var cols_full := cols.duplicate()
 	cols_full.resize(33)
-	_set_param("n_edges", c.get("edges", []).size())
-	_set_param("edges", edges)
-	_set_param("colors", cols_full)
+	set_param.call("n_edges", c.get("edges", []).size())
+	set_param.call("edges", edges)
+	set_param.call("colors", cols_full)
 
 
 # ---------------------------------------------------------------- legend

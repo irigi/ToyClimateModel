@@ -14511,3 +14511,27 @@ same to the last bit. This is what the new viewer mode will show.
 - Refused: an interval that is not positive, a history above 4 GB, a folder of another format or with fields of the wrong shape.
 - **Read:** Bird (2003), G-cubed 4(3), 1027, paragraph 127 (p. 46): an edge is strike-slip if the relative velocity lies within ±20° of the edge's
   direction, otherwise it diverges or converges. To be used by piece 4.
+
+## 2026-12-29 (world-history-mode) — P10 G5, piece 3: the plate-history mode, first version; CHECKPOINT B (branch `world-history-mode`, on `world-history-file`)
+
+**In plain words:** the viewer can now play a generated world's 500 million years: continents drift, collide and split, on the globe or a flat map. One can
+stop anywhere, choose among five layers and click a place for its values. It looks coarse, since the history's cells are 235 km wide; the picture says so.
+
+- **Built:** a fourth screen (`godot/history/history.gd`), opened from the start page or with `--history=<world>`; `PlateHistory` (`toyclim-godot`) and
+  `toyclim-terrain/src/history_view.rs` (which cell a pixel shows; heights blended between the three cell centres around it). Layers: relief, plates, crust
+  type, crust age, sea-floor age. Slider, play at 2.5–20 moments a second, globe, map, equal-area map, a clicked place's stored values.
+- **G5 (d), met (headless, `--history-check`, seed 1):** all 5 × 201 pictures draw; 20 places clicked on globe and maps give the values in the files (read from the
+  bytes; only the cell's number comes from the reader, which has its own Rust test) and the class drawn there; keys; one left panel at both window sizes.
+- **G5 (e), met (`--history-fps`, built-in Intel UHD, 1600 × 900, 2 threads, load 10 from other jobs, 6 s a layer):** 60 frames a second in all ten cases
+  (the desktop's cap) at 20 moments a second; median 16.7 ms, 99th percentile 17.6–27.1, longest 33.3. A world opens in 0.5 s.
+- **G5 (f), first five layers:** `docs/figures/P10/side-line/history/`, looked at:
+  - *relief*: smooth start, then belts of 4–6 km along collisions and a chain of hotspot islands at 500 Myr; steps of the cells show in every coast;
+    most land at 250 Myr stands at 1–2 km (the known high land), green lowland is only a rim.
+  - *plates*: 7 plates at each moment; at 250 Myr the ranges follow the edges; at 500 Myr one plate shows in three
+    separate areas. The first pictures gave plates 0 and 32 one colour; now no two plates of a moment share one (test).
+  - *crust type*: at the start continental crust reaches far beyond the coast; later the coast hugs its edge: hardly any shelf (step d of the relief design).
+  - *crust age, sea-floor age*: stripes parallel to the ridges, young to old; a new ridge at 500 Myr between two continents; single young cells at trembling edges.
+  - *maps and start page*: the plates on the map, relief and sea-floor age on flat maps, the world listed on the start page.
+- **Mended on the way (shared viewer code):** marks near the globe's rim were tested against the camera's place without its sideways shift, so a place just
+  behind the rim counted as visible (found by the click check).
+- **Not yet:** edges by kind, motion arrows, belts, hotspots, events (piece 4); G5 (c).

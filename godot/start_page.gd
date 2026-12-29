@@ -55,6 +55,7 @@ func scan() -> void:
 	_fill_runs()
 	_fill_cases()
 	_fill_recommended()
+	_fill_histories()
 	print("toyclim viewer: start page lists %d recommended, %d runs (%d hidden) in %s, %d live cases, %d that cannot start here (%d ms)" % [
 			recommended.size(), runs.size(), hidden, runs_dir, cases.size(), blocked.size(), Time.get_ticks_msec() - t0])
 
@@ -104,6 +105,26 @@ func _fill_recommended() -> void:
 		var l := _label(lacks_txt, 12)
 		l.modulate = Color(1.0, 0.86, 0.45) if r["error"] != "" or not r["lacks"].is_empty() else Color(0.7, 0.9, 0.7)
 		ui.rec.add_child(l)
+
+
+## Generated worlds with a plate history (worlds/<name>/history/, SPEC.md P10, G5).
+func _fill_histories() -> void:
+	for c in ui.histories.get_children():
+		c.queue_free()
+	var folder: String = host._run_dir_path(host.args.get("worlds-dir", "worlds"))
+	var found: PackedStringArray = host.history.worlds_in(folder)
+	ui.histories_title.visible = not found.is_empty()
+	for path in found:
+		var b := Button.new()
+		b.text = path.get_file()
+		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		b.pressed.connect(_open_history.bind(path))
+		ui.histories.add_child(b)
+
+
+func _open_history(path: String) -> void:
+	if not host.open_history(path):
+		ui.status.text = "Cannot open %s: %s" % [path, host.history.last_status]
 
 
 func _open_recommended(r: Dictionary) -> void:
@@ -285,6 +306,10 @@ func _build_ui(layer: CanvasLayer) -> void:
 	open_run.pressed.connect(_open_selected_run)
 	rbox.add_child(open_run)
 
+	ui.histories_title = _label("Plate histories of generated worlds", 16)
+	box.add_child(ui.histories_title)
+	ui.histories = VBoxContainer.new()
+	box.add_child(ui.histories)
 	ui.all_cases = _toggle("All cases")
 	box.add_child(ui.all_cases)
 	ui.cases_box = VBoxContainer.new()

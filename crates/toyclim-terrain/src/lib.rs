@@ -22,6 +22,7 @@ pub mod elevation;
 pub mod generate;
 pub mod grid;
 pub mod history;
+pub mod history_view;
 pub mod import;
 pub mod ocean_ages;
 pub mod plates;

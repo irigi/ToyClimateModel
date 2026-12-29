@@ -3,10 +3,11 @@ extends Node3D
 ## shows one field on a globe or a flat map. The scene is built in code; the model logic
 ## lives in Rust, this script only moves images to textures and handles the UI.
 ##
-## Three screens, each a panel on the left (exactly one is shown): the start page
+## Four screens, each a panel on the left (exactly one is shown): the start page
 ## (start_page.gd: saved runs and live cases with maps), the Explorer (named maps, timeline,
 ## point view; SPEC.md P9, explorer/explorer.gd) and Expert (every field and level, the M3
-## viewer). Tab switches between Explorer and Expert where the case has explorer maps.
+## viewer). Tab switches between Explorer and Expert where the case has explorer maps. The fourth is
+## the plate history of a generated world (SPEC.md P10, G5; history/history.gd).
 ##
 ## Command line (after `--`):
 ##   (nothing): the start page; in headless mode the default case williamson6 (M3 check)
@@ -35,6 +36,11 @@ extends Node3D
 ##   --play-check [--seconds=20] [--skip=<s>] [--index=<n>] [--play-cases=winds,planet,clouds,rain]
 ##     [--play-csv=<path>]: with --run-dir and a display: frame times while "Now" plays
 ##     (play_check.gd; measures only)
+##   --history=<world folder made with `toyclim world generate --history`>: its plate history; with
+##     --layer=<relief|plates|crust|crust_age|seafloor_age> --myr=<time> --play --projection= --look=
+##     --zoom= --pick= as above
+##   --history-check, --history-fps, --history-frames=<folder>: see history_check.gd
+##   --worlds-dir=<folder with worlds for the start page>   default: worlds/ of the repository
 ##   --ui-check: headless layout check of the left side (ui_check.gd, scripts/viewer_check)
 ## In headless mode (`--headless`) the model runs at once and progress is printed every
 ## second, which is the M3 check: godot4 --headless --path godot --quit-after 600.
@@ -83,8 +89,9 @@ var view_lat = null  # latitude to keep in the middle of the globe's disc, or nu
 var press_pos := Vector2.ZERO
 var explorer: Node
 var explorer_on := false
+var history: Node  # history/history.gd
 var start_page: Node
-## "start", "explorer" or "expert": which left panel is shown (_set_mode).
+## "start", "explorer", "expert" or "history": which left panel is shown (_set_mode).
 var mode := ""
 ## Expert view: flat map instead of the globe.
 var expert_map := false
@@ -114,10 +121,23 @@ func _ready() -> void:
 	explorer = load("res://explorer/explorer.gd").new()
 	add_child(explorer)
 	explorer.setup(self, ui_layer, cmap_seq, cmap_div)
+	history = load("res://history/history.gd").new()
+	add_child(history)
+	history.setup(self, ui_layer)
 	start_page = load("res://start_page.gd").new()
 	add_child(start_page)
 	start_page.setup(self, ui_layer, _run_dir_path(args.get("runs-dir", "out")))
-	if args.has("run-dir"):
+	if args.has("history"):
+		if open_history(_run_dir_path(args["history"])):
+			_apply_history_args()
+		else:
+			push_error("cannot open the history of %s: %s" % [args["history"], history.last_status])
+			if headless or args.has("history-check") or args.has("history-fps") or args.has("history-frames"):
+				get_tree().quit(1)
+				return
+			show_start()
+			start_page.ui.status.text = "Cannot open %s: %s" % [args["history"], history.last_status]
+	elif args.has("run-dir"):
 		if not open_run(_run_dir_path(args["run-dir"])):
 			if headless:
 				get_tree().quit(1)
@@ -156,6 +176,21 @@ func _ready() -> void:
 		_screenshot(args["screenshot"], float(args.get("after", 3.0)))
 	if args.has("ui-check"):
 		_ui_layout_check()
+	elif mode == "history" and (args.has("history-check") or args.has("history-fps") or args.has("history-frames")):
+		var script: GDScript = load("res://history_check.gd")
+		if script == null or not script.can_instantiate():
+			print("toyclim history-check: history_check.gd does not load")
+			get_tree().quit(1)
+			return
+		var c = script.new(self)
+		var bad: int
+		if args.has("history-check"):
+			bad = await c.run()
+		elif args.has("history-fps"):
+			bad = await c.fps()
+		else:
+			bad = await c.frames(_run_dir_path(args["history-frames"]))
+		get_tree().quit(0 if bad == 0 else 1)
 	elif args.has("detail-check"):
 		var script: GDScript = load("res://detail_check.gd")
 		if script == null or not script.can_instantiate():
@@ -178,7 +213,7 @@ func _ready() -> void:
 ## Screenshots: scroll the shown left panel down by `px` pixels shortly before the shot.
 func _scroll_left_panel(px: int) -> void:
 	await get_tree().create_timer(maxf(float(args.get("after", 3.0)) - 1.0, 0.1)).timeout
-	var p: ScrollContainer = {"start": start_page.panel, "explorer": explorer.panel, "expert": expert_panel}.get(mode)
+	var p: ScrollContainer = {"start": start_page.panel, "explorer": explorer.panel, "expert": expert_panel, "history": history.panel}.get(mode)
 	if p != null:
 		p.scroll_vertical = px
 
@@ -231,6 +266,11 @@ func _apply_explorer_args() -> void:
 	if args.has("pick"):
 		var ll: PackedStringArray = args["pick"].split(",")
 		explorer.pick(float(ll[0]), float(ll[1]))
+	_apply_view_args()
+
+
+## --look and --zoom, for the Explorer and the plate history.
+func _apply_view_args() -> void:
 	if args.has("look"):
 		var lk: PackedStringArray = args["look"].split(",")
 		set_view_lon(float(lk[1]), float(lk[0]))
@@ -392,17 +432,19 @@ func _ui_check() -> int:
 	return bad
 
 
-## Show one screen: "start", "explorer" or "expert". Exactly one left panel is visible.
+## Show one screen: "start", "explorer", "expert" or "history". Exactly one left panel is visible.
 func _set_mode(m: String) -> void:
 	mode = m
 	explorer_on = m == "explorer"
 	start_page.set_visible(m == "start")
 	explorer.set_visible(m == "explorer")
 	expert_panel.visible = m == "expert"
+	history.set_visible(m == "history")
+	var timeline := explorer_on or m == "history"
 	# leave room for the left panel (explorer and expert) and the explorer's timeline
 	map_rect.offset_left = CONTENT_LEFT if m != "start" else 0.0
-	map_rect.offset_bottom = -52.0 if explorer_on else 0.0
-	camera.h_offset = -0.45 if explorer_on else 0.0
+	map_rect.offset_bottom = -52.0 if timeline else 0.0
+	camera.h_offset = -0.45 if timeline else 0.0
 	_aim_globe()
 	match m:
 		"start":
@@ -413,6 +455,11 @@ func _set_mode(m: String) -> void:
 			map_rect.material = explorer.map_mat
 			map_rect.texture = placeholder_2x1
 			explorer.set_projection(explorer.projection)
+		"history":
+			globe.material_override = history.globe_mat
+			map_rect.material = history.map_mat
+			map_rect.texture = placeholder_2x1
+			history.set_projection(history.projection)
 		"expert":
 			globe.material_override = globe_mat
 			map_rect.material = map_mat
@@ -443,6 +490,41 @@ func open_run(path: String) -> bool:
 		return false
 	_set_mode("explorer")
 	return true
+
+
+## Show the plate history of a generated world; false if it cannot be read (message in
+## history.last_status).
+func open_history(path: String) -> bool:
+	if not history.open_world(path):
+		return false
+	if case_loaded:
+		model.pause()
+	explorer.playing = false
+	set_view_lon(0.0)
+	_set_mode("history")
+	history.refresh()
+	return true
+
+
+func _apply_history_args() -> void:
+	if history.LAYERS.has(args.get("layer", "relief")):
+		history.layer = args.get("layer", "relief")
+	else:
+		push_warning("--layer=%s: expected one of %s" % [args["layer"], history.ORDER])
+	if args.has("myr"):
+		var best := 0
+		for i in history.info.times.size():
+			if absf(history.info.times[i] - float(args["myr"])) < absf(history.info.times[best] - float(args["myr"])):
+				best = i
+		history.moment = best
+	history.refresh()
+	history.set_projection(maxi(["globe", "map", "equal-area"].find(args.get("projection", "globe")), 0))
+	_apply_view_args()
+	if args.has("pick"):
+		var ll: PackedStringArray = args["pick"].split(",")
+		history.pick(float(ll[0]), float(ll[1]))
+	if args.has("play"):
+		history.toggle_play()
 
 
 ## Load a case and show it: in the Explorer if `explorer_wanted` and the case has
@@ -491,6 +573,7 @@ func set_view_lon(lon: float, lat = null) -> void:
 	view_lon = lon
 	view_lat = lat
 	explorer.map_mat.set_shader_parameter("center_lon", lon)
+	history.map_mat.set_shader_parameter("center_lon", lon)
 	pivot.rotation.y = deg_to_rad(lon)
 	pivot.rotation.x = deg_to_rad(-20.0) if lat == null else deg_to_rad(-float(lat))
 	_aim_globe()
@@ -511,9 +594,14 @@ func _aim_globe() -> void:
 		pivot.rotation.x -= deg_to_rad(float(view_lat) - lat)
 
 
-## Centre of the flat map now: the explorer's, else 0.
+## Centre of the flat map now: the explorer's or the plate history's, else 0.
 func _map_centre() -> float:
-	return view_lon if mode == "explorer" else 0.0
+	return view_lon if mode == "explorer" or mode == "history" else 0.0
+
+
+## 0 globe, 1 map, 2 equal-area map: of the screen shown.
+func _projection() -> int:
+	return history.projection if mode == "history" else explorer.projection
 
 
 ## Called by the explorer: 0 globe, 1 and 2 flat maps.
@@ -898,6 +986,8 @@ func _toggle_view() -> void:
 func _process(dt: float) -> void:
 	if explorer != null:
 		explorer.process(dt)
+	if history != null and mode == "history":
+		history.process(dt)
 	if model == null or not model.refresh():
 		return
 	_sync_field_list()
@@ -935,7 +1025,7 @@ func _num(x: float) -> String:
 
 
 func _exit_tree() -> void:
-	if model != null and headless and not args.has("run-dir"):
+	if model != null and headless and not args.has("run-dir") and not args.has("history"):
 		model.refresh()
 		var n: int = model.get_step() - maxi(start_step, 0)
 		print("toyclim: finished at step %d, day %.4f (advanced %d steps)%s" % [
@@ -959,6 +1049,13 @@ func _input(event: InputEvent) -> void:
 
 func _handle_key(event: InputEventKey) -> void:
 	if mode == "start":
+		return
+	if mode == "history":
+		match event.keycode:
+			KEY_SPACE: history.toggle_play()
+			KEY_M: history.set_projection(0 if history.projection != 0 else 1)
+			KEY_RIGHT: history.step(1)
+			KEY_LEFT: history.step(-1)
 		return
 	if event.keycode == KEY_SPACE:
 		if explorer_on and explorer.archive != null:
@@ -996,6 +1093,10 @@ func _unhandled_input(event: InputEvent) -> void:
 			var ll = _pick_lat_lon(event.position)
 			if ll != null:
 				explorer.pick(ll.x, ll.y)
+		elif mode == "history" and event.position.distance_to(press_pos) < 4.0:
+			var ll = _pick_lat_lon(event.position)
+			if ll != null:
+				history.pick(ll.x, ll.y)
 	if map_rect == null or map_rect.visible:
 		return
 	if event is InputEventMouseButton:
@@ -1021,7 +1122,7 @@ func _pick_lat_lon(pos: Vector2):
 		var uv := (pos - o) / Vector2(w, h)
 		if uv.x < 0 or uv.x > 1 or uv.y < 0 or uv.y > 1:
 			return null
-		if explorer.projection == 2:
+		if _projection() == 2:
 			var x := (uv.x - 0.5) * 4.0 * sqrt(2.0)
 			var y := (0.5 - uv.y) * 2.0 * sqrt(2.0)
 			if x * x / 8.0 + y * y / 2.0 > 1.0:
@@ -1055,7 +1156,7 @@ func lat_lon_to_screen(lat: float, lon: float):
 		var h := w / 2.0
 		var o := r.position + (r.size - Vector2(w, h)) / 2.0
 		var uv: Vector2
-		if explorer.projection == 2:
+		if _projection() == 2:
 			# Mollweide: 2θ + sin 2θ = π sin φ (Newton)
 			var th := phi
 			for i in 12:
@@ -1071,6 +1172,7 @@ func lat_lon_to_screen(lat: float, lon: float):
 			uv = Vector2(lam / TAU + 0.5, (90.0 - lat) / 180.0)
 		return o + uv * Vector2(w, h)
 	var p := Vector3(cos(phi) * sin(lam), sin(phi), cos(phi) * cos(lam))
-	if (camera.global_position - p).dot(p) <= 0.05:
+	# from where the rays start: h_offset moves that place, not the camera's own position
+	if (camera.get_camera_transform().origin - p).dot(p) <= 0.05:
 		return null
 	return camera.unproject_position(p)

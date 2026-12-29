@@ -49,7 +49,7 @@ mod activity_tests;
 mod collide_tests;
 #[cfg(test)]
 mod crust_tests;
-mod edge;
+pub(crate) mod edge;
 #[cfg(test)]
 mod evolve_tests;
 mod hotspot;
