@@ -13938,6 +13938,9 @@ Items 4 and 6 stay held. **Question 394:** what follows (advised: known fault; C
 Cooling at sigma 0.053 without CO2: item 4 columns 8.85 K a day (RRTMG 9.74, line by line 10.6, today 2.0), item 6 columns 6.55 (7.02, 7.5, 1.4). So CO2 in wavelengths of its own is enough there. Not clean in general: 13 to 17 rows are above the limit at every amount, mostly in very moist or hot air; cause not looked for, part may be RRTMG. These 170 columns have been read once more.
 For line 13 of the list: a table of this kind would open items 4 and 6.
 
+**Energy repair, stage C: the three Earth years ended with return code 0, 29 Dec 07:42**; being read once against the frozen rows.
+**Merge order #192, 29 Dec 07:51** (head 3484e7b, documents only, checks green, read by the coordinator; question 394): the known fault of the longwave below 348 ppm CO2 in `docs/radiation/calibration.md` and `docs/tested-range.md`. The model gives no warning when a case starts below 348 ppm; a warning would be code and is noted for later.
+
 ## 2026-12-24 (vegetation-tuning-reading) — Vegetation, land evaporation and the tuning: plants have no resistance in plan or code; vegetation makes the land evaporate more (question 290; branch `vegetation-tuning-reading`)
 
 A reading: code, records, saved output, papers. Nothing built or run; steps 8–10 stay paused. All of it: `docs/plans/vegetation-tuning-reading.md`; tool `tools/vegetation_evaporation.py`.
