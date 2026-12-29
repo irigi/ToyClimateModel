@@ -14024,6 +14024,8 @@ What each letter means, as it was put to the owner:
 
 **Questions 407 and 408 DECIDED (advisor in the owner's place, 29 Dec 16:50).** **407 yes:** the supplement of Mlawer et al. 2024 may be opened and its numbers used in local work with the citation; terms of its own: stop and ask; nothing derived is pushed before the owner has answered 403, which names the two sources apart (table under BSD 3-clause; continuum's change from a CC BY-NC paper on AER's own work). **408 yes:** the 42 low-CO2 rows are judged line by line, limits unchanged, RRTMG beside; older results stand as recorded. **Order:** nothing further on the table until the tuning's start run is read; then stages B and C1 and 403 go to the owner.
 
+**Question 409 (advisor, no hurry):** the supplement of Mlawer et al. 2024 can't be read automatically and probably holds no table; the paper's data (Zenodo 10909710, CC BY 4.0) may hold the numbers. May they be opened when the table is taken up again? Without numbers stage B can't start. Design now 4b98143; the line of work rests.
+
 ## 2026-12-24 (vegetation-tuning-reading) — Vegetation, land evaporation and the tuning: plants have no resistance in plan or code; vegetation makes the land evaporate more (question 290; branch `vegetation-tuning-reading`)
 
 A reading: code, records, saved output, papers. Nothing built or run; steps 8–10 stay paused. All of it: `docs/plans/vegetation-tuning-reading.md`; tool `tools/vegetation_evaporation.py`.
