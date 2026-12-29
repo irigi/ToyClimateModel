@@ -14059,6 +14059,8 @@ What each letter means, as it was put to the owner:
 
 **Stopped for the restart of the computer, 29 Dec 17:59, on the owner's word.** Cut: the bit-for-bit check (`scripts/regress --against 440afa3`) of the screen tool's Rust change (branch `tuning-screen`, 5d3d7fc); **to be repeated in full after the restart, no result of it counts.** Nothing else was running. What starts next and in which order stands in `tcm-mail/STATUS.md`.
 
+**After the restart (29 Dec 18:07):** the long T42 test (2.4 h against 12 h, years 7 to 13) has started, 8 threads. The screen tool's worker goes on and repeats the cut check in full. The world side line has begun with piece 0 (one worker, 2 threads). The reading of item 5 and the ocean run of item 7 wait for free threads.
+
 ## 2026-12-24 (vegetation-tuning-reading) — Vegetation, land evaporation and the tuning: plants have no resistance in plan or code; vegetation makes the land evaporate more (question 290; branch `vegetation-tuning-reading`)
 
 A reading: code, records, saved output, papers. Nothing built or run; steps 8–10 stay paused. All of it: `docs/plans/vegetation-tuning-reading.md`; tool `tools/vegetation_evaporation.py`.
