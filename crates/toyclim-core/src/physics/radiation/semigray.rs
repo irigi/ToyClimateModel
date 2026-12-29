@@ -42,8 +42,8 @@
 //!   lowest CO₂ of the fit, upwards, and for its tangent at 100 ppm below (the parabola turns
 //!   at L = −1/(2κ), 39 ppm, and gave a planet without CO₂ an opaque CO₂ greenhouse; 2026-12-14);
 //! - optionally (`lw_low_co2 = "chord"`, absent = off; question 390, docs/plans/longwave-low-co2.md)
-//!   the well-mixed part D(c) = (p/p_ref)^n a + (p/p_ref)^n_c d (L + κL²) of the `strong` and
-//!   `window` bands is held up below c₀ = 348 ppm ([`CO2_CHORD`]), where the form above turns
+//!   the well-mixed part D(c) = (p/p_ref)^n a + (p/p_ref)^n_c d (L + κL²) of each of
+//!   the three bands (the weak one has d = 0 by default, so nothing to hold) is held up below c₀ = 348 ppm ([`CO2_CHORD`]), where the form above turns
 //!   negative and is paid for with the vapour's opacity. The effective optical depth of a
 //!   well-mixed gas, −ln of the band-mean transmission, is concave in the amount and 0 without
 //!   the gas (Hölder's inequality), so it lies above its chord: D(c) ≥ D(c₀) c/c₀. Used is
@@ -280,7 +280,7 @@ pub struct SemiGray {
     /// Pressure exponent of the CO₂ terms and the curvature κ of their amount dependence.
     pub lw_n_co2: f64,
     pub lw_co2_curvature: f64,
-    /// Below [`CO2_CHORD`] ppm the well-mixed part of the strong and the window band stays above
+    /// Below [`CO2_CHORD`] ppm the well-mixed part of each band stays above
     /// its chord to zero CO₂ (`lw_low_co2 = "chord"`, see the module doc); false = off (the default).
     pub lw_low_co2_chord: bool,
     /// Optional CO₂ band (see the module doc): l \[cm⁻¹\] (0 = off), c_ref \[ppm\],
@@ -674,16 +674,17 @@ impl Opacity for SemiGray {
             let pr = ctx.p[k] / self.lw_p_ref;
             let pd = pr.powf(self.lw_n);
             let pc = pr.powf(self.lw_n_co2) * lc;
-            let rest = (pd * (a + b * (c * qk).ln_1p()) + d * pc).max(0.0);
+            let mut rest = pd * (a + b * (c * qk).ln_1p()) + d * pc;
             let mut strong = pd * (a2 + b2 * (c2 * qk).ln_1p()) + d2 * pc;
             let pdw = self.lw_n_window.map_or(pd, |n| pr.powf(n));
             let mut win = pdw * (aw + bw * qk) + dw * pc + cw * qk * qk * pr;
             if let Some(lift) = &lift {
                 let pn = pr.powf(self.lw_n_co2);
+                rest += lift(pd * a, d * pn);
                 strong += lift(pd * a2, d2 * pn);
                 win += lift(pdw * aw, dw * pn);
             }
-            let (strong, win) = (strong.max(0.0), win.max(0.0));
+            let (rest, strong, win) = (rest.max(0.0), strong.max(0.0), win.max(0.0));
             out.lw_tau[k] = win * x / DIFFUSIVITY + win_o3;
             out.lw_tau[l + k] = rest * x / DIFFUSIVITY;
             out.lw_tau[2 * l + k] = strong * x / DIFFUSIVITY;

@@ -2,7 +2,7 @@
 """Longwave of the semi-gray scheme below 348 ppm CO2, scored in columns against RRTMG (docs/plans/longwave-low-co2.md).
 
     .rrtmg/bin/python -I tools/lw_low_co2.py reference --states DIR --earth RUN --out DIR     # RRTMG once, saved
-    .rrtmg/bin/python -I tools/lw_low_co2.py score --bin BINARY --out DIR [--knobs FILE]       # a form against it
+    .rrtmg/bin/python -I tools/lw_low_co2.py score --bin BINARY --out DIR [--knobs FILE --before OLD_BINARY]   # a form against it
 
 Clear sky, no other gas than vapour and CO2 (in the scheme and in RRTMG). RRTMG through climlab is only run; nothing is fitted.
 Groups: dry (adiabats at 1 % relative humidity), adiabat (75 %), earth (columns of a saved Earth run), hab1 (cold), i4 and i6 (hot
@@ -19,6 +19,8 @@ from calibrate_radiation import l26_half, moist_adiabat  # noqa: E402
 LOW, HIGH = (0, 10, 50, 100, 180, 280, 348), (348, 400, 560, 800)
 AMOUNTS = sorted(set(LOW + HIGH))
 CP = 1039.68
+FROZEN = pathlib.Path(__file__).resolve().parent.parent / "docs/plans/longwave-low-co2-limits.json"
+FROZEN_COUNT = {0: 36, 10: 28, 50: 22, 100: 19, 180: 19, 280: 16}  # today's form, rows above the limit
 BANDS = (("<0.05", 0.0, 0.05), ("0.05-0.2", 0.05, 0.2), ("0.2-0.5", 0.2, 0.5), (">0.5", 0.5, 1.0))
 # RRTMG's balance of the i6 column at zero CO2 (docs/plans/hot-top-without-co2.md, tools/hot_top_columns.py --equilibrium), top 13 layers
 COOL = [235, 194, 182, 177, 180, 185, 190, 195, 201, 206, 211, 217, 223]
@@ -75,13 +77,17 @@ def run(binary, cols, co2, knobs):
     return [(n, o, float(n[-1] + 5.670374419e-8 * x["ts"] ** 4)) for n, o, x in zip(net, olr, cols)]
 
 
-def verdict(res, today, lim, got, got_today):
-    """The frozen rule of docs/plans/longwave-low-co2.md, section 5, points 3 and 4: today's form beside the new one."""
+def verdict(res, today, lim, got, got_today, same):
+    """The frozen rule of docs/plans/longwave-low-co2.md, section 5, points 1 (columns), 3 and 4: today's form beside the new one."""
     fails, known, below = [], [], [c for c in LOW if c < 348]
     over = lambda x, n, c, r, i: x[n][c][r][i] > lim[n][r][i] + 1e-9
     print("\nPASS RULE (section 5)")
+    if not same:
+        fails.append("348 ppm and above: not bit for bit today's form")
     for c in below:
         count = [sum(any(over(x, n, c, r, i) for i in (0, 1)) for n in lim for r in lim[n]) for x in (today, res)]
+        if count[0] != FROZEN_COUNT[c]:
+            sys.exit(f"{c} ppm: today's form has {count[0]} rows above the limit, not the frozen {FROZEN_COUNT[c]}")
         ok = count[1] <= count[0] if c == 280 else count[1] < count[0]
         print(f"{c:>4} ppm: rows above the limit today {count[0]}, now {count[1]} of {sum(map(len, lim.values()))}: {'ok' if ok else 'NOT MET'}")
         if not ok:
@@ -107,7 +113,7 @@ def verdict(res, today, lim, got, got_today):
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("cmd", choices=["reference", "score"])
-    for x in ("states", "earth", "bin", "knobs"):
+    for x in ("states", "earth", "bin", "knobs", "before"):
         ap.add_argument("--" + x)
     ap.add_argument("--out", required=True)
     a = ap.parse_args()
@@ -124,18 +130,22 @@ def main():
     knobs = pathlib.Path(a.knobs).read_text() if a.knobs else ""
     if a.knobs and not knobs.strip():
         sys.exit("--knobs is empty: that is today's form")
+    if a.knobs and not a.before:
+        sys.exit("--knobs needs --before, the program before the change, for today's form")
     limf = out / "limits.json"
 
-    def evaluate(knobs):
-        got = {n: {c: run(a.bin, cols, c, knobs) for c in AMOUNTS} for n, cols in d["columns"].items()}
+    def evaluate(knobs, binary):
+        got = {n: {c: run(binary, cols, c, knobs) for c in AMOUNTS} for n, cols in d["columns"].items()}
         return got, {n: {c: score(got[n][c], d["rrtmg"][n][str(c)], cols) for c in AMOUNTS} for n, cols in d["columns"].items()}
-    got, res = evaluate(knobs)
+    got, res = evaluate(knobs, a.bin)
     if not a.knobs:  # today's form sets the limits, once
         lim = {n: {r: [max(res[n][c][r][i] for c in HIGH) for i in (0, 1)] for r in res[n][400]} for n in res}
         if limf.exists() and json.loads(limf.read_text()) != lim:
             sys.exit("limits.json exists and differs")
         limf.write_text(json.dumps(lim, indent=1))
-    lim = json.loads(limf.read_text())
+    lim = json.loads(FROZEN.read_text())
+    if json.loads(limf.read_text()) != lim:
+        sys.exit(f"{limf} is not the frozen {FROZEN}")
     miss = 0
     for n in res:
         print(f"\n{n} ({len(d['columns'][n])} columns): rms / largest; * = above the limit")
@@ -165,10 +175,10 @@ def main():
 
 
     if a.knobs:
-        got_today, today = evaluate("")
+        got_today, today = evaluate("", a.before)
         same = all(np.array_equal(x[0], y[0]) and x[1] == y[1] for n in got for c in HIGH for x, y in zip(got[n][c], got_today[n][c]))
-        print(f"\n348, 400, 560 and 800 ppm, every column the same to the last digit as today's form: {same}")
-        verdict(res, today, lim, got, got_today)
+        print(f"\n348, 400, 560 and 800 ppm, every column the same to the last digit as the program before the change: {same}")
+        verdict(res, today, lim, got, got_today, same)
 
 
 if __name__ == "__main__":

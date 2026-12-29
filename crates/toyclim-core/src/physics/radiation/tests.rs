@@ -506,6 +506,18 @@ fn chord_below_348_ppm() {
         for (v, z) in v.iter().zip(&z) {
             assert!(*z <= v + 1e-12 && v - z < 0.0023, "{z} against {v}");
         }
+        // the same with a CO₂ term in the weak band too (the constants of question 28 have one)
+        let weak = |d: [f64; 4], on| SemiGray {
+            lw_rest: d,
+            ..with(0.0, on)
+        };
+        let [_, b, c, _] = d.lw_rest;
+        let l = z.len() / 3;
+        let v = lw_tau(&weak([0.0, b, c, 0.0], false), ts, rh);
+        let z = lw_tau(&weak([d.lw_rest[0], b, c, 0.0089], true), ts, rh);
+        for (v, z) in v[l..2 * l].iter().zip(&z[l..2 * l]) {
+            assert!(*z >= v - 1e-12, "weak band: {z} under the vapour's {v}");
+        }
         // downwards from the border in fine steps, then in decades to nothing
         let mut c = 348.0;
         let mut last = lw_tau(&with(c, true), ts, rh);
