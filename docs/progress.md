@@ -13285,6 +13285,16 @@ Exit code 0, all "must hold" rows met; opened after 3a was pushed. `docs/plans/e
 
 **In plain words.** Rain that dries up while it falls explains most of the surplus rain in the driest lands if the simple published rule is used. With the more detailed rule even more rain dries up, but the water stays in the air there and comes back as showers, which the model does not let dry up. So the deserts get less relief. Both results hold only for the showers the model makes today. Nothing is switched on.
 
+## 2026-12-29 (lw-low-co2) — Longwave below 348 ppm CO2: design and pass rule, nothing built (question 390; branch `lw-low-co2`)
+
+Plan: `docs/plans/longwave-low-co2.md`. **Checkpoint before anything of the repaired form is read.** No default, criterion or model code changed.
+- **Form:** the CO2 part of the opacity falls no faster than in proportion to CO2 below 348 ppm (a law for any well-mixed gas; no fitted constant). It never acts at 348 ppm or above; just below it at heights above 216 hPa, at 1 bar only from 8 ppm down.
+- **Today's form scored on 170 columns against RRTMG:** of 42 rows above their limit 36 at 0 ppm, 28 at 10, 22 at 50, 19 at 100 and 180, 16 at 280. Outgoing longwave at 0 ppm, rms: 42.8 W/m2 (item 4 columns; limit 2.8), 33.5 (item 6; 16.7).
+- **RRTMG checked line by line** on the item 4 and 6 columns at 0 ppm, sigma 0.053: 10.6 against 9.7 and 7.5 against 7.0 K/day; limits 3.5 and 2.8, so RRTMG judges.
+- **To decide first:** rows that today's form misses already (A), outgoing longwave that rises with CO2 in RRTMG too (B).
+
+**In plain words.** We wrote down how the mistake on planets without carbon dioxide is to be mended, and what the mended formula must show, before looking at what it does. The mend uses a law of nature and no adjustable number. Earth stays exactly as it is.
+
 ## Open questions for the owner
 
 294. **What is "the strength of the trigger as in the source" inside our convection, and is it still wanted?** (`docs/plans/convection-trigger.md`; entries "2026-12-25 (convection-trigger)".) **Decided 2026-12-25 by the advisor in the owner's place: the repair is NOT built, no form R1 to R3, no rule.** Reason: in the cloudy column the upper layer closes the trigger, and for that layer the source has an on/off too. **Read since (section 7, no switch proposed):** with the trigger off the cloudy column loses 105 W/m² of sunlight, and the convective cloud carries all of it; without that cloud nothing is lost (+9). Two published candidates are listed with their risks: a cover linear in the strength of convection (GA8), a slower boundary layer in convection (Betts & Miller 1993). **Decided 2026-12-25 (advisor in the owner's place): no repair now, neither of the two; "showers and convective cloud" goes to the owner with the tuning decision.** **Size on the globe (section 8, 60 days without the trigger):** convective cloud takes −14 W/m² of sunlight, the other clouds give +14 to +16 back; net −0.9 ± 1.4 and −0.5 ± 0.8 at 15 and 7.5 min, within chance. Convective rain 0.5 → 2.1 mm/day. Showers become hours long but still shorten with the time step.
