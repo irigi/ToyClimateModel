@@ -13170,6 +13170,22 @@ Paper: Shields et al. (2013), Fig. 8, p. 51, read from the drawing (about 1 K, 1
 
 **In plain words.** We gave the same water planet the same amount of light, once from the Sun and once from a small red star. Under the Sun it froze over completely in nine years; under the red star it stayed open, as in the study. But our ice is whiter than the study's, which helps this result, so it proves little; the real test needs the study's ice. By our estimate the Sun's planet would freeze even then, only later. One thing we did not expect: our planet at the red star is about 19 degrees warmer than the study's, and we do not know why.
 
+## 2026-12-29 (planet-item-rules, 2) — The red star planet's 19 K: no sign shared with Hab 1; a known longwave error is about a quarter, the rest is open (question 381 recorded)
+
+**Information from saved files; no run, no constant, no verdict.** All tables, pages and limits: `docs/plans/red-star-warmth.md` (predictions pushed first, 8f2daac). Tool `tools/red_star_warmth.py`.
+
+- **Paper:** CO₂ 400 ppm, ozone zero. So the case is outside the registered longwave fault (below 348 ppm). It prints no global budget, only T_s, ice edge, two albedos of almost frozen planets and one-dimensional albedos.
+- **Ice enlarges the difference:** with dark ice the paper's own planet has about 283 K at 82.5 %. So about 6 K are the push, the rest is melting ice [inference]. In light: about 20 W/m².
+- **Our red star's planet, years 16 to 25:** albedo 0.180, clear sky 0.051; air and ground each take 41 % of the light; clouds −36.2 (light) and +28.5 W/m² (heat); clear-sky greenhouse 35 % of the ground's heat; 29.8 kg/m² of water.
+- **Hab 1 against its four models:** light in the air, clouds on light and on heat, clear-sky albedo, water: all inside. Only the clear-sky greenhouse is above all four (0.171 against 0.087 to 0.144), worth 2 to 6 K.
+- **The three explanations:** vapour and red light: no support. Clouds: no shared sign, a weak test, still open for item 5. Clear-sky heat: in Hab 1 our longwave agrees with RRTMG on average (−0.2 W/m²), so there it is the state of the air and the dark side, not the formula. In Earth-like air it lets 4 to 6 W/m² too little out, which was known: about a quarter of the 20 [estimate].
+- **Open:** about 14 W/m². It would take RRTMG columns, clear and cloudy, of the saved last year with AD Leo's light; not started.
+- **381 recorded** in the item 5 rule, with the note that this pair was known and that none of the three cases arose in it. `tools/planet_items.py item5` now prints the ten-year trends of all years beside the pass; its self-test passes.
+
+*Figure `docs/figures/red_star_warmth.png`:* described in the plan.
+
+**In plain words.** Our water planet at a small red star is 19 degrees warmer than in the study. Most of that is ice that has melted: once a planet is a little warmer, dark water replaces white ice and it warms much more. The first push is about six degrees. A small error we already knew explains about a quarter of it: our moist air holds back a little too much heat. A second planet at a red star, for which four other models exist, shows no common mistake with red light or clouds. The rest we do not know yet; clouds are the first thing to look at.
+
 ## 2026-12-28 (planet-items-unjudged) — P7 items 4, 5, 6 and THAI Hab 1 were never judged: what each needs (reading; branch `planet-items-unjudged`)
 
 No run, no build, no verdict, no changed criterion. All of it, first page for the owner's end report: `docs/plans/planet-items-unjudged.md`.
