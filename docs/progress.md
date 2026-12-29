@@ -14505,6 +14505,9 @@ same to the last bit. This is what the new viewer mode will show.
   (seed 2 also against the program before this change); the history files byte-identical on 1 and 8 threads (level 3).
 - **G5 (b), test:** every number of the last moment, printed, is the text of `moment.csv`; the same for a moment on the way against `--snapshots`.
 - **Measured (seed 2, 2 threads, 2.5 Myr):** 67 s against 51 s without; 64 MB. A world made again removes the old `history/`.
+- **Review (medium) found three faults, mended:** two plates that joined in a step were still listed as converging at that moment (test added; it fails
+  without the repair); the start moment had all plates at rest (it now has the first step's motions); a failed writing of the history
+  would have left the world without its save (the history is now written last).
 - Refused: an interval that is not positive, a history above 4 GB, a folder of another format or with fields of the wrong shape.
 - **Read:** Bird (2003), G-cubed 4(3), 1027, paragraph 127 (p. 46): an edge is strike-slip if the relative velocity lies within ±20° of the edge's
   direction, otherwise it diverges or converges. To be used by piece 4.

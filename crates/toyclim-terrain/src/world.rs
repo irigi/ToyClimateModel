@@ -289,9 +289,6 @@ pub fn generate_world(
         std::fs::write(files.dir.join(format!("moment_{t:.0}.csv")), csv)
             .map_err(|e| e.to_string())?;
     }
-    if let Some(r) = recorder {
-        r.finish(&h, req.seed).write(&files.dir)?;
-    }
     let save = serde_json::to_string(&h.save()).map_err(|e| e.to_string())?;
     std::fs::write(files.dir.join("plates.json"), save).map_err(|e| e.to_string())?;
     let mut json: serde_json::Value =
@@ -324,5 +321,9 @@ pub fn generate_world(
         ),
     )
     .map_err(|e| e.to_string())?;
+    // last: if this fails (a full disk), the world itself is complete
+    if let Some(r) = recorder {
+        r.finish(&h, req.seed).write(&files.dir)?;
+    }
     Ok((files, report))
 }

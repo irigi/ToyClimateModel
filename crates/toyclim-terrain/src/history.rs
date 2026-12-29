@@ -40,7 +40,7 @@ pub const FIELDS: [(&str, &str); 8] = [
 ];
 
 /// Motion of one plate at a moment: that of the step that ended there, or the new one where the plate
-/// was split at that moment.
+/// was split at that moment. The start has the motions of the first step, which are drawn in it.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct PlateMotion {
     pub plate: u64,
@@ -50,7 +50,7 @@ pub struct PlateMotion {
     pub omega: f64,
 }
 
-/// Two pieces that converge, and the one on top. (Continental crust lies above oceanic whatever this
+/// Two pieces of different plates that converge, and the one on top. None at the start. (Continental crust lies above oceanic whatever this
 /// says: `Plates::above`.)
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct OnTop {
@@ -116,11 +116,29 @@ fn printed(x: f64, digits: usize) -> f64 {
     format!("{x:.digits$}").parse().unwrap_or(f64::NAN)
 }
 
+/// The motion of every plate now, by plate number.
+fn motions(h: &Plates) -> Vec<PlateMotion> {
+    let mut plates: Vec<PlateMotion> = Vec::new();
+    for p in &h.plates {
+        if !plates.iter().any(|q| q.plate == p.plate) {
+            plates.push(PlateMotion {
+                plate: p.plate,
+                pole: p.pole,
+                omega: p.omega,
+            });
+        }
+    }
+    plates.sort_by_key(|p| p.plate);
+    plates
+}
+
 /// Collects the moments while a history runs.
 pub struct Recorder {
     every: f64,
     /// The next multiple of `every` to record.
     next: u64,
+    /// The start's motions are still to be taken from the first step.
+    start_at_rest: bool,
     moments: Vec<MomentMeta>,
     fields: Vec<Vec<f32>>,
 }
@@ -150,6 +168,7 @@ impl Recorder {
         Ok(Recorder {
             every,
             next: 0,
+            start_at_rest: false,
             moments: Vec::new(),
             fields: vec![Vec::new(); FIELDS.len()],
         })
@@ -158,6 +177,16 @@ impl Recorder {
     /// Call at the start and after every step: keeps the moment if it is the first to reach the next
     /// multiple of the interval.
     pub fn observe(&mut self, h: &Plates) {
+        if h.time == 0.0 {
+            self.start_at_rest = true;
+        } else if std::mem::take(&mut self.start_at_rest) {
+            let now = motions(h);
+            for p in &mut self.moments[0].plates {
+                if let Some(q) = now.iter().find(|q| q.plate == p.plate) {
+                    *p = q.clone();
+                }
+            }
+        }
         if h.time < self.next as f64 * self.every - 1e-6 {
             return;
         }
@@ -171,20 +200,13 @@ impl Recorder {
     fn keep(&mut self, h: &Plates) {
         let m = h.moment();
         let np = h.plates.len();
-        let mut plates: Vec<PlateMotion> = Vec::new();
-        for p in &h.plates {
-            if !plates.iter().any(|q| q.plate == p.plate) {
-                plates.push(PlateMotion {
-                    plate: p.plate,
-                    pole: p.pole,
-                    omega: p.omega,
-                });
-            }
-        }
-        plates.sort_by_key(|p| p.plate);
         let mut on_top = Vec::new();
         for p in 0..np {
             for q in p + 1..np {
+                // two plates that joined in this step still have their entry
+                if h.plates[p].plate == h.plates[q].plate {
+                    continue;
+                }
                 if let Some(u) = h.upper[p * np + q] {
                     on_top.push(OnTop {
                         pieces: (h.plates[p].id, h.plates[q].id),
@@ -196,7 +218,7 @@ impl Recorder {
         self.moments.push(MomentMeta {
             time_myr: h.time,
             sea_level_m: m.sea_level,
-            plates,
+            plates: motions(h),
             on_top,
         });
         let f = &mut self.fields;

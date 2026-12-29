@@ -130,6 +130,8 @@ fn history_changes_nothing_and_is_the_moments() {
         for p in h.field("plate", t).unwrap() {
             assert!(m.plates.iter().any(|q| q.plate as f32 == *p), "plate {p}");
         }
+        // at the start too
+        assert!(m.plates.iter().any(|q| q.omega > 0.0), "moment {t} at rest");
     }
 
     // made again without a history: the old one goes
@@ -151,6 +153,34 @@ fn a_moment_on_the_way_is_the_snapshot() {
     let h = History::read(&w.dir).unwrap();
     same_as_csv(&h, 2, &w.dir.join("moment_50.csv"));
     std::fs::remove_dir_all(&dir).ok();
+}
+
+/// Two pieces are on top of one another only where they belong to different plates, also at the moment
+/// of a join; every moment of the history is looked at, and it has a join.
+#[test]
+fn joined_plates_do_not_converge() {
+    let mut r = request(Path::new(""), "", 2, None).settings;
+    r.level = 2;
+    let mut rec = Recorder::new(1e-3, r.myr, r.level).unwrap();
+    let h = crate::generate::history_each(7, &r, 2, |h, _| rec.observe(h));
+    let hist = rec.finish(&h, 7);
+    assert!(!hist.meta.joins.is_empty());
+    let mut pairs = 0;
+    for (t, m) in hist.meta.moments.iter().enumerate() {
+        let (piece, plate) = (
+            hist.field("piece", t).unwrap(),
+            hist.field("plate", t).unwrap(),
+        );
+        // the plate of a piece, where the piece shows
+        let of = |id: u64| piece.iter().position(|p| *p == id as f32).map(|w| plate[w]);
+        for o in &m.on_top {
+            pairs += 1;
+            if let (Some(a), Some(b)) = (of(o.pieces.0), of(o.pieces.1)) {
+                assert_ne!(a, b, "moment {t}: {o:?}");
+            }
+        }
+    }
+    assert!(pairs > 0);
 }
 
 /// Bad intervals are refused before the history runs; a damaged or foreign folder is refused.
