@@ -13964,6 +13964,8 @@ Two rows hold only just: Courant number (one jet of 133 m/s in year 7) and the r
 
 **Merge order #193, 29 Dec 08:24** (head 8dfd08f, checks green, changes read by the coordinator): the energy repair with its key `[diffusion] conserve_energy` OFF; bit for bit today's model without it. Switching on is the owner's. Years 10 and 11 run since 08:09. Said beforehand by the worker: the rule of question 396 asks for slightly more than years 8 and 9 showed, so "real" would be a strong word and "not seen again" a weak one.
 
+**#193 merged** (22512a3, main's check green; recorded 29 Dec 08:33): the energy repair is in main, key off. No merge order open.
+
 ## 2026-12-24 (vegetation-tuning-reading) — Vegetation, land evaporation and the tuning: plants have no resistance in plan or code; vegetation makes the land evaporate more (question 290; branch `vegetation-tuning-reading`)
 
 A reading: code, records, saved output, papers. Nothing built or run; steps 8–10 stay paused. All of it: `docs/plans/vegetation-tuning-reading.md`; tool `tools/vegetation_evaporation.py`.
