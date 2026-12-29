@@ -31,7 +31,7 @@ Old tools stay as they are, because December's record rests on them. The new one
 
 **(4) Single years.** Runs go in yearly pieces, each with its own climatology, as in the long smoothing test; then every year has a true score and `q56_years.py` is not needed. *Trap found:* `tools/join_climatology.py` links only the **last** piece's `fields`; the cloud water and winter cloud scores read snapshots of all years. The joined folder needs links to the snapshots of every piece. Built in `tuning_score.py`, the join tool is not changed.
 
-**(5) Case files** `cases/bench/tuning/start_t42.toml` and one per candidate, made by a small script from the start case, so that only the five constants differ. Not needed for the screen's tests, but the screen needs its **output**: snapshots every 5 days of `ps ts t q rh omega cl cl_split cldwp land sic v snw precip`, the climatology maps of the ladder case, `clwvi` included, and `precip` every hour in the `weather` stream (for the humidity row of 3a). **The thin output of the long smoothing test is not enough:** it leaves out `rh`, `omega` and `cl_split`.
+**(5) Case files** `cases/bench/tuning/start_t42.toml` and one per candidate, made by a small script from the start case, so that only the five constants differ. Not needed for the screen's tests, but the screen needs its **output**: snapshots every 5 days of `ps ts t q rh omega cl cl_split cldwp land sic v snw precip`, the climatology maps of the ladder case, `clwvi` included, and `precip` (for the humidity row of 3a) and `clt_now` (for the screen's sunlight) every hour in the `weather` stream. **The thin output of the long smoothing test is not enough:** it leaves out `rh`, `omega` and `cl_split`.
 Start state: `tools/earth_smoothing_long_start.py` (branch `earth-smoothing`) converts the restart to another step and smoothing; that branch must be in main or the file be brought over.
 
 ## 3. Tests (written with the limits, before the first use)
@@ -49,7 +49,11 @@ Start state: `tools/earth_smoothing_long_start.py` (branch `earth-smoothing`) co
 | S10 | `tuning_score.py` on 3a, years 8 and 9 | J without C 13.9, J with C 17.0, E4n 3.99, exact net +2.70, maps +3.02 |
 | S11 | yearly pieces joined against one piece (step 1, years 8 and 9 as pieces) | snapshots of both years found; every map equal to the hand-made mean |
 
+**S7 is recorded as MISSED as written** (29 Dec; its limit above is unchanged): four of the 15 areas are 5.3 to 8.0 % off, ice from 40° S to 40° N and the tropical rainy sea. **Decided (question 412, advisor in the owner's place):** the screen may be used for the five areas in J (clear of rain, −0.7 to +2.8 %). The ten others are printed with the mark "offline off by up to 8 %" and steer nothing. The screen only narrows the choice; every candidate is judged by a real run. (That it is not one fault with the sunlight below was tested by area.)
+
 **The check against the start run** (`--check`, before any other set is computed): set 0 offline against the run's maps: albedo within 0.005, cloud effect on sunlight and on heat within 2 W/m² each (December: 0.003, −1.3 on sunlight). Missed: one repair, then stop. *Trial of this check beforehand:* on 3a, year 8, **with set 0 only.** No other set is computed on 3a, so that no candidate is seen before the start run.
+
+**What the trial gave (29 Dec):** missed at first (albedo +0.0062, sunlight −2.18). Cause found in the tool: the day's mean sun on clouds always seen at 0 h UTC, while clouds are fewer by day. Mended with the run's own hourly cover; repeated once: albedo +0.0032, sunlight −1.13, heat −0.35, **holds**. Limits unchanged. `docs/plans/earth-tuning-offset.md`, branch `tuning-screen-tool`.
 
 ## 4. Order and price
 | step | work | machine |
