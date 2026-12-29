@@ -14446,3 +14446,8 @@ Numbers: `docs/plans/energy-smoothing-repair.md`, sections 6e and 6f; whole shee
 - **Correction:** the plan gave the net at the top at T21 as +0.5 W/m². That was the *distance from CERES* (row "net balance at the top" of the smoothing sheet), not the net. From the cumulative flux of years 3 to 12: **+1.58 with 2.4 h, +1.30 with 12 h**; T42 gate +3.15. Clouds' effect on sunlight at T21 −53.9 and −53.2, T42 −45.7: the smoothing is not the reason.
 - **Real Earth's surface:** 287.9 K (skin, NCEP/NCAR 1991–2020, computed). Today's coupled Earth is already outside 284 to 292 K: 292.64 K in year 100, above 292 since year 71.
 - *In plain words:* All ways of tuning leave our Earth too warm once its ocean is free, by about 3.5 to 5.5 degrees; it is that already today. And on the coarser grid, on which the planets are run, the same model has clearly brighter clouds. Why is not known.
+
+## 2026-12-29 (tuning-plan, 3) — One way to compute the net: the exact sum (branch `tuning-plan`)
+- The plan mixed two kinds. Found by the coordinator. Net at the top, **exact sum over all steps** (in brackets: 6-hourly maps), W/m²: gate, years 2–6 **+2.84** (+3.15); step 1, year 8 **+3.35** (+3.67), year 9 **+2.77** (+3.15); 3a, years 8 and 9 **+2.70** (+3.02); path N, years 2–6 **−0.81** (−0.66); T21 with 2.4 h **+1.58** (+2.04), with 12 h **+1.30** (+1.70).
+- **The plan's rule uses the exact sum** for the net, N1 and the ocean estimate, the maps for the split, the cloud effects and H2. N1's band (CERES ± 3) is unchanged, but in December it was read on the maps.
+- Ocean estimate again with exact nets: 292.8 to 293.7 K, 291.7 K at +1, 292.4 K at +2.1 (before: 292.8 to 293.5, 291.5, 292.2).
