@@ -13921,6 +13921,11 @@ The hot layer now cools too strongly in place of too weakly (item 4 columns 19.1
 *Why (inference):* CO2 and vapour share the same gray bands, so the vapour's fitted opacity holds part of CO2's; today's negative term stands in for the gap that opens without CO2. No cap on it can cure this. The coordinator had read the design as sound and did not see it.
 Items 4 and 6 stay held. **Question 394:** what follows (advised: known fault; CO2 in wavelengths of its own comes with the own table after the tuning). **Question 395:** the existing few-band form scored once on the same columns, as information.
 
+**Questions 394 and 395 decided by the advisor in the owner's place, 29 Dec 07:16.**
+394: today's longwave below 348 ppm is registered as a known fault, with the amount from which a case must not be trusted for each quantity. No further form, cap or fit now. The failed key stays on its branch; the documents go to main. Items 4 and 6 stay held, no reading; item 5 goes on.
+395: the existing few-band form (54 terms, and attempt B1 as frozen) is read once on the same columns, as information; not an attempt; its tables are not pushed.
+**The list for the owner before the tuning gets a line 13:** tune first, or our own longwave table first, now that the planet milestone needs it (items 3, 4 and 6); with the price of each order in days and machine hours and what blocks the own table today. The owner had decided "tune first" without knowing this.
+
 ## 2026-12-24 (vegetation-tuning-reading) — Vegetation, land evaporation and the tuning: plants have no resistance in plan or code; vegetation makes the land evaporate more (question 290; branch `vegetation-tuning-reading`)
 
 A reading: code, records, saved output, papers. Nothing built or run; steps 8–10 stay paused. All of it: `docs/plans/vegetation-tuning-reading.md`; tool `tools/vegetation_evaporation.py`.
