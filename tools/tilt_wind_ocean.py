@@ -136,10 +136,13 @@ def health(year):
 
 
 def merge(out, first, years):
-    out, years = Path(out), [Path(y) for y in years]
-    assert out.name.endswith("_c1") and len(years) == 10
-    state = out.with_name(out.name[:-3])
-    state.mkdir(parents=True)
+    final, years = Path(out), [Path(y) for y in years]
+    assert final.name.endswith("_c1") and len(years) == 10 and not final.exists()
+    state, out = final.with_name(final.name[:-3]), final.with_name(final.name + ".part")
+    if out.exists():  # joining was interrupted: only this tool writes here
+        shutil.rmtree(out)
+    state.mkdir(parents=True, exist_ok=True)
+    (state / "restart").unlink(missing_ok=True)
     (state / "restart").symlink_to((Path(first) / "restart").resolve())
     (out / "climatology").mkdir(parents=True)
     (out / "restart").symlink_to((years[-1] / "restart").resolve())
@@ -164,7 +167,8 @@ def merge(out, first, years):
                 np.save(out / "climatology" / f.name.replace("mean_", "yearly_"), np.mean(x, -1))
             if f.name in ("monthly_tas.npy", "monthly_ts.npy"):
                 np.save(out / "climatology" / f.name.replace("monthly_", "yearly_monthly_"), np.mean(x, -1))
-    print(f"{out}: {len(years)} years, day {t[0] / 86400 - 1:.0f} to {t[-1] / 86400:.0f}")
+    out.rename(final)
+    print(f"{final}: {len(years)} years, day {t[0] / 86400 - 1:.0f} to {t[-1] / 86400:.0f}")
 
 
 class Side(tb.Run):

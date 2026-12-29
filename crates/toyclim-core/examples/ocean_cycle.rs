@@ -88,8 +88,8 @@ fn main() {
             limited += o.limited;
             if last {
                 let k = 12 * s / steps;
-                for q in 0..nc {
-                    td[q] += o.t_deep[q] / steps as f64;
+                for (a, b) in td.iter_mut().zip(&o.t_deep) {
+                    *a += b / steps as f64;
                 }
                 for q in 0..nc - nlon {
                     let (qs, b) = (o.mixed.1[q], q + nlon);
