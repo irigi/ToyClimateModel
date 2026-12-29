@@ -817,3 +817,50 @@ Also printed for the settled piece: the account poles less equator (clear sunlig
 
 **The guess before the run** (1 to 6 K colder, contrast changed by less than 4 K, "less than a quarter") came out.
 **Figure** `docs/figures/P7/q360_low_cloud_rh_o54.png`, opened. a: ground temperature, the same bowl shape with warm poles, 3 to 5 K lower. b: total cover rises to about 0.91 poleward of 35°; low cover rises between 60° S and 60° N and hardly beyond. c: absorbed sunlight falls by 20 to 30 W m-2 poleward of 30°, the longwave by nearly as much; at the equator both fall by only 5 to 8. d: much more cloud at σ 0.87, strongest within 25° of the equator (above +0.4); less at 0.7 to 0.8; more at 0.25 to 0.65 poleward of 30°.
+
+## S. Item 7 at 54 degrees with the wind-driven ocean: does heat carried by the sea change poles less equator? (questions 363, 364; limits written 2026-12-29 before any step of this planet with that ocean)
+Agreed by the owner on 29 December as information only, for when the machine is free. **No status, no verdict on item 7, no proposal for a default; nothing is tuned on a planet. Prepared, not started; the start is the coordinator's word.** It is run 1 of section P5.
+
+### S1. What the two studies do about ocean heat
+- **Linsenmeier et al. (2015): none.** Slab of 50 m; the model "excludes any sea ice and ocean dynamics" (section 2) and simplifies by "the exclusion of oceanic heat transport". **Against this paper the run does not bring our set-up nearer, it takes it further away.** It tests our model only.
+- **Ferreira et al. (2014): a full moving ocean**, 3000 m deep, 15 levels, flat, no land, with parametrised eddies (coefficient 1200 m2 s-1) and vertical diffusivity 3e-5 m2 s-1 (p. 7, 8). Ours is nearer to that in kind, not the same: one moving layer of 400 m, no salt, no eddies, vertical diffusivity 1e-5.
+- **What their ocean does at 54°** (appendix, p. 29, 30, Fig. 14): in January the seasonal Hadley cell drives a mirror cell in the sea and both carry heat into the winter half (up to 7 PW by the sea, read in section P3). Over the year this cancels: "the annual mean values are only a small residual" (at most 0.3 PW, read).
+- **Their own test, at 90° only:** a slab of 50 m gives warmer winters than the moving ocean and else "closely reproduce[s] the surface climate" (p. 21). They conclude that "a dynamical ocean makes little difference" for habitability (p. 29). So by the paper a large change of the yearly contrast is **not** to be expected.
+
+### S2. Does this ocean run on this planet? (read in the code, abfcd17)
+- **Gravity (`physics-review-2026-12.md` no. 8):** the reduced gravity is a fixed 0.03 m s-2 on every planet; the finding holds. **This planet is not touched:** its gravity is 9.81 against Earth's 9.80616 in the program, so scaling would give 0.03001 (+0.04 %). What stays an assumption is the density step (0.3 %) itself, chosen for Earth; here the sea is warm throughout.
+- Radius, rotation and the grid go into the layer by the planet's own values. No key is Earth-only. **No new physics and no code change is needed.** It has only ever run on Earth with land; without land there are no gyres, and the yearly mean flow across latitudes is the wind-driven cell alone.
+- The equations are linear in the depth of the layer. Without coasts the pressure slope must balance the zonal flow, so the layer could become very thin or thick. The program then limits the outflow and counts the cells (stop rule below).
+
+### S3. Runs
+- **Run:** `lin15_wind_o54_t21.toml`: the control's case with `[surface.ocean] model = "wind_driven"`, all its keys at their defaults, and output of the ocean. Program abfcd17, the same as the control's.
+- **Control: the existing run, nothing new.** Years 21 to 30 with more output (`out/tilt_low/ctl/lin15_def_o54_t21_c2`, settled, 293.32 K, contrast +16.22 K): same program, grid, planet, air, ice, mixed layer of 50 m. **It is equal in all but the ocean model.**
+- **What the one key changes at once** (the model offers no smaller step): (a) currents carry heat; (b) horizontal diffusion 3125 m2 s-1; (c) a second layer of 350 m which the mixed layer reaches when it cools in winter, so more heat is stored. The difference to the control is the sum of all. A run with the same two layers and the flow held still (friction and Ekman drag set very large, diffusion 0; existing keys) would separate (a) and (b) from (c). It costs as much again. **Named, not planned.**
+- **Start and spin-up.** On Earth the lower layer needs 22 years per e-fold and about 84 years to settle from its default start (P6). That does not fit in 24 h. So the state starts from the settled control (day 10800) in a labelled copy, and the lower layer gets a state computed beforehand with the model's own ocean code alone, under one year of the control's daily ground temperature and wind stress, repeated until it is steady (as "path B" was used on Earth). **Spin-up in the coupled run: 30 years, fixed now, not read.** Then ten years, read alone if settled by SPEC.md 9.5.2; if not, ten more, once, and never a third.
+- **Pieces of one year** (360 days), each in its own folder; after a stop the same command goes on behind the last finished year.
+- **Stop at once:** error code; Courant number above 0.8 (control 0.60); energy closure beyond 0.3 W m-2; checksum differs; less than 10 GB free; more than 5 % of the cells with limited outflow in the mean of a year (the layer then leaves the range of its equations); no more than 24 h in all, counted while the computer is awake.
+
+### S4. Words and limits
+Means of the ten years read; se from five blocks of two years, for a difference added in squares; *significant* = more than 2.8 se. As in section R.
+
+**363. Does poles less equator change, by how much, which way?** Δ = contrast (item 7's rows) of the run less the control's +16.22 K.
+
+| Δ | word |
+|---|---|
+| not significant | "not shown" |
+| significant, -4.05 K or lower (a quarter) | "a share, toward the papers" |
+| significant, +4.05 K or higher | "the wrong way" |
+| significant, between | "less than a quarter", falls or grows |
+| neither ten years pass 9.5.2 | "not settled": numbers, no word |
+
+- |Δ| beyond 6 K (the limit of P5) is said beside it. If the mean T_s moves by 2 K or more the word carries it; with yearly ice cover above 0.01 in any row it is "cannot be told, ice".
+- *Is the sea at rest?* 9.5.2 sees only the globe. If the lower layer still takes up heat at the poles and at the equator (80 to 90° less 0 to 10°) at a rate that differs by more than 1 W m-2, the word carries "deep water still moving".
+
+**364. Is it the season, and does the sea carry heat?**
+- *Winter pole,* air at 2 m, outermost rows, 25 days after the solstice (definition of section P): Ferreira et al. have 291 K, ours 300. Change of -2.25 K or lower (a quarter of 9) and significant: "the winter pole gets colder, a share"; +2.25 or higher and significant: "the wrong way"; significant between: "less than a quarter"; else "not shown".
+- *Heat carried by the sea,* no word: yearly and "January" transport by latitude, from the surface heat flux less the storage of both layers, beside Ferreira's 0.3 and 7 PW.
+- *Account* poles less equator as in section R, no word.
+
+**What each answer would mean.** "A share": part of our miss against Ferreira et al. comes from comparing a slab with a moving sea; against Linsenmeier et al. it explains nothing, because they have a slab too. "Less than a quarter" or "not shown": the sea is not the cause, the physics of the air remains. In no case does it say which ocean model is right.
+
+**Expected (guess):** the contrast changes by less than 2 K, sign unknown; winter pole within 2 K; the sea carries some PW across the equator in January and little in the yearly mean. Most likely word: "less than a quarter" or "not shown".
