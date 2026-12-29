@@ -22,6 +22,12 @@ SHA = {
     "lw_b_form.py": "880ec8a68a7f59724a6ae5e6c0d8753102078fba8cf3f34e15188fd6e9a55d43",
     "lw_vapour_full.py": "6cdf546470a1bdb73402fcb3b92264de8c736101507e348651f18c82f95b6422",
     "lw_fewband.py": "2791a224ec6619a843068889e17ab0809f2ad99f31a119511c747d5a43fdafb4",
+    "lw_strengths.py": "be91074d7d31bb90a6de2f46f8b45b18a4d9dcf4d55c03fcad863da302b3df04",
+    "lbl_ref.py": "9651afd73ba5f9da44fe230e2b01805e7d1a20ede224a1901340e4d49eb7eee3",
+    "lbl_dry.py": "af5871b47eb357f6a6f199c2530c32d6316ee0c9c51b57cf8d21a64fe3cbe02c",
+    "lw_strengths3.json": "2a2f0752f24fc260e460e9a1abe4d93f1a4cb3761fc41a31c40671bf4425c94d",
+    "calibrate_radiation.py": "0212acf7aa0a2e737d0d84b7700518f250334933275f283af90f15de12a06e70",
+    "../out/lwfix/hitran/N2-N2_2021.cia": "f0525f75c667802e8dbbfd7054a0a7e07863d8a4ffdb449fe80666bc658c849d",
 }
 PROGRAM = "0bbd4eb39f085a0ded73f6a45b311635adc590eee1d68712bd657d0e805f002e"
 CHORD = {0: 30, 10: 21, 50: 17, 100: 16, 180: 17, 280: 16, 348: 0}  # rows above the limit, the failed repair (longwave-low-co2-chord.txt)
@@ -57,14 +63,12 @@ def main():
                 sys.exit(f"{f} is not the frozen file")
         if sha(a.program) != PROGRAM:
             sys.exit("--program is not the named one")
-        if pathlib.Path(a.out).exists():
-            sys.exit(f"{a.out} exists: read once")
+        a.program, out = str(pathlib.Path(a.program).resolve()), open(a.out, "x")  # read once: stops if the file is there
         forms = {k: (lambda n, c, s=s: few_band(a.forms, s, groups[n], c)) for k, s in FORMS.items()}
     lines = []
 
     def say(*x):
         lines.append(" ".join(map(str, x)))
-        print(lines[-1], flush=True)
     counts, name = {}, lambda x: "%5.2f/%5.2f" % x
     for form, get in forms.items():
         got = {n: {c: get(n, c) for c in low.AMOUNTS} for n in groups}
@@ -78,7 +82,8 @@ def main():
             say(f"\n{n} ({len(groups[n])} columns)   limit       " + " ".join(f"{c:>12}" for c in low.LOW))
             for r in lim[n]:
                 say(f"{r:<14} {name(tuple(lim[n][r]))}   " + " ".join(name(res[n][c][r]) + ("* " if (n, r) in over[c] else "  ") for c in low.LOW))
-        say("")
+        say(f"\nabove the limit at 0 ppm {len(over[0])}, of these not above it at 348 ppm {len(set(over[0]) - set(over[348]))}: "
+            + "; ".join(f"{n} {r}" for n, r in over[0] if (n, r) not in over[348]))
         for n in groups:
             o, q = (np.array([[x[1] for x in src(c)] for c in low.LOW]) for src in (lambda c: got[n][c], lambda c: d["rrtmg"][n][str(c)]))
             g, h = (np.array([[x[2] for x in src(c)] for c in low.LOW]) for src in (lambda c: got[n][c], lambda c: d["rrtmg"][n][str(c)]))
@@ -98,8 +103,10 @@ def main():
     say(f"{'':<16}" + " ".join(f"{c:>5}" for c in low.LOW))
     for k, v in {"today": low.FROZEN_COUNT | {348: 0}, "failed repair": CHORD, **counts}.items():
         say(f"{k:<16}" + " ".join(f"{v[c]:>5}" for c in low.LOW))
-    if a.out and not a.trial:
-        pathlib.Path(a.out).write_text("\n".join(lines) + "\n")
+    if not a.trial:  # saved first, shown afterwards
+        out.write("\n".join(lines) + "\n")
+        out.close()
+    print("\n".join(lines))
 
 
 if __name__ == "__main__":

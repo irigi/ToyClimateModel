@@ -147,12 +147,13 @@ Questions 394 and 395, 29 Dec 2026: the fault of today's form is left as a known
 
 **Known before:** the form's own tests run at 0 ppm, so it can take a planet without CO2 by construction (CO2 is a factor of its own strength, never a negative term). It was made from line-by-line data and compared with RRTMG on other columns at 0, 100, 400 and 1600 ppm. Its tables end at 320 K: 102 layers of the i4 and 144 of the i6 columns are hotter and take the edge value.
 
-**What each outcome means** (the borders are mine):
+**What each outcome means** (the borders are mine). Each form is read by itself; if the two differ, both are said. Only rows above the limit **at 0 ppm and not at 348 ppm** speak about CO2: this form, unlike today's, can be above a limit at 348 ppm too, and such a row is another fault.
 
-| rows above the limit at 0 ppm | it says |
+| rows above the limit at 0 ppm and not at 348 | it says |
 |---|---|
 | 4 or fewer, and cooling at sigma 0.053 within the row limits of RRTMG (3.5 K/day i4, 2.8 i6) | CO2 in wavelengths of its own is enough at zero CO2; a table of our own built that way has no such fault |
-| 5 to 29 | better than the failed repair, not clean; the rows are named and compared with 348 ppm, where the same rows would show a fault that isn't CO2's |
+| 4 or fewer, but the cooling at sigma 0.053 outside | the rows hold, the hot layer doesn't: not enough for planets like items 4 and 6; line by line decides whether the form or RRTMG is off there |
+| 5 to 29 | better than the failed repair, not clean; the rows are named |
 | 30 or more | **it fails at zero CO2 too**; an own table needs more than CO2 in terms of its own |
 
-The limits come from today's form, so they are wide in hot air (section 3): few rows above them doesn't mean "right".
+The number of all rows above the limit is given at every amount as well, beside today's form and the failed repair. The limits come from today's form, so they are wide in hot air (section 3): few rows above them doesn't mean "right".
