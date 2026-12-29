@@ -27,6 +27,7 @@ WARM, ICE, DEEP, P5 = 2.0, 0.01, 1.0, 6.0
 CELLS = 0.05  # largest share of cells with limited outflow, mean of a year
 EQ, POLE = tb.BANDS[0], tb.BANDS[-1]
 DEPTH = 350.0  # m, the layer below the mixed layer at rest
+T_REF = 293.0  # K, heat of moving water is counted from here (near the mean of the sea), so that water moved without warming counts little
 OCEAN = {"layer_depth": 400.0, "reduced_gravity": 0.03, "stommel_cells": 1.5, "friction_min": 1e-6, "diffusivity": 3125.0,
          "vertical_diffusivity": 1e-5, "ekman_epsilon": 1e-5}  # the defaults, as the program echoes them
 
@@ -157,12 +158,15 @@ def merge(out, first, years):
     assert np.allclose(np.diff(t), 86400), "the years do not follow each other"
     (out / "diagnostics.csv").write_text("\n".join([head] + rows) + "\n")
     c = [json.loads((y / "climatology/sums.json").read_text()) for y in years]
-    assert all(x["monthly_count"] == c[0]["monthly_count"] and len(set(x["monthly_count"])) == 1 for x in c), "samples differ"
-    (out / "climatology/sums.json").write_text(json.dumps({"monthly_count": [10 * n for n in c[0]["monthly_count"]]}))
+    # 1440 samples a year; a month has 120, give or take one by rounding of its edges in the program
+    k = np.array([x["monthly_count"] for x in c])
+    assert (k.sum(1) == 1440).all() and abs(k - 120).max() <= 2, f"samples {k.tolist()}"
+    (out / "climatology/sums.json").write_text(json.dumps({"monthly_count": k.sum(0).tolist()}))
     for f in sorted((years[0] / "climatology").glob("*.npy")):
         if not f.name.startswith("sums_"):
             x = [np.load(y / "climatology" / f.name).astype(float) for y in years]
-            np.save(out / "climatology" / f.name, np.mean(x, 0))
+            mean = np.array([np.average([y[m] for y in x], axis=0, weights=k[:, m]) for m in range(12)]) if f.name.startswith("monthly_") else np.mean(x, 0)
+            np.save(out / "climatology" / f.name, mean)
             if f.name.startswith("mean_") and x[0].ndim == 2:
                 np.save(out / "climatology" / f.name.replace("mean_", "yearly_"), np.mean(x, -1))
             if f.name in ("monthly_tas.npy", "monthly_ts.npy"):
@@ -187,11 +191,11 @@ class Side(tb.Run):
         if self.deep:
             self.y = {f.stem[7:]: np.load(f) for f in c.glob("yearly_*.npy") if "monthly" not in f.name}
             self.wy = np.array([after_solstice(m, 0) for m in np.load(c / "yearly_monthly_tas.npy")])
-            q = [tb.RHO_C * (DEPTH + self.eta(p)) * self.grid(p, "td") for p in (tb.before(self.path), self.path)]
+            q = [tb.RHO_C * (DEPTH + self.eta(p)) * (self.grid(p, "td") - T_REF) for p in (tb.before(self.path), self.path)]
             T = (self.r1.time - self.r0.time)
             self.dsto = (q[1] - q[0]).mean(-1) / T
             zos, td = (np.load(c / f"monthly_{v}.npy").astype(float) for v in ("zos", "ocean_td"))
-            self.dheat = (tb.RHO_C * (DEPTH + zos * self.g / 0.03) * td).mean(-1)
+            self.dheat = (tb.RHO_C * (DEPTH + zos * self.g / 0.03) * (td - T_REF)).mean(-1)
         else:
             self.y = yearly(self.path, self.diag["time_s"][-1])
             self.wy = winter_from_weather(self.path, self.diag["time_s"][-1])

@@ -858,7 +858,7 @@ Means of the ten years read; se from five blocks of two years, for a difference 
 
 **364. Is it the season, and does the sea carry heat?**
 - *Winter pole,* air at 2 m, outermost rows, 25 days after the solstice (definition of section P): Ferreira et al. have 291 K, ours 300. Change of -2.25 K or lower (a quarter of 9) and significant: "the winter pole gets colder, a share"; +2.25 or higher and significant: "the wrong way"; significant between: "less than a quarter"; else "not shown".
-- *Heat carried by the sea,* no word: yearly and "January" transport by latitude, from the surface heat flux less the storage of both layers, beside Ferreira's 0.3 and 7 PW.
+- *Heat carried by the sea,* no word: yearly and "January" transport by latitude, from the surface heat flux less the storage of both layers (heat of the sea counted from 293 K, about its mean, so that water which only moves is not read as heat; the same for the lower layer's uptake in 363), beside Ferreira's 0.3 and 7 PW.
 - *Account* poles less equator as in section R, no word.
 
 **What each answer would mean.** "A share": part of our miss against Ferreira et al. comes from comparing a slab with a moving sea; against Linsenmeier et al. it explains nothing, because they have a slab too. "Less than a quarter" or "not shown": the sea is not the cause, the physics of the air remains. In no case does it say which ocean model is right.

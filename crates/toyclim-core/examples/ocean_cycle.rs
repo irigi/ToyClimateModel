@@ -17,6 +17,7 @@ use toyclim_core::config::Config;
 use toyclim_core::io::npy;
 
 const RHO_C: f64 = 4.0e6; // as ocean_heat.rs: RHO * C_WATER
+const T_REF: f64 = 293.0; // heat carried is counted from here, as in tools/tilt_wind_ocean.py
 
 fn main() {
     let a: Vec<String> = std::env::args().collect();
@@ -100,8 +101,8 @@ fn main() {
                         o.params.layer.depth - o.params.mixed_depth,
                     );
                     // temperatures at the end of the step: a check of size, not of the budget
-                    let f = qs * if qs >= 0.0 { t[q] } else { t[b] }
-                        + qd * if qd >= 0.0 { o.t_deep[q] } else { o.t_deep[b] }
+                    let f = qs * (if qs >= 0.0 { t[q] } else { t[b] } - T_REF)
+                        + qd * (if qd >= 0.0 { o.t_deep[q] } else { o.t_deep[b] } - T_REF)
                         + c * (hs * (t[q] - t[b]) + hd * (o.t_deep[q] - o.t_deep[b]));
                     trans[k * nlat + q / nlon] -= RHO_C * f * 12.0 / steps as f64;
                 }
