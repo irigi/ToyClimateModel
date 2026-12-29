@@ -184,3 +184,10 @@ P4/P5: 22 of 25 rows pass in both; none lost, none gained.
 - The energy repair was in neither run. It changes the smoothing itself, so these numbers belong to the smoothing of today.
 
 *Expected and found:* "too strong", more energy near the cut-off, a little higher Courant number and the clouds came as expected. **Not as expected:** I guessed no sign for rain and temperature, and both changed. The smoothing takes less kinetic energy out (3.06 → 2.53), as at T42 (1.71 → 1.31).
+
+## 7. The long T42 test: notes of the preparation (UNFINISHED, 2026-12-29; nothing built, timed or started)
+Section 5 is not frozen yet. Found so far, by reading only:
+- **A restart is refused when the step or the smoothing time differs** (`check_restart_numerics`: `dt`, `[diffusion]`, fixer, transport, sponge). So both runs need a labelled copy of the restart with a changed settings record, as in stage C. Still to look at: how the model time follows from the step number, and the older of the two saved states, which lies 15 min back and not 10.
+- **The frozen sheet takes 96 steps a day for granted** (`tools/ladder_sheet.py`, `snaps`, `month`, section D). With 10 min there are 144. It must take the step from the run, and give the same numbers as before on the old years.
+- **Disk, one stage C year:** weather 3.4 GB (25 fields, 138 MB each), climatology 1.2 GB, of which 0.96 GB are the twelve monthly budget folders, snapshots 0.6 GB, stations 0.09 GB. Which weather fields the rows need is not worked out yet.
+- Program: `tcm-wt-physfix/out/energy_smoothing/bin/toyclim_1f372f342b52`, sha256 fa7ebb49….
