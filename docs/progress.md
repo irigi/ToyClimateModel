@@ -14085,6 +14085,8 @@ What each letter means, as it was put to the owner:
 
 **Item 7 ocean run at 54 degrees STARTED 20:33** (information only, limits of 4afe920, 4 threads, 14 to 16 h). With the long T42 test all 12 threads are in use; the world side line's further pieces wait for the owner's word and for threads. The advisor's order for them: piece 5 and the sea level first, the cause of the high land before piece 6 is finished, because a change of the plate rules would set piece 6 twice.
 
+**Question 381 DECIDED (advisor in the owner's place, 29 Dec 20:34), item 5, before the judged run:** (a) one planet undecided after 49 years, (b) settled with 90 to 99 % ice: "undecided, no next pair, ask"; (c) the settling rule stays, the trends of all years are printed beside the pass. Known when deciding: the information pair, in which none of the three arose. Nothing is loosened. **The 19 K of the red star's planet:** a reading on saved files is ordered (information, no constant touched): the paper's CO2 against our registered longwave fault below 348 ppm, sunlight taken up by the air, clouds; Hab 1 beside it, which also circles a red star and was warmer than its four models.
+
 ## 2026-12-24 (vegetation-tuning-reading) — Vegetation, land evaporation and the tuning: plants have no resistance in plan or code; vegetation makes the land evaporate more (question 290; branch `vegetation-tuning-reading`)
 
 A reading: code, records, saved output, papers. Nothing built or run; steps 8–10 stay paused. All of it: `docs/plans/vegetation-tuning-reading.md`; tool `tools/vegetation_evaporation.py`.
