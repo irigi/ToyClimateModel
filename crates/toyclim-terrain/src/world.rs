@@ -175,6 +175,8 @@ pub fn import_world(req: &ImportRequest) -> Result<WorldFiles, String> {
     };
     let case = world_case(&template, &req.name, &files.heightmap)?;
     std::fs::create_dir_all(&files.dir).map_err(|e| format!("{}: {e}", files.dir.display()))?;
+    // a world made again must not keep the old world's history
+    crate::history::remove(&files.dir)?;
     toyclim_core::io::npy::write(&files.heightmap, &h.data, &[h.nlat, h.nlon])
         .map_err(|e| format!("{}: {e}", files.heightmap.display()))?;
     let json = serde_json::to_string_pretty(&world_json_with(req, h, hash, Some(&read)))
@@ -197,6 +199,8 @@ pub struct GenerateRequest {
     /// Earlier moments to write as `moment_<t>.csv` \[Myr\], each with the sea level of the world's
     /// water (set at the start, kept).
     pub snapshots_myr: Vec<f64>,
+    /// Keep the history's moments every so many Myr in `history/` ([`crate::history`], SPEC.md G5).
+    pub history_myr: Option<f64>,
 }
 
 /// Run the history, write its last moment through the import path ([`import_world`], format
@@ -206,7 +210,8 @@ pub struct GenerateRequest {
 pub fn generate_world(
     req: &GenerateRequest,
 ) -> Result<(WorldFiles, crate::generate::Report), String> {
-    use crate::generate::{finish, history_with};
+    use crate::generate::{finish, history_each};
+    use crate::history::Recorder;
     check_name(&req.name)?;
     let dir = req.worlds_dir.join(&req.name);
     if dir.exists() && !req.force {
@@ -219,17 +224,22 @@ pub fn generate_world(
     let t0 = std::time::Instant::now();
     // earlier moments, written once the folder exists
     let mut early: Vec<(f64, String)> = Vec::new();
-    let mut h = history_with(
-        req.seed,
-        &req.settings,
-        req.threads,
-        &req.snapshots_myr,
-        |h| {
+    let (times, mut next) = (&req.snapshots_myr, 0);
+    let mut recorder = match req.history_myr {
+        Some(every) => Some(Recorder::new(every, req.settings.myr, req.settings.level)?),
+        None => None,
+    };
+    let mut h = history_each(req.seed, &req.settings, req.threads, |h, step| {
+        while step > 0 && next < times.len() && h.time >= times[next] - 1e-6 {
             // written now: the owners are indices of the present pieces
             let m = h.moment();
             early.push((h.time, h.moment_csv(&m)));
-        },
-    );
+            next += 1;
+        }
+        if let Some(r) = &mut recorder {
+            r.observe(h);
+        }
+    });
     let wall = t0.elapsed().as_secs_f64();
     let (z, nlat, nlon, m, report) = finish(&mut h, req.seed, &req.settings);
     // acceptance row 2 (owner's ruling 1 of question 107): the start's land fraction on the icosphere
@@ -279,6 +289,9 @@ pub fn generate_world(
         std::fs::write(files.dir.join(format!("moment_{t:.0}.csv")), csv)
             .map_err(|e| e.to_string())?;
     }
+    if let Some(r) = recorder {
+        r.finish(&h, req.seed).write(&files.dir)?;
+    }
     let save = serde_json::to_string(&h.save()).map_err(|e| e.to_string())?;
     std::fs::write(files.dir.join("plates.json"), save).map_err(|e| e.to_string())?;
     let mut json: serde_json::Value =
@@ -292,6 +305,9 @@ pub fn generate_world(
         "history_wall_s": wall,
         "threads": req.threads,
     });
+    if let Some(every) = req.history_myr {
+        json["source"]["history_every_myr"] = every.into();
+    }
     json["report"] = serde_json::to_value(&report).map_err(|e| e.to_string())?;
     std::fs::write(
         &files.json,

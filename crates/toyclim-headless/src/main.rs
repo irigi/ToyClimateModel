@@ -235,6 +235,10 @@ enum WorldCmd {
         /// Earlier moments to write as moment_<t>.csv [Myr], comma separated.
         #[arg(long, value_delimiter = ',')]
         snapshots: Vec<f64>,
+        /// Keep the history's moments every so many Myr in <world>/history/, for the viewer's
+        /// plate-history mode (2.5 is one plate cell of the fastest plate; 66 MB for 500 Myr).
+        #[arg(long, value_name = "MYR")]
+        history: Option<f64>,
     },
     /// Remap a saved moment to fine relief (G2). Built: step a, the raster that keeps the area
     /// mean of every icosphere cell; writes <world>/relief/raster.npy and raster.json.
@@ -760,6 +764,7 @@ fn main() -> Result<()> {
                     force,
                     threads,
                     snapshots,
+                    history,
                 },
         } => {
             use toyclim_terrain::{generate::GenerateSettings, world};
@@ -783,6 +788,7 @@ fn main() -> Result<()> {
                 force,
                 threads,
                 snapshots_myr: snapshots,
+                history_myr: history,
             };
             let (w, r) = world::generate_world(&req).map_err(anyhow::Error::msg)?;
             eprintln!(
