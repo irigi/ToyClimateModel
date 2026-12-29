@@ -135,3 +135,24 @@ Program 4c60fee (sha256 383bdf70...), scored once; all numbers in `longwave-low-
 With the vapour left whole, CO2 hardly matters any more in moist air. The scheme puts CO2 and vapour into the same gray bands, so vapour covers CO2 at every wavelength. In nature CO2 absorbs around 15 um, where vapour is weak, and without CO2 that part of the spectrum opens. So the vapour's coefficients, fitted with CO2 present, hold opacity that belongs to CO2's wavelengths, and **today's negative term stands in for the opening of that gap**: roughly right for Earth-like columns, far off for hot air aloft. The law of section 2 is right for one gas; the split of the fit into "vapour" and "CO2" isn't.
 
 **What follows:** no cap on this term can cure it. It needs CO2 in wavelengths of its own (the scheme has an optional CO2 band, `lw_co2_band`, off; not tried here), which would touch 348 ppm and above or need a fit. That is a new design and a new decision.
+
+## 8. INFORMATION reading of the few-band longwave (question 395), written before the scores
+Questions 394 and 395, 29 Dec 2026: the fault of today's form is left as a known fault, no further form. One reading follows, **as information: no verdict, no attempt, nothing changed.** Tool `tools/lw_low_co2_few_band.py`.
+
+**What is read, each form once:**
+- **the 54 terms as they stand** (`lw_strengths_full54.json`; the program's own `lw_form = "few_band"` beside it as a check that both are the same form). *They are not on main:* PR #184 is open; they are taken from branch `longwave-ozone` (d515db3);
+- **B1 as frozen, 75 terms** (`lw_strengths_fullB1.json`, commit 7457dc3).
+- The files are checked by sha256, read only, and stay on this machine. Air of vapour, CO2 and nitrogen; no methane, nitrous oxide, ozone.
+- The same 170 columns, 42 rows, limits and seven amounts as section 3, and the layer at sigma 0.053. No other column; `unseen` stays closed.
+
+**Known before:** the form's own tests run at 0 ppm, so it can take a planet without CO2 by construction (CO2 is a factor of its own strength, never a negative term). It was made from line-by-line data and compared with RRTMG on other columns at 0, 100, 400 and 1600 ppm. Its tables end at 320 K: 102 layers of the i4 and 144 of the i6 columns are hotter and take the edge value.
+
+**What each outcome means** (the borders are mine):
+
+| rows above the limit at 0 ppm | it says |
+|---|---|
+| 4 or fewer, and cooling at sigma 0.053 within the row limits of RRTMG (3.5 K/day i4, 2.8 i6) | CO2 in wavelengths of its own is enough at zero CO2; a table of our own built that way has no such fault |
+| 5 to 29 | better than the failed repair, not clean; the rows are named and compared with 348 ppm, where the same rows would show a fault that isn't CO2's |
+| 30 or more | **it fails at zero CO2 too**; an own table needs more than CO2 in terms of its own |
+
+The limits come from today's form, so they are wide in hot air (section 3): few rows above them doesn't mean "right".
