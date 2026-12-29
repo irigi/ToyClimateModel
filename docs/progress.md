@@ -14564,3 +14564,6 @@ Arrows show where the plates go, rings the hotspots, marks on the time slider th
   - at 500 Myr two strips of one plate slide past each other's neighbours along straight yellow lines; a one-cell ring of edge stands near 20° S;
   - *maps_click_seed2*: arrows on the maps, a clicked place, and seed 2 with its range along a converging edge.
 - Two plates that converge are "sinking" in the legend also where two continents collide; the row's three kinds have no fourth.
+- **Review (three findings, all repaired):** at a triple junction a side could take the kind of another plate pair (now one record for each pair of a cell and
+  a plate it touches, with a test of three plates); motion arrows vanished on the globe when zoomed in; the events' marks missed the slider's knob when the moments
+  are not evenly spaced.

@@ -34,11 +34,11 @@ pub enum Kind {
     Sliding = 3,
 }
 
-/// A cell with a neighbour on another plate.
+/// A cell with a neighbour on another plate, and what it does against that plate.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct EdgeCell {
     pub cell: usize,
-    /// The plate across the edge: the one with the most neighbours of the cell (then the lower number).
+    /// The plate across the edge.
     pub other: u64,
     pub kind: Kind,
     /// Speed of that plate against the cell's own \[rad/Myr\].
@@ -74,7 +74,9 @@ pub fn velocity(m: &PlateMotion, x: [f64; 3]) -> [f64; 3] {
     cross(m.pole, x).map(|v| v * m.omega)
 }
 
-/// The edge cells of a moment: `plate` is the plate of every cell, `near` from [`neighbourhoods`].
+/// The edge cells of a moment: `plate` is the plate of every cell, `near` from [`neighbourhoods`]. In the order
+/// of the cells; a cell that touches several plates has a record for each, first the one with the most of its
+/// neighbours (then the lower number).
 pub fn edge_cells(
     grid: &Icosphere,
     near: &[Vec<u32>],
@@ -85,62 +87,76 @@ pub fn edge_cells(
     let mut out = Vec::new();
     for c in 0..grid.len() {
         let own = plate[c];
-        let foreign = || {
-            grid.neighbours[c]
-                .iter()
-                .map(|&n| plate[n])
-                .filter(|p| *p != own)
-        };
-        // the most neighbours, then the lower number
-        let Some(other) = foreign().max_by(|a, b| {
-            let count = |p: f32| foreign().filter(|q| *q == p).count();
-            count(*a).cmp(&count(*b)).then(b.total_cmp(a))
-        }) else {
-            continue;
-        };
-        let x = grid.pos[c];
-        // towards the other plate, over the neighbourhood
-        let mut n = [0.0; 3];
-        for &w in &near[c] {
-            let w = w as usize;
-            let s = if plate[w] == other {
-                grid.area[w]
-            } else if plate[w] == own {
-                -grid.area[w]
-            } else {
-                continue;
+        // the plates across, with the number of the cell's neighbours on each
+        let mut across: Vec<(f32, usize)> = Vec::new();
+        for &n in &grid.neighbours[c] {
+            let p = plate[n];
+            match across.iter_mut().find(|a| a.0 == p) {
+                Some(a) => a.1 += 1,
+                None if p != own => across.push((p, 1)),
+                None => {}
+            }
+        }
+        across.sort_by(|a, b| b.1.cmp(&a.1).then(a.0.total_cmp(&b.0)));
+        for (other, _) in across {
+            let (kind, speed, angle) = match (motion(own), motion(other)) {
+                (Some(a), Some(b)) => what(grid, &near[c], plate, c, other, a, b),
+                _ => (Kind::None, 0.0, 0.0),
             };
-            let along = dot(grid.pos[w], x);
-            for i in 0..3 {
-                n[i] += s * (grid.pos[w][i] - along * x[i]);
-            }
+            out.push(EdgeCell {
+                cell: c,
+                other: other as u64,
+                kind,
+                speed,
+                angle,
+            });
         }
-        let (mut kind, mut speed, mut angle) = (Kind::None, 0.0, 0.0);
-        if let (Some(a), Some(b)) = (motion(own), motion(other)) {
-            let (va, vb) = (velocity(a, x), velocity(b, x));
-            let v = [0, 1, 2].map(|i| vb[i] - va[i]);
-            speed = dot(v, v).sqrt();
-            let len = dot(n, n).sqrt();
-            if speed > REST && len > 0.0 {
-                angle = (dot(v, n) / (speed * len)).clamp(-1.0, 1.0).asin() * 180.0 / PI;
-                kind = if angle.abs() <= SLIDING_DEG {
-                    Kind::Sliding
-                } else if angle > 0.0 {
-                    Kind::Spreading
-                } else {
-                    Kind::Sinking
-                };
-            }
-        }
-        out.push(EdgeCell {
-            cell: c,
-            other: other as u64,
-            kind,
-            speed,
-            angle,
-        });
     }
     out
+}
+
+/// Kind, speed and angle of the edge between cell `c`, moving as `a`, and the plate `other`, moving as `b`.
+fn what(
+    grid: &Icosphere,
+    near: &[u32],
+    plate: &[f32],
+    c: usize,
+    other: f32,
+    a: &PlateMotion,
+    b: &PlateMotion,
+) -> (Kind, f64, f64) {
+    let x = grid.pos[c];
+    // towards the other plate, over the neighbourhood
+    let mut n = [0.0; 3];
+    for &w in near {
+        let w = w as usize;
+        let s = if plate[w] == other {
+            grid.area[w]
+        } else if plate[w] == plate[c] {
+            -grid.area[w]
+        } else {
+            continue;
+        };
+        let along = dot(grid.pos[w], x);
+        for i in 0..3 {
+            n[i] += s * (grid.pos[w][i] - along * x[i]);
+        }
+    }
+    let (va, vb) = (velocity(a, x), velocity(b, x));
+    let v = [0, 1, 2].map(|i| vb[i] - va[i]);
+    let (speed, len) = (dot(v, v).sqrt(), dot(n, n).sqrt());
+    if speed <= REST || len <= 0.0 {
+        return (Kind::None, speed, 0.0);
+    }
+    let angle = (dot(v, n) / (speed * len)).clamp(-1.0, 1.0).asin() * 180.0 / PI;
+    let kind = if angle.abs() <= SLIDING_DEG {
+        Kind::Sliding
+    } else if angle > 0.0 {
+        Kind::Spreading
+    } else {
+        Kind::Sinking
+    };
+    (kind, speed, angle)
 }
 
 /// The edge cells of moment `t` of a history.
@@ -152,12 +168,13 @@ pub fn edges_at(h: &History, grid: &Icosphere, near: &[Vec<u32>], t: usize) -> V
 }
 
 /// How restless the kinds are: of the cells on an edge at three moments running, the share whose kind
-/// differs in the middle one while the first and the last agree; and the number of such triples.
+/// differs in the middle one while the first and the last agree; and the number of such triples. A cell counts
+/// with its first record.
 pub fn flicker(h: &History, grid: &Icosphere, near: &[Vec<u32>]) -> (f64, usize) {
     let kinds: Vec<Vec<Kind>> = (0..h.meta.moments.len())
         .map(|t| {
             let mut k = vec![Kind::None; grid.len()];
-            for e in edges_at(h, grid, near, t) {
+            for e in edges_at(h, grid, near, t).iter().rev() {
                 k[e.cell] = e.kind;
             }
             k

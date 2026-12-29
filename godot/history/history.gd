@@ -342,8 +342,10 @@ func _draw_marks() -> void:
 		for i in range(0, arrows.size(), 4):
 			var a = _at(arrows[i], arrows[i + 1])
 			var b = _at(arrows[i + 2], arrows[i + 3])
+			if a == null or b == null:
+				continue
 			# not across the seam of a flat map
-			if a == null or b == null or a.distance_to(b) > 200.0:
+			if projection > 0 and a.distance_to(b) > 200.0:
 				continue
 			for style in [[Color.BLACK, 4.0], [Color.WHITE, 1.8]]:
 				m.draw_line(a, b, style[0], style[1], true)
@@ -365,6 +367,14 @@ func _at(lat: float, lon: float):
 	return null if p == null or p.x < host.CONTENT_LEFT else p
 
 
+## The slider's place of a time: the moment's number, with a fraction between two moments.
+func moment_of(time: float) -> float:
+	var k: int = info.times.bsearch(time)
+	if k == 0 or k >= info.times.size():
+		return clampf(k, 0.0, info.times.size() - 1.0)
+	return k - 1 + (time - info.times[k - 1]) / (info.times[k] - info.times[k - 1])
+
+
 ## Ticks over the slider: joins above, splits below.
 func _draw_ticks() -> void:
 	var t: Control = ui.ticks
@@ -373,7 +383,7 @@ func _draw_ticks() -> void:
 	# the slider's knob keeps half its width from the ends
 	var knob: float = ui.slider.get_theme_icon("grabber").get_width()
 	for e in events:
-		var x: float = knob / 2.0 + e["time"] / info.times[-1] * (t.size.x - knob)
+		var x: float = knob / 2.0 + moment_of(e["time"]) / (info.times.size() - 1) * (t.size.x - knob)
 		var join: bool = e["kind"] == "join"
 		t.draw_line(Vector2(x, 1.0 if join else t.size.y - 8.0), Vector2(x, 8.0 if join else t.size.y - 1.0), Color(EDGE_COLOURS[2 if join else 1]).lightened(0.25), 2.0)
 

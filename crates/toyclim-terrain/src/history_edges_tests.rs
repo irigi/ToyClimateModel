@@ -190,7 +190,9 @@ fn record_flicker() {
             let last = h.meta.moments.len() - 1;
             let mut all = [0; 4];
             for t in 0..=last {
-                for e in edges_at(&h, &grid, &near, t) {
+                let mut e = edges_at(&h, &grid, &near, t);
+                e.dedup_by_key(|e| e.cell);
+                for e in e {
                     all[e.kind as usize] += 1;
                 }
             }
