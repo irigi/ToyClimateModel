@@ -14432,7 +14432,7 @@ Numbers: `docs/plans/energy-smoothing-repair.md`, sections 6e and 6f; whole shee
 - **Question 396, decided:** years 10 and 11 of both runs, rule fixed before the start (section 6g). The key-on run began at 08:09, the control follows by itself. The long smoothing test starts only after its word.
 - **The key stays off.** Switching on is the owner's (question 352); what it would change is in section 6f. Branch taken up to origin/main (1adceb8), whose changes are documents only.
 
-## 2026-12-29 — Design of our own longwave table; the published RRTMGP table read once (questions 404, 403, 346, 347)
+## 2026-12-29 — Design of our own longwave table; the published RRTMGP table read once (questions 404, 403, 347, 348)
 
 **In plain words.** We have a design for a heat-radiation table of our own, made by shrinking a published one. It would serve nitrogen air like ours from 0.3 to 3 bar,
 with or without CO2, not all planets. The published table is far better than today's scheme, but sends too much heat to the ground in moist air, because it was made with older numbers for water vapour.
@@ -14442,4 +14442,4 @@ with or without CO2, not all planets. The published table is far better than tod
 - **Missed:** heat to the ground, +4.4 W/m2 at 20 to 40 kg/m2 of vapour and +9.0 above 40 (limits 1.5, 2.1); in every redrawn sample. About nine tenths is the older water continuum.
 - Outside the table: Ben 1 (137 K) costs 0.008 K/day with the edge held; good to 3 bar, not usable from 3 to 10.
 - **The seen columns have been read with one more form;** the sealed ones stay closed. Nothing shrunk, fitted or switched on; no table pushed.
-- Open: 403 (owner), 346, 347.
+- Open: 403 (owner), 347, 348. (346 was the outline's number for 403.)

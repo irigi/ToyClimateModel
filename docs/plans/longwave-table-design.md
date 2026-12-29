@@ -13,7 +13,7 @@ dry to very moist, with or without ozone. That holds every planet of milestone P
 - **Moist hot air, the place where the last attempt died: not yet.** The published table sends 4 to 9 W/m2 too much heat to the ground there.
   We know why: its makers have since found that vapour absorbs less between the lines than they had thought. That must be renewed first.
 
-**Two answers are needed before building:** whether a table shrunk from theirs may be passed on (403), and whether we may use the newer vapour numbers printed in their paper (346).
+**Two answers are needed before building:** whether a table shrunk from theirs may be passed on (403), and whether we may use the newer vapour numbers printed in their paper (348).
 
 ## 1. What we build on
 **RRTMGP longwave data v1.9.3**, github.com/earth-system-radiation/rrtmgp-data, tag v1.9.3, commit dd983b1 (sha256 in `tools/rrtmgp_table.py`) [m].
@@ -88,7 +88,7 @@ straight lines are never carried on (they missed at 137 K). The run's health fil
 
 ## 5. The method
 1. **Renew the continuum first (stage B).** One factor per band for vapour against itself and one for vapour against air, on the table's own numbers. Not fitted to columns: taken from the published change
-   (Mlawer et al. 2024, doi:10.1029/2024JD041366: self part in the window 10 to 30 % weaker, foreign part stronger). Paper under CC BY-NC, hence question 346.
+   (Mlawer et al. 2024, doi:10.1029/2024JD041366: self part in the window 10 to 30 % weaker, foreign part stronger). Paper under CC BY-NC, hence question 348.
 2. **Groups of wavelengths that never mix:** 10-250, 250-500, 500-630, 630-820 (CO2), 820-980 with 1080-1180 (window), 980-1080 (ozone), 1180-1800, 1800-3250 cm-1.
    Emission and cloud absorption are then exact per group, and a cloud needs one number per group (after Hogan and Matricardi 2022, p. 2 and 10).
 3. **Inside a group neighbours are merged,** in the order of the height where they cool most (the same paper, p. 6 to 9). Start: 32 terms; second and last size: 48.
@@ -130,7 +130,7 @@ Stage A was priced at one worker day and under one machine hour; it took 9 minut
 | stage | work, h | machine, h | **stop if** |
 |---|---|---|---|
 | **A. full table, seen columns** | done | 0.15 | – |
-| *Gate: 346* | | | no: stop. Without it the moist rows can't be met |
+| *Gate: 348* | | | no: stop. Without it the moist rows can't be met |
 | **B. renew the continuum,** same columns, once | 1-2 | under 1 | moist rows of P1 still missed with the full table |
 | *Gate: 403* | | | no: stop, see the fallback |
 | **C1. gases added singly, 128 terms** | 1-2 | 1 | loses more than half of any limit's margin |
@@ -142,12 +142,12 @@ Stage A was priced at one worker day and under one machine hour; it took 9 minut
 Together 11 to 21 hours of work and 25 to 55 machine hours [e], under 20 GB of disk. A new longwave means tuning Earth again (20 to 40 machine hours, earlier estimate), and that is the larger price.
 **What can be checked first in a day:** B and C1. They decide most of it.
 
-**Honest odds [g]:** stage B cures the moist rows of the full table: two in three. All of it passes the rule: **two in five.** Without 346: under one in ten.
+**Honest odds [g]:** stage B cures the moist rows of the full table: two in three. All of it passes the rule: **two in five.** Without 348: under one in ten.
 Against it: narrow limits in moist air; a shrunk table is always worse than the full one; the last attempt died on exactly that margin.
 For it: full table and today's scheme differ by 4 rows against 80, and CO2-free, dry, cold and high air are already right.
 
 ## 8. Questions
 - **403, the owner's:** may a table shrunk from RRTMGP be passed on with its copyright notice and licence text? Material in section 1. Needed before anything computed from it is pushed.
-- **346:** may the change of the water continuum be taken as numbers from the text and figures of Mlawer et al. 2024 (CC BY-NC), named as the source? We do the same with constants of other papers.
+- **348:** may the change of the water continuum be taken as numbers from the text and figures of Mlawer et al. 2024 (CC BY-NC), named as the source? We do the same with constants of other papers.
   The file MT_CKD 4.3 itself would not be used for it. *Open:* the paper prints no table of the new strengths, only figures; its supplement hasn't been opened. If the numbers can't be had openly, stage B ends there.
 - **347:** line by line instead of RRTMG as judge of P3, limits unchanged?
