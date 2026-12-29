@@ -13186,6 +13186,21 @@ Paper: Shields et al. (2013), Fig. 8, p. 51, read from the drawing (about 1 K, 1
 
 **In plain words.** Our water planet at a small red star is 19 degrees warmer than in the study. Most of that is ice that has melted: once a planet is a little warmer, dark water replaces white ice and it warms much more. The first push is about six degrees. A small error we already knew explains about a quarter of it: our moist air holds back a little too much heat. A second planet at a red star, for which four other models exist, shows no common mistake with red light or clouds. The rest we do not know yet; clouds are the first thing to look at.
 
+## 2026-12-29 (planet-item-rules, 3) — The red star planet's 19 K are not our radiation: about 2 of 20 W/m² explained, 18 open
+
+**Information; offline columns, no 3-D run, never a target of tuning.** Columns, clouds, light, checks and the meaning of each outcome were pushed first (3bab6ea). A code review (medium) found five faults in the tool, all mended before a number was read (68d6c99). Everything: `docs/plans/red-star-warmth.md`, last part. Tool `tools/red_star_columns.py`, output `out/redcol/`.
+
+- **How:** 128 columns of the red star's last year, the same places at nine earlier year ends, and the Sun's planet in year 1 as control. True sun of the step; the same cloud with the same optics in both codes; AD Leo's light set band by band in RRTMG. No seasons are saved: always equinox.
+- **Checks:** RRTMG repeats itself exactly, and the Sun's file gives its answer within 0.4 W/m². Our offline radiation repeats the runs' last row within 0.03 (clear) and 0.5 W/m² (clouds).
+- **Error at the top, ours less RRTMG, red star (Sun):** light clear −0.6 (−0.6), light with clouds +2.0 (+1.1), heat clear +3.2 (+3.2), heat with clouds −2.9 (−2.3); **sum +1.7 ± 0.15 (+1.4) W/m²**. At the ground −2.3 (−4.4).
+- **So:** no fault that shows only at red stars, neither in vapour nor in clouds. **Correction of the entry before:** the clear-sky heat error is there, but our clouds hold back too little heat and nearly cancel it; "a quarter" was too much.
+- **Explained about 2 of the 20 W/m², open about 18.** With RRTMG's own overlap and drops it would be 3.
+- **Pointer, not foreseen:** in Yang et al. (2016, Figs. 3 and 7) the radiation of CAM3 sends back 8 to 10 W/m² more red light than line-by-line codes (none more under the Sun) and loses 4 to 8 W/m² more heat, in clear air. The paper used CAM4, whose radiation is said to be essentially the same (forum reply, not checked in its description). The paper's planet may therefore be too cold itself; size not known.
+
+*Figure `docs/figures/red_star_columns.png`:* described in the plan.
+
+**In plain words.** We checked whether our planet at the red star is too warm because our model handles light and heat rays wrongly. It is not: against a much finer program the error is only a tenth of what would be needed, and it is the same at the Sun. Two errors of about three watts each cancel almost completely. So the cause lies elsewhere: in the clouds our model makes, in the winds, or in the study itself. There is a hint for the last: the older radiation program behind the study is known to be too cold at red stars.
+
 ## 2026-12-28 (planet-items-unjudged) — P7 items 4, 5, 6 and THAI Hab 1 were never judged: what each needs (reading; branch `planet-items-unjudged`)
 
 No run, no build, no verdict, no changed criterion. All of it, first page for the owner's end report: `docs/plans/planet-items-unjudged.md`.

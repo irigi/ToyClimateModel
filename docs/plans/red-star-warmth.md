@@ -21,6 +21,8 @@ The four models of Hab 1 are the yardstick, because Shields et al. print no budg
 # Read (29 Dec, after the above was pushed as 8f2daac)
 Tool: `tools/red_star_warmth.py`. It repeats the cloud effects printed for the four Hab 1 models (Sergeev et al. 2022, Table 4) within 0.6 W/m², and for LMD-G the light taken up by the air two ways (87.2 and 87.0 W/m²).
 
+> **Corrected later the same day** by the columns of this planet (last part): "about a quarter" and "about 14 open" below are too favourable. Our radiation as a whole explains about 2 of the 20 W/m²; clouds take back what clear air holds too much.
+
 **Answer: not settled.** Hab 1 gives no shared sign for red light in vapour or for clouds. One known part is found, our longwave in Earth-like air: about a quarter of the push needed [estimate]. The rest has no proven cause; clouds under AD Leo are the open suspect.
 
 ## 1. What the paper has
@@ -126,3 +128,44 @@ Where our extra warmth sits (ground's emission temperature, K): clear greenhouse
 - "Explained" is an instant push with all else held. How far the planet then warms is not computed.
 
 **Added after the code review, before any number was read:** RRTMG changes from the visible to the near-infrared ground albedo at 0.625 µm, our model at 0.7 µm. RRTMG's near-infrared value is therefore raised by the star's share of light between the two (over ice and snow only; water has one value). The review found four further faults in the tool, all mended: grid angles taken for degrees, an untouched RRTMG without any light, the random seeds for light not reaching RRTMG, an old "checks held" mark left behind by a broken-off check. Check 1 now compares with climlab's separate shortwave class.
+
+## Result (29 Dec, scored once, exit code 0)
+**One sentence: of the about 20 W/m² needed, our radiation explains about 2 (+1.7, with twice the chance error 0.15), and about 18 stay open.** By the table above: below 5, "not our radiation".
+
+*Checks, all held:* factors 1 = RRTMG untouched (0.000); the Sun's file −0.21 at the top, +0.40 at the ground (limits 2 and 3); light arriving within 0.001. All 2048 columns with our own radiation repeat the run's last row: clear sky within 0.03, with clouds within 0.5 W/m² (red star) and 0.1 (Sun).
+
+Error, ours less RRTMG with the same cloud, W/m²; plus = ours keeps too much:
+
+| | light, clear | light, clouds | heat, clear | heat, clouds | **sum** |
+|---|---|---|---|---|---|
+| **red star, top, mean of ten year ends** | −0.64 | +2.03 | +3.24 | −2.93 | **+1.69** |
+| twice the chance error | 0.01 | 0.16 | 0.07 | 0.12 | 0.15 |
+| red star, top, last year | −0.64 | +1.95 | +3.08 | −2.78 | +1.62 |
+| Sun, year 1, top | −0.61 | +1.14 | +3.15 | −2.29 | +1.40 |
+| red star, ground, ten year ends | +0.35 | −0.86 | +1.39 | −3.12 | −2.25 |
+| Sun, year 1, ground | −0.26 | −0.18 | −1.60 | −2.33 | −4.37 |
+
+Beside it, last year, top (sum): RRTMG without CH₄ +3.1 (Sun +3.2); with CH₄ and N₂O +0.4 (+0.1). Our two cloud parts against RRTMG's own overlap +2.8 (+0.6): −0.7 in light, +3.5 in heat. Our drops against RRTMG's −1.2 (−0.8). **All of it together, ours against RRTMG with its own overlap and drops: +3.2 for the red star, +1.2 for the Sun.**
+
+**Against what was written before**
+- *Light, clear:* as expected. Red light in vapour is cleared for this moist planet too.
+- *Light, clouds:* red star and Sun differ by 0.9, less than 3. **No red fault in the cloud radiation.**
+- *Heat, clear:* +3.2, between my two lines (+4 to +6 expected; below +2 would have been "wrong"). The known error is there, but smaller than I had estimated.
+- *Heat, clouds:* −2.9. Not foreseen in this direction: for the same cloud ours hold back *less* heat than RRTMG's. It nearly cancels the clear-sky error. **So my "about a quarter" was wrong for the whole planet.**
+- *b) and c)* stay below 5.
+
+**What stays open, about 18 W/m²:** the clouds themselves (how many, how much water, where), the motion of the air, or the paper's own model.
+
+**A pointer to the paper's model, found after the numbers and not foreseen in the plan.** Yang et al. (2016, ApJ 826, 222), clear air, 340 W/m² arriving, ground albedo 0.25, read from the drawings (about ±2):
+
+| CAM3's radiation less two line-by-line codes, W/m² | T_s 273 K | 300 K |
+|---|---|---|
+| light sent back, 3400 K star (Fig. 7b) | +8 to +10 | +8 to +9 |
+| light sent back, Sun (Fig. 7a) | about −1 | about 0 |
+| heat lost at the top (Fig. 3a) | +4 to +6 | +6 to +8 |
+
+All of it cools, and the part in light only at a red star. The authors say it too: CAM3 has the smallest absorption of light and the weakest greenhouse of the seven (pp. 7, 8). Shields et al. used CAM4 (p. 11); its radiation is said to be essentially CAM3's in a reply on NCAR's user forum (https://bb.cgd.ucar.edu/cesm/threads/radiation-parameterization-in-cam-3-and-cam4.1467), which I have only as a search summary; the CAM4 description itself was not read. **If that holds, a good part of the open 18 may be the paper's model being too cold at red stars** [guess in size: clear air only, a brighter ground than water, clouds would weaken it]. It is no proof that our planet is right.
+
+*Limits:* one moment of the year (equinox, 0 h); within a band the light keeps the Sun's shape; RRTMG is a reference, not the truth; the push is counted with all else held.
+
+*Figure `docs/figures/red_star_columns.png`:* left, at the top: red star (dots) and Sun (diamonds) lie almost on each other in every row; clear-sky heat to the right (+3), clouds and heat to the left (−3 and −2), the sums at +1.7 and +1.4. Right, at the ground: clouds send down 2 to 3 W/m² too little heat in both, the sums are −2.3 and −4.4.

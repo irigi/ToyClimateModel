@@ -4,6 +4,7 @@ What is compared, the checks and what each outcome means were written first: doc
 
   .rrtmg/bin/python tools/red_star_columns.py --bin PROGRAM --runs out/info46 --out DIR checks     # checks 1 to 3, whole planet
   .rrtmg/bin/python tools/red_star_columns.py --bin PROGRAM --runs out/info46 --out DIR score      # refuses to run before the checks held
+  ... figure                                                                                       # from the errors saved by score
 
 RRTMG is run, nothing is fitted; only fluxes are printed.
 """
@@ -327,16 +328,42 @@ def score(a):
     (a.out / "errors.json").write_text(json.dumps(out, indent=1))
 
 
+def figure(a):
+    import matplotlib
+
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+
+    d = json.loads((a.out / "errors.json").read_text())
+    ink, soft, grid = "#191919", "#666666", "#e7e7e7"
+    plt.rcParams.update({"font.size": 9, "text.color": ink, "xtick.color": soft, "ytick.color": ink, "axes.edgecolor": soft})
+    fig, ax = plt.subplots(1, 2, figsize=(10, 3.6), constrained_layout=True, sharey=True)
+    for x, place, title in ((ax[0], "top", "At the top: heat the planet keeps"), (ax[1], "ground", "At the ground: light taken, heat coming down")):
+        for name, colour, mark, off, label in (("i5_adleo", "#dc3c3d", "o", -0.13, "red star, mean of ten year ends"), ("i5_sun", "#257de0", "D", 0.13, "Sun, year 1")):
+            e = np.array(d[name][place]).mean(0)
+            x.plot([*e, e.sum()], np.arange(5) + off, mark, color=colour, ms=8, mec="white", label=label)
+        x.axvline(0, color=soft, lw=0.8)
+        x.axhline(3.5, color=grid, lw=1)
+        x.set(title=title, xlabel="ours less RRTMG [W/m²]", xlim=(-6, 6))
+        x.set_yticks(range(5), [*TERMS, "sum"])
+        x.spines[["top", "right"]].set_visible(False)
+        x.grid(axis="x", color=grid, lw=0.6)
+        x.set_axisbelow(True)
+    ax[0].invert_yaxis()
+    fig.legend(*ax[0].get_legend_handles_labels(), frameon=False, loc="outside lower center", ncols=2)
+    fig.savefig(a.out / "red_star_columns.png", dpi=110)
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--bin", type=pathlib.Path, required=True)
     ap.add_argument("--runs", type=pathlib.Path, required=True)
     ap.add_argument("--out", type=pathlib.Path, required=True)
-    ap.add_argument("step", choices=("checks", "score"))
+    ap.add_argument("step", choices=("checks", "score", "figure"))
     a = ap.parse_args()
     a.bin, a.runs = a.bin.resolve(), a.runs.resolve()
     a.out.mkdir(parents=True, exist_ok=True)
-    {"checks": checks, "score": score}[a.step](a)
+    {"checks": checks, "score": score, "figure": figure}[a.step](a)
 
 
 if __name__ == "__main__":
