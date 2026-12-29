@@ -55,6 +55,9 @@ Start state: `tools/earth_smoothing_long_start.py` (branch `earth-smoothing`) co
 
 **What the trial gave (29 Dec):** missed at first (albedo +0.0062, sunlight −2.18). Cause found in the tool: the day's mean sun on clouds always seen at 0 h UTC, while clouds are fewer by day. Mended with the run's own hourly cover; repeated once: albedo +0.0032, sunlight −1.13, heat −0.35, **holds**. Limits unchanged. `docs/plans/earth-tuning-offset.md`, branch `tuning-screen-tool`.
 
+**Recorded with question 411 (closed 29 Dec):** about half of the sunlight offset is unexplained (−1.1 of −2.2 W/m² on 3a), and the direct test on an old run was met only in part (its program had another radiation). The mend was confirmed on step 1: year 8 −1.77 to −0.79, year 9 −1.45 to −0.42, both checks hold.
+**To be printed after the first candidates:** the screen's foretold change of E1 and E2 beside the real one (`tuning_score.py compare START RUN --screen SCREEN.json SET`).
+
 ## 4. Order and price
 | step | work | machine |
 |---|---|---|
