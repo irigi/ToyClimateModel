@@ -14451,3 +14451,8 @@ Numbers: `docs/plans/energy-smoothing-repair.md`, sections 6e and 6f; whole shee
 - The plan mixed two kinds. Found by the coordinator. Net at the top, **exact sum over all steps** (in brackets: 6-hourly maps), W/m²: gate, years 2–6 **+2.84** (+3.15); step 1, year 8 **+3.35** (+3.67), year 9 **+2.77** (+3.15); 3a, years 8 and 9 **+2.70** (+3.02); path N, years 2–6 **−0.81** (−0.66); T21 with 2.4 h **+1.58** (+2.04), with 12 h **+1.30** (+1.70).
 - **The plan's rule uses the exact sum** for the net, N1 and the ocean estimate, the maps for the split, the cloud effects and H2. N1's band (CERES ± 3) is unchanged, but in December it was read on the maps.
 - Ocean estimate again with exact nets: 292.8 to 293.7 K, 291.7 K at +1, 292.4 K at +2.1 (before: 292.8 to 293.5, 291.5, 292.2).
+
+## 2026-12-29 (tuning-plan, 4) — Questions 398 and 399 decided; the list for the screen tool (branch `tuning-plan`)
+- **Owner, 29 Dec:** "H yes, on with the other repairs before the tuning." (398) and "I way A, neither forced. A free-ocean Earth that ends too warm is recorded as a miss with its cause and not mended by brighter clouds." (399). Both closed in `docs/plans/earth-tuning.md`; open there: smoothing and step (long test), approval of the whole plan.
+- `docs/plans/earth-tuning-screen.md`: what the offline screen needs, with files, tests and price. **Nothing built.** Found while listing: the offline radiation has the droplet size fixed at 10 µm in the code, so the plan's sentence "no model code changes" was wrong for that one input.
+- *In plain words:* The owner has chosen not to hide the model's clear-sky fault behind brighter clouds. We wrote down what the small calculation before the tuning still lacks, so that the work can begin at once.
