@@ -19,6 +19,9 @@ fluxes, and every result is the run's own value plus the offline difference to s
   constants with a J below set 0. Fewer: the list stays short, nothing is filled up. The set with the smallest cloud error is printed with
   its place in J, as information, and is not run (question 410).
 
+Clouds are fewer while the sun shines, and the snapshots are all from 0 h UTC: the clouds' effect on sunlight of every column is multiplied
+by the run's own cover in the hours of sun over its cover at 0 h, from the hourly `clt_now` (docs/plans/earth-tuning-offset.md).
+
 An older program ignores `r_liquid` without a word: the tool first asks the program for 17 um, which it must refuse.
 State: the first year of the run's climatology window, every second 5-day snapshot, every 8th longitude for the radiation.
 """
@@ -61,6 +64,7 @@ FIXED = {"scheme": "diagnostic", "rh_crit_exponent": 4.0, "low_cloud": "slingo_l
          "low_thickness_pressure": 68000.0, "r_ice": 30.0, "k_lw_liquid": 0.090361}
 NO_EFFECT = ("cre_split", "cre_split_low_sigma")
 N1 = (-1.98, 4.02)
+OFF = "offline off by up to 8 %, steers nothing"  # mark of the ten areas outside J (question 412; S7 of the list is missed as written)
 LIMIT = {"albedo": 0.005, "sw_cre": 2.0, "lw_cre": 2.0}  # the check against the run
 
 
@@ -146,6 +150,60 @@ def clouds(a, k, cc0):
     return c, (1 - a["fi"]) * w, a["fi"] * w
 
 
+def sun(orb, rate, time):
+    """(declination, flux, longitude under the sun) as crates/toyclim-core/src/system/orbit.rs computes them."""
+    e, eps = orb["eccentricity"], math.radians(orb["obliquity"])
+    peri, l0 = math.radians(orb["perihelion_longitude"]), math.radians(orb["start_solar_longitude"])
+    nu0 = l0 - peri
+    e0 = 2 * math.atan2(math.sqrt(1 - e) * math.sin(nu0 / 2), math.sqrt(1 + e) * math.cos(nu0 / 2))
+    m = e0 - e * math.sin(e0) + 2 * math.pi * time / orb["year"]
+    x = m
+    for _ in range(30):
+        x -= (x - e * math.sin(x) - m) / (1 - e * math.cos(x))
+    # the full turns of the orbit are kept in ls - l0 only modulo a turn: enough for a longitude
+    ls = 2 * math.atan2(math.sqrt(1 + e) * math.sin(x / 2), math.sqrt(1 - e) * math.cos(x / 2)) + peri
+    red = lambda a: (math.atan2(math.cos(eps) * math.sin(a), math.cos(a)) - a + math.pi) % 2 * math.pi - math.pi  # noqa: E731
+    r = 1 - e * math.cos(x)
+    lon = math.radians(orb["substellar_lon"]) - rate * time + (ls - l0) + red(ls) - red(l0)
+    return math.asin(math.sin(eps) * math.sin(ls)), orb["instellation"] / r**2, lon
+
+
+def zenith(run, time, lons):
+    """cos zenith and flux on all rows x lons at one moment."""
+    d, flux, sub = sun(run.meta["config"]["orbit"], run.meta["planet"]["rotation_rate"], time)
+    la, lo = np.radians(run.lat)[:, None], np.radians(run.lon)[None, lons]
+    mu = np.maximum(np.sin(la) * math.sin(d) + np.cos(la) * math.cos(d) * np.cos(lo - sub), 0.0)
+    return mu, flux * mu
+
+
+def sunlit(run, start):
+    """[month, lat, lon]: cloud cover weighted with the sun of the hour over the cover at the hour of the snapshots (0 h UTC), from the
+    hourly `clt_now` of the year beginning at `start` [s]; 1 where that cover is below 0.02 or the sun does not rise. None without the
+    stream. Why: docs/plans/earth-tuning-offset.md (clouds are fewer by day, and the snapshots see a longitude always at the same hour)."""
+    d = run.path / "weather"
+    if not (d / "clt_now").is_dir():
+        return None
+    info = next(f for f in json.loads((d / "weather.json").read_text())["fields"] if f["name"] == "clt_now")
+    time = np.concatenate([np.load(f) for f in sorted((d / "time").glob("*.npy"))])
+    lit, light, still = (np.zeros((12, run.nlat, run.nlon)) for _ in range(3))
+    count, i = np.zeros(12), 0
+    for f in sorted((d / "clt_now").glob("*.npy")):
+        for x in np.load(f, mmap_mode="r"):
+            if start < time[i] <= start + run.year:
+                m = run.month_of(time[i] - 1.0) - 1
+                c = np.asarray(x, np.float32) / info["scale"] + info["offset"]
+                s = zenith(run, time[i], np.arange(run.nlon))[1]
+                lit[m] += s * c
+                light[m] += s
+                if time[i] % 86400 == 0:
+                    still[m] += c
+                    count[m] += 1
+            i += 1
+    still = still / count[:, None, None]
+    ok = (still >= 0.02) & (light > 0)
+    return np.where(ok, lit / np.where(ok, light * still, 1.0), 1.0)
+
+
 def radiate(cols, spec):
     with tempfile.TemporaryDirectory() as d:
         kf, cf = pathlib.Path(d) / "k.toml", pathlib.Path(d) / "c.json"
@@ -204,7 +262,17 @@ def do_snapshot(job):
         for r, x in zip(row, res):
             out["rad"][r, slot] += x
 
-    add(radiate(cols, spec), nk)  # the last slot is the clear sky
+    clear = np.array(radiate(cols, spec))
+    add(clear, nk)  # the last slot is the clear sky
+    lit = np.ones(n) if spec.get("lit") is None else spec["lit"][run.month_of(step * run.dt) - 1][:, ::stride].ravel()
+
+    def by_day(res):
+        """The clouds' effect on sunlight (columns 1 and 3) as it is while the sun shines."""
+        res = np.array(res)
+        for k in (1, 3):
+            res[:, k] = clear[:, k] + lit * (res[:, k] - clear[:, k])
+        return res
+
     win = np.zeros((2, n), bool)
     for w, lo, hi, s in [(0, 40, 60, "DJF"), (1, -60, -40, "JJA")]:
         if run.month_of(step * run.dt) in SEAS[s]:
@@ -225,7 +293,7 @@ def do_snapshot(job):
         if len(batch) >= 8192 or ik == nk - 1:
             res = radiate(batch, spec)
             for j, s in enumerate(slots):
-                add(res[j * n:(j + 1) * n], s)
+                add(by_day(res[j * n:(j + 1) * n]) if spec.get("lit") is not None else res[j * n:(j + 1) * n], s)
             batch, slots = [], []
     if spec["water"]:
         a = air(run, step, np.arange(run.nlon))
@@ -350,8 +418,10 @@ def check(run, score, tot, n):
     for i, a in enumerate(sea_weights(run)[0]):
         j = 1 if a[1] == "band" else 0
         d = tot["water"][0][j, i] / tot["water_saved"][j, i] - 1
-        ok &= abs(d) <= 0.05
-        print(f"  cloud water, {a[0]}, {'ice' if j else 'liquid'}, {a[1]}: offline / saved - 1 = {d:+.4f}  {'ok' if abs(d) <= 0.05 else 'MISSED'}")
+        steers = a[1] == "clear"  # question 412: only the five areas in J count
+        ok &= abs(d) <= 0.05 or not steers
+        print(f"  cloud water, {a[0]}, {'ice' if j else 'liquid'}, {a[1]}: offline / saved - 1 = {d:+.4f}  "
+              + (("ok" if abs(d) <= 0.05 else "MISSED") if steers else OFF))
     print("CHECK PASSED" if ok else "CHECK MISSED: one repair, then stop (plan, section 5)")
     return ok
 
@@ -392,6 +462,10 @@ def main():
     steps = [int(f.stem.split("_")[-1]) for t, f in run.snaps("cl") if start <= t < start + run.year][::2]
     if len(steps) != 37:
         ap.error(f"{len(steps)} snapshots of the first read year, 37 expected")
+    spec["lit"] = sunlit(run, start)
+    if spec["lit"] is None:
+        ap.error("no hourly clt_now in the run's output: the offline sunlight would be 1 to 2 W/m2 off (docs/plans/earth-tuning-offset.md)")
+    print(f"clouds' effect on sunlight brought to the hours of sun, factor {np.mean(spec['lit']):.3f} on average")
     if a.check:
         raise SystemExit(0 if check(run, score, gather(run, [own], spec, steps, 8, a.workers), len(steps)) else 1)
     if not a.json:
@@ -416,6 +490,7 @@ def main():
     for n, why in picks:
         worse = "  WITHOUT CLOUD WATER WORSE THAN SET 0" if by[n]["J_without_C"] > base["J_without_C"] else ""
         print(f"PICK {n} ({why}): {line(by[n])}{worse}\n     " + ", ".join(f"{k} {by[n]['knobs'][k]:.5g}" for k in TURNED))
+        print(f"     rainy sea and ice outside their brackets ({OFF}): " + ("; ".join(by[n]["outside"]) or "none"))
     if len(picks) < 3:
         print(f"{len(picks)} of at most 3 picks; the list stays short")
     for group, (n, err, j, place, m) in least.items():

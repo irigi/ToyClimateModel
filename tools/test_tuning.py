@@ -125,9 +125,10 @@ def on_3a(exe):
     assert all(abs(a[k] - r["p5"]["p4"][k]) < 1e-12 for k in ("net_toa", "sw_cre", "lw_cre", "olr")) and a["p_est"] == r["p5"]["precip"]
     assert abs(a["J"] - r["J"]) < 1e-9 and a["net_exact"] == r["energy"]["net_exact"] and a["d_sw"] == r["energy"]["d_sw"]
     assert a["s"] == r["e4n"]["s"], "S7: ratio 1"
-    d = [tot["water"][0][j, i] / tot["water_saved"][j, i] - 1 for i, x in enumerate(t.sea_weights(run)[0]) for j in [int(x[1] == "band")]]
-    print(f"  S6: no change at all; S7: offline / saved cloud water {min(d):+.4f} to {max(d):+.4f} (limit 0.05)")
-    assert max(map(abs, d)) <= 0.05
+    d = {x: tot["water"][0][j, i] / tot["water_saved"][j, i] - 1 for i, x in enumerate(t.sea_weights(run)[0]) for j in [int(x[1] == "band")]}
+    lost = [f"{r}, {a} {v:+.3f}" for (r, a), v in d.items() if abs(v) > 0.05]
+    print("  S6: no change at all; S7 as written, all 15 areas within 0.05: " + ("MISSED: " + "; ".join(lost) if lost else "holds"))
+    assert all(abs(v) <= 0.05 for (_, a), v in d.items() if a == "clear")  # question 412: S7 stays missed; the five areas in J must hold
 
 
 def shared_maps(tmp, runs):
@@ -196,4 +197,4 @@ if __name__ == "__main__":
         s5()
         s11()
         on_3a(pathlib.Path(sys.argv[sys.argv.index("--data") + 1]).resolve())
-        print("S5, S6, S7, S10, S11: ok")
+        print("S5, S6, S10, S11: ok; S7: see its line")

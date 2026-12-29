@@ -4,9 +4,9 @@
     $P -I tools/tuning_offset.py columns EXE     # comparison 1: single snapshots with the sun of the moment
     $P -I tools/tuning_offset.py hours           # comparison 2: clouds by the hour, weighted with the sun
     $P -I tools/tuning_offset.py areas EXE       # comparison 4: offset by area beside the cloud water error; all longitudes
+    $P -I tools/tuning_offset.py two_days EXE    # comparison 5: snapshots every 6 h, sun of the moment against the day's mean sun
 """
 import json
-import math
 import pathlib
 import sys
 
@@ -16,40 +16,16 @@ import numpy as np  # noqa: E402
 
 LADDER = pathlib.Path("/home/blue-whale/Projects/tcm-wt-maps/out/ladder")
 RUNS = {"3a, year 8": (LADDER / "rain/cam3/years", 7), "step 1, year 8": (LADDER / "sea/years", 7), "step 1, year 9": (LADDER / "sea/year9", 8)}
-TAU = 2 * math.pi
 
 
-def sun(orb, rate, time):
-    """(declination, flux, longitude under the sun) as crates/toyclim-core/src/system/orbit.rs computes them."""
-    e, eps = orb["eccentricity"], math.radians(orb["obliquity"])
-    peri, l0 = math.radians(orb["perihelion_longitude"]), math.radians(orb["start_solar_longitude"])
-    nu0 = l0 - peri
-    e0 = 2 * math.atan2(math.sqrt(1 - e) * math.sin(nu0 / 2), math.sqrt(1 + e) * math.cos(nu0 / 2))
-    m = e0 - e * math.sin(e0) + TAU * time / orb["year"]
-    x = m
-    for _ in range(30):
-        x -= (x - e * math.sin(x) - m) / (1 - e * math.cos(x))
-    # the full turns of the orbit are kept in ls - l0 only modulo a turn: enough for a longitude
-    ls = 2 * math.atan2(math.sqrt(1 + e) * math.sin(x / 2), math.sqrt(1 - e) * math.cos(x / 2)) + peri
-    red = lambda a: (math.atan2(math.cos(eps) * math.sin(a), math.cos(a)) - a + math.pi) % TAU - math.pi  # noqa: E731
-    r = 1 - e * math.cos(x)
-    lon = math.radians(orb["substellar_lon"]) - rate * time + (ls - l0) + red(ls) - red(l0)
-    return math.asin(math.sin(eps) * math.sin(ls)), orb["instellation"] / r**2, lon
-
-
-def zenith(run, time, lons):
-    """cos zenith and flux on all rows x lons at one moment."""
-    d, flux, sub = sun(run.meta["config"]["orbit"], run.meta["planet"]["rotation_rate"], time)
-    la, lo = np.radians(run.lat)[:, None], np.radians(run.lon)[None, lons]
-    mu = np.maximum(np.sin(la) * math.sin(d) + np.cos(la) * math.cos(d) * np.cos(lo - sub), 0.0)
-    return mu, flux * mu
+zenith = t.zenith
 
 
 def spec_of(run, exe):
     c = run.meta["config"]
     r = {k: v for k, v in c["physics"]["radiation"].items() if k != "scheme"}
     return {"exe": str(pathlib.Path(exe).resolve()), "knobs": "".join(f"{k} = {json.dumps(v)}\n" for k, v in r.items()),
-            "spectrum": c["system"]["star"]["spectrum"], "t_eff": 5772.0}
+            "spectrum": c["system"]["star"].get("spectrum"), "t_eff": 5772.0}
 
 
 def field(run, n, step, lons):
@@ -191,5 +167,25 @@ def by_area(exe):
     print(f"correlation of the 15 water errors with the offset: diagnosed {np.corrcoef(r[:, 0], r[:, 1])[0, 1]:+.2f}, saved {np.corrcoef(r[:, 0], r[:, 2])[0, 1]:+.2f}")
 
 
+def two_days(exe):
+    """Comparison 5: the same eight 6-hourly snapshots with the sun of the moment and with the day's mean sun; saved clouds."""
+    run = t.Run("/home/blue-whale/Projects/ToyClimateModel/out/p5/G/bitwise/ref")
+    spec, lons = spec_of(run, exe), np.arange(0, run.nlon, 2)
+    steps = sorted(int(f.stem.split("_")[1]) for f in (run.path / "fields").glob("cl_[0-9]*.npy"))
+    w = np.repeat(np.asarray(run.w), len(lons))
+    w = w / w.sum()
+    out = np.zeros(6)
+    for s in steps:
+        a = t.air(run, s, lons)
+        alb, sky = surface(a, field(run, "snw", s, lons)[0]), saved(run, a, s, lons)
+        x = zenith(run, (s - 1) * run.dt, lons)
+        day = [np.repeat(v, len(lons)) for v in t.insolation(s * run.dt, run.lat)[::-1]]
+        asr, cs = (field(run, n, s, lons)[0] for n in ("asr", "asr_cs"))
+        true, mean = ([fluxes(a, alb, mu.ravel(), s0.ravel(), c, spec) @ w for c in (None, sky)] for mu, s0 in (x, day))
+        out += np.array([asr @ w - cs @ w, true[1] - true[0], mean[1] - mean[0], cs @ w, true[0], mean[0]]) / len(steps)
+    print(f"{len(steps)} snapshots; effect of clouds on sunlight: saved {out[0]:.2f}, sun of the moment {out[1]:.2f} ({out[1] - out[0]:+.2f}), day's mean sun {out[2]:.2f} ({out[2] - out[0]:+.2f}) W/m2")
+    print(f"clear sky absorbed: saved {out[3]:.2f}, sun of the moment {out[4]:.2f}, day's mean sun {out[5]:.2f}")
+
+
 if __name__ == "__main__":
-    {"columns": lambda: columns(sys.argv[2]), "hours": hours, "areas": lambda: by_area(sys.argv[2])}[sys.argv[1]]()
+    {"columns": lambda: columns(sys.argv[2]), "hours": hours, "areas": lambda: by_area(sys.argv[2]), "two_days": lambda: two_days(sys.argv[2])}[sys.argv[1]]()

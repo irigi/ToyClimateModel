@@ -52,3 +52,18 @@ An old T42 Earth run has two days with a snapshot every 6 h (`ToyClimateModel/ou
 ## The mend of the tool (written before it is tried)
 Wanted: the clouds while the sun shines, from snapshots that are always at 0 h UTC. Each column's effect of clouds on sunlight is multiplied by r = (cover weighted with the sun of the hour) / (cover at 0 h UTC), both from the hourly `clt_now` of the same run, cell and month (r = 1 where the cover at 0 h is below 0.02 or there is no sun). Assumption: the effect goes with the cover at given in-cloud water. Nothing is fitted; the offset does not enter. The same r for all sets. A run without the hourly stream (December, S5) is computed as before.
 Then **once**: the check on 3a, year 8, with the limits as they are, and S5.
+
+# Results, comparison 5 and the mend
+**5.** Effect of clouds on sunlight, 8 snapshots over two days: saved −55.69; saved clouds with the sun of the moment −62.24; with the day's mean sun −63.99. **The expectation is met only in part.** Between the two suns, all else equal, the day's mean sun gives **−1.76**, inside the expected −1 to −3. But the sun of the moment does not give the saved flux (−6.5; the clear sky differs by 2.0 too): that run's program (de09870, 2 December) had another radiation, so B − A itself (−8.3) says nothing. The proof that the radiation is right is comparison 1.
+**The mend, tried once** (3a, year 8, 37 snapshots; the average of r is 0.991):
+
+| | before | after | limit |
+|---|---|---|---|
+| albedo | +0.0062 | **+0.0032** | 0.005 |
+| clouds' effect on sunlight | −2.18 | **−1.13** | 2 |
+| clouds' effect on heat | −0.35 | −0.35 | 2 |
+
+**S5** repeats December to 1.8e-15 as before (that run has no hourly stream, so nothing is mended there).
+
+**Verdict: cause found (D), in the tool, not in the model.** The screen put the day's mean sun on clouds that are always seen at 0 h UTC; in the model clouds are fewer while the sun shines. About half of the offset goes (−2.2 to −1.1). What stays, −1.1, is inside the limit and not taken apart further; known parts are the choice of longitudes and snapshots (± 0.5) and the maps' own four hours a day (net of the maps 0.3 too high; not split into clouds and clear sky).
+**Consequence for the start run and any run screened again:** hourly `clt_now` in the `weather` stream beside `precip`.
