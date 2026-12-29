@@ -14014,6 +14014,8 @@ What each letter means, as it was put to the owner:
 
 **Correction, 29 Dec (plan now 11c31ea):** the net of "+0.5" at T21 above is the distance from CERES, not the net. The net at T21 is +1.58 W/m2 with 2.4 h and +1.30 with 12 h by the exact sum over every step. *(I first wrote here that I had recomputed this from the maps before I had looked at my own result; that was wrong. The maps, sampled every 6 h, give +2.04 and +1.70.)* The +3.15 of T42 is from maps; its exact sum is +2.84. So like for like: T42 less T21 is 1.26 (exact) or 1.11 (maps), not 1.57. Observed +1.02. The clouds at T21 reflect about 8 W/m2 more, and the smoothing is not the reason (7.5 with 12 h). The coupled Earth of December is already outside 284 to 292 K (year 100: 292.64 K, estimated end 292.9 K), so "neither forced" breaks nothing that held. Real Earth 287.9 K (skin, NCEP/NCAR 1991 to 2020).
 
+**Merge order #194, 29 Dec 16:42** (head bf98a07, checks green, diff read by the coordinator): SPEC.md, P7 item 4, the owner's wind rule (28 Dec, rule (d); 29 Dec, "G only the middle planet."). Nothing else in SPEC.md. Items 4 and 6 stay held by the longwave fault.
+
 ## 2026-12-24 (vegetation-tuning-reading) — Vegetation, land evaporation and the tuning: plants have no resistance in plan or code; vegetation makes the land evaporate more (question 290; branch `vegetation-tuning-reading`)
 
 A reading: code, records, saved output, papers. Nothing built or run; steps 8–10 stay paused. All of it: `docs/plans/vegetation-tuning-reading.md`; tool `tools/vegetation_evaporation.py`.
