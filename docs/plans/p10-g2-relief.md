@@ -345,6 +345,37 @@ well below 1.5. Steps b and c hold the tile means **of the new base**, as they d
   same count is printed for information on the *shifted* outlines (which tile the shifted position falls into); interior outlines should then be near 1.
 - Today's land slope contains the cliffs on the tile edges, so the row "not below today's by more than 10 %" is strict for a method that removes them, not easy.
 
+### Trial, measured (seed 1, after step c; `relief/centres.rs`, `world remap --centres`)
+Weights w ∝ exp(−d²/2σ²); σ in tile spacings. A single shift with steepness below one (0.9) reaches 0.40 tile at most but only 0.12 rms. Twelve shifts in a row, each with its own noise and none
+steeper than 0.9, reach 0.39 rms; none can fold, so neither can all together. That is an addition of the worker to item 2. Six combinations were computed; the sixth, σ 0.35 with 4 shifts (0.23 tile rms), gave 1.15 / 1.24. The best was picked on this one seed.
+
+| | today | σ 0.50, 1 shift | σ 0.35, 1 | σ 0.25, 1 | σ 0.35, 12 | **σ 0.25, 12** |
+|---|---|---|---|---|---|---|
+| all edges, land / sea | 1.99 / 2.03 | 0.93 / 1.08 | 1.19 / 1.45 | 1.55 / 1.75 | 1.05 / 1.05 | **1.10 / 1.08** |
+| margin edges | 15.6 / 16.9 | 7.6 / 8.2 | 10.8 / 13.1 | 12.2 / 16.0 | 6.2 / 8.2 | 6.0 / 8.8 |
+| interior edges | 1.22 / 0.94 | 0.75 / 0.48 | 0.89 / 0.49 | 1.09 / 0.64 | 0.77 / 0.52 | 0.76 / 0.56 |
+| base without texture, all edges | 2.03 / 2.07 | 0.98 / 1.21 | 1.22 / 1.53 | 1.57 / 1.79 | 1.05 / 1.05 | 1.09 / 1.09 |
+| *shifted* outlines, all edges | – | 0.96 / 1.11 | 1.21 / 1.57 | 1.67 / 2.05 | 1.41 / 1.65 | 1.74 / 1.95 |
+| *shifted* outlines, interior | – | 0.78 / 0.48 | 0.93 / 0.49 | 1.23 / 0.73 | 1.07 / 0.58 | 1.18 / 0.73 |
+| land slope 50 / 90 % | 0.0088 / 0.0241 | 0.0080 / 0.0161 | 0.0085 / 0.0185 | 0.0086 / 0.0211 | 0.0086 / 0.0199 | 0.0087 / 0.0228 |
+| heights at 1 / 99 % [m] | −6436 / 4882 | −6250 / 3525 | −6309 / 3987 | −6356 / 4353 | −6311 / 3970 | −6364 / 4301 |
+| spectrum at d, d/2, land | −0.03, −0.05 | +0.11, −0.04 | +0.05, −0.06 | +0.06, −0.07 | +0.09, −0.03 | +0.08, −0.02 |
+| spectrum at d, d/2, sea | −0.08, −0.07 | +0.08, −0.02 | +0.02, −0.04 | +0.03, −0.05 | +0.10, −0.03 | +0.11, −0.01 |
+| land share; water [10⁹ km³] | 0.286; 1.632 | 0.270; 1.587 | 0.276; 1.601 | 0.279; 1.611 | 0.277; 1.599 | 0.280; 1.609 |
+| one-pixel islands / all land pieces | 168 / 425 | 153 / 340 | 174 / 397 | 197 / 520 | 164 / 421 | 220 / 554 |
+
+- **Wide weights meet the count by blur** (90 % slope −33 %, highest 1 % −1360 m). Narrow weights with one shift do not meet it: the shift is too small. Narrow weights with twelve shifts do both, on this seed: 90 % slope −5 %.
+- **Not met yet, as information:** highest 1 % lower by 580 m (limit 300) and the sea-floor spectrum at d, +0.11 (limit 0.08). Items 3 and 4 are not built.
+- **The steps are still tile outlines, now wandering:** on the shifted outlines the count is 1.74 / 1.95. The pass row cannot see that; the picture must be judged for it.
+- Key off: all 11 output files of `world remap` are byte-identical to those made before.
+- Figures `docs/figures/P10/g2/tiles_trial_seed1.jpg` (today and trial) and `tiles_trial_variants_seed1.jpg`, looked at: the hexagons are gone from ranges, margins and the plateau, and fronts stay sharp.
+  New faults: the base looks crumpled in places, with crease-like spurs beside ranges; single tiles remain as blobs of tile size; the dimples of the texture are as before. σ 0.50 is soft blobs.
+
+**From Cortial et al. (2019), Procedural Tectonic Planets, Comput. Graph. Forum 38(2), doi:10.1111/cgf.13614 (method only).** (1) They have no such tiles because the crust is sampled by up to 500 000 points (about
+35 km) and read between the points with barycentric weights: positive weights that sum to one, as item 1 here. (2) Outlines of plates and rifts are made irregular by adding noise to the *distance*
+that decides which centre owns a point; that is another way to do item 2. (3) Texture is chosen by what made the land: young ranges, plateaus and old ranges each have their own, turned along the stored fold direction;
+sea floor gets oriented noise along the ridge direction, strong where the floor is young. Our history stores belt age and crust age, but no fold direction.
+
 ## 9. Questions for the owner (at this checkpoint; question 120 in `docs/progress.md`)
 
 1. The raster's bounds (section 2): f = 0 (no invented extremes; hexagonal plateaus at local peaks until steps b–c), free

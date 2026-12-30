@@ -299,6 +299,11 @@ enum WorldCmd {
         /// factors (default: the global factors).
         #[arg(long)]
         coast_hold_width: Option<f64>,
+        /// Trial (question 413), off by default: the cell values at the cell centres, looked up at shifted
+        /// positions, in place of the raster that keeps every cell's mean. Optional: width of the weights and size of
+        /// the shift in cell spacings, and the number of shifts it is made of ("0.25,0.4,12").
+        #[arg(long, value_name = "WIDTH,SHIFT,STEPS", value_delimiter = ',', num_args = 0..=1)]
+        centres: Option<Vec<f64>>,
         /// Diagnostic: do not restore the cell means during step c.
         #[arg(long)]
         no_restore_means: bool,
@@ -484,12 +489,13 @@ fn main() -> Result<()> {
                     coast_amplitude,
                     coast_sigma,
                     coast_hold_width,
+                    centres,
                     threads,
                 },
         } => {
             use toyclim_terrain::relief::{
-                coasts::CoastSettings, erosion::ErosionSettings, raster::RasterSettings,
-                remap_world, FineGrid, Steps,
+                centres::CentreSettings, coasts::CoastSettings, erosion::ErosionSettings,
+                raster::RasterSettings, remap_world, FineGrid, Steps,
             };
             let mut cs = CoastSettings {
                 on: coasts,
@@ -536,6 +542,13 @@ fn main() -> Result<()> {
                 anyhow::ensure!(v.len() == 2, "--keep-basin lat,lon");
                 es.keep_basins.push([v[0], v[1]]);
             }
+            let d = CentreSettings::default();
+            if let Some(v) = &centres {
+                anyhow::ensure!(
+                    v.len() <= 3 && v.iter().all(|x| *x >= 0.0) && v.first() != Some(&0.0),
+                    "--centres width,shift,steps"
+                );
+            }
             let r = remap_world(
                 &world,
                 moment.as_deref(),
@@ -543,6 +556,12 @@ fn main() -> Result<()> {
                 RasterSettings {
                     iterations,
                     bound: (!free).then_some(bound),
+                    centres: centres.map(|v| CentreSettings {
+                        width: v.first().copied().unwrap_or(d.width),
+                        shift: v.get(1).copied().unwrap_or(d.shift),
+                        steps: v.get(2).map_or(d.steps, |&n| n as usize),
+                        ..d
+                    }),
                 },
                 steps,
                 &cs,

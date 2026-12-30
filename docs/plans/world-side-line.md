@@ -166,3 +166,48 @@ Hours as in section 5, all **[e]**. Nothing here is decided.
   gave 0.22–0.29 of it (before the rules of 18 Dec); plates open at 0.5–0.8 of Bird's speed, so the sea floor is old and deep.
 - **Price beyond the hours:** every world of every seed changes; worlds made before can no longer be made again with the new program.
 - **Proposal:** h1 alone first; the owner decides on h2 with its numbers.
+
+## 9. Why the land is so high: h1 answered by reading (2026-12-30)
+From the saved histories of seeds 1–3 (201 moments each; cells counted equally); no rule changed. Land below 500 m as a share of the land; Earth 0.53 (ETOPO5, by area).
+
+| Myr | seed 1 | seed 2 | seed 3 |
+|---|---|---|---|
+| 0 / 50 / 100 | 0.52 / 0.27 / 0.10 | 0.50 / 0.24 / 0.17 | 0.38 / 0.18 / 0.17 |
+| 250 / 500 | 0.03 / 0.05 | 0.19 / 0.19 | 0.15 / 0.11 |
+
+**The land does not rise; the sea falls.** Against a fixed level the median height of the continents rises by only 17 to 153 m; the sea level drops by 0.3 to 1.0 km within 250 Myr:
+
+| from 0 to 250 Myr | seed 1 | seed 2 | seed 3 |
+|---|---|---|---|
+| sea level [m] | +330 → −676 | −11 → −559 | +384 → −182 |
+| median height of continental crust, fixed level [m] | 618 → 688 | 276 → 293 | 804 → 957 |
+| mean depth of the sea floor, same level [m] | −4930 → −5494 | −4934 → −5323 | −4931 → −5262 |
+| mean age of the sea floor [Myr] | 64 → 149 | 64 → 141 | 64 → 137 |
+| continental share of the sphere (at 500 Myr) | 0.409 → 0.346 (0.322) | 0.410 → 0.386 (0.368) | 0.410 → 0.375 (0.363) |
+
+**Two causes, by putting one thing back to the start's and solving the sea level again with the same water** (share below 500 m, mean over 200–300 Myr):
+
+| | seed 1 | seed 2 | seed 3 |
+|---|---|---|---|
+| as it is | 0.03 | 0.15 | 0.14 |
+| with the start's sea-floor depths | 0.14 | 0.36 | 0.18 |
+| with the start's continental area | 0.10 | 0.24 | 0.16 |
+| with both | 0.47 | 0.41 | 0.29 |
+| with the start's continental heights too (the start) | 0.52 | 0.50 | 0.38 |
+
+1. **The sea floor grows old and sinks.** Floor younger than 10 Myr is made at 1.4–2.2 km²/a (what is left of it), 2.9–3.1 at the start, Earth 3.4 (Bird 2003). A third to a half of the floor is older than 150 Myr after 100 Myr, 5 % at the start.
+   Rules behind it: plate speeds and number, and which floor goes under.
+2. **The continents lose area**, 10 to 21 % in 500 Myr; the sea spreads over the freed area. On seed 1 the volume of continental crust falls by 18 % and its mean thickness rises by 4 %, so the loss is mostly crust worn away and not returned, and in the first
+   100 Myr mostly thickening by collision (area −10 %, volume −4 %). Rules behind it: decay of belts, what returns to the margins, yield of the arcs.
+3. Mountain building itself is a small part: the last step in the table, 0.05–0.09.
+
+**What could be changed (nothing built; the owner decides).** Hours estimated, each with the ten-seed acceptance (35 min a pass).
+
+| change | source | hours | what the reading says |
+|---|---|---|---|
+| more and younger sea floor: speeds, plate number, old floor first under | Bird (2003), 3.41 km²/a; Müller et al. (2008) for the age, not read | 5–9 | alone 0.14 / 0.36 / 0.18. Earlier test: 7 or 8 plates in place of 5 made 15–46 % more floor, but also wore down more continent |
+| continents that keep their area: less decay or more return, higher arc yield | Clift et al. (2009): 2.9 km³/a lost, 3.8 gross arc yield | 5–9 | alone 0.10 / 0.24 / 0.16 |
+| both | as above | 9–16 | 0.29–0.47, still below Earth's 0.53. **Neither alone is enough** |
+| less water | – | – | would make it worse: the sea falls further |
+
+The start itself has 0.38–0.52, below Earth: a second, smaller question (its thin margins).

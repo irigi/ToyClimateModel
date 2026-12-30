@@ -76,6 +76,7 @@ fn raster(m: &Moment) -> Raster {
         RasterSettings {
             iterations: 200,
             bound: Some(0.0),
+            ..Default::default()
         },
         2,
     )
@@ -281,6 +282,7 @@ fn off_by_default_is_the_path_without_the_step() {
     let rs = RasterSettings {
         iterations: 200,
         bound: Some(0.0),
+        ..Default::default()
     };
     let es = erosion::ErosionSettings {
         length: 1.0e6,
@@ -405,6 +407,7 @@ fn margin_distance_against_brute_force() {
         RasterSettings {
             iterations: 50,
             bound: Some(0.0),
+            ..Default::default()
         },
         1,
     );

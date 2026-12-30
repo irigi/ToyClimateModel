@@ -12,6 +12,7 @@
 //! before the loop; sums run serially in pixel order. The result therefore does not depend on the
 //! thread count.
 
+pub mod centres;
 pub mod coasts;
 #[cfg(test)]
 mod coasts_tests;
@@ -244,6 +245,16 @@ pub fn remap_world(
             .map_err(|e| e.to_string())
     };
     let t0 = std::time::Instant::now();
+    let mut s = s;
+    if let Some(c) = &mut s.centres {
+        if coast.on {
+            return Err(
+                "the coasts step works on the raster that keeps the cell means, not on --centres"
+                    .into(),
+            );
+        }
+        c.seed = seed;
+    }
     let mut r = raster::rasterise(&m, fine, s, threads);
     let wall_a = t0.elapsed().as_secs_f64();
     write("raster.npy", &r.z)?;
@@ -259,6 +270,13 @@ pub fn remap_world(
         "a_raster": {"what": "raster (Tobler 1979), means of the icosphere cells kept, bounded",
                      "wall_s": wall_a, "report": r.report},
     });
+    if let Some(c) = &r.centres {
+        json["a_raster"]["what"] =
+            "trial (question 413): values at the cell centres, positive weights, shifted".into();
+        json["a_raster"]["centres"] = serde_json::to_value(c).map_err(|e| e.to_string())?;
+        let k: Vec<f64> = r.shifted_cell.iter().map(|&c| c as f64).collect();
+        write("shifted_cell.npy", &k)?;
+    }
     if coast.on {
         let t = std::time::Instant::now();
         let rep = coasts::shift_coasts(&m, &mut r, coast, seed, threads);
@@ -273,9 +291,10 @@ pub fn remap_world(
             "seed": seed, "wall_s": t.elapsed().as_secs_f64(), "report": rep,
             "files": {"coast.npy": "m, the raster after the step", "continental.npy": "1 continental crust"}});
     }
-    // what steps b and c keep: the cell means of the relief the coasts step left (the history's without it)
+    // what steps b and c keep: the cell means of the relief the coasts step or the trial base left (the history's
+    // without them)
     let held = Moment {
-        elevation: if coast.on {
+        elevation: if coast.on || r.centres.is_some() {
             means::Regions::new(&r, m.elevation.len()).means(&r.z)
         } else {
             m.elevation.clone()

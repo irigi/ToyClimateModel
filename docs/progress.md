@@ -14637,3 +14637,16 @@ The viewer draws the relief of such a world twice as sharp as before.
 | 3 | 0.308 | 0.319 | −31 m | 0.321 | 1.2 % / 1.5 % | 1256 m |
 
 The prices are in `docs/plans/world-side-line.md`, section 8.
+
+## 2026-12-30 (world-tiles) — P10 G2: trial against the plate tiles (question 413); why the land is so high; G5 (e) met (branch `world-tiles`)
+
+**In plain words:** the owner saw the hexagons of the plate model in the fine relief. A first trial on one world makes them disappear while mountain fronts stay sharp; some places now look crumpled instead. It is
+switched off and nothing else changes. And the land stands so high because the *sea sinks*: the sea floor grows too old and deep, and the continents lose area. The mountains are hardly to blame.
+
+- **Trial** (`world remap --centres`, off by default; pass rule committed first, 5f35540): steep pixels on tile edges, land / sea: today 1.99 / 2.03, trial **1.10 / 1.08** (weights 0.25 tile, twelve small shifts), with the 90 % slope 5 % lower.
+  The advisor's form with one shift: 0.93 / 1.08 with wide weights, but only by blur (slope −33 %), and 1.55 / 1.75 with narrow ones. All numbers, the faults and the figures: `docs/plans/p10-g2-relief.md`, section 8f.
+  Not reviewed yet; seed 1 only; it waits for the coordinator.
+- **High land** (reading of the saved histories, no rule changed): `docs/plans/world-side-line.md`, section 9.
+- **Cortial et al. (2019)** read for ideas: section 8f.
+- **G5 (e) with edges, met** (the coordinator's measurement on the owner's screen, built-in Intel UHD, 1600 × 900, 6 s a layer): 60 frames a second in all twelve cases, longest frame 23.9 ms. All rows of G5 but the owner's look (f) are met.
+- One-off counts (one-pixel islands, land heights) are not reviewed tools and serve as information only.
