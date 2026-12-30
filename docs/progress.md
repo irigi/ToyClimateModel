@@ -14728,3 +14728,15 @@ The coarse map the climate model reads differs from today's by about 370 m, beca
 - **Missed:** own outlines on land (1.103, 1.21, 1.25; limit 1.10), spectrum at d on land on seeds 2 and 3 (+0.096, +0.098; limit 0.08; today +0.14, +0.11), 90 % land slope on seed 2 (−12 %; limit −10), highest 1 % on seeds 1 and 2 (−405, −581 m; limit −300), false relief (1.28, 0.72, 1.09 % of the globe; limit 0.5; all of it from the factor on the land heights, 0 before it).
 - **What the climate model would see:** heights at T42 against today 365 / 361 / 388 m rms, largest +2649 / −2850 / +3094 m; 315 / 272 / 340 of 8192 cells change between land and sea; land share 0.278 / 0.315 / 0.307 (tiles 0.277 / 0.319 / 0.308, today 0.286 / 0.328 / 0.319).
 - Table, causes, figures: `docs/plans/p10-g2-relief.md`, section 8f, "Round three, measured"; for the owner `docs/figures/P10/g2/tiles_round3_side_by_side.jpg`. There is no fourth round.
+
+## 2026-12-30 (world-tiles) — P10 G2: `generate --fine` is now made in the form of round three, not passed (owner, 22:41; branch `world-tiles`)
+
+**In plain words:** `toyclim world generate --seed N --fine` now makes worlds without the hexagons of the plate model. The owner chose this on the pictures although the form failed its rule; what fails is written down and nothing was made easier.
+Without `--fine` nothing changes. Worlds made before can be made again with one more key.
+
+- **Known to be wrong** (in the help of `--fine`, in the README and in `world.json`): on two of three worlds the highest land is 400 to 580 m too low, and plateaus are raised by 6 to 7 % so that the land's volume stays exact; some lakes and islands of one cell are lost. All misses: `docs/plans/p10-g2-relief.md`, section 8f, "Decided".
+- **Keys:** `--fine-form centres` (default with `--fine`) or `cells` (the form until today). `world.json` names it (`fine.form`). `--fine` and `--coasts` stay off by default.
+- **Measured, seed 2, whole command:** without `--fine` the world folder is the one made before this work but for the run's own time and the folder's name in two text files. `--fine --fine-form cells`: `heightmap.npy`, `heightmap_cells.npy`, `moment.csv`, `plates.json` byte-identical to the fine world made on 29 December.
+  `--fine`: all 14 maps byte-identical to round three's.
+- **Test:** a small world in both forms: only the heightmap changes, the form is named, the map is the remap's with the form's settings; made again without the flag the world has the cells' map again.
+- **Next:** the coast specks, then the plains; the lift of the land with the sea level (step d).
