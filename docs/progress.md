@@ -14377,6 +14377,8 @@ What each letter means, as it was put to the owner:
 >
 > For 422 I tell the owner both added facts: the strengths are about 33 numbers read from the paper's figures 2d, 3 and 4 (values used with citation, which they allowed; no figure copied), and the authors' script inside the CC BY 4.0 record carries an AER ownership line, from which nothing was copied.
 
+**30 Dec, 23:00, prices to 16 January read** (`prices-to-16-jan` d85a73d, estimates from measured speeds): planet round at T21 on 5 to 7 Jan 25 to 31 h, fits; the gate on 14 to 15 Jan 56 to 71 h of 48, **does not fit**; with the table in, not in any form. Item 2 at rotation x4 27 h (owner's word). 6 to 8 h of preparing work are missing (item 5's ice key, cases of 2 and 9, rule texts). Vegetation side line V1 to V5: 6 to 9 h of work, 1 to 2 thread-hours. **Question 424** to the advisor: items 1, 2, 9 judged early (untouched by tuning and table), the owner asked on 5 January. Vegetation: asked of the owner.
+
 ## 2026-12-24 (vegetation-tuning-reading) — Vegetation, land evaporation and the tuning: plants have no resistance in plan or code; vegetation makes the land evaporate more (question 290; branch `vegetation-tuning-reading`)
 
 A reading: code, records, saved output, papers. Nothing built or run; steps 8–10 stay paused. All of it: `docs/plans/vegetation-tuning-reading.md`; tool `tools/vegetation_evaporation.py`.
