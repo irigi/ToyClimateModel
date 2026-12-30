@@ -267,7 +267,7 @@ pub(super) fn solve(
     let size = areas.regions(fine).region_area;
     let spread = in_reach(fine, reach, areas, z, size.len());
     // an area's λ reaches into its neighbours: the largest spread it meets counts
-    let spread = {
+    let met = {
         let mut met = spread.clone();
         for (&c, corners) in areas.cell.iter().zip(&reach.corners) {
             for &(k, f) in corners {
@@ -280,7 +280,7 @@ pub(super) fn solve(
         met
     };
     // where all cells in reach are alike to 1 m, there is nothing to tilt
-    let mut limit: Vec<f64> = (spread.iter())
+    let mut limit: Vec<f64> = (met.iter())
         .map(|&s| if s > 1.0 { TILT_MAX / s } else { 0.0 })
         .collect();
     let least: Vec<f64> = spread
