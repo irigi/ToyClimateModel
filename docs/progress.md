@@ -14446,6 +14446,8 @@ What each letter means, as it was put to the owner:
 
 **30 Dec 23:37, coast specks (piece a), form and limits approved by the coordinator** (`coast-specks` ddb9265, section 8g): counts per 1000 km of smoothed coast against Earth's; upper limits 1.25 times Earth's as in the plan of 29 December, lower ones half; texture near sea level gets the size measured on Earth away from steps (53 to 90 m instead of 159 to 215). **The limit for teeth stays at 1.25** though the base alone nearly fills it (2.32 of 2.382 on seed 3): a miss is then the base's and is recorded as such. No counts used for fitting, one form, one round on seeds 1 to 3.
 
+**30 Dec 23:43, own radiation table, STAGE B READ ONCE: the moist rows are met, the stop is not reached** (tcm-wt-lwtable, local commit f4fd385, not pushed; raw output opened by me). All other parts met except P3: the same 3 of 42 rows at every CO2 amount, because the published table has no vapour in 11 of 16 bands above 99 hPa (cause looked for after the reading). **Question 426** to the advisor: may stage C1 carry the vapour absorption on upwards there, nothing fitted?
+
 ## 2026-12-24 (vegetation-tuning-reading) — Vegetation, land evaporation and the tuning: plants have no resistance in plan or code; vegetation makes the land evaporate more (question 290; branch `vegetation-tuning-reading`)
 
 A reading: code, records, saved output, papers. Nothing built or run; steps 8–10 stay paused. All of it: `docs/plans/vegetation-tuning-reading.md`; tool `tools/vegetation_evaporation.py`.
