@@ -81,7 +81,8 @@ Paper: ground 250 K at the edge of the dark side (Fig. 1), outgoing longwave bet
 | time step | 200 s | 600 s | not tested |
 | equatorial wind, mean over the depth | **-7.1 m/s** (Fig. 14 caption) | not printed | ours +15.4 (T42), +37.4 (T21) |
 
-That both versions show the same runs is likely, not proved: the T_s maps of Fig. 1 look the same line for line, and so does the text on them. So 980 looks like a slip of the pen in the submitted version, corrected in print.
+**Both versions show the same runs** (measured): the 250 and 300 K lines of the fast T_s map in the final Fig. 1 lie on those of the submitted one, median distance 0.5 and 0.6 degrees (a few points further off, probably the gaps where labels sit). The same results under two values of p1 mean that one is a misprint;
+the final text and the hand test both speak for 98 Pa. The authors were not asked.
 
 ## 5. Results of section 3 (read once, 30 Dec 2026, 22:50; output of `tools/item1_search.py`)
 
