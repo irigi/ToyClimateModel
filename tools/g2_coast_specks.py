@@ -7,8 +7,8 @@ worlds compare (docs/plans/p10-g2-relief.md, section 8g; the words below are fix
   tools/g2_coast_specks.py --boxes [...]
       The same for the six boxes of 60 degrees of longitude each: the scatter within one world.
   tools/g2_coast_specks.py --closeup OUT.jpg TODAY.npy NEW.npy [LAT LON]
-      20 by 30 degrees of both maps: at the place (whole 5 degrees, 50 S to 50 N) where the first has the most islets,
-      teeth, ponds and notches together, or at the one given.
+      20 by 30 degrees of both maps: at the place (whole 5 degrees, 50 S to 50 N) where the first has the most
+      specks (islets and ponds that are not far), or at the one given.
   tools/g2_coast_specks.py --shapes
       Made shapes with known counts (a test of this tool).
   tools/g2_coast_specks.py --amplitude EARTH CELLS NEW
@@ -18,7 +18,8 @@ worlds compare (docs/plans/p10-g2-relief.md, section 8g; the words below are fix
       --centres.
 
 Core land: farther than R from any sea pixel (R half the width, 40 km). Wide land: within R + REACH of core land of the same
-piece (REACH 10 km, so that a square corner is wide; a tooth one pixel long, 28 km, is not). Thin land is the rest. The same
+piece (REACH 10 km, so that a square corner is wide; a tooth one pixel long, 28 km, is not; towards east or west a pixel is
+shorter, and from 26 degrees of latitude on one alone is too short to count). Thin land is the rest. The same
 for the sea. All distances are great-circle ones between pixel centres; pixels join over sides and corners, land and sea.
 - islet: a piece of land without core land, at most NEAR km from wide land;
 - tooth: a piece of thin land that touches wide land;
@@ -104,7 +105,9 @@ def middle(p, lab, area, extra=None):
     least = np.full(len(ids), np.inf)
     if extra is not None:
         np.minimum.at(least, inv, extra[lab > 0])
-    return (np.degrees(np.arcsin(v[:, 2])), np.degrees(np.arctan2(v[:, 1], v[:, 0])) % 360,
+    lon = np.degrees(np.arctan2(v[:, 1], v[:, 0])) % 360
+    lon[lon >= 360] = 0  # a rounding error west of 0 E
+    return (np.degrees(np.arcsin(v[:, 2])), lon,
             np.bincount(inv, area[lab > 0], len(ids)), np.bincount(inv, minlength=len(ids)), least)
 
 
@@ -179,7 +182,8 @@ def shapes():
             ("disc at 40 N", points(720) @ c > np.cos(np.radians(15)), (0, 0, 0, 0)),
             ("20 teeth of one pixel", box | (comb & (np.floor(lat * 4) % 8 == 0)), (0, 20, 0, 0)),
             ("comb of one pixel", box | (comb & (np.floor(lat * 4) % 2 == 0)), (0, 80, 0, 79)),
-            ("islet", box | (row & east(122, 122.5)), (1, 0, 0, 0)), ("far islet", box | (row & east(150, 150.5)), (0, 0, 0, 0)),
+            ("islet", box | (row & east(122, 122.5)), (1, 0, 0, 0)),
+            ("islet over 0 E", ((abs(lat) < 20) & (lon > 3) & (lon < 80)) | (row & ((lon > 358.75) | (lon < 1.25))), (1, 0, 0, 0)), ("far islet", box | (row & east(150, 150.5)), (0, 0, 0, 0)),
             ("pond", box & ~(row & east(118, 118.5)), (0, 0, 1, 0)), ("notch", box & ~(row & east(119.75, 120)), (0, 0, 0, 1)),
             ("diagonal inlet", inlet, (0, 1, 0, 1))):
         found, length, own = count(np.where(land, 100.0, -100.0))
@@ -199,8 +203,9 @@ def closeup(out, today, new, *at):
     maps = [np.load(f).astype(np.float64) for f in (today, new)]
     found = [count(z)[0] for z in maps]
 
-    def inside(f, lat, lon):
-        return sum(int(((abs(a - lat) < 10) & (abs((b - lon + 180) % 360 - 180) < 15)).sum()) for a, b, *_ in f.values())
+    def inside(f, lat, lon, kinds=("islets", "ponds")):
+        return sum(int(((abs(a - lat) < 10) & (abs((b - lon + 180) % 360 - 180) < 15) & (np.isfinite(d) | (k in ("teeth", "notches")))).sum())
+                   for k, (a, b, _, _, d) in f.items() if k in kinds)
 
     lat, lon = (int(v) for v in at) if at else max(
         ((a, b) for a in range(-50, 51, 5) for b in range(0, 360, 5)), key=lambda c: inside(found[0], *c))
@@ -213,7 +218,7 @@ def closeup(out, today, new, *at):
         for q, c in ((ax[0, x], "c"), (ax[1, x], "k")):
             q.contour(part, [0], colors=c, linewidths=1.0)
             q.axis("off")
-        ax[0, x].set_title(f"{name}: centre {lat}, {lon}; {inside(f, lat, lon)} pieces; below: heights -3 to 3 km", fontsize=14)
+        ax[0, x].set_title(f"{name}: centre {lat}, {lon}; {inside(f, lat, lon)} specks, {inside(f, lat, lon, ("teeth", "notches"))} teeth and notches; below: heights -3 to 3 km", fontsize=14)
     plt.tight_layout()
     plt.savefig(out, dpi=55)
     print(out, lat, lon, [inside(f, lat, lon) for f in found])

@@ -710,9 +710,9 @@ In every table: measured on saved maps; "today" is the finished map of round thr
 
 **What is counted** (`tools/g2_coast_specks.py`; pixels join over sides and corners, land and sea alike). *Core land* is farther than 40 km from any sea. Land is *wide* within 50 km of core land of its own piece; the rest is *thin* (narrower than about 80 km). The same for the sea.
 - *Islet:* a piece of land without core, at most 300 km from wide land. *Pond:* the same for the sea. These are the **specks**.
-- *Tooth:* thin land that touches wide land. *Notch:* thin sea that touches wide sea. These are the **frayed teeth** seen on seed 2; a tooth of a single pixel (28 km) counts.
+- *Tooth:* thin land that touches wide land. *Notch:* thin sea that touches wide sea. These are the **frayed teeth** seen on seed 2; a tooth of a single pixel (28 km) counts. *Made exact after the second review; the count itself is unchanged:* the measure is in kilometres, so towards north and south one pixel counts everywhere, towards east and west only up to 26° of latitude (a pixel is shorter there, 14 km at 60°). It is the same for Earth and for our worlds.
 - *Rates* are per 1000 km of the *smooth coast* (the land mask averaged over 100 km), 60° S to 60° N. The map's own coast can't be the measure, it grows with the fault: its length over that of the smooth coast is the *winding*.
-- Made shapes with known counts are in the tool (`--shapes`): boxes, a disc, twenty teeth, a comb, an islet, a pond, a notch, a slanting inlet; all eleven as wanted. A first form of the count was reviewed and changed before this text: it missed teeth of one pixel and cut slanting inlets into ponds.
+- Made shapes with known counts are in the tool (`--shapes`): boxes, a disc, twenty teeth, a comb, an islet, a pond, a notch, a slanting inlet; all as wanted. A first form of the count was reviewed and changed before this text: it missed teeth of one pixel and cut slanting inlets into ponds.
 
 | per 1000 km (number) | Earth (ETOPO, 0.25°) | seed 1: base, today | seed 2: base, today | seed 3: base, today | the older form, seeds 1 / 2 / 3 |
 |---|---|---|---|---|---|
