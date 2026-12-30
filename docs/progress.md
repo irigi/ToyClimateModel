@@ -14225,6 +14225,9 @@ What each letter means, as it was put to the owner:
 > One note for the record, no change: the remainder that still goes into the heights is 1664 m at its largest on Earth. Print where that largest value lies on each seed and show one of the three pictures there, so that the owner sees the worst place and not only the average.
 - World worker goes on with round two.
 
+**30 Dec 18:00, tiles, ROUND TWO on seeds 1 to 3: NOT PASSED** (`world-tiles` 5ee744d, 8f "Round two, measured"; pictures of seed 1 and the worst place of seed 2 opened by me). Edges land 1.14, 1.13, 1.09, sea 1.15, 1.18, 1.20 (limit 1.10); false relief 2.5, 2.4, 2.5 % (limit 0.5), largest remainder -3929, +3688, +3118 m; 90 % slope -13, -16, -13 %; highest 1 % -707, -816, -190 m. The owner's new slope row is met on all three, the old one (printed) missed. Cause: the long shift moves fronts between 5 km ranges and deep sea, the 1 m row forces the difference into the heights. Neither row moved. The method stays off. Question **418** to the advisor: a third round, and which wish gives way.
+**30 Dec 18:00, the long T42 smoothing test has ended:** years 7 to 13 of both runs, no error, stop rule silent in every year (fine detail at the end -0.0 +- 0.5 % a year). Being read once by its worker since 18:02.
+
 ## 2026-12-24 (vegetation-tuning-reading) — Vegetation, land evaporation and the tuning: plants have no resistance in plan or code; vegetation makes the land evaporate more (question 290; branch `vegetation-tuning-reading`)
 
 A reading: code, records, saved output, papers. Nothing built or run; steps 8–10 stay paused. All of it: `docs/plans/vegetation-tuning-reading.md`; tool `tools/vegetation_evaporation.py`.
