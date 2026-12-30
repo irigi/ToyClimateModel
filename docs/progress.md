@@ -14195,6 +14195,10 @@ What each letter means, as it was put to the owner:
 - World worker started 16:42: method finished behind the key, sizes and picture places written first, code review, then round one on seeds 1 to 3. Coast specks not in this round.
 - With the owner: open the plate rules after the tiles, with the two changes that have sources? A pass row for the land's height has to be written first and is the owner's too.
 
+**30 Dec 17:05, tiles, ROUND ONE on seeds 1 to 3: NOT PASSED** (`world-tiles` 6121b85, p10-g2-relief.md 8f; pictures of seeds 1 and 3 opened by me). Hexagons gone (edge count land 1.04, 1.02, 0.98; sea 1.07, 1.06, 1.08; limit 1.10). Missed: land slope at 50 % on all three (-35 to -41 %, limit -10), highest 1 % on seeds 1 and 2 (-364, -359 m, limit 300), spectrum at d on land on seeds 2 and 3 (+0.10, +0.14, limit 0.08).
+- **Item 3 (mean and spread put back over 470 km) makes false relief:** a straight step in open sea on seed 3; 4.5 to 5.5 % of the globe more than 100 m outside the range of the tiles nearby. The met rows are therefore information only.
+- The slope row asks to keep today's roughness, itself a recorded fault (3 to 4 times Earth's); the texture fitted on Earth lowers it. Not changed; question **416** to the advisor (content of round two; that row; whether the owner's word is needed).
+
 ## 2026-12-24 (vegetation-tuning-reading) — Vegetation, land evaporation and the tuning: plants have no resistance in plan or code; vegetation makes the land evaporate more (question 290; branch `vegetation-tuning-reading`)
 
 A reading: code, records, saved output, papers. Nothing built or run; steps 8–10 stay paused. All of it: `docs/plans/vegetation-tuning-reading.md`; tool `tools/vegetation_evaporation.py`.
