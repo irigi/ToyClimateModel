@@ -218,3 +218,25 @@ fn level_zero_is_refused() {
     assert!(!dir.join("relief").exists());
     std::fs::remove_dir_all(&dir).ok();
 }
+
+/// Near sea level the measured size, whatever the factors; the table's from 500 m on; no jump between.
+#[test]
+fn texture_near_sea_level() {
+    let plain = earth_amplitude().times([0.9, 1.2]);
+    let mut a = plain.clone();
+    a.near_sea = super::detail::NEAR_SEA.to_vec();
+    for crust in [true, false] {
+        assert_eq!(a.at(-75.0, crust), 56.0);
+        assert_eq!(a.at(0.0, crust), 57.0);
+        assert_eq!((a.at(200.0, crust), a.at(-200.0, crust)), (64.0, 90.0));
+        for z in [-5000.0, -500.0, 500.0, 3000.0] {
+            assert_eq!(a.at(z, crust), plain.at(z, crust));
+        }
+        let half = 0.5 * (64.0 + plain.at(350.0, crust));
+        assert!((a.at(350.0, crust) - half).abs() < 1e-9);
+        for k in -600..600 {
+            let (x, y) = (a.at(k as f64, crust), a.at(k as f64 + 1.0, crust));
+            assert!((x - y).abs() < 5.0, "{k}: {x} {y}");
+        }
+    }
+}

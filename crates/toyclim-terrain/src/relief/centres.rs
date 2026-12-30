@@ -46,6 +46,8 @@ pub struct CentreSettings {
     pub gain: f64,
     /// Factors on the texture's amplitude, continental and oceanic crust.
     pub texture: [f64; 2],
+    /// Near sea level the texture has the size measured on Earth there ([`super::detail::NEAR_SEA`]); a trial, off.
+    pub near_sea: bool,
     pub seed: u64,
 }
 
@@ -60,6 +62,7 @@ impl Default for CentreSettings {
             octaves: 4,
             gain: 0.5,
             texture: TEXTURE,
+            near_sea: false,
             seed: 0,
         }
     }

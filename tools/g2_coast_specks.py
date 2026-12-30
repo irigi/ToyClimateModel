@@ -6,6 +6,9 @@ worlds compare (docs/plans/p10-g2-relief.md, section 8g; the words below are fix
       MAP: heights [m] on an equirectangular grid, row 0 north (relief.npy, etopo_q.npy, ...). Sea level is 0.
   tools/g2_coast_specks.py --boxes [...]
       The same for the six boxes of 60 degrees of longitude each: the scatter within one world.
+  tools/g2_coast_specks.py --closeup OUT.jpg TODAY.npy NEW.npy [LAT LON]
+      20 by 30 degrees of both maps: at the place (whole 5 degrees, 50 S to 50 N) where the first has the most islets,
+      teeth, ponds and notches together, or at the one given.
   tools/g2_coast_specks.py --shapes
       Made shapes with known counts (a test of this tool).
   tools/g2_coast_specks.py --amplitude EARTH CELLS NEW
@@ -186,6 +189,36 @@ def shapes():
         assert have == want
 
 
+def closeup(out, today, new, *at):
+    import sys
+    sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+    import g2_tiles_round as g
+    import matplotlib
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+    maps = [np.load(f).astype(np.float64) for f in (today, new)]
+    found = [count(z)[0] for z in maps]
+
+    def inside(f, lat, lon):
+        return sum(int(((abs(a - lat) < 10) & (abs((b - lon + 180) % 360 - 180) < 15)).sum()) for a, b, *_ in f.values())
+
+    lat, lon = (int(v) for v in at) if at else max(
+        ((a, b) for a in range(-50, 51, 5) for b in range(0, 360, 5)), key=lambda c: inside(found[0], *c))
+    fig, ax = plt.subplots(2, 2, figsize=(20, 14))
+    for x, (name, z, f) in enumerate(zip(("today", "new"), maps, found)):
+        big, la = g.window(z, lat, lon)
+        part, la = big[40:120, 60:180], la[40:120]
+        ax[0, x].imshow(g.shade(big, g.window(z, lat, lon)[1])[40:120, 60:180], cmap="gray", vmin=0, vmax=1.2)
+        ax[1, x].imshow(np.clip(part, -3000, 3000), cmap="terrain", vmin=-3000, vmax=3000)
+        for q, c in ((ax[0, x], "c"), (ax[1, x], "k")):
+            q.contour(part, [0], colors=c, linewidths=1.0)
+            q.axis("off")
+        ax[0, x].set_title(f"{name}: centre {lat}, {lon}; {inside(f, lat, lon)} pieces; below: heights -3 to 3 km", fontsize=14)
+    plt.tight_layout()
+    plt.savefig(out, dpi=55)
+    print(out, lat, lon, [inside(f, lat, lon) for f in found])
+
+
 def row_at(lat, south):
     return (lat > south) & (lat < south + 0.25)
 
@@ -219,8 +252,11 @@ def main():
     ap.add_argument("--width", type=float, default=WIDTH)
     ap.add_argument("--boxes", action="store_true")
     ap.add_argument("--amplitude", nargs=3, metavar=("EARTH", "CELLS", "NEW"))
+    ap.add_argument("--closeup", nargs="+")
     ap.add_argument("--shapes", action="store_true")
     a = ap.parse_args()
+    if a.closeup:
+        return closeup(*a.closeup)
     if a.shapes:
         return shapes()
     if a.amplitude:

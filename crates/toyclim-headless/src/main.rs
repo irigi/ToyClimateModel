@@ -316,6 +316,10 @@ enum WorldCmd {
         /// continental and oceanic crust ("1,1").
         #[arg(long, value_name = "TEXTURE", num_args = 0..=1, default_missing_value = "")]
         centres: Option<String>,
+        /// Trial, off by default: near sea level the texture gets the size measured on Earth there (design of the
+        /// coast specks, docs/plans/p10-g2-relief.md, section 8g).
+        #[arg(long, requires = "centres")]
+        near_sea: bool,
         /// Diagnostic: do not restore the cell means during step c.
         #[arg(long)]
         no_restore_means: bool,
@@ -502,6 +506,7 @@ fn main() -> Result<()> {
                     coast_sigma,
                     coast_hold_width,
                     centres,
+                    near_sea,
                     threads,
                 },
         } => {
@@ -557,7 +562,8 @@ fn main() -> Result<()> {
             let centres = centres
                 .map(|t| t.parse::<CentreSettings>())
                 .transpose()
-                .map_err(|e| anyhow::anyhow!("--centres: {e}"))?;
+                .map_err(|e| anyhow::anyhow!("--centres: {e}"))?
+                .map(|c| CentreSettings { near_sea, ..c });
             let r = remap_world(
                 &world,
                 moment.as_deref(),

@@ -325,7 +325,13 @@ pub fn remap_world(
             beta_land: detail::BETA_LAND,
             beta_sea: detail::BETA_SEA,
             amplitude: match &s.centres {
-                Some(c) => detail::earth_amplitude().times(c.texture),
+                Some(c) => {
+                    let mut a = detail::earth_amplitude().times(c.texture);
+                    if c.near_sea {
+                        a.near_sea = detail::NEAR_SEA.to_vec();
+                    }
+                    a
+                }
                 None => detail::earth_amplitude(),
             },
             first: if s.centres.is_some() { 1.0 } else { 2.0 },
