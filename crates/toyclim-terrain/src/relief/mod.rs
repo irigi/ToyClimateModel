@@ -27,6 +27,7 @@ pub mod erosion;
 #[cfg(test)]
 mod erosion_tests;
 pub mod means;
+pub mod offsets;
 pub mod raster;
 #[cfg(test)]
 mod raster_tests;
@@ -275,7 +276,7 @@ pub fn remap_world(
     });
     if let Some(c) = &r.centres {
         json["a_raster"]["what"] =
-            "trial (questions 413 to 415): values at the cell centres, shifted, noise on the distances, means and spreads held over 470 km".into();
+            "trial (questions 413 to 416): values at the cell centres, shifted, noise and offsets on the distances, means held over 470 km".into();
         json["a_raster"]["centres"] = serde_json::to_value(c).map_err(|e| e.to_string())?;
         json["a_raster"]["areas"] =
             serde_json::to_value(r.area_report).map_err(|e| e.to_string())?;

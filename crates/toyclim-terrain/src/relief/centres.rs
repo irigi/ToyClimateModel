@@ -6,17 +6,21 @@
 //!   neighbours. The weights are positive, so z stays between the values around it. Between two centres a distance s
 //!   apart the step is a logistic curve with 10 to 90 % over 4.4 σ²/s: about one spacing for σ = s/2.
 //! - **Shift:** everything (height, crust type, ages) is looked up at p' = (p + δ(p)) / |p + δ(p)|, δ a tangential
-//!   vector of long-waved gradient noise. Its size is what is asked for, or less, so that its steepness (the largest
+//!   vector field without divergence, so that it carries areas along without stretching them, made from long-waved
+//!   gradient noise. Its size is what is asked for, or less, so that its steepness (the largest
 //!   stretch of its gradient) stays at or below [`STEEPEST`] < 1 everywhere: then p + δ(p) cannot fold.
 //! - **Noise on the distance** (Cortial et al. 2019, Comput. Graph. Forum 38(2), doi:10.1111/cgf.13614, section 3, give
 //!   the idea without a formula): cell k counts as d'_k = |p' − x_k| + b tanh(a n_k(p') / b) away, n_k noise of its own for
 //!   every cell. The weights take d' for the distance, the smallest d' owns the pixel. b is [`BOUND`] of the smallest
 //!   spacing, so every centre stays with its cell.
-//! - Means and spreads are put back over larger areas afterwards ([`super::areas`]).
+//! - **Offsets** ([`super::offsets`]) move the outlines so that every cell owns its proper area and every larger area
+//!   ([`super::areas`]) has its mean. The cell with the largest weight owns the pixel then.
 
-use super::detail::{frame, gradient_noise};
+use super::areas::Areas;
+use super::detail::{fade, frame, gradient_noise};
+use super::offsets::{solve, OffsetReport, Reach};
 use super::{par_rows, FineGrid, Moment};
-use crate::grid::{dot, normalize, Icosphere, Rng};
+use crate::grid::{cross, dot, normalize, Icosphere, Rng};
 
 /// The largest steepness of the shift.
 pub const STEEPEST: f64 = 0.9;
@@ -24,6 +28,10 @@ pub const STEEPEST: f64 = 0.9;
 /// Bound of the noise on a distance, as a part of the smallest distance of two centres: below 1/2, so that no other
 /// cell comes nearer to a centre than its own.
 pub const BOUND: f64 = 0.45;
+
+/// Around every centre the noise of all cells falls to nothing over this distance, in cell spacings (quintic, as the noise's
+/// own fade): the centre's own cell is then the nearest there by a full spacing, and the offsets have room **[choice]**.
+pub const STILL: f64 = 0.3;
 
 /// Factors on Earth's amplitude table for continental and oceanic crust, for this base: fitted so that Earth's map
 /// after step b has ETOPO's power at 56 to 235 km (`docs/tuning.md`) **[earth]**.
@@ -53,7 +61,7 @@ impl Default for CentreSettings {
         CentreSettings {
             width: 0.25,
             shift: 0.35,
-            shift_lattice: 3.5,
+            shift_lattice: 5.0,
             noise: 0.4,
             lattice: 1.5,
             octaves: 4,
@@ -95,6 +103,7 @@ pub struct CentreReport {
     pub shift_rms: f64,
     pub shift_max: f64,
     pub steepness_max: f64,
+    pub offsets: OffsetReport,
     pub owned: Owned,
 }
 
@@ -183,23 +192,43 @@ pub fn spacing(cells: usize) -> f64 {
     (8.0 * std::f64::consts::PI / (3f64.sqrt() * cells as f64)).sqrt()
 }
 
-type Axes = [([[f64; 3]; 3], u64); 3];
-
-/// The shift: gradient noise of lattice `length` \[rad\] per axis, times `scale`.
+/// The shift: δ = p × ∇ψ, ψ gradient noise of lattice `length` \[rad\] in the frame `axes`, times `scale`. It runs along the
+/// lines of equal ψ, so it has no divergence: it carries areas along and, to first order, neither stretches nor squeezes
+/// them.
 struct Shift {
     length: f64,
-    axes: Axes,
+    axes: [[f64; 3]; 3],
+    seed: u64,
     scale: f64,
 }
 
 impl Shift {
     /// The tangential shift at `p`.
     fn at(&self, p: [f64; 3]) -> [f64; 3] {
-        let v = self
-            .axes
-            .map(|(f, seed)| gradient_noise(seed, f.map(|a| dot(a, p) / self.length)));
-        let up = dot(v, p);
-        [0, 1, 2].map(|k| self.scale * (v[k] - up * p[k]))
+        // central differences along the frame's axes (in lattice units)
+        const H: f64 = 1e-4;
+        let q = self.axes.map(|a| dot(a, p) / self.length);
+        let slope = [0, 1, 2].map(|k| {
+            let at = |h: f64| {
+                let mut x = q;
+                x[k] += h;
+                gradient_noise(self.seed, x)
+            };
+            (at(H) - at(-H)) / (2.0 * H)
+        });
+        let up = [0, 1, 2].map(|x| (0..3).map(|k| slope[k] * self.axes[k][x]).sum::<f64>());
+        cross(p, up).map(|v| self.scale * v)
+    }
+
+    /// The place whose shifted position is `x`.
+    fn source(&self, x: [f64; 3]) -> [f64; 3] {
+        let mut p = x;
+        for _ in 0..300 {
+            let v = self.at(p);
+            let l = (1.0 + dot(v, v)).sqrt();
+            p = normalize([0, 1, 2].map(|k| l * x[k] - v[k]));
+        }
+        p
     }
 
     /// Root-mean-square length and largest steepness on the pixels: the largest singular value of the gradient, from the
@@ -245,12 +274,13 @@ fn shifts(
     cells: usize,
     s: &CentreSettings,
     threads: usize,
-) -> (Vec<[f64; 3]>, CentreReport) {
+) -> (Shift, Vec<[f64; 3]>, CentreReport) {
     let d = spacing(cells);
     let mut rng = Rng::new(s.seed ^ 0x5417_F7ED_u64);
     let mut shift = Shift {
         length: s.shift_lattice * d,
-        axes: [0; 3].map(|_| (frame(&mut rng), rng.next_u64())),
+        axes: frame(&mut rng),
+        seed: rng.next_u64(),
         scale: 1.0,
     };
     let (rms, steep) = shift.measure(fine, threads);
@@ -280,9 +310,10 @@ fn shifts(
         shift_rms: (sq / area).sqrt() / d,
         shift_max: longest.sqrt() / d,
         steepness_max: shift.scale * steep,
+        offsets: OffsetReport::default(),
         owned: Owned::default(),
     };
-    (at, report)
+    (shift, at, report)
 }
 
 /// The base at every pixel.
@@ -291,9 +322,11 @@ pub(super) fn look_up(
     g: &Icosphere,
     fine: FineGrid,
     s: &CentreSettings,
+    nearest: &[u32],
+    areas: &Areas,
     threads: usize,
 ) -> (Vec<Look>, CentreReport) {
-    let (shifted, mut report) = shifts(fine, g.len(), s, threads);
+    let (shift, shifted, mut report) = shifts(fine, g.len(), s, threads);
     let d = spacing(g.len());
     let least = (0..g.len())
         .flat_map(|k| g.neighbours[k].iter().map(move |&n| (k, n)))
@@ -336,35 +369,82 @@ pub(super) fn look_up(
     let rms = (rows.iter().sum::<f64>() / (4.0 * std::f64::consts::PI)).sqrt();
     let scale = if rms > 0.0 { s.noise * d / rms } else { 0.0 };
     let sigma = s.width * d;
-    let look: Vec<Look> = par_rows(fine.nlat, threads, |i| {
+    // E of the cells in reach of a looked-up position, the nearest cell first
+    let stride = 1 + near.iter().map(|v| v.len()).max().unwrap_or(0);
+    let reach = |p: [f64; 3]| -> Vec<(u32, f64)> {
+        let own = g.nearest(p);
+        let e = [0, 1, 2].map(|x| p[x] - g.pos[own][x]);
+        let still = fade((dot(e, e).sqrt() / (STILL * d)).min(1.0));
+        let mut v: Vec<(u32, f64)> = std::iter::once(own)
+            .chain(near[own].iter().map(|&k| k as usize))
+            .map(|k| {
+                let e = [0, 1, 2].map(|x| p[x] - g.pos[k][x]);
+                let n = still * bound * (scale * noise(k, p) / bound).tanh();
+                let d = (dot(e, e).sqrt() + n).max(0.0);
+                (k as u32, -d * d / (2.0 * sigma * sigma))
+            })
+            .collect();
+        v.resize(stride, (own as u32, f64::NEG_INFINITY));
+        v
+    };
+    let (cells, energy) = par_rows(fine.nlat, threads, |i| {
         (0..fine.nlon())
-            .map(|j| {
-                let p = shifted[i * fine.nlon() + j];
-                let own = g.nearest(p);
-                let far: Vec<(usize, f64)> = std::iter::once(own)
-                    .chain(near[own].iter().map(|&k| k as usize))
-                    .map(|k| {
-                        let e = [0, 1, 2].map(|x| p[x] - g.pos[k][x]);
-                        let n = bound * (scale * noise(k, p) / bound).tanh();
-                        (k, (dot(e, e).sqrt() + n).max(0.0))
-                    })
-                    .collect();
-                let (cell, d0) =
-                    far.iter()
-                        .fold((own, f64::INFINITY), |a, &b| if b.1 < a.1 { b } else { a });
-                let (mut w, mut z, mut c) = (0.0, 0.0, 0.0);
-                for &(k, dk) in &far {
-                    let f = ((d0 * d0 - dk * dk) / (2.0 * sigma * sigma)).exp();
-                    w += f;
-                    z += f * m.elevation[k];
-                    c += if m.continental[k] { f } else { 0.0 };
+            .flat_map(|j| reach(shifted[i * fine.nlon() + j]))
+            .collect::<Vec<_>>()
+    })
+    .into_iter()
+    .flatten()
+    .unzip();
+    let pixels = Reach {
+        stride,
+        cells,
+        energy,
+        corners: areas.corners.clone(),
+    };
+    // the places that look up the centres: p + δ(p) in the direction of x_k (the shift's steepness is below 1)
+    let (cells, energy) = g.pos.iter().flat_map(|&x| reach(x)).unzip();
+    let from: Vec<[f64; 3]> = g.pos.iter().map(|&x| shift.source(x)).collect();
+    let centres = Reach {
+        stride,
+        cells,
+        energy,
+        corners: Areas::corners_at(m.level, &from),
+    };
+    let mut proper = vec![0.0; g.len()];
+    for (w, &k) in nearest.iter().enumerate() {
+        proper[k as usize] += fine.row_area(w / fine.nlon());
+    }
+    assert!(
+        proper.iter().all(|&a| a > 0.0),
+        "the fine grid is too coarse: a cell without a pixel"
+    );
+    let (offsets, found) = solve(
+        fine,
+        &pixels,
+        &centres,
+        areas,
+        &m.elevation,
+        &proper,
+        threads,
+    );
+    report.offsets = found;
+    let look: Vec<Look> = par_rows(fine.nlat, threads, |i| {
+        let mut f = vec![0.0; stride];
+        (i * fine.nlon()..(i + 1) * fine.nlon())
+            .map(|w| {
+                let top = pixels.weights(w, &m.elevation, &offsets, &mut f);
+                let cells = &pixels.cells[w * stride..(w + 1) * stride];
+                let (mut z, mut c) = (0.0, 0.0);
+                for (&k, &v) in cells.iter().zip(&f) {
+                    z += v * m.elevation[k as usize];
+                    c += if m.continental[k as usize] { v } else { 0.0 };
                 }
                 Look {
-                    at: p,
-                    near: own,
-                    cell,
-                    z: z / w,
-                    continental: c / w > 0.5,
+                    at: shifted[w],
+                    near: cells[0] as usize,
+                    cell: cells[top] as usize,
+                    z,
+                    continental: c > 0.5,
                 }
             })
             .collect::<Vec<_>>()
@@ -400,7 +480,11 @@ mod tests {
 
     fn look(m: &Moment, s: CentreSettings, threads: usize) -> (Vec<Look>, CentreReport) {
         let (g, fine) = (Icosphere::new(3), FineGrid { nlat: 180 });
-        look_up(m, &g, fine, &s, threads)
+        let nearest: Vec<u32> = (0..fine.len())
+            .map(|w| g.nearest(fine.pos(w / 360, w % 360)) as u32)
+            .collect();
+        let areas = Areas::new(fine, 3, &nearest, &m.elevation, threads);
+        look_up(m, &g, fine, &s, &nearest, &areas, threads)
     }
 
     fn run(m: &Moment, threads: usize) -> Raster {
@@ -425,7 +509,13 @@ mod tests {
                 ..Default::default()
             };
             let fine = FineGrid { nlat: 180 };
-            let (d, c) = shifts(fine, 642, &s, 2);
+            let (shift, d, c) = shifts(fine, 642, &s, 2);
+            for x in Icosphere::new(3).pos {
+                let p = shift.source(x);
+                let v = shift.at(p);
+                let q = normalize([0, 1, 2].map(|k| p[k] + v[k]));
+                assert!(dot(q, x) > 1.0 - 1e-12);
+            }
             assert!(c.steepness_max <= STEEPEST + 1e-9, "{c:?}");
             assert!(c.shift_rms > 0.25 && c.shift_rms < 0.5, "{c:?}");
             let n = fine.nlon();
@@ -455,31 +545,26 @@ mod tests {
         assert!(run(&m, 2).z.iter().all(|z| (z + 1234.5).abs() < 1e-6));
     }
 
-    /// Every cell keeps the pixels around its centre, wherever the shift has put it, and none is lost; without noise and
-    /// shift the owner is the nearest centre, in one piece.
+    /// Every cell owns its proper area and its centre, none is lost; without noise and shift nothing is in pieces.
     #[test]
-    fn no_cell_is_lost() {
-        let g = Icosphere::new(3);
-        let (l, r) = look(&moment(), CentreSettings::default(), 2);
+    fn no_cell_is_lost_and_all_have_their_area() {
+        let (_, r) = look(&moment(), CentreSettings::default(), 2);
+        let o = r.offsets;
+        // at least 99 % within 5 %, the design's measure
+        assert!(o.cells_off_5 <= 6 && o.centres_lost == 0, "{o:?}");
         assert!(r.owned.cells_without_pixels == 0, "{r:?}");
-        // well inside (1/2 − BOUND) spacings of a centre no other cell can own
-        let near = 0.04 * r.spacing;
-        let mut seen = 0;
-        for x in &l {
-            let e = [0, 1, 2].map(|k| x.at[k] - g.pos[x.near][k]);
-            if dot(e, e).sqrt() < near {
-                seen += 1;
-                assert_eq!(x.cell, x.near);
-            }
-        }
-        assert!(seen > 50, "{seen}");
         let still = CentreSettings {
             shift: 0.0,
             noise: 0.0,
             ..Default::default()
         };
         let (l, r) = look(&moment(), still, 2);
-        assert!(l.iter().all(|x| x.cell == x.near) && r.owned.detached == 0);
+        assert!(
+            r.owned.detached == 0 && r.offsets.centres_lost == 0,
+            "{r:?}"
+        );
+        let same = l.iter().filter(|x| x.cell == x.near).count();
+        assert!(same as f64 > 0.95 * l.len() as f64, "{same}");
     }
 
     #[test]

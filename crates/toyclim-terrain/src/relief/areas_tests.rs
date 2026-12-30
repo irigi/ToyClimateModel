@@ -52,27 +52,24 @@ fn worst(reg: &Regions, z: &[f64], target: &[f64]) -> f64 {
         .fold(0.0, f64::max)
 }
 
-/// Means and spreads of the areas are the cells', the sum of the heights is kept and no value leaves the world's range.
+/// The areas have the cells' means, the sum of the heights is kept, and before the remainder no value leaves the range.
 #[test]
-fn means_and_spreads_come_back() {
+fn means_come_back() {
     let m = moment();
     let r = base(&m, 2);
-    let rep = r.area_report.unwrap();
+    let (rep, o) = (r.area_report.unwrap(), r.centres.unwrap().offsets);
     let (reg, target) = Regions::held(&r, &m);
     assert_eq!(reg.len(), 162);
     assert!(worst(&reg, &r.z, target) < 1e-6, "{rep:?}");
     let cells: Vec<f64> = r.cell.iter().map(|&c| m.elevation[c as usize]).collect();
     assert!((reg.global_mean(&r.z) - reg.global_mean(&cells)).abs() < 1e-7);
     let (lo, hi) = (m.elevation.iter()).fold((0.0f64, 0.0f64), |(l, h), &v| (l.min(v), h.max(v)));
-    assert!(r.z.iter().all(|&z| z >= lo - 0.0011 && z <= hi + 0.0011));
-    assert!(rep.gain_max > 1.0 && rep.gain_mean >= 1.0);
-    // closer to the wanted spread than the base was (an area may stay above it, where a gain below 1 would be needed)
-    let miss = |s: f64| (s - rep.spread_wanted).abs();
+    let most = rep.remainder_max + 1e-6;
+    assert!(r.z.iter().all(|&z| z >= lo - most && z <= hi + most));
     assert!(
-        miss(rep.spread_after) < 0.1 * miss(rep.spread_before),
-        "{rep:?}"
+        o.cells_off_5 < 3 && o.centres_lost == 0 && rep.remainder_rms < 100.0,
+        "{o:?} {rep:?}"
     );
-    assert!(rep.below < reg.len() / 3, "{rep:?}");
 }
 
 /// The texture and the erosion keep the means of the areas; the threads do not matter.

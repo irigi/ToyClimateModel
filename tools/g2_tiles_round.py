@@ -216,11 +216,10 @@ def compare(old, new, earth):
             v = n["excess"][k][q]
             row(f"spectrum at {q}, {k}", v, "within 0.08", abs(v) <= 0.08, o["excess"][k][q])
     for q, u, v in zip((50, 90), o["slope"], n["slope"]):
-        row(f"land slope {q} %", v, ">= 0.9 x today", v >= 0.9 * u, u)
+        row(f"land slope {q} %" + (", old rule, printed only" if q == 50 else ""), v, ">= 0.9 x today", v >= 0.9 * u, u)
     u, v = o["slope"][0], n["slope"][0]
-    row("land slope 50 %, proposed (416)", v, f">= Earth's {earth:.4f}, no further from it than today",
+    row("land slope 50 %, the rule (owner, 30 Dec)", v, f">= Earth's {earth:.4f}, no further from it than today",
         v >= earth and abs(v - earth) <= abs(u - earth), u)
-    rows[-1]["met"] = f"{'inside' if rows[-1]['met'] else 'outside'}, the owner's word is awaited"
     for k in ("land", "sea"):
         u, v = o["beta"][k], n["beta"][k]
         row(f"spectrum slope 56-470 km, {k}", v, ">= 0.9 x today", v >= 0.9 * u, u)
@@ -262,7 +261,7 @@ def table(pairs, earth, out):
     for i, r in enumerate(res[0]["rows"]):
         q = [x["rows"][i] for x in res]
         print(f"| {r['row']} | {r['limit']} | "
-              + " | ".join(f"{f(x['today'])}, {f(x['new'])} {x['met'] if isinstance(x['met'], str) else 'met' if x['met'] else '**missed**'}" for x in q) + " |")
+              + " | ".join(f"{f(x['today'])}, {f(x['new'])} {'met' if x['met'] else '**missed**'}" for x in q) + " |")
     for r in res:
         print(pathlib.Path(r["new"]).name, json.dumps(r["printed"]))
     if out:

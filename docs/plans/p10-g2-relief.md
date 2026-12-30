@@ -478,7 +478,7 @@ above the tiles' own 99 % value (seed 1: tiles 4607, today's raster 4828, new ra
 false swells and pits beside fronts (counted above); spiky coasts in places (seed 2, place 1, west); ranges have no direction, unlike Earth's.
 
 ### Round two (416), fixed before its first number (2026-12-30); the second and last round
-Ruling: the gain is dropped. The coasts go back sideways, by an offset on each tile's distance; only the remainder goes into the heights. Shift, noise, σ, areas, places and the texture's lattice stay as in round one; the texture's size is fitted once more on Earth, by the same statistic.
+Ruling: the gain is dropped. The coasts go back sideways, by an offset on each tile's distance; only the remainder goes into the heights. Noise, σ, areas, places, and the shift's size (0.35 tile rms) and the texture's lattice stay as in round one; the texture's size is fitted once more on Earth, by the same statistic.
 
 **Form of the offset.** The weights become w_k(p) ∝ exp(−d'_k(p)² / 2σ² + b_k + λ(p) z_k). The pixel belongs to the tile with the largest weight. Two parts:
 - **b_k, one number a tile:** moves the outline of the tile outwards or inwards all round, until the tile owns its proper area: Σ over the pixels of w_k × pixel area = the area of the pixels nearest to its centre. Each round b_k grows by ln(proper / owned), the known fixed-point form for this problem (Sinkhorn's). It acts on the squared distance, so without noise the outlines stay straight lines parallel to the old ones.
@@ -490,9 +490,16 @@ Ruling: the gain is dropped. The coasts go back sideways, by an offset on each t
 **A centre stays with its tile:** at the place whose shifted position is the centre x_k (found from the shift), tile k must have the largest weight. After every tenth round and at the end, b_k is raised where it does not, for all tiles until none is left; where that does not end in 200 passes, λ is halved in the areas around those tiles and it is tried again.
 **Remainder.** One smooth field, as `means.rs` makes it, brings every 470 km area to its mean exactly. Its largest value and its rms are printed. No gain, no cut to the world's bounds.
 
+**Amended before any map of the round (30 Dec, 17:30), after trials on made test worlds of 642 tiles with random heights (no generated world, no Earth):**
+- *The shift gets no divergence:* δ = p × ∇ψ, ψ one octave of gradient noise, instead of noise per axis. The old shift squeezed some tiles to half their area; giving them their area back pushed neighbours off their centres (1.6 to 4.7 % of the tiles stayed more than 5 % off). The new one carries areas along unchanged; on two test worlds none and one of the 642 tiles stay more than 5 % off then.
+  Size as before, 0.35 tile rms. Lattice 5 tiles instead of 3.5: with the noise alone, twelve seeds, a steepness of 0.9 allows 0.35 to 0.42 tile at 5, only 0.32 to 0.38 at 4.5.
+- *Quiet centres:* within 0.3 tile of a centre the noise on the distances falls smoothly to nothing. So a centre has a full spacing of room before a neighbour can own it.
+- *λ is needed, as expected:* with right tile areas alone the means on the test world stay off by up to 1030 m and the remainder is 224 m rms; with λ (limit 8) 573 m and 58 m rms. The 1 m of the stopping rule was not reached there: a remainder in the heights must be expected, and with it possibly a miss of the new row.
+- *Solver:* a step of λ divides by at least 0.05 of the variance of the tiles in reach. The raising of b is given up after 30 passes, not 200; λ is then halved around the tiles raised most (above 0.9 of the largest raise), b starts again from where it was, and λ stays below that there.
+
 **Rows.** All rows and limits as before. Two changes:
 - *New:* false relief, at most 0.5 % of the globe more than 100 m outside the range of all tiles within two rings of the owner; base before texture. **Today's value, printed first: 0.0 % on seeds 1, 2 and 3** (today's raster is bounded by the neighbours' values). Round one: 5.5, 6.2, 5.8 %.
-- *Land slope at 50 %, two rows:* the old one (≥ 0.9 × today), and the proposed one (at least Earth's own median, no further from Earth's than today's). The verdict on this point waits for the owner's word.
+- *Land slope at 50 %, two rows:* the old one (≥ 0.9 × today), and the proposed one (at least Earth's own median, no further from Earth's than today's). **The owner has said yes to the new one (30 Dec, before round two was computed):** it is judged; the old one is printed beside it for good, and round one stays recorded as missed.
 
 **From Cortial et al. (2019), Procedural Tectonic Planets, Comput. Graph. Forum 38(2), doi:10.1111/cgf.13614 (method only).** (1) They have no such tiles because the crust is sampled by up to 500 000 points (about
 35 km) and read between the points with barycentric weights: positive weights that sum to one, as item 1 here. (2) Outlines of plates and rifts are made irregular by adding noise to the *distance*
