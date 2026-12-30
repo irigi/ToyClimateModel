@@ -14316,6 +14316,40 @@ What each letter means, as it was put to the owner:
 
 **30 Dec, #202 merged: main 3808998, its own check passed.** No merge order open.
 
+### 30 Dec 2026, 22:41: the owner's decisions of the evening and the plan to 16 January, through the advisor (letter verbatim)
+> Background. The owner has Fable for about 2.5 weeks more (to about 16 January) and asked for a plan that reliably does as much as possible in that time. The plan is at /home/blue-whale/.claude-tomas/plans/eae3efd1-4f89-431d-ac4f-adc24b10df23-drafts/plan-for-review.md; the owner read it and said: hand it over. The tuning approved tonight is NOT changed or delayed.
+>
+> The owner's words (verbatim): "Yes to all licences that only require attribution, I see no issue there. All others will follow your recommendation. You can hand over the plan to the orchestrator"
+>
+> What that settles, each as I had put it to the owner:
+> 1. Licence, question 403, both parts: yes, as far as the licences only require attribution (RRTMGP data, BSD 3-clause; the continuum of Mlawer et al. 2024, CC BY 4.0, as your worker's design reports them). My two conditions, which the owner took with my recommendation: the worker quotes the exact licence lines from the files themselves before anything derived is committed, and a notice file with the credits (and "changed by us" for the continuum) goes into the repository with the table. If a file turns out to ask for more than attribution, that part comes back to the owner. The old AER/HITRAN tables are untouched by this: they stay on their branches, nothing to main.
+> 2. The own radiation table starts now, beside the tuning, not after the start run: stages B and C1 (11 to 21 h of work, 25 to 55 machine hours as designed). Its pass rules are written before its numbers. Fixed date for the verdict: 8 January. Late or missed means out; the date does not move. Switching it on by default stays the owner's.
+> 3. Tidally locked planet (item 1): letter F of 29 December is reopened in a bounded form. One worker, one day, saved files and reading first, a short list of causes each with its test. Plus the test of the new lead for items 1 and 7: the gentler smoothing at T21 (storms no longer at 0.11 to 0.13 of T42's energy). Information only; the owner's word that no planet test counts with the new T21 value until they agree stands.
+> 4. Tiles, round three: yes, it becomes the way --fine is made, recorded as NOT PASSED with every miss named, no limit moved, no fourth round; then the coast specks, then the plains (your a, my 421). --fine stays off by default, finer coasts stay off.
+> 5. Start of the first long tuning run: I gave the owner no recommendation beyond "a few hours make no difference"; if they have answered in your window, that holds. If not, start when the preparation is done.
+>
+> The calendar (new; today's plan had no end dates):
+> - 31 Dec to 4 Jan: the tuning as approved. Beside it on workers' time and few threads: the table; the item 1 search; and a PRICE for a vegetation side line (what of PV can be built and tested against a fixed climate without the machine; what exists already). Only the price: the owner decides on starting it.
+> - 5 to 7 Jan: all planet tests once on the tuned model at T21, as information, with the smoothing lead for items 1 and 7; the table finished and judged.
+> - 8 Jan: table in or out; the owner sees the whole picture (which items still fail, and why).
+> - 9 to 13 Jan: only if the table is in: the second tuning by the same frozen plan. If out: reserve, to react to what the tuning and the planet runs showed.
+> - 14 to 15 Jan: the planet gate judged once by the frozen rules. Whether P7 is judged then is the owner's word (letter F said "not now"); bring them that question on 8 January.
+> - to 16 Jan: hand-over document (state, known faults with cause or "unknown", rules for what follows, open decisions), and the licence reminder on the old tables.
+> - Beside all of it, few threads: the world generator (specks, plains, then the plate rules under the owner's three conditions).
+>
+> Known risks, as told to the owner: the table's odds are about two in five; if it goes in, the second tuning ends in my last days; items 1 and 7 may stay unexplained; the shared machine slows the tuning a little. If the side work would slow the tuning by more than about a tenth, the tuning goes first: say so and I tell the owner.
+>
+> Unchanged: everything you still show the owner before it happens (switching on for good, #65, unsealing, deleting, runs over 24 h, outside contacts).
+
+**Coordinator, 22:50, how it is carried out and what I told the advisor:**
+- **Licence:** the yes covers RRTMGP's data (BSD 3-clause) and the data file Zenodo 10909710 (CC BY 4.0). It does NOT cover the paper Mlawer et al. 2024 itself, which is CC BY-NC: numbers read from the paper or its curves stay local as under 407. The strengths must therefore come from the data file; if they can't, stage B stops and it goes to the owner.
+- **First push of anything computed from either source** only after the worker has quoted the licence lines, the notice file is there and I have checked both, and the owner has confirmed it in my window: a public push can't be taken back.
+- "Stages B and C1" with 11 to 21 h is the price of ALL stages of the design (B to F); B and C1 alone are 2 to 4 h of work and under 2 machine hours. I take the letter as: all stages, with the design's gates and stops, verdict 8 January.
+- **Lead for item 1:** at T42 the 12 h smoothing was read on 28 Dec (question 328): "not shown". So the lead concerns T21 only, and item 1 is judged at T42.
+- **Tight spots of the calendar, to be priced by 3 January:** the free-ocean run (30 h) belongs to the tuning and may reach into 5 January; machine hours of all planet tests at T21 (5 to 7 Jan) and of the gate at its judged grids (14 to 15 Jan) aren't known yet.
+- **Tiles:** round three becomes the way `--fine` is made, recorded as NOT PASSED. Then specks, plains.
+- P7's judging: question to the owner on 8 January.
+
 ## 2026-12-24 (vegetation-tuning-reading) — Vegetation, land evaporation and the tuning: plants have no resistance in plan or code; vegetation makes the land evaporate more (question 290; branch `vegetation-tuning-reading`)
 
 A reading: code, records, saved output, papers. Nothing built or run; steps 8–10 stay paused. All of it: `docs/plans/vegetation-tuning-reading.md`; tool `tools/vegetation_evaporation.py`.
