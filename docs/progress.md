@@ -14647,3 +14647,24 @@ The prices are in `docs/plans/world-side-line.md`, section 8.
 - **Trial, not read for results:** T42 10 days, 268 s on 4 threads with little else at work, so 163 min a year (the plan has 200 on a busy machine). T21 5 days, 56 s on one thread, so 1.1 h a year. Restarts accepted; every field of the list is there; step, smoothing and the three repairs are in the runs' own records.
 - **Code review** (medium): six findings, mended: a stop between two years was lost; the 24 h forgot unfinished attempts; `stop` did not find a script started from another folder; at T21 the left-out year was not read for Courant numbers; the T42 word named 12 h whatever was run; a power cut could leave a year marked as done with damaged files. The mended lines were tried, not reviewed again.
 - *In plain words:* Everything for the first long run of the tuning is built and tried. It has not been started.
+## 2026-12-30 (item1-search) — P7 item 1, search for the cause of the cold pole: our case has a constant that the published paper prints ten times smaller (p1 = 98 Pa, not 980); the whole night side is too cold, not only the pole (branch `item1-search`, worktree `tcm-wt-item1`)
+
+Owner's bounds of 30 Dec: one day, saved files first. Information only: no verdict, no changed case or setting, no new run. List of six causes with tests and limits pushed before any test (9933edd). Plan, table of all that was tried, results: [investigation-item1.md](plans/investigation-item1.md).
+
+**Found by reading.** Our cases follow the *submitted* manuscript (arXiv:1001.5117v1), which prints p1 = 980 Pa in the optical depth of water vapour. The *final* paper (JAMES 2, Art. 13, p. 3) prints **98 Pa**. Our water vapour is ten times too transparent for heat radiation. All item 1 runs since 13 Dec have it, fast and slow.
+
+**Measured on saved files (T42 unless said; ring = 80 to 90 degrees)**
+- **C3, supported:** along the lines of the paper's Fig. 1 our fast night below 70 degrees is **12.8 K** too cold, 70 to 80 degrees 10.0, the day 7.6. The slow night, which passes, has 238.7 K where the paper has about 250 at the dark edge.
+- With the formulas of our case the paper's own slow night air gives a ground of 237.0 K, not 250. With 98 Pa: 246.2 K (241.9 to 251.1 for half and double the water) and 224 W/m2 outgoing (paper 220 to 230; with 980 Pa 209). By the limit fixed before (247 to 253 K) this **"does not decide"**: missed by 0.8 K.
+- **C1:** jets at 65 degrees fit within 3 m/s, eddy energy fits (0.93 to 1.24 against 1.0e6 J/m2); at the equator the paper has easterlies aloft (-22 m/s at sigma 0.28), we have +23. That wind does not set the pole: the coldest T42 run (222.6 K) has the weaker one (25.9 against 32.4 m/s).
+- **C2 grid, "possible":** ring 225.2 K (T21), 233.5 (T42); T85 unknown. **C4 weight of vapour, excluded as the only cause** (heat +3 to 5 %, 23 % needed). **C6 vapour transport, excluded as the only cause** (at most +16 of 24 W/m2). **C5 start:** no jump in 4000 days; not excludable.
+
+**Not known:** what 98 Pa does to the pole. With temperatures held the ring gains only 6 of the 24 to 26 W/m2; the rest would have to come from a warmer planet and other winds.
+
+**Proposed, not started, needs a decision** (ruling 6 of 22 Dec: "no further change to the case"): one information run, `tau_q` 0.01001 -> 0.1001, 1000 days from day 4000: T21 1.3, T42 14 to 22 thread-hours; limits in section 6 of the plan.
+**Not done:** no run, no build, no figure, no case changed, `scripts/check` not run (no Rust code or case file changed). `docs/progress.md` read in the entries on item 1 only. Figs. 6, 9a, 13a of the paper read by eye. The published PDF lies in `out/papers/merlis_schneider2010_published.pdf`, not in git.
+
+### In plain words
+We rebuilt a planet from a paper and its dark pole came out too cold. We looked for something wrong at the pole. Now we see that the whole dark side is too cold. The reason is probably a number: the first version of the paper gives one of the constants ten times larger than the printed version does, and we had copied the first. With our number, damp air holds back too little warmth.
+A calculation by hand brings the dark side of the slowly turning planet most of the way to the paper. Whether it also warms the pole of the fast one, only a run can tell.
+

@@ -59,3 +59,69 @@ Paper: ground 250 K at the edge of the dark side (Fig. 1), outgoing longwave bet
 - **"98 Pa fits the paper's figures, 980 does not"** if 98 Pa gives a ground of 247 to 253 K *and* 980 Pa gives one outside that range (it gave 237.0 K, known).
 - Else: "does not decide". The outgoing longwave is printed beside it, without a limit. Doubling and halving the water is printed as the error.
 - As information, for our own T42 state of the fast case with temperatures held: the extra downward longwave for the planet, the night side and the ring. No size in kelvin at the pole is read from it: how winds and temperature answer needs a run.
+
+### 4.1 Result of the hand test
+| paper's slow night air, our water column | 980 Pa (ours) | 98 Pa (final version) | paper's figures |
+|---|---|---|---|
+| ground in balance, K (half / double the water) | 237.0 (236.3 / 238.4) | **246.2** (241.9 / 251.1) | 250 at the dark edge |
+| outgoing longwave, W/m2 (half / double) | 208.7 (207.4 / 211.2) | **224.3** (217.4 / 231.4) | 220 to 230 |
+
+- **By the limit fixed before: "does not decide".** 246.2 K misses the range 247 to 253 K by 0.8 K. The direction and nine of the missing 13 K are there, and the outgoing longwave falls into the paper's range only with 98 Pa (no limit was set for it).
+  The result hangs on the water column, which the paper does not print; ours comes from a planet that is too cold and therefore too dry (my reading).
+- **Our fast T42 state with temperatures held (calculated, no answer of the air):** downward longwave of the planet 197 -> 256 W/m2, night 170 -> 200, **ring 105.5 -> 111.1**. The ring needs 24 to 26 W/m2, so the *direct* share at the pole is about 6. The rest would have to
+  come from a warmer, moister planet and from other winds. That cannot be calculated here; it needs the run of section 6.
+
+### 4.2 The final version against our case, line by line (new differences only)
+| choice | final version (page) | submitted version, ours | weight |
+|---|---|---|---|
+| water-vapour optical depth | **p1 = 98 Pa** (p. 3) | 980 Pa | tenfold; the lead |
+| sunlight in the air | S_TOA exp[-(p/p0)^2] (p. 2, eq. 2.2), **no factor 0.22** | 0.22, from OGS08 | taken literally the planet would absorb 294 W/m2 instead of 237.5 (calculated). Its own outgoing longwave (new Fig. 1: slow case 220 to 250 everywhere) fits 237.5 and not 294, so the factor seems to be missing in print (inferred). Keep 0.22 |
+| slab ocean | 5 m of water (p. 2) | 1 m (OGS08) | no effect on a steady mean expected (guess); changes how fast the ground follows storms |
+| humidity in eq. 2.4 | mixing ratio r | specific humidity q | 1 to 2 % where it is moist |
+| time step | 200 s | 600 s | not tested |
+| equatorial wind, mean over the depth | **-7.1 m/s** (Fig. 14 caption) | not printed | ours +15.4 (T42), +37.4 (T21) |
+
+That both versions show the same runs is likely, not proved: the T_s maps of Fig. 1 look the same line for line, and so does the text on them. So 980 looks like a slip of the pen in the submitted version, corrected in print.
+
+## 5. Results of section 3 (read once, 30 Dec 2026, 22:50; output of `tools/item1_search.py`)
+
+| # | measured | word by the fixed limit |
+|---|---|---|
+| **C1** other circulation | equator, ours/paper, m/s: +22.9/-22 (sigma 0.28), +27.5/-8 (0.43), +25.0/0 (0.54), 0.9/2 (ground). **Jets at 65 degrees fit:** 34.9/32, 26.6/25, 21.9/22, 6.3/8. Eddy energy 0.93 to 1.24e6 J/m2 (two definitions), paper 1.0e6 | (a) **"another circulation"**, at the equator only (3 of 8 points beyond 15 m/s) |
+| | S against the ring: T21 new 93.6 m/s, 225.2 K; T42 control 32.4 +- 3.6, 233.5; shallower layer **25.9 +- 0.4, 222.6**; 12 h 30.7 +- 2.1, 233.2; T21 old 33.7, 232.1 | (b) neither supported nor excluded by the letter; but the coldest T42 run has the *weaker* equatorial wind, so this wind is not what sets the pole |
+| **C2** grid | ring T21 225.2 -> T42 233.5 K (+8.2); heat brought 107 -> 119 W/m2 (step and grid change together) | **"possible"**; T85 not known |
+| **C3** whole night | ours less paper along the lines of Fig. 1, T42 fast: **night below 70 degrees -12.8 K** (0-40: -12.7; 40-70: -12.9), night 70-80 -10.0, day below 70 -7.6. Slow: night 238.7 K against 247 +- 3 (-8), at the dark edge -10.4; day -2.9 | (a) **supported** |
+| | the formulas of our case, for the *paper's* slow night air, give a ground of 237.0 K; ours is 238.7 (check on our own state: 183.9 and 211.7 W/m2 by hand, 183.9 and 211.8 saved) | (b) **the paper's warm night does not follow from what the submitted version prints** |
+| **C4** weight of vapour | contrast of column T 23.6 K, of the correction 0.31 K: r 1.013, r^2 1.027, r^4 1.054 | **excluded as the only cause** (needs 1.23); worth about 3 W/m2, 1 K (estimate) |
+| **C5** start | no jump: 500-day means of the ring after day 500 lie within 225.2 to 226.4 (T21) and 232.5 to 233.9 K (T42); angular momentum steady from day 500 | not supported; cannot be excluded |
+| **C6** vapour transport | rain in the ring 11.8 W/m2; at a 9 K warmer ring at most +16.4 | **excluded as the only cause** (needs 24) |
+
+- **The pole is not special.** The night below 70 degrees is as far from the paper as the pole or further, and the slow case, which passes, has the same cold night. The search of the last days for something at the pole looked at a part of a planet-wide shift.
+- *Weak points:* Fig. 1 has only the 250 K line and warmer ones on the night side, so the -12.8 K is taken along the warmer half of the paper's night; a shift of the pattern counts as cold there. The 247 +- 3 for the slow night was my assumption. Added after the numbers: the paper's 250 K line there runs at
+  longitude 180.2 and, near longitude 0, up to 1.3 degrees inside the dark half, where no sun falls; so the dark ground at the edge is about 250 K. The lowest air of Fig. 9a is colder than 250 K, by how much the lines do not show.
+- C3 compares with a figure, not with a table; Figs. 6, 9a and 13a were read by eye.
+
+**What this does to earlier results.** All fast and slow runs of item 1 since 13 December, also the tests of exchange, stirring depth and smoothing, were made with 980 Pa. They remain true for that planet. Whether they hold with 98 Pa is not known. The slow case's "MET" (238.5 K, inside the tolerance only) stands on the same number.
+
+## 6. The run proposed (not started; needs a decision)
+
+One thing changed: `[radiation] tau_q` 0.01001 -> **0.1001** (9.80616 / 98 Pa). It is a constant printed in the final paper, not a value sought to fit. **But ruling 6 of 2026-12-22 says that the case is not changed again whatever it shows**, so the coordinator or the owner has to decide. Information first; a verdict would need the full pair of section 6.2.
+
+### 6.1 Information run, fast case
+From the restart of day 4000 (`ms10_fast_paper_t21`, `ms10_fast_paper_t42`; the program accepts a changed physics key without a word, so the settings are compared by hand), 1000 days, the first 500 left out, then five blocks of 100 days. Smoothing, step and grid as in the control.
+
+| grid | control | price (from measured rates: T21 9639 s for 4000 days on 2 threads; T42 1280 to 1990 s for 100 days on 4) |
+|---|---|---|
+| T21 | the T21 run, days 3500-4000 (ring 225.2 K, one block) | 0.7 h on 2 threads = 1.3 thread-hours |
+| **T42** (counts) | `ms10_fast_polar_t42`, five blocks: ring 233.54 +- 0.78 K | 3.6 to 5.5 h on 4 threads = 14 to 22 thread-hours |
+
+**Limits (ring's T_s at T42, changed less control, significant beyond 2.8 se of both):**
+- **"The constant is the main cause"**: +5 K or more and significant, *and* the night below 70 degrees comes within 5 K of the lines of Fig. 1 (now -12.8).
+- "a share": +2 K or more and significant, without the rest. "The wrong way": a significant cooling. Else "not shown".
+- Beside it, no limit: night minimum ("not judged"), equatorial wind against -7.1 m/s, outgoing longwave against the final Fig. 1, planet's T_s. T21 is printed beside it and decides nothing.
+- *If the pole stays cold though the rest of the night fits*, the miss is truly polar, and the grid (C2) is the next candidate.
+- **Not read** if the largest Courant number passes 0.8 (a warmer planet has stronger winds), the closure passes 0.3 W/m2, the program ends non-zero, or T_s of the two halves of the last 500 days differs by more than 0.3 K. Stop if the planet's mean T_s passes 300 K (more vapour, more trapping: a runaway is possible with this formula; guess).
+- Expected (guess): night warmer by about 10 K; the pole warmer, by how much I do not know.
+
+### 6.2 If a verdict is wanted later
+Fast and slow at T42 from the start, 4000 days, with everything the final version prints (98 Pa, slab 5 m, mixing ratio), criteria unchanged: about 15 h (fast, 4 threads) and 17 h (slow, 2 threads) by the runs of 23 December, 58 and 34 thread-hours. Not proposed now.

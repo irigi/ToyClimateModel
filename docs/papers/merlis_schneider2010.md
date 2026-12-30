@@ -174,3 +174,13 @@ the same ones on the stable side is **not established** by what these papers pri
 **The difference on the stable side:** for the same Ri_a our surface exchange coefficient is 1.7 to 2.9 times smaller than FHZ06's between Ri_a 0.1 and
 0.5, equal near 0.8, and above 1 it keeps about 3 % of the neutral value where FHZ06 has no exchange at all. √C in K carries the same difference
 (a factor 0.59–0.76 between 0.1 and 0.5). The height rule, the profile and the zero above h are the same.
+
+## The published version differs from the one we transcribed (added 2026-12-30)
+
+Everything above was read in the *submitted* manuscript (arXiv:1001.5117v1). The *final* paper (J. Adv. Model. Earth Syst. 2, Art. 13, in final form 14 June 2010; open copy at the Caltech repository, record vhdgr-khw60) was read on 2026-12-30:
+- **p1 = 98 Pa** (p. 3, below eq. 2.4), not 980 Pa. `tau_q` = g/p1 would be 0.1001 per kg m^-2; all `ms10_*` cases have 0.01001. No case was changed.
+- Eq. 2.2 (p. 2) gives the sunlight as S_TOA exp[-(p/p0)^2] without the factor 0.22; the paper's own outgoing longwave (new lower row of Fig. 1) does not fit that, so 0.22 of O'Gorman & Schneider (2008) is kept as the likely value.
+- Slab of 5 m of water (p. 2); eq. 2.4 has the mixing ratio r, not q; time step 200 s; 1 day = 86400 s as before.
+- New: outgoing longwave maps (Fig. 1), equatorial wind averaged over the depth against rotation (Fig. 14; -7.1 m/s for the fast case), day-night contrast against rotation (Fig. 15).
+
+Tests and the run proposed: [investigation-item1.md](../plans/investigation-item1.md).
