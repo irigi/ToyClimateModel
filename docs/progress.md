@@ -14152,6 +14152,9 @@ What each letter means, as it was put to the owner:
 **Owner, 30 Dec about 08:55 (verbatim):** "I will not be using the machine the whole day, only from cca 20:00 to watch a movie or so. There are two other Claude sessions, TheLongBurn and ChroniclesOfDarknessCombatSim. If you need the machine for yourself, align with them to grant a pause. (But I think they will both finish before afternoon - you can ask for better estimate)."
 - So the measurement of G5 row (e) on the owner's screen runs today in the idle window after 10:00, after the other project's test; owner told before and after. From 20:00 only light work of ours.
 
+**30 Dec 10:07, G5 row (e) with edges and arrows: MET.** Owner's display, built-in Intel UHD, 1600 x 900, machine idle, seed 1 (201 moments), `--motion --history-fps --seconds=6`, viewer a770e02: 60 frames a second (the desktop's cap) in all twelve cases (globe and map, six layers), 99th percentile 16.8 to 17.9 ms, longest 23.9 ms, 20 moments a second; the world opens in 0.27 s. Output `tcm-wt-worldhist/out/worldhist/fps_edges.txt`. Of G5 only row (f), the owner's look, is open.
+- Idle window: both long runs frozen 10:00:09 to 10:07:29, resumed whole.
+
 ## 2026-12-24 (vegetation-tuning-reading) — Vegetation, land evaporation and the tuning: plants have no resistance in plan or code; vegetation makes the land evaporate more (question 290; branch `vegetation-tuning-reading`)
 
 A reading: code, records, saved output, papers. Nothing built or run; steps 8–10 stay paused. All of it: `docs/plans/vegetation-tuning-reading.md`; tool `tools/vegetation_evaporation.py`.
