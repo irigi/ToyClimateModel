@@ -14284,6 +14284,17 @@ What each letter means, as it was put to the owner:
 - Sentence questioned by the advisor and checked in clear-sky-split.md: it stands. Against the SAME gases the formula sends out 3.7 W/m2 too little; against the gases the Earth really has (with ozone) 3.4 too much. The plan names formula and ozone separately, so "too little" is right there.
 - Three questions to the owner: the plan as written with the three repairs; T42 12 h and a 10 min step on trial; T21 12 h on trial. Advice of both: yes to all. Computing 3.1 days, 3.6 with a second round; 4 to 5 days by the calendar. **Nothing starts before the owner's word.**
 
+### 30 Dec 2026, evening: THE OWNER APPROVES THE EARTH TUNING (verbatim)
+> 1. Yes, the Earth tuning may run as written in the plan, with the three repairs switched on.
+> 2. Yes, the fine grid uses the weaker smoothing and the shorter time step on trial, by the limits in the plan.
+> 3. Yes, the coarse grid uses the weaker smoothing on trial as well, by the frozen rule in the plan. No planet test counts with the new value until I have agreed.
+> 4. Yes, the third and last hexagon round may start without the rule that keeps the average height over areas of about 500 km. The world's totals (water, total height, continental area) stay exact, and the difference the climate model sees is printed. Whether the new method becomes the standard I decide later, on the pictures.
+> The preparation may start now. The first long run starts [tonight after my movie / tomorrow morning].
+
+- The plan approved is `docs/plans/earth-tuning.md`, branch `tuning-plan`, 1ecb97a. It is frozen with this yes.
+- The time of the first long run came with both choices left in: the preparation starts now; the start run is started tomorrow morning unless the owner says tonight.
+- Tiles, round three: round one's sizes (noise 0.4 tile, shift 0.35), no area means put back, 1 m row dropped, all other rows as they stand; the last round.
+
 ## 2026-12-24 (vegetation-tuning-reading) — Vegetation, land evaporation and the tuning: plants have no resistance in plan or code; vegetation makes the land evaporate more (question 290; branch `vegetation-tuning-reading`)
 
 A reading: code, records, saved output, papers. Nothing built or run; steps 8–10 stay paused. All of it: `docs/plans/vegetation-tuning-reading.md`; tool `tools/vegetation_evaporation.py`.
