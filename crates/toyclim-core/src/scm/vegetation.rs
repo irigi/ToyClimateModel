@@ -7,7 +7,8 @@
 //! - synchronous: at every day boundary the fractions take one exact daily step towards the
 //!   equilibrium of the last completed orbit (none before the first is complete);
 //! - asynchronous: the fractions stay fixed during [`Scm::step`]; [`Scm::iterate_vegetation`] runs
-//!   the iteration of [`climate::iterate_asynchronous`].
+//!   the iteration of [`climate::iterate_asynchronous`];
+//! - fixed: the fractions of `init` are held.
 //!
 //! `init = "diagnosed"` runs bare until the first climatology is complete, then sets f, v to its
 //! equilibrium; `"map:<file>"` is refused (no map for one column).
@@ -63,7 +64,7 @@ impl ScmVegetation {
         let settings = vc.async_settings();
         let span = match coupling {
             Coupling::Synchronous => 1,
-            Coupling::Asynchronous => settings.years,
+            Coupling::Asynchronous | Coupling::Fixed => settings.years,
         };
         Ok(ScmVegetation {
             coupling,
@@ -94,6 +95,9 @@ impl Scm {
         let Some(veg) = self.surface.vegetation.as_mut() else {
             return;
         };
+        if vc.coupling == Coupling::Fixed {
+            return;
+        }
         if let Some(c) = vc.acc.add(t0, dt, &[tas], &[precip], &[snow_free]) {
             vc.last = Some(c[0]);
             vc.fresh = true;
@@ -128,7 +132,7 @@ impl Scm {
     /// The asynchronous iteration on this column (design note §4): each iteration runs `years`
     /// orbits with the fractions fixed, then takes the accelerated step. A pending
     /// `init = "diagnosed"` first runs one climatology bare. Errors without prognostic
-    /// vegetation or with the synchronous coupling.
+    /// vegetation or with another coupling.
     pub fn iterate_vegetation(&mut self) -> Result<AsyncReport, String> {
         let vc = self
             .vegetation

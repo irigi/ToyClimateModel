@@ -114,6 +114,21 @@ def land_of(run):
     return np.load(sorted(glob.glob(str(pathlib.Path(run) / "fields/land_*.npy")))[-1]).astype(float)
 
 
+def mean_climate(cs):
+    return {k: np.mean([c[k] for c in cs], axis=0) for k in ("t", "gdd", "p", "free")}
+
+
+def change_of(a, b, land, w):
+    """Between two maps, over land: mean, 95th percentile and largest of max(|df|, |dv|); share that changes class [%]."""
+    l = land > 0
+    x, wl = np.maximum(abs(a[0] - b[0]), abs(a[1] - b[1]))[l], w[l]
+    o = np.argsort(x)
+    p95 = x[o][np.searchsorted(np.cumsum(wl[o]), 0.95 * wl.sum())]
+    diff = classify(*a) != classify(*b)
+    return {"mean": float((wl * x).sum() / wl.sum()), "p95": float(p95), "largest": float(x.max()),
+            "class_all": float(100 * w[l & diff].sum() / wl.sum())}
+
+
 # ---- reading ---------------------------------------------------------------------------------------------------------
 class Grid:
     def __init__(self, tr, run):
@@ -149,16 +164,10 @@ class Grid:
     def change(self, a, b):
         """Between two maps: land mean, 95th percentile and largest of max(|df|, |dv|); share of the land that changes class,
         of all land and of the compared land [%]."""
-        d = np.maximum(abs(a[0] - b[0]), abs(a[1] - b[1]))
-        l = self.land > 0
-        w, x = self.w[l], d[l]
-        o = np.argsort(x)
-        p95 = x[o][np.searchsorted(np.cumsum(w[o]), 0.95 * w.sum())]
-        diff = classify(*a) != classify(*b)
+        out = change_of(a, b, self.land, self.w)
         cmp = self.ref > 0
-        return {"mean": float((w * x).sum() / w.sum()), "p95": float(p95), "largest": float(x.max()),
-                "class_all": float(100 * self.w[l & diff].sum() / w.sum()),
-                "class_compared": float(100 * self.w[cmp & diff].sum() / self.w[cmp].sum())}
+        out["class_compared"] = float(100 * self.w[cmp & (classify(*a) != classify(*b))].sum() / self.w[cmp].sum())
+        return out
 
 
 def line(name, r):
@@ -268,10 +277,6 @@ def v2():
     print("boxes:", "  ".join(f"{n} {a:.0f} ({b:.0f})" for n, (a, b) in r["boxes"].items()))
     print(out["verdict"].upper())
     return out
-
-
-def mean_climate(cs):
-    return {k: np.mean([c[k] for c in cs], axis=0) for k in ("t", "gdd", "p", "free")}
 
 
 def v3():
