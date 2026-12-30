@@ -14164,6 +14164,9 @@ What each letter means, as it was put to the owner:
 - Not shown: currents apart from the model's fixed diffusion (0.24 of 0.43 PW at 44 degrees); a fuller ocean with strong transport across the equator (Ferreira et al. up to 7 PW in January, ours almost none; cause not looked for).
 - With the low-cloud rule (2 K of about 21 K) two suspects are now tested and small; the main cause stays unknown. No new search (owner's F).
 
+**30 Dec 16:25, trial of 413 on seed 1 read** (`world-tiles` faf8191, p10-g2-relief.md 8f; pictures opened by me). Edge count land / sea: today 1.99 / 2.03; advisor's form wide 0.93 / 1.08 but by blur, narrow 1.55 / 1.75; with the worker's twelve fold-free shifts 1.10 / 1.08, 90 % slope -5 %, best of six on one seed. Hexagons gone and fronts sharp, but the base looks crumpled, single tiles stay as blobs, highest 1 % lower by 580 m (limit 300); on the shifted outlines the count is still 1.74 / 1.95. Question **414** to the advisor: which form, a further pass row, next steps.
+**Cause of the high land (world-side-line.md 9):** the land does not rise, the sea falls by 0.55 to 1.0 km in 250 Myr, because the sea floor grows old and sinks and the continents lose 10 to 21 % of their area. Land below 500 m at 500 Myr: 5, 19, 11 % (Earth 53). One cause undone: 10 to 36 %; both: 29 to 47 %. Price of changing both rules 9 to 16 h; the owner decides.
+
 ## 2026-12-24 (vegetation-tuning-reading) — Vegetation, land evaporation and the tuning: plants have no resistance in plan or code; vegetation makes the land evaporate more (question 290; branch `vegetation-tuning-reading`)
 
 A reading: code, records, saved output, papers. Nothing built or run; steps 8–10 stay paused. All of it: `docs/plans/vegetation-tuning-reading.md`; tool `tools/vegetation_evaporation.py`.
