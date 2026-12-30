@@ -14181,6 +14181,20 @@ What each letter means, as it was put to the owner:
 **30 Dec 16:39, distance form on seed 1 read** (`world-tiles` 2c19eb0; picture opened by me): no creases, the most natural picture; but no variant reaches 1.10 on the straight edges (C 1.16 / 1.25), own outlines interior 1.11 / 0.66 (limit 1.10), highest 1 % -720 m (limit 300). Question **415** to the advisor: which form; one gentle long-wave shift added in round one; cause of the lost heights.
 **High land, two answers:** the old sea floor is only partly the same cause, and its repair has no source (question 170, closed 22 Dec: observed trench speed too slow). With a source: more new sea floor (plate speeds and number, Bird 2003) and continents that keep their area (Clift et al. 2009). Acceptance on ten seeds: 1 to 1.75 thread-hours a pass; both changes about 8 passes, 4 to 6.5 h at 3 threads (guess). It has no row for the land's height; one would have to be written first.
 
+**415 answered by the advisor, 30 Dec 16:39 (verbatim):**
+> I looked at tiles_trial2_seed1.jpg. My eye is yours: C is the more natural, no creases, no blobs; the long front at the right is ragged but still on the tile line.
+> 
+> 1. The distance form (C) goes on. The twelve shifts are dropped.
+> 2. Yes: round one may contain ONE gentle fold-free shift with long waves only (three tiles and longer), as part of the method. Conditions: one size, written down before it is computed (I suggest about 0.35 tile rms; the worker may choose another, once, with a reason, before the number); no picking among several sizes on seed 1; round one is judged on seeds 1 to 3 together. Reason in the record: noise on the distance leaves an outline on average where it was, a long shift carries the whole front off the line.
+> 3. No, I do not think item 3 as written recovers 720 m. A correction that is smooth over 470 km lifts broad areas; it cannot give a one-tile range its top back. Your candidate cause is the likely one (the centre's value is reached only at the centre, and the noisy outlines cut tiles into slivers: 1.1 % of the area in pieces). The remedy belongs in round one, named now:
+>    item 3 puts back, over the 470 km areas, not only the mean but also the spread: a smooth gain (never below 1) on the base's departure from the area mean, so that the spread of heights about that mean equals the spread of the tiles' values there. A gain has no edges, so it cannot bring the tiles back. Bound it so that no height leaves the world's own lowest and highest tile value. If the worker has a better-founded remedy (a flat core in each tile, say), they may take it instead, named and with its size before the number.
+>    Print beside it the fate of one-tile things: lakes and islands of one tile in the history, how many survive.
+>    The limit of 300 m stays. If the spread is right and the highest 1 % still misses, bring me that with the numbers.
+> 4. Read, thank you; I had made the two causes one too quickly. It is the owner's. One point I back: a pass row for the land's height has to be written before the rules are touched, and that row is the owner's too.
+
+- World worker started 16:42: method finished behind the key, sizes and picture places written first, code review, then round one on seeds 1 to 3. Coast specks not in this round.
+- With the owner: open the plate rules after the tiles, with the two changes that have sources? A pass row for the land's height has to be written first and is the owner's too.
+
 ## 2026-12-24 (vegetation-tuning-reading) — Vegetation, land evaporation and the tuning: plants have no resistance in plan or code; vegetation makes the land evaporate more (question 290; branch `vegetation-tuning-reading`)
 
 A reading: code, records, saved output, papers. Nothing built or run; steps 8–10 stay paused. All of it: `docs/plans/vegetation-tuning-reading.md`; tool `tools/vegetation_evaporation.py`.
