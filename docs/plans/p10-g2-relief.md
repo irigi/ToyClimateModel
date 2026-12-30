@@ -705,6 +705,62 @@ Next: the coast specks, then the plains. The lift of the land by 6 to 7 % is dec
 that decides which centre owns a point; that is another way to do item 2. (3) Texture is chosen by what made the land: young ranges, plateaus and old ranges each have their own, turned along the stored fold direction;
 sea floor gets oriented noise along the ridge direction, strong where the floor is young. Our history stores belt age and crust age, but no fold direction.
 
+## 8g. Coast specks and teeth (piece a, after round three): text for the checkpoint, nothing built (2026-12-30)
+In every table: measured on saved maps; "today" is the finished map of round three (`generate --fine`). No map in the proposed form has been made or estimated.
+
+**What is counted** (`tools/g2_coast_specks.py`). Land is *wide* where it lies within 68 km of a land pixel that is more than 40 km from any sea; the rest is *thin* (narrower than about 80 km and reaching at least one pixel, 28 km, out of the wide part). The same for the sea. A straight coast and a square corner count nothing (tried on made shapes).
+- *Islet:* a piece of land without wide land, at most 300 km from wide land. *Pond:* the same for the sea. These are the **specks**.
+- *Tooth:* thin land that touches wide land. *Notch:* thin sea that touches wide sea. These are the **frayed teeth** seen on seed 2.
+- *Rates* are per 1000 km of the *smooth coast* (the land mask averaged over 100 km), 60° S to 60° N. The map's own coast can't be the measure, it grows with the fault: its length over that of the smooth coast is the *winding*.
+
+| per 1000 km (number) | Earth (ETOPO, 0.25°) | seed 1: base, today | seed 2: base, today | seed 3: base, today | the older form, today's seeds 1 / 2 / 3 |
+|---|---|---|---|---|---|
+| islets | 0.45 (89) | 0.15, 0.72 (162) | 0.11, 1.00 (208) | 0.22, 1.01 (206) | 0.50 / 0.85 / 0.81 |
+| teeth | 0.68 (135) | 0.58, 1.09 (245) | 0.58, 1.46 (303) | 0.65, 1.27 (259) | 0.54 / 1.10 / 0.70 |
+| ponds | 0.39 (77) | 0.21, 0.49 (110) | 0.19, 1.19 (247) | 0.19, 0.64 (131) | 0.24 / 1.14 / 0.46 |
+| notches | 0.59 (117) | 0.47, 0.90 (203) | 0.48, 1.36 (284) | 0.50, 1.11 (227) | 0.58 / 1.07 / 0.55 |
+| winding | 1.77 | 1.75, 2.18 | 1.74, 2.74 | 1.78, 2.39 | 1.80 / 2.49 / 2.02 |
+
+With 60 or 120 km in place of 80 the order stays the same: today's maps lie above Earth on every count, the base near or below it (only teeth and notches at 120 km come up to Earth's on the base).
+*Earth's own scatter:* the four boxes of 60° of longitude with 30 000 km of coast or more give islets 0.21 to 0.84, teeth 0.39 to 1.27, ponds 0.33 to 0.40, notches 0.43 to 0.82, winding 1.50 to 2.31.
+*At the fixed places of seed 2 where the teeth were seen* (1 and 3): teeth 10 and 8 in the base, 22 and 37 today; notches 9 and 21, 27 and 38.
+
+**Cause.** The base has about Earth's teeth and too few islets. The **texture** makes the rest; the erosion changes little. (The shift's folds, question 202, belong to `--coasts` and play no part here.)
+Why the texture is too strong at sea level: its size comes from a table by height in steps of 500 m, "relief inside the cells", in which the steps between continent and deep sea and between plain and range are mixed in. The base now draws those steps itself. Measured on Earth, continental crust, ETOPO minus the raster of the cell means, only in cells that differ from all their neighbours, and these among each other, by less than 500 m (`--amplitude`):
+
+| height of the raster [m] | −500 to −200 | −200 to −100 | −100 to −50 | −50 to 0 | 0 to 50 | 50 to 100 | 100 to 200 | 200 to 300 | 300 to 500 |
+|---|---|---|---|---|---|---|---|---|---|
+| Earth, all [m rms] | 347 | 226 | 164 | 187 | 165 | 139 | 143 | 163 | 174 |
+| Earth, away from steps [m rms] | 75 | 90 | 56 | 53 | 61 | 59 | 64 | 77 | 88 |
+| the texture there [m rms] | 242 | 215 | 203 | 192 | 182 | 173 | 159 | 147 | 170 |
+
+So at sea level the texture is two and a half to three and a half times too strong. (The 500 m are the step of the old table, a choice. With another way of leaving the steps out, tried first, Earth's row was 67 to 116 m between −200 and +200 m.)
+
+**Form (one, no variants).** Between −200 and +200 m of the base the texture's size is Earth's, away from steps: the row in the middle of the table, linear between the middles of its steps, for both kinds of crust (for oceanic crust an assumption: it has too little quiet ground at sea level to measure).
+From ±200 to ±500 m it goes over linearly to the size used today; beyond ±500 m nothing changes. The two texture factors are then fitted once more on Earth by the old rule and logged; they do not apply to the measured part. Shift, noise, blend and totals stay as they are. Nothing is removed from a finished map: no filter, no deleting of small pieces.
+The amplitude is measured with a reviewed tool, on Earth only. The counts of this section are **not** used to fit anything.
+*Known limits of it:* the plains get smoother only within ±500 m of sea level; the rest belongs to the next piece. The 6 to 7 % lift is not touched.
+
+**Limits, proposed, each tried on today's maps** (1.25 × Earth is the number of the plan of 29 December, `world-side-line.md`, section 4):
+
+| row, seeds 1 to 3 | limit | today, seed 1 / 2 / 3 |
+|---|---|---|
+| islets per 1000 km | ≤ 0.56 (1.25 × Earth) | 0.72 / 1.00 / 1.01: missed on all |
+| teeth | ≤ 0.85 | 1.09 / 1.46 / 1.27: missed on all |
+| ponds | ≤ 0.49 | 0.49 (0.490 against 0.486) / 1.19 / 0.64: missed on all, seed 1 by a hair |
+| notches | ≤ 0.74 | 0.90 / 1.36 / 1.11: missed on all |
+| winding | 1.42 to 2.21 (0.8 to 1.25 × Earth) | 2.18 met / 2.74 / 2.39 missed |
+| teeth and notches, against a coast made too smooth | ≥ 0.34 and ≥ 0.29 (half of Earth's) | met on all |
+| the rows of round three | a row met today stays met; a missed one gets no worse by more than 2 % of its value | – |
+
+- *No lower limit for islets and ponds:* the base has only 0.11 to 0.22 islets, because the plate history has few islands; texture must not make them up. Printed.
+- *Printed:* the four counts on Earth's own map in the new form (today 1.69, 2.64, 2.92, 2.68 against 0.45, 0.68, 0.39, 0.59: far worse than on the seeds, because Earth has much low flat ground), one-pixel pieces, far pieces, T42 heights against today, land share.
+- *Can the limits be met?* The base alone meets every one of them, so they do not ask for the impossible.
+- **Two risks known beforehand.** (1) Land slope at 90 % stands at 0.900 of the older form's on seed 3, limit 0.9: a smoother coast can push it below. That would be a miss and is recorded as one; no limit moves. (2) Earth's flat coasts are even smoother than their rms says (median size 11 to 35 m against 53 to 90 m rms): most of the ground is flat and a little of it rough.
+  Evenly spread texture of the right rms may still make too many specks on very flat ground. The cure for that is the next piece (roughness by region), not a second round here.
+
+**Once:** one form, one fit on Earth, seeds 1 to 3 once with a frozen program, pictures at the nine fixed places and one close-up of a coast per seed at the place with the most specks today. If it misses, it is recorded and the owner sees the pictures. **Price:** about 1 h of work **[e]**, under 15 minutes of computing at 2 threads.
+
 ## 9. Questions for the owner (at this checkpoint; question 120 in `docs/progress.md`)
 
 1. The raster's bounds (section 2): f = 0 (no invented extremes; hexagonal plateaus at local peaks until steps b–c), free
