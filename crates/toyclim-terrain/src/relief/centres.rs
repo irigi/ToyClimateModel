@@ -1,6 +1,7 @@
-//! G2 step a without the tiles (questions 413 to 416 and round three, trial; design `docs/plans/p10-g2-relief.md`, section 8f): the base of
-//! the fine relief from the history's cell values taken **at the cell centres**, in place of the area means that
-//! [`super::raster`] keeps. Off by default.
+//! G2 step a without the tiles (questions 413 to 416 and round three, not passed; design
+//! `docs/plans/p10-g2-relief.md`, section 8f). The form of `world generate --fine` ([`crate::fine`]). The base of the
+//! fine relief from the history's cell values taken **at the cell centres**, in place of the area means that
+//! [`super::raster`] keeps. Off by default in `world remap`.
 //!
 //! - **Base:** z(p) = Σ w_k z_k, w_k ∝ exp(−|p − x_k|² / 2σ²), Σ w_k = 1, over the nearest cell and two rings of
 //!   neighbours. The weights are positive, so z stays between the values around it. Between two centres a distance s

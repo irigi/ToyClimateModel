@@ -695,6 +695,11 @@ the great range of seed 3 has saw-toothed flanks; island arcs are thinner and mo
 `tiles_round3_worst_seed1.jpg`, `_seed2`, `_seed3` (where T42 differs most): each time a coast beside high ground has moved, nothing looks false. Seed 1: a bay in a high coast becomes high land. Seed 2: the land bridge with a white summit between two seas becomes a strait with small remains. Seed 3: a bay behind a coastal strip becomes land.
 `tiles_round3_side_by_side.jpg` (first place of each seed; today, round one, round three, Earth): round three has round one's outlines without the straight step on the left of seed 3, and rougher plains.
 
+### Decided (owner, 30 Dec 2026, 22:41): round three is the way `world generate --fine` is made
+**Recorded as NOT PASSED.** No limit is moved, there is no fourth round. The misses, all of them: own outlines on land (1.103, 1.21, 1.25; limit 1.10), spectrum at d on land on seeds 2 and 3 (+0.096, +0.098; limit 0.08), land slope at 90 % on seed 2 (0.879 of today's; limit 0.9), highest 1 % on seeds 1 and 2 (−405, −581 m; limit −300), false relief on all seeds (1.28, 0.72, 1.09 % of the globe; limit 0.5).
+`--fine` itself stays off by default, and so do the finer coasts (`--coasts`, which works on the older form only). The older form stays as `--fine-form cells`; `world.json` names the form (`fine.form`), and a fine world without that entry was made before and has the older one. `world remap` keeps the older form unless `--centres` is given.
+Next: the coast specks, then the plains. The lift of the land by 6 to 7 % is decided with the sea level (step d).
+
 **From Cortial et al. (2019), Procedural Tectonic Planets, Comput. Graph. Forum 38(2), doi:10.1111/cgf.13614 (method only).** (1) They have no such tiles because the crust is sampled by up to 500 000 points (about
 35 km) and read between the points with barycentric weights: positive weights that sum to one, as item 1 here. (2) Outlines of plates and rifts are made irregular by adding noise to the *distance*
 that decides which centre owns a point; that is another way to do item 2. (3) Texture is chosen by what made the land: young ranges, plateaus and old ranges each have their own, turned along the stored fold direction;

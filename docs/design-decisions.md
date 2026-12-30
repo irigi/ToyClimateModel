@@ -186,3 +186,13 @@ tests are at the tag `munk-record-2026-12-14`, not in the tree.**
   an Earth glacier map.
 - **Config keys (ruling 10).** The four keys beyond SPEC.md, `years`, `relaxation`, `tolerance` and
   `max_iterations` under `[vegetation]` are accepted.
+
+## Fine relief of generated worlds (P10 G2): a form that did not pass its rule (owner, 2026-12-30)
+
+- `world generate --fine` takes the plate cells' heights at the cell centres, looked up at shifted places, so the cells' outlines do not show.
+- **The form did not pass its rule.** Missed: own outlines on land, spectrum at the cell size on land (two of three worlds), steep
+  land (one), highest 1 % (two; 405 and 581 m too low), false relief (all; 0.7 to 1.3 % of the globe, limit 0.5). No limit was moved.
+  Numbers: `docs/plans/p10-g2-relief.md`, section 8f, "Round three, measured".
+- **Departure from the principle of G2** ("every step restores the cell means"): only the world's totals (water, land volume, sum of
+  heights, continental area) are kept. Heights cut to T42 differ from the older form's by 361 to 388 m rms.
+- The older form stays: `--fine-form cells`. `--fine` and the finer coasts stay off by default.

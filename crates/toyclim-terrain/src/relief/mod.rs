@@ -276,7 +276,7 @@ pub fn remap_world(
     });
     if let Some(c) = &r.centres {
         json["a_raster"]["what"] =
-            "trial (questions 413 to 416, round three): values at the cell centres, shifted, noise on the distances; the world's totals held, no means put back".into();
+            "round three (questions 413 to 416; not passed): values at the cell centres, shifted, noise on the distances; the world's totals held, no means put back".into();
         json["a_raster"]["centres"] = serde_json::to_value(c).map_err(|e| e.to_string())?;
         json["a_raster"]["totals"] = serde_json::to_value(r.totals).map_err(|e| e.to_string())?;
         // the base before the totals, and the crust type

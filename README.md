@@ -59,8 +59,10 @@ drawn on a low of the model in the Bay of Bengal (track 67 of the run in the vie
 <tr>
 <td><b>A generated world.</b> Continents made by <code>toyclim world generate --seed 1</code> on <code>main</code>
 from a 500-million-year history of moving plates, then run for 30 days at T21 (2 threads, 269 s, no abort; progress
-entry 2026-12-18 (7)). The blocky edges are the cells of the plate model: the command does not yet add fine relief,
-erosion or rivers. Relief made by the generator's rules; no invented detail from the viewer.</td>
+entry 2026-12-18 (7)). The blocky edges are the cells of the plate model; with <code>--fine</code> the command
+adds fine relief and erosion. Known to be wrong with <code>--fine</code>: on two of three test worlds the highest land is 400
+to 580 m too low, and plateaus are raised by 6 to 7 % so that the volume of the land stays exact. Some lakes and islands of
+one plate cell are lost. Relief made by the generator's rules; no invented detail from the viewer.</td>
 <td><b>A painted world.</b> Made by <code>toyclim world paint</code> from a grey sketch and two ridge lines
 (<a href="docs/examples/world_paint/sketch.toml"><code>docs/examples/world_paint/sketch.toml</code></a>). The relief between the painted
 coasts is filled in from Earth's statistics. It ran 30 days at T21 (2 threads, 421 s, no abort). Relief made by the

@@ -48,7 +48,7 @@ pub struct RasterSettings {
     /// overshoots (troughs around islands, extremes beyond any cell's). Default 0 (design section 2).
     pub bound: Option<f64>,
     /// The base from the values at the cell centres, shifted, in place of the area means ([`super::centres`], a
-    /// trial): the two settings above are not used then. None (default): off.
+    /// round three): the two settings above are not used then. None (default): off.
     pub centres: Option<CentreSettings>,
 }
 
