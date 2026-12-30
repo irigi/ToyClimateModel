@@ -14309,6 +14309,11 @@ What each letter means, as it was put to the owner:
 >
 > One thing I would not do: tune away the 6 to 7 % lift now. It comes from holding the land volume exact; if it is to go, that is a choice between "exact volume" and "exact tops", and belongs with piece b (the sea level that keeps the water), decided there with numbers.
 
+**30 Dec 19:37, the tuning's start run is prepared, NOT started** (branch `tuning-start` eed1f0d, #202; plan frozen, fc0ba45). Checked by me: the pull request only adds files (four cases, run script, limits, tools); both cases of each pair differ in the smoothing decision alone; the three repairs are on in all four. Trial: restarts accepted, every field there; T42 163 min a year, T21 1.1 h a year; limits tool HOLDS on the long test's years and catches 76 made-up breaches. Expected 8 to 10 h, 9 GB, 6 threads.
+- Confirmed, before any number: "more steps above Courant number 1 than with 2.4 h" at T21 counts the left-out year too (the stricter reading); the count of the judged years alone is printed beside it.
+- **Merge order: #202, head eed1f0d, merge commit, keep the branch** (cases and tools, no default; coordinator's decision under the owner's approval of the tuning).
+- Start: 31 Dec 08:00 unless the owner says tonight. Command: `cd /home/blue-whale/Projects/tcm-wt-screen && setsid nohup bash cases/bench/tuning/run.sh start >> out/tuning/start/start.log 2>&1 < /dev/null &`; `status` and `stop` in place of `start`.
+
 ## 2026-12-24 (vegetation-tuning-reading) — Vegetation, land evaporation and the tuning: plants have no resistance in plan or code; vegetation makes the land evaporate more (question 290; branch `vegetation-tuning-reading`)
 
 A reading: code, records, saved output, papers. Nothing built or run; steps 8–10 stay paused. All of it: `docs/plans/vegetation-tuning-reading.md`; tool `tools/vegetation_evaporation.py`.
