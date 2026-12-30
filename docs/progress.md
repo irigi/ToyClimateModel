@@ -14159,6 +14159,11 @@ What each letter means, as it was put to the owner:
 - World worker started 16:07 (2 threads): trial of 413 on seed 1, the cause of the high land by reading, Cortial et al. 2019 for ideas. Stops at the trial's picture and counts.
 - Long T42 test: year 12 done 14:54, stop rule silent (fine detail +0.0 +- 0.8 % a year); year 13 runs, end about 18:00.
 
+**30 Dec, item 7 at 54 degrees with the wind-driven ocean, READ ONCE, NOT SETTLED, information only** (`tilt-wind-ocean` 6285b74, investigation-dry-planet.md S6). Years 41 to 50 against the control: poles less equator -0.68 +- 0.24 K (a share needs -4.05), winter pole -0.66 +- 0.21 K (needs -2.25). Years 31 to 40: -0.55 and -0.48. Drift carried on: at the outside -1.4 and -1.8 K, so the missing settlement very unlikely turns it.
+- The heat the sea takes from the polar caps (7.9 W/m2) is mostly given back by the air (3.3) and by the clouds' longwave effect (3.3). The contrast stays about +15.5 K against about -5 K in Ferreira et al.
+- Not shown: currents apart from the model's fixed diffusion (0.24 of 0.43 PW at 44 degrees); a fuller ocean with strong transport across the equator (Ferreira et al. up to 7 PW in January, ours almost none; cause not looked for).
+- With the low-cloud rule (2 K of about 21 K) two suspects are now tested and small; the main cause stays unknown. No new search (owner's F).
+
 ## 2026-12-24 (vegetation-tuning-reading) — Vegetation, land evaporation and the tuning: plants have no resistance in plan or code; vegetation makes the land evaporate more (question 290; branch `vegetation-tuning-reading`)
 
 A reading: code, records, saved output, papers. Nothing built or run; steps 8–10 stay paused. All of it: `docs/plans/vegetation-tuning-reading.md`; tool `tools/vegetation_evaporation.py`.
