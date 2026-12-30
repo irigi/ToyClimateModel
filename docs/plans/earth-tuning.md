@@ -11,7 +11,7 @@ Paper only: no model run, nothing tuned, no default, SPEC.md or `docs/tuning.md`
 
 **What can go wrong.** The gentler smoothing and the drying rain have never run together; if they do not get on, we go back to today's smoothing and ask you. Perhaps no set beats today's. Cloud water over the southern subtropical seas will probably stay wrong. With a free ocean the Earth will probably stay about 5 degrees too warm, as you accepted. On the coarser map, where the planets run, the clouds are too bright, and this tuning does not mend that.
 
-**How long.** About half a day of preparation, then a good 3 days of computing, nearly 4 with a second round. With pauses count on 4 to 5 days. The longest single run is the 30 hours you allowed.
+**How long.** Two to three hours of preparation (a guess), then a good 3 days of computing, nearly 4 with a second round. With pauses count on 4 to 5 days. The longest single run is the 30 hours you allowed.
 
 **What you are asked**
 1. **May the tuning run as written here, with the three repairs on?** *Advice: yes.*
