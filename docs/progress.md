@@ -14407,6 +14407,12 @@ What each letter means, as it was put to the owner:
 
 **30 Dec 22:52, THE TUNING'S START RUN HAS STARTED** (three lanes, 6 threads; seen computing at 22:55; folder tcm-wt-screen, `out/tuning/start/start.log`). Expected end 31 Dec about 07:00 to 09:00.
 
+### 30 Dec 2026, late evening: the owner allows the vegetation side line V1 to V5 (letter of the advisor verbatim)
+> The owner said yes (30 Dec, late evening; "yes" to my question "Shall I pass on your yes to this side line?").
+>
+> What I had described to them, so the yes covers exactly this: V1 to V5 against a fixed climate, 6 to 9 hours of work, one worker, one thread, 1 to 2 thread-hours; nothing switched on; no coupled run; the switch that holds a given cover off by default; the missing cases for the later steps prepared. Steps 8 to 10 themselves stay paused until the tuned Earth is there. Numbers made on the untuned start state are marked as such. A new stopping rule for the map (V3), if one follows, is the owner's.
+> The owner also heard the changed calendar of 424 and called it reasonable; the three questions of 5 January stay theirs to answer then.
+
 ## 2026-12-24 (vegetation-tuning-reading) — Vegetation, land evaporation and the tuning: plants have no resistance in plan or code; vegetation makes the land evaporate more (question 290; branch `vegetation-tuning-reading`)
 
 A reading: code, records, saved output, papers. Nothing built or run; steps 8–10 stay paused. All of it: `docs/plans/vegetation-tuning-reading.md`; tool `tools/vegetation_evaporation.py`.
