@@ -67,7 +67,7 @@ impl Default for CentreSettings {
             width: 0.25,
             shift: 0.35,
             shift_lattice: 5.0,
-            noise: 0.4,
+            noise: 0.3,
             lattice: 1.5,
             octaves: 4,
             gain: 0.5,

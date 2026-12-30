@@ -20,7 +20,7 @@ pub const ROUNDS: usize = 400;
 pub const AREA_TOLERANCE: f64 = 0.02;
 pub const MEAN_TOLERANCE: f64 = 1.0;
 /// Largest tilt, in standard deviations of the cells in reach, and the part of a Newton step taken **[choice]**.
-pub const TILT_MAX: f64 = 8.0;
+pub const TILT_MAX: f64 = 4.0;
 const TILT_STEP: f64 = 0.5;
 /// Least variance a step divides by, as a part of that of the cells in reach: where the weights are sharp the step would
 /// jump from limit to limit **[choice]**.

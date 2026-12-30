@@ -526,6 +526,11 @@ Ruling: the gain is dropped. The coasts go back sideways, by an offset on each t
 - **What fits all three stop conditions on Earth:** noise 0.3 or 0.2 with λ limit 4 (also noise 0.2 with 8). That changes the noise, which the round keeps, so it needs a ruling. The price is not known: with less noise in the second trial (A, B) the count on the tile edges was higher (1.35 / 1.53 and 1.23 / 1.34 against 1.16 / 1.25), there without the long shift, which now carries fronts off the lines.
 - *Texture:* the two maps for the fit were made (λ 8, noise 0.4): factors 0.756 and 1.125. Not checked, not adopted, not logged as a value; the base will change. The factors in the code are still those of round one and do not belong to this base.
 
+### Round two goes on with one other pair (417), fixed before any seed was computed (2026-12-30)
+**Noise on the distances 0.3 tile rms (was 0.4), limit of λ 4 (was 8).** Found on Earth's heights alone, by the stop conditions, not by the edge count. No other size is tried after it: if the edge count misses because of the smaller noise, that is round two's result.
+All else as fixed in "Round two" and its amendment. The texture is fitted once more on Earth on this base, with one check run. If a stop condition breaks on a seed, the round is finished and that is reported as its result.
+*Added by the advisor:* the place of the largest remainder in the heights is printed for each seed, with one further picture there (today, new), centred on the nearest whole degree; within 20° of a pole the window is moved to the pole's edge. The three fixed places stay.
+
 **From Cortial et al. (2019), Procedural Tectonic Planets, Comput. Graph. Forum 38(2), doi:10.1111/cgf.13614 (method only).** (1) They have no such tiles because the crust is sampled by up to 500 000 points (about
 35 km) and read between the points with barycentric weights: positive weights that sum to one, as item 1 here. (2) Outlines of plates and rifts are made irregular by adding noise to the *distance*
 that decides which centre owns a point; that is another way to do item 2. (3) Texture is chosen by what made the land: young ranges, plateaus and old ranges each have their own, turned along the stored fold direction;
