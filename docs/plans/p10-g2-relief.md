@@ -585,6 +585,37 @@ Earth's tile means against ETOPO (record): rms 290 m, median 141 m, 95 % 627 m, 
 **Figures** `docs/figures/P10/g2/tiles_round2_seed1.jpg`, `_seed2`, `_seed3`, and at the largest remainder `tiles_round2_worst_seed1.jpg`, `_seed2`, `_seed3`, looked at. Better than today: no clean hexagons, one-tile islands look less like cut-out discs. No straight step as in round one was seen. Against it: long coasts and the high range of seed 3, place 1, still run in tile-sized
 bends; the texture's dimples are as before. At the three worst places nothing looks broken at a glance, but the false heights are real: seed 1, a strait beside the high range is filled to a shallow sea; seed 2, a white summit stands at the coast where the tiles have none; seed 3, a pale shoal lies in the deep sea beside the range, and a summit is raised.
 
+### What the climate model would see (418), read from saved files (2026-12-30); a record, no pass row
+Asked: round one's base **before** its item 3, against today's map. **That base was not saved**, and the frozen program (`toyclim5`) has no switch to leave item 3 out, so it could not be made without a change of code. Nothing was run.
+What the files do hold is which tile owns every pixel there. Each pixel given its tile's height is that base with hard edges, a **stand-in**. Tested once where both exist (second trial C, seed 1, noise 0.4, no shift): T42 rms 233 m by the stand-in, 219 m true; largest −2701, −2227 m; area means rms 248, 231 m; ground 109 against 157 m. So its height numbers are about 6 % too
+high in rms and about a fifth too high at the largest; its ground numbers are too low by about a third and are not used.
+"Ground" is max(height, 0), what the model reads (before its own smoothing). Bases (no texture) are compared with today's base, finished maps with today's finished map. `tools/g2_tiles_seen.py`, not reviewed.
+
+| against today | round one before item 3, stand-in [estimate] | round one, base | round two, base | round one, finished | round two, finished |
+|---|---|---|---|---|---|
+| heights at T42, rms [m], seeds 1 / 2 / 3 | **369 / 365 / 389** | 180 / 166 / 172 | 128 / 125 / 126 | 188 / 172 / 184 | 144 / 139 / 138 |
+| largest [m], seed 1 (lat, lon) | −2885 (19, 151) | +1286 (28, 254) | +847 (−5, 332) | +1302 (28, 255) | +978 (−5, 333) |
+| seed 2 | −3056 (−25, 242) | −1421 (70, 16) | −856 (−13, 183) | −1335 (70, 15) | +919 (−19, 183) |
+| seed 3 | +2936 (−19, 186) | +968 (−69, 242) | −722 (−20, 336) | −1068 (−41, 121) | +764 (−3, 224) |
+| the same over today's land, rms [m] | 432 / 372 / 412 | 215 / 170 / 180 | 151 / 124 / 134 | 220 / 174 / 188 | 161 / 131 / 141 |
+| largest over land [m] | −2885 / −3056 / +2926 | −1208 / −1421 / −955 | −814 / −856 / −722 | −1250 / −1335 / −1068 | −871 / −891 / −710 |
+| ground at T42 over land, rms [m] | (223 / 179 / 226, too low) | 191 / 144 / 171 | 196 / 158 / 172 | 192 / 145 / 174 | 203 / 163 / 177 |
+| land share, today → new, seed 1 | 0.283 → 0.277 | → 0.276 | → 0.274 | 0.286 → 0.277 | → 0.278 |
+| seed 2 | 0.328 → 0.318 | → 0.319 | → 0.315 | 0.328 → 0.318 | → 0.316 |
+| seed 3 | 0.316 → 0.308 | → 0.307 | → 0.304 | 0.319 → 0.309 | → 0.307 |
+| T42 cells (of 8192) that change between mostly land and mostly sea | 342 / 281 / 341 | 295 / 284 / 339 | 239 / 249 / 302 | 287 / 271 / 351 | 234 / 245 / 303 |
+| means over 470 km against the tiles, rms [m] | 365 / 368 / 385 | 0 | 0 | 0 | 0 |
+| largest [m] | −2940 / +2777 / +3565 | 0 | 0 | 0 | 0 |
+| false relief [% of the globe] | 0 by construction | 5.5 / 6.2 / 5.8 | 2.5 / 2.4 / 2.5 | (base) | (base) |
+
+- **Without any putting back the heights at T42 differ from today's about twice as much as in round one** (about 350 m rms after the correction for the stand-in, estimated from one map), and up to about 2.5 km at single places.
+- **For the land and sea of the climate model it makes little difference:** 3.4 to 4.3 % of the globe changes sides at T42, against 2.7 to 3.5 % in rounds one and two. The land share is the tiles' own within 0.001 in the stand-in.
+- The mean height of the world moves by +3, −6 and −2 m in the stand-in; "the world's sums stay exact" would still have to be built.
+- *Today's map is itself not the tiles:* its area means differ from the tiles' by 82 to 84 m rms (base) and 97 to 100 m (finished), its land share is 0.006 to 0.009 above theirs (base).
+
+**Figure** `docs/figures/P10/g2/tiles_rounds_side_by_side.jpg`: the first fixed place of each seed, today, round one, round two, Earth (finished maps; the base before item 3 cannot be shown). Looked at: round one leaves the tile lines most clearly and has the smoothest plains, but shows its false step on the left of seed 3; round two is closer to today, with the
+tiles' bends still to be guessed.
+
 **From Cortial et al. (2019), Procedural Tectonic Planets, Comput. Graph. Forum 38(2), doi:10.1111/cgf.13614 (method only).** (1) They have no such tiles because the crust is sampled by up to 500 000 points (about
 35 km) and read between the points with barycentric weights: positive weights that sum to one, as item 1 here. (2) Outlines of plates and rifts are made irregular by adding noise to the *distance*
 that decides which centre owns a point; that is another way to do item 2. (3) Texture is chosen by what made the land: young ranges, plateaus and old ranges each have their own, turned along the stored fold direction;

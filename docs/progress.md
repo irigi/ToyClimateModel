@@ -14697,3 +14697,13 @@ On Earth both could be had; in the generated worlds, with 5 km ranges beside dee
   false relief (2.5, 2.4, 2.5 % of the globe; limit 0.5; today 0.0).
 - **Largest remainder in the heights:** −3929 m, +3688 m, +3118 m; rms 199, 177, 177 m.
 - Table, causes, figures: `docs/plans/p10-g2-relief.md`, section 8f, "Round two, measured". No round three without a ruling.
+
+## 2026-12-30 (world-tiles) — P10 G2: what the climate model would see without putting means back (question 418; branch `world-tiles`)
+
+**In plain words:** if the coasts and ranges may wander freely and nothing is put back, the coarse map that the climate model reads differs from today's about twice as much in height as in round one. How much land there is, and where land and sea lie at that coarseness, hardly changes more than in the two rounds.
+This is an estimate: the exact map was never saved, and nothing new was computed.
+
+- **Read from saved files, nothing run.** Stand-in: every pixel has the height of the tile that owns it in round one; tested on one map, about 6 % too high in rms.
+- **Heights at T42 against today, rms, seeds 1 / 2 / 3:** stand-in 369 / 365 / 389 m, round one 188 / 172 / 184 m, round two 144 / 139 / 138 m. Largest about 3 km (stand-in; a fifth too high on the test map), 1.3 km, 1.0 km.
+- **Cells that change between land and sea:** 342 / 281 / 341 of 8192; round one 287 / 271 / 351; round two 234 / 245 / 303.
+- Table and picture: `docs/plans/p10-g2-relief.md`, section 8f, "What the climate model would see". No verdict; the third round waits for the owner.
