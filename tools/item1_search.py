@@ -8,13 +8,12 @@ of Fig. 1 (from the drawing's coordinates) against T_s at the same points, and t
 of Fig. 9a; C4 virtual temperature; C5 history of the ring and of the angular momentum; C6 vapour. Ring = 80-90 degrees.
 """
 import json
-import re
-import subprocess
 import sys
-import tempfile
 from pathlib import Path
 
 import numpy as np
+
+from item1_fig1 import contours, sample, zones
 
 SB, LV, DAY = 5.670374419e-8, 2.5e6, 86400.0
 A, B, PDF = Path(sys.argv[1]) / "out", Path(sys.argv[2]) / "out", sys.argv[3]
@@ -122,43 +121,15 @@ for n, r in runs.items():
           % (n, r.ring(ts), r.ring(olr - asr), r.ring(ts, 60, 80), r.ring(olr - asr, 60, 80), r.area(ts, nt), r.area(olr, nt)))
 
 print("== C3a contours of Fig. 1")
-with tempfile.TemporaryDirectory() as d:
-    subprocess.run(["pdftocairo", "-svg", "-f", "4", "-l", "4", PDF, d + "/f.svg"], check=True)
-    svg = open(d + "/f.svg").read()
-LEVEL = {"0,12.5,100": 250, "0,68.75,100": 260, "25,100,75": 270, "81.25,100,18.75": 280, "100,62.5,0": 290, "100,6.25,0": 300}
-pts = []
-for p in re.findall(r"<path ([^>]*?)/>", svg, re.S):
-    st, dd = re.search(r'stroke="rgb\(([^"]*)\)"', p), re.search(r'(?<![a-z])d="([^"]*)"', p)
-    if "matrix(0.1, 0, 0, -0.1, 0, 792)" not in p or not st or not dd:
-        continue
-    lev = LEVEL.get(",".join("%g" % float(x.strip().rstrip("%")) for x in st.group(1).split(",")))
-    if lev:
-        a = np.array([float(x) for x in re.findall(r"-?\d+\.?\d*", dd.group(1))]).reshape(-1, 2) / 10
-        mid, length = a.mean(0), np.hypot(*np.diff(a, axis=0).T).sum()
-        slow = mid[0] < 322
-        lon = (mid[0] - (128.8 if slow else 328.9)) / 187.25 * 360
-        pts.append((slow, lev, lon, (mid[1] - 598.7) / 83.7 * 180 - 90, length))
-pts = np.array(pts, float)
-
-
-def sample(r, x, lon, lat):
-    la, xx = r.lat[::-1], np.concatenate([x[::-1], x[::-1, :1]], 1)
-    lo = np.append(r.lon, r.lon[0] + 360)
-    i = np.clip(np.searchsorted(la, lat) - 1, 0, la.size - 2)
-    k = np.clip(np.searchsorted(lo, lon % 360, side="right") - 1, 0, lo.size - 2)
-    f, g = np.clip((lat - la[i]) / (la[i + 1] - la[i]), 0, 1), ((lon % 360) - lo[k]) / (lo[k + 1] - lo[k])
-    return (1 - f) * ((1 - g) * xx[i, k] + g * xx[i, k + 1]) + f * ((1 - g) * xx[i + 1, k] + g * xx[i + 1, k + 1])
-
-
+pts = contours(PDF)
 slowrun = blocks("ms10_slow_polar_t42")
 for n, r, s in [(n, r, 0) for n, r in runs.items() if n != "T42 paper set-up, 3500-4000"] + [("slow T42", slowrun, 1)]:
     q = pts[pts[:, 0] == s]
     x = r.m("mean_ts")
     d = sample(r, x, q[:, 2], q[:, 3]) - q[:, 1]
-    al, night, wt = np.abs(q[:, 3]), q[:, 2] <= 180, q[:, 4] * np.cos(np.radians(q[:, 3]))
+    sels, wt = zones(q)
     out = {}
-    for name, sel in (("night 0-40", night & (al < 40)), ("night 40-70", night & (al >= 40) & (al < 70)), ("night below 70", night & (al < 70)),
-                      ("night 70-80", night & (al >= 70)), ("day below 70", ~night & (al < 70)), ("day 70-80", ~night & (al >= 70))):
+    for name, sel in sels.items():
         if sel.any():
             out[name] = "%+.1f (%d)" % ((d * wt)[sel].sum() / wt[sel].sum(), sel.sum())
     print("%-24s ours - paper [K] (pieces of line):" % n, out)

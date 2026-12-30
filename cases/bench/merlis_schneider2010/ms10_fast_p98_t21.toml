@@ -1,0 +1,95 @@
+# P7 item 1, INFORMATION RUN of question 425 (not a judged case, no verdict; ms10_fast_paper_t21.toml and its results stay as they are).
+# Plan and limits: docs/plans/investigation-item1.md, section 6.1. Runner: tools/item1_p98_run.sh; reading: tools/item1_p98_read.py.
+# Copy of ms10_fast_paper_t21.toml (sources and rulings are there), continued from its restart of day 4000 for 1000 days, days 4500-5000 read.
+# THE ONE CHANGE THAT ACTS: [radiation] tau_q 0.01001 -> 0.1001 kg^-1 m^2 = g/p1 = 9.80616 / 98 Pa.
+#   p1 = 98 Pa: Merlis & Schneider (2010), J. Adv. Model. Earth Syst. 2, 13, doi:10.3894/JAMES.2010.2.13, final version, p. 3, below eq. 2.4.
+#   0.01001 came from the submitted manuscript, arXiv:1001.5117v1, p. 3, which prints 980 Pa.
+# Output only: length, start of the averages, heat_budget, energy_flux, maps (as in the control of days 4000-4500 at T42).
+# Not taken over from the final version here, so that one thing changes: slab of 5 m, mixing ratio in eq. 2.4, 200 s step.
+schema = 2
+description = "Benchmark item 1, the paper's printed set-up: Merlis & Schneider (2010) tidally locked gray aquaplanet, Omega_E, T21 L26; INFORMATION RUN, p1 = 98 Pa (question 425)"
+model = "primitive"
+truncation = 21
+levels = "L26"
+dt = "20min"
+length = "5000day"
+output_every = "10day"
+diagnostics_every = "1day"
+output_fields = ["ts", "precip", "pw", "ps"]
+initial_condition = { case = "jw06", perturbed = true }
+
+[star]
+t_eff = 3000.0
+luminosity = 8.258e-5
+mass = 0.1
+
+[orbit]
+semi_major_axis = 0.0090674
+eccentricity = 0.0
+obliquity = 0.0
+spin = "synchronous"
+substellar_lon = 270.0
+months = ["all"]
+instellation = 1367.0
+
+[planet]
+preset = "earth"
+name = "ms10-fast"
+
+[atmosphere]
+surface_pressure = 100000.0
+composition = { N2 = 0.7808, O2 = 0.2095, Ar = 0.0093, CO2 = 0.0004 }
+
+[moisture]
+condensable = "water"
+initial = "tj16"
+# vapour-liquid phase change only, constant L (OGS08 eq. 4; M&S §2)
+# exact relation between humidity and vapour pressure (OGS08 p. 3816, footnote 1)
+saturation = "liquid_exact"
+# no ice phase: no snow, no heat of fusion (M&S p. 2; OGS08 p. 3817)
+phases = "vapour_liquid"
+
+[radiation]
+scheme = "gray"
+tau_eq = 1.2
+f_linear = 1.0
+# g/p1 with p1 = 98 Pa of the final paper (980 Pa in the submitted one: 0.01001)
+tau_q = 0.1001
+tau_sw = 0.22
+# S = S_TOA exp(-tau_s sigma^2), no zenith angle (OGS08 eq. 3)
+sw_path = "vertical"
+reflectance = 0.0
+lw_form = "merlis_schneider"
+
+[boundary_layer]
+scheme = "kprofile"
+z0_ocean = [5e-3, 1e-5]
+
+[convection]
+scheme = "sbm"
+shallow = "shallower"
+# drying outweighs warming: longer humidity time scale, no shift of T_ref (OGS08 p. 3817)
+deep_closure = "lengthen_tau_q"
+# no humidity trigger is printed (Frierson 2007 §2a-b: P_T > 0 and P_q > 0)
+bl_trigger_rh = 0.0
+
+[surface]
+geography = "aquaplanet"
+
+[surface.ocean]
+model = "slab"
+mixed_layer_depth = 1.0
+# uniform surface albedo 0.38 (OGS08 §2; M&S §2)
+albedo = 0.38
+initial = "tj16"
+
+# no ice: the papers have only the vapour-liquid phase change and a uniform albedo
+[surface.sea_ice]
+enabled = false
+
+[climatology]
+start = "4000day"
+every = "6h"
+heat_budget = true
+energy_flux = { pressures_hpa = [250, 500, 700, 850] }
+maps = ["ts", "tas", "precip", "evap", "pw", "olr", "asr", "ps", "shf", "lhf", "rlus", "rlds", "rsds", "sfc_net", "t850", "t500", "u850", "v850", "u200"]
