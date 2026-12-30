@@ -14650,3 +14650,11 @@ switched off and nothing else changes. And the land stands so high because the *
 - **Cortial et al. (2019)** read for ideas: section 8f.
 - **G5 (e) with edges, met** (the coordinator's measurement on the owner's screen, built-in Intel UHD, 1600 × 900, 6 s a layer): 60 frames a second in all twelve cases, longest frame 23.9 ms. All rows of G5 but the owner's look (f) are met.
 - One-off counts (one-pixel islands, land heights) are not reviewed tools and serve as information only.
+
+### 30 Dec, second trial (414): noise on the distance, seed 1; the old sea floor and the price of the acceptance
+**In plain words:** the second way of hiding the tiles looks more natural than the first (no creases), but the tiles' lines can still be measured in it. Neither way is finished. The advisor chooses.
+- Fixed and pushed before the first number (db13f26): the new row, the form, four variants, the rule for the one shown.
+- Variant C (noise 0.4 tile): steep pixels on tile edges 1.16 / 1.25 (limit 1.10; twelve shifts 1.10 / 1.08); on its own outlines, interior, 1.11 / 0.66 (limit 1.10; twelve shifts 1.18 / 0.73). A quarter of the tiles own a detached piece, 1.1 % of the area; no tile is lost.
+  All numbers and figures: `docs/plans/p10-g2-relief.md`, section 8f.
+- **Correction to the first trial:** the twelve shifts do not fold, but on the pixels 911 tiles are in several pieces too (0.15 % of the area).
+- **Old sea floor:** no rule turns a quiet margin into a trench; it is most of cause 1 of the high land, but a repair has no source (question 170, closed 22 Dec). The price table of `docs/plans/world-side-line.md`, section 9, offered it by mistake and is corrected; machine time added.

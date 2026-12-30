@@ -348,7 +348,7 @@ well below 1.5. Steps b and c hold the tile means **of the new base**, as they d
 
 ### Trial, measured (seed 1, after step c; `relief/centres.rs`, `world remap --centres`)
 Weights w ∝ exp(−d²/2σ²); σ in tile spacings. A single shift with steepness below one (0.9) reaches 0.40 tile at most but only 0.12 rms. Twelve shifts in a row, each with its own noise and none
-steeper than 0.9, reach 0.39 rms; none can fold, so neither can all together. That is an addition of the worker to item 2. Six combinations were computed; the sixth, σ 0.35 with 4 shifts (0.23 tile rms), gave 1.15 / 1.24. The best was picked on this one seed.
+steeper than 0.9, reach 0.39 rms; none can fold, so neither can all together (but they can stretch a tile until its neck is thinner than a pixel, see the second form's table). That is an addition of the worker to item 2. Six combinations were computed; the sixth, σ 0.35 with 4 shifts (0.23 tile rms), gave 1.15 / 1.24. The best was picked on this one seed.
 
 | | today | σ 0.50, 1 shift | σ 0.35, 1 | σ 0.25, 1 | σ 0.35, 12 | **σ 0.25, 12** |
 |---|---|---|---|---|---|---|
@@ -383,6 +383,33 @@ vanish. Heights and crust type from the same weights w_k ∝ exp(−d'_k² / 2σ
 **Variants, no others will be computed:** A: a = 0.2 tile, g = 0.5. B: a = 0.3, g = 0.5. C: a = 0.4, g = 0.5. D: a = 0.3, g = 0.7 (more of the short waves).
 **Which one is shown beside the twelve shifts:** the one with the smallest a (B before D) whose count of all edges is at most 1.10 on land and sea; if none, the one whose larger value is lowest. All four are reported.
 **Also counted:** tiles whose owned area falls into several pieces, the area in the detached pieces, tiles without a pixel, the smallest owned area.
+
+### Second form, measured (seed 1, after step c; all four variants)
+| | today | 12 shifts, σ 0.25 | A | B | **C (shown)** | D |
+|---|---|---|---|---|---|---|
+| all edges, land / sea | 1.99 / 2.03 | 1.10 / 1.08 | 1.35 / 1.53 | 1.23 / 1.34 | **1.16 / 1.25** | 1.26 / 1.37 |
+| margin edges | 15.6 / 16.9 | 6.0 / 8.8 | 10.3 / 13.5 | 8.8 / 11.6 | 7.9 / 10.6 | 9.2 / 11.9 |
+| interior edges | 1.22 / 0.94 | 0.76 / 0.56 | 0.92 / 0.61 | 0.84 / 0.58 | 0.79 / 0.57 | 0.84 / 0.59 |
+| base without texture, all edges | 2.03 / 2.07 | 1.09 / 1.09 | 1.38 / 1.55 | 1.25 / 1.36 | 1.18 / 1.26 | 1.28 / 1.38 |
+| own outlines, all | – | 1.74 / 1.95 | 1.66 / 1.98 | 1.66 / 1.93 | 1.63 / 1.89 | 1.64 / 1.84 |
+| **own outlines, interior (limit 1.10)** | – | **1.18** / 0.73 | 1.17 / 0.69 | 1.15 / 0.68 | **1.11** / 0.66 | 1.06 / 0.64 |
+| land slope 50 / 90 % | 0.0088 / 0.0241 | 0.0087 / 0.0228 | 0.0086 / 0.0211 | 0.0086 / 0.0215 | 0.0087 / 0.0219 | 0.0087 / 0.0226 |
+| heights at 1 / 99 % [m] | −6436 / 4882 | −6364 / 4301 | −6355 / 4248 | −6353 / 4200 | −6352 / 4164 | −6353 / 4196 |
+| spectrum at d, d/2, land | −0.03, −0.05 | +0.08, −0.02 | +0.11, −0.05 | +0.12, −0.04 | +0.12, −0.03 | +0.08, −0.05 |
+| spectrum at d, d/2, sea | −0.08, −0.07 | +0.11, −0.01 | +0.05, −0.03 | +0.06, −0.02 | +0.07, −0.02 | +0.04, −0.03 |
+| one-pixel islands / all land pieces | 168 / 425 | 220 / 554 | 184 / 514 | 198 / 528 | 218 / 571 | 267 / 629 |
+| tiles in several pieces; detached pieces; their area | 0 | 911; 1031; 0.15 % | 351; 370; 0.06 % | 1393; 1640; 0.42 % | 2562; 3339; 1.09 % | 4561; 6770; 1.56 % |
+| smallest / largest owned area [mean tile]; tiles lost | – | 0.07 / 3.6; 0 | 0.18 / 2.1; 0 | 0.08 / 2.4; 0 | 0.03 / 2.6; 0 | 0.10 / 2.2; 0 |
+
+- **No variant of the second form reaches 1.10 on all edges.** C is shown by the rule fixed before. More noise lowers the count but breaks tiles: at C a quarter of the 10 242 tiles own a detached piece (mostly a pixel or two), at D 45 %. More short waves (D)
+  help the own-outline row and the slope, not the straight-edge count.
+- **Own outlines, interior:** C misses the new row by 0.01 on land (1.11), D meets it (1.06), the twelve shifts miss it (1.18).
+- Both forms miss the 300 m of the highest 1 % (−580 m shifts, −720 m C). The spectrum at d: the shifts miss at sea, C on land.
+- Key off: 11 of 11 output files byte-identical; the twelve shifts repeat byte for byte with the new code.
+- Figures `tiles_trial2_seed1.jpg` (today, twelve shifts, C) and `tiles_trial2_variants_seed1.jpg` (A, B, D), looked at: C has none of the creases and spurs of the shifts; fronts are sharp and frayed, the base
+  looks the most natural of the three. Against it: the long front at the right still runs along the tiles' line, only ragged; the one-tile lake in the high plateau has nearly vanished (its tile lost area); D and B show grains at the fronts. The
+  dimples of the texture are the same in all.
+- Reading, not proven: the noise of the distance moves an outline only across, at most about half a tile, and an outline stays where it was on average; the shifts carry it further. That is why the straight-edge count stays higher.
 
 **From Cortial et al. (2019), Procedural Tectonic Planets, Comput. Graph. Forum 38(2), doi:10.1111/cgf.13614 (method only).** (1) They have no such tiles because the crust is sampled by up to 500 000 points (about
 35 km) and read between the points with barycentric weights: positive weights that sum to one, as item 1 here. (2) Outlines of plates and rifts are made irregular by adding noise to the *distance*

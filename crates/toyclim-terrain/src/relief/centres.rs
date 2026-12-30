@@ -9,6 +9,11 @@
 //!   vector of gradient noise. Its size is what is asked for, or less, so that its steepness (the largest stretch of its
 //!   gradient) stays at or below [`STEEPEST`] < 1 everywhere: then p + δ(p) cannot fold.
 
+//! - **Or, second form, noise on the distance** ([`Form::Distance`]; Cortial et al. 2019, Comput. Graph. Forum 38(2),
+//!   doi:10.1111/cgf.13614, section 3, give the idea without a formula): nothing is shifted, but cell k counts as
+//!   d'_k = |p − x_k| + b tanh(a n_k(p) / b) away, n_k noise of its own for every cell. The weights take d' for the distance,
+//!   the smallest d' owns the pixel. b is [`BOUND`] of the smallest spacing, so every centre stays with its cell.
+
 use super::detail::{frame, gradient_noise};
 use super::{par_rows, FineGrid, Moment};
 use crate::grid::{dot, normalize, Icosphere, Rng};
@@ -16,11 +21,26 @@ use crate::grid::{dot, normalize, Icosphere, Rng};
 /// The largest steepness of the shift.
 pub const STEEPEST: f64 = 0.9;
 
+/// Bound of the noise on a distance, as a part of the smallest distance of two centres: below 1/2, so that no other
+/// cell comes nearer to a centre than its own.
+pub const BOUND: f64 = 0.45;
+
+/// How the cells' straight outlines are broken.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize)]
+pub enum Form {
+    /// The place looked up is shifted.
+    Shift,
+    /// The distances to the centres get noise.
+    Distance,
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, serde::Serialize)]
 pub struct CentreSettings {
+    pub form: Form,
     /// σ of the weights, in cell spacings.
     pub width: f64,
-    /// Root-mean-square length of the shift asked for, of all steps together, in cell spacings.
+    /// Root-mean-square length of the shift asked for, of all steps together, in cell spacings; in the
+    /// second form that of the noise on the distance.
     pub shift: f64,
     /// Lattice spacing of the first octave in cell spacings (the noise's wavelengths are one to two times that), the
     /// number of octaves (each half the one before) and the factor of their amplitudes.
@@ -36,6 +56,7 @@ pub struct CentreSettings {
 impl Default for CentreSettings {
     fn default() -> Self {
         CentreSettings {
+            form: Form::Shift,
             width: 0.5,
             shift: 0.4,
             lattice: 1.5,
@@ -44,6 +65,45 @@ impl Default for CentreSettings {
             steps: 1,
             seed: 0,
         }
+    }
+}
+
+impl std::str::FromStr for CentreSettings {
+    type Err = String;
+
+    /// "width,shift,steps" or "distance,width,noise,gain"; what is left out has its default.
+    fn from_str(t: &str) -> Result<Self, String> {
+        let mut s = CentreSettings::default();
+        let mut words: Vec<&str> = t
+            .split(',')
+            .map(str::trim)
+            .filter(|w| !w.is_empty())
+            .collect();
+        if words.first() == Some(&"distance") {
+            words.remove(0);
+            s = CentreSettings {
+                form: Form::Distance,
+                width: 0.25,
+                shift: 0.3,
+                octaves: 4,
+                ..s
+            };
+        }
+        let v = words
+            .iter()
+            .map(|w| w.parse::<f64>().map_err(|e| format!("{w}: {e}")))
+            .collect::<Result<Vec<_>, _>>()?;
+        if v.len() > 3 || v.iter().any(|x| !(0.0..=100.0).contains(x)) || v.first() == Some(&0.0) {
+            return Err("three numbers at most, the first above 0".into());
+        }
+        s.width = v.first().copied().unwrap_or(s.width);
+        s.shift = v.get(1).copied().unwrap_or(s.shift);
+        match (s.form, v.get(2)) {
+            (Form::Shift, Some(&n)) => s.steps = n as usize,
+            (Form::Distance, Some(&g)) => s.gain = g,
+            _ => {}
+        }
+        Ok(s)
     }
 }
 
@@ -56,12 +116,84 @@ pub struct CentreReport {
     pub shift_rms: f64,
     pub shift_max: f64,
     pub steepness_max: f64,
+    pub owned: Owned,
+}
+
+/// The pixels each cell owns (nearest after shift or noise).
+#[derive(Debug, Clone, Copy, PartialEq, Default, serde::Serialize)]
+pub struct Owned {
+    /// Cells whose pixels fall into several pieces (joined over pixel sides), the number of the pieces beside each
+    /// cell's largest, and their share of the sphere.
+    pub cells_in_pieces: usize,
+    pub detached: usize,
+    pub detached_share: f64,
+    pub cells_without_pixels: usize,
+    /// The smallest and the largest area owned, in mean cell areas.
+    pub smallest: f64,
+    pub largest: f64,
+}
+
+fn owned(fine: FineGrid, cells: usize, look: &[Look]) -> Owned {
+    let nlon = fine.nlon();
+    let mut seen = vec![false; look.len()];
+    let mut pieces: Vec<Vec<f64>> = vec![Vec::new(); cells];
+    let mut stack = Vec::new();
+    for start in 0..look.len() {
+        if seen[start] {
+            continue;
+        }
+        let k = look[start].cell;
+        let mut area = 0.0;
+        seen[start] = true;
+        stack.push(start);
+        while let Some(w) = stack.pop() {
+            let (i, j) = (w / nlon, w % nlon);
+            area += fine.row_area(i);
+            let mut next = |v: usize| {
+                if !seen[v] && look[v].cell == k {
+                    seen[v] = true;
+                    stack.push(v);
+                }
+            };
+            next(i * nlon + (j + 1) % nlon);
+            next(i * nlon + (j + nlon - 1) % nlon);
+            // over a pole to the other side
+            let over = (j + nlon / 2) % nlon;
+            next(if i > 0 { w - nlon } else { over });
+            next(if i + 1 < fine.nlat {
+                w + nlon
+            } else {
+                i * nlon + over
+            });
+        }
+        pieces[k].push(area);
+    }
+    let mean = 4.0 * std::f64::consts::PI / cells as f64;
+    let mut o = Owned {
+        smallest: f64::INFINITY,
+        ..Default::default()
+    };
+    for p in &pieces {
+        let (all, top) = (
+            p.iter().sum::<f64>(),
+            p.iter().fold(0.0, |a: f64, &b| a.max(b)),
+        );
+        o.cells_without_pixels += usize::from(p.is_empty());
+        o.cells_in_pieces += usize::from(p.len() > 1);
+        o.detached += p.len().saturating_sub(1);
+        o.detached_share += (all - top) / (mean * cells as f64);
+        o.smallest = o.smallest.min(all / mean);
+        o.largest = o.largest.max(all / mean);
+    }
+    o
 }
 
 /// What a pixel looks up.
 pub(super) struct Look {
-    /// The shifted position and the cell whose centre is nearest to it.
+    /// The shifted position, the cell whose centre is nearest to it, and the cell that owns the pixel (another one only
+    /// with noise on the distance).
     pub at: [f64; 3],
+    pub near: usize,
     pub cell: usize,
     pub z: f64,
     pub continental: bool,
@@ -194,6 +326,7 @@ fn shifts(
         shift_rms: (sq / area).sqrt() / d,
         shift_max: longest.sqrt() / d,
         steepness_max,
+        owned: Owned::default(),
     };
     (at, report)
 }
@@ -206,11 +339,14 @@ pub(super) fn look_up(
     s: &CentreSettings,
     threads: usize,
 ) -> (Vec<Look>, CentreReport) {
-    let (shifted, report) = shifts(fine, g.len(), s, threads);
+    if s.form == Form::Distance {
+        return by_distance(m, g, fine, s, threads);
+    }
+    let (shifted, mut report) = shifts(fine, g.len(), s, threads);
     let near = crate::history_edges::neighbourhoods(g, 2);
     let sigma = s.width * report.spacing;
     let nlon = fine.nlon();
-    let look = par_rows(fine.nlat, threads, |i| {
+    let look: Vec<Look> = par_rows(fine.nlat, threads, |i| {
         (0..nlon)
             .map(|j| {
                 let at = shifted[i * nlon + j];
@@ -230,6 +366,7 @@ pub(super) fn look_up(
                 }
                 Look {
                     at,
+                    near: cell,
                     cell,
                     z: z / w,
                     continental: c / w > 0.5,
@@ -240,6 +377,104 @@ pub(super) fn look_up(
     .into_iter()
     .flatten()
     .collect();
+    report.owned = owned(fine, g.len(), &look);
+    (look, report)
+}
+
+/// The base with noise on the distances.
+fn by_distance(
+    m: &Moment,
+    g: &Icosphere,
+    fine: FineGrid,
+    s: &CentreSettings,
+    threads: usize,
+) -> (Vec<Look>, CentreReport) {
+    let d = spacing(g.len());
+    let least = (0..g.len())
+        .flat_map(|k| g.neighbours[k].iter().map(move |&n| (k, n)))
+        .map(|(k, n)| {
+            let e = [0, 1, 2].map(|x| g.pos[k][x] - g.pos[n][x]);
+            dot(e, e).sqrt()
+        })
+        .fold(f64::INFINITY, f64::min);
+    let bound = BOUND * least;
+    let near = crate::history_edges::neighbourhoods(g, 2);
+    let mut rng = Rng::new(s.seed ^ 0xD157_A11C_u64);
+    let octaves: Vec<_> = (0..s.octaves)
+        .map(|o| {
+            let length = s.lattice * d / 2f64.powi(o as i32);
+            (length, s.gain.powi(o as i32), frame(&mut rng))
+        })
+        .collect();
+    // every cell its own lattice values
+    let seeds: Vec<u64> = (0..g.len()).map(|_| rng.next_u64()).collect();
+    let noise = |k: usize, p: [f64; 3]| -> f64 {
+        octaves
+            .iter()
+            .enumerate()
+            .map(|(o, (length, gain, f))| {
+                let seed = seeds[k].wrapping_add(0x9E37_79B9 * o as u64);
+                gain * gradient_noise(seed, f.map(|a| dot(a, p) / length))
+            })
+            .sum()
+    };
+    // its root mean square, from the pixels' own nearest cells
+    let rows = par_rows(fine.nlat, threads, |i| {
+        let sq: f64 = (0..fine.nlon())
+            .map(|j| {
+                let p = fine.pos(i, j);
+                noise(g.nearest(p), p).powi(2)
+            })
+            .sum();
+        sq * fine.row_area(i)
+    });
+    let rms = (rows.iter().sum::<f64>() / (4.0 * std::f64::consts::PI)).sqrt();
+    let scale = if rms > 0.0 { s.shift * d / rms } else { 0.0 };
+    let sigma = s.width * d;
+    let look: Vec<Look> = par_rows(fine.nlat, threads, |i| {
+        (0..fine.nlon())
+            .map(|j| {
+                let p = fine.pos(i, j);
+                let own = g.nearest(p);
+                let far: Vec<(usize, f64)> = std::iter::once(own)
+                    .chain(near[own].iter().map(|&k| k as usize))
+                    .map(|k| {
+                        let e = [0, 1, 2].map(|x| p[x] - g.pos[k][x]);
+                        let n = bound * (scale * noise(k, p) / bound).tanh();
+                        (k, (dot(e, e).sqrt() + n).max(0.0))
+                    })
+                    .collect();
+                let (cell, d0) =
+                    far.iter()
+                        .fold((own, f64::INFINITY), |a, &b| if b.1 < a.1 { b } else { a });
+                let (mut w, mut z, mut c) = (0.0, 0.0, 0.0);
+                for &(k, dk) in &far {
+                    let f = ((d0 * d0 - dk * dk) / (2.0 * sigma * sigma)).exp();
+                    w += f;
+                    z += f * m.elevation[k];
+                    c += if m.continental[k] { f } else { 0.0 };
+                }
+                Look {
+                    at: p,
+                    near: own,
+                    cell,
+                    z: z / w,
+                    continental: c / w > 0.5,
+                }
+            })
+            .collect::<Vec<_>>()
+    })
+    .into_iter()
+    .flatten()
+    .collect();
+    let report = CentreReport {
+        settings: *s,
+        spacing: d,
+        shift_rms: 0.0,
+        shift_max: 0.0,
+        steepness_max: 0.0,
+        owned: owned(fine, g.len(), &look),
+    };
     (look, report)
 }
 
@@ -303,6 +538,36 @@ mod tests {
                 assert!(dot(a, crate::grid::cross(b, c)) > 0.0, "{i} {j}");
             }
         }
+    }
+
+    /// Noise on the distances: bounded, every centre stays with its cell, no cell vanishes, the threads do not matter.
+    #[test]
+    fn noise_on_the_distance_keeps_every_cell() {
+        let s = CentreSettings {
+            form: Form::Distance,
+            width: 0.25,
+            octaves: 4,
+            seed: 5,
+            ..Default::default()
+        };
+        let r = run(s, 1);
+        assert!(r.z.iter().all(|z| (-4000.001..=1300.001).contains(z)));
+        let two = run(s, 2);
+        assert!(r.z == two.z && r.shifted_cell == two.shifted_cell);
+        let o = r.centres.unwrap().owned;
+        assert!(o.cells_without_pixels == 0 && o.smallest > 0.05, "{o:?}");
+        assert!(r.shifted_cell != r.cell);
+        let g = Icosphere::new(3);
+        for (k, p) in g.pos.iter().enumerate() {
+            let i = ((0.5 - p[2].asin() / std::f64::consts::PI) * 180.0) as usize;
+            let j = (p[1].atan2(p[0]) / std::f64::consts::TAU).rem_euclid(1.0) * 360.0;
+            if (2..178).contains(&i) {
+                assert_eq!(r.shifted_cell[i * 360 + j as usize % 360] as usize, k);
+            }
+        }
+        // without noise the owner is the nearest centre, in one piece
+        let q = run(CentreSettings { shift: 0.0, ..s }, 2);
+        assert!(q.shifted_cell == q.cell && q.centres.unwrap().owned.detached == 0);
     }
 
     /// Without a shift and with narrow weights every pixel has its own cell's value.

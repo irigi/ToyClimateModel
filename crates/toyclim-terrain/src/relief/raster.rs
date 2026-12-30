@@ -164,7 +164,7 @@ pub fn rasterise(m: &Moment, fine: FineGrid, s: RasterSettings, threads: usize) 
             let own = corners(&g, &tri, k, p);
             // the fields are looked up at the shifted position, if any
             let look = shifted.as_ref().map(|(l, _)| &l[i * nlon + j]);
-            let (c, k_at) = look.map_or((own, k), |l| (corners(&g, &tri, l.cell, l.at), l.cell));
+            let (c, k_at) = look.map_or((own, k), |l| (corners(&g, &tri, l.near, l.at), l.cell));
             // corners of zero weight are left out: 0 × NaN would be NaN
             let lin = |f: &[f64]| {
                 c.iter()

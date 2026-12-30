@@ -201,13 +201,48 @@ From the saved histories of seeds 1–3 (201 moments each; cells counted equally
    100 Myr mostly thickening by collision (area −10 %, volume −4 %). Rules behind it: decay of belts, what returns to the margins, yield of the arcs.
 3. Mountain building itself is a small part: the last step in the table, 0.05–0.09.
 
-**What could be changed (nothing built; the owner decides).** Hours estimated, each with the ten-seed acceptance (35 min a pass).
+**What could be changed (nothing built; the owner decides).** Hours estimated, without the machine time (below).
 
 | change | source | hours | what the reading says |
 |---|---|---|---|
-| more and younger sea floor: speeds, plate number, old floor first under | Bird (2003), 3.41 km²/a; Müller et al. (2008) for the age, not read | 5–9 | alone 0.14 / 0.36 / 0.18. Earlier test: 7 or 8 plates in place of 5 made 15–46 % more floor, but also wore down more continent |
+| more sea floor made: speeds, plate number (*not* old floor first under, see below) | Bird (2003), 3.41 km²/a; Müller et al. (2008) for the age, not read | 5–9 | alone 0.14 / 0.36 / 0.18. Earlier test: 7 or 8 plates in place of 5 made 15–46 % more floor, but also wore down more continent |
 | continents that keep their area: less decay or more return, higher arc yield | Clift et al. (2009): 2.9 km³/a lost, 3.8 gross arc yield | 5–9 | alone 0.10 / 0.24 / 0.16 |
-| both | as above | 9–16 | 0.29–0.47, still below Earth's 0.53. **Neither alone is enough** |
+| both (needs both open; old floor first under has no source) | as above | 9–16 | 0.29–0.47, still below Earth's 0.53. **Neither alone is enough** |
 | less water | – | – | would make it worse: the sea falls further |
+
+### Which rule lets old sea floor survive, and is it the same repair?
+**The rule:** sea floor that belongs to a continent's plate travels with it and can only sink at a trench that already is that plate's edge. A new trench starts in one case only: when a split is needed to keep the number of plates, and then
+only on the largest plate, as a collapsing transform, whose path may not touch a continent (question 115; 0–9 times per 500 Myr). **No rule turns a quiet continental margin into a trench, and none lets a trench move into an old basin.** The old floor lies
+where that says: in aprons along quiet margins, 0.75–0.93 of it nearest to a coast of its own plate (18 Dec).
+
+**Partly the same as cause 1.** Same method as above, on the present floor:
+
+| mean over | 200–300 Myr | | | 400–500 Myr | | |
+|---|---|---|---|---|---|---|
+| seed | 1 | 2 | 3 | 1 | 2 | 3 |
+| share older than 200 Myr | 0.33 | 0.30 | 0.27 | 0.34 | 0.31 | 0.33 |
+| made (what is left of the last 10 Myr) [km²/a]; Earth 3.41 | 1.48 | 1.64 | 1.79 | 2.20 | 2.20 | 2.30 |
+| sea level higher with the start's floor by [m] | 545 | 398 | 343 | 350 | 311 | 296 |
+| … without the floor older than 200 Myr | 287 | 304 | 284 | 390 | 309 | 354 |
+| … with every age as if floor were made at 3.41 | 629 | 519 | 462 | 281 | 280 | 239 |
+| land below 500 m: now | 0.03 | 0.15 | 0.14 | 0.05 | 0.16 | 0.13 |
+| … without the floor older than 200 Myr | 0.06 | 0.31 | 0.17 | 0.07 | 0.28 | 0.18 |
+
+- Around 250 Myr the old floor explains 0.5 to 0.8 of cause 1, and too little new floor explains all of it (the two overlap). Around 450 Myr the old floor explains all of it.
+- So one repair of the old floor would remove the known limitation **and** most of cause 1, but **not cause 2**, and alone it brings the land below 500 m only to 0.06–0.31.
+- **That repair has no source.** Question 170 was closed on 22 December for this: Baes et al. (2011), Chertova et al. (2014) and Duarte et al. (2013) support trenches entering old basins on narrow paths; the one observed speed (Gibraltar, 3–6 mm/a) is too slow, and a faster rule
+  would be fitted to the wanted age. Unless a new source is found, only the sea floor made (speeds, plate number; Bird 2003) is open to change. By the table it would lift the sea level as much around 250 Myr and less later.
+
+### Machine time of the acceptance
+- One pass (`acceptance_ten_seeds`, seeds one after another, each on 1 and on 2 threads side by side): about 20 min at 3 threads as noted in the test, 35 min on a loaded machine: **1 to 1.75 thread-hours**. The record of 1 Gyr on three seeds: 15 min at 3 threads, 0.75 thread-hours.
+  Three worlds with saved histories, to see the land: 3–5 min at 2 threads. All from earlier notes and the saved wall times (68–118 s a history), none measured today.
+- Passes expected **[guess, from the rules of 17–19 December, which took one to three]**: three for one change.
+
+| | passes | wall time at 3 threads | thread-hours |
+|---|---|---|---|
+| one change: 3 passes, 1 record, about 6 tries on three worlds | 3 | 1.6–2.5 h | 5–7 |
+| both changes: 3 each, 2 together, 2 records, about 14 tries | 8 | 4–6.5 h | 11–18 |
+
+The acceptance does not look at the land's height at all; a row for it would have to be written first.
 
 The start itself has 0.38–0.52, below Earth: a second, smaller question (its thin margins).
