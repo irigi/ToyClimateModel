@@ -14103,6 +14103,19 @@ What each letter means, as it was put to the owner:
 
 **Red star's planet, last reading (29 Dec 22:06; `planet-item-rules` 75d69fb): closed until the judged pair of item 5.** The same model with other ice (Shields et al. 2019) has about 280 K at 82.5 % (read off between two runs), the 2013 paper 270 K, ours 289 K: about 10 of the 19 K hang on the paper's choice of ice. At equal ground temperature the rest lies in air and clouds, not in the ground (computed after the fact); the paper's radiation and our clouds cannot be told apart. CAM4's radiation is CAM3's by a printed second-hand source only (Kopparapu et al. 2017, p. 12). No published number with better radiation for this very case. Item 5: rule unchanged; the sign row is an easy test, the size row may come out too wide for reasons on either side; a fair comparison needs the paper's ice (374), both thresholds and budgets at equal ground temperature.
 
+### 30 Dec 2026, about 08:55: the owner on the world generator (verbatim)
+> 1. Yes, the finer coasts stay off for generated worlds until the coasts are repaired.
+> 2. Yes, the world generator may continue this afternoon once the ocean run is finished, in the order a to e as you list it. Step c (why the land is so high) reports its numbers before step d is finished. Changing the plate rules is not part of this yes; bring me that decision with the numbers of step c.
+> 3. You may use my screen for the measurement at [TIME]. Tell me in your window just before you start and when it is over.
+> The laptop stays awake until this evening.
+>
+> Also, I think I have seen the finer relief the plate tectonics produces and the hexagons that are underneath are still very much visible. (Please check that I am not confused.) Please ask Fable how to get better results
+
+- a to e: coast specks; sea level that keeps the water; cause of the high land; plains and rough areas; shelf. **Point 3 came with the time not filled in: no measurement on the owner's screen until a time is named.**
+- **Checked: the owner is right.** `docs/figures/P10/hexagons_seed1_fine.png` (opened; seed 1, `--fine`, coasts off): coasts, plateau rims and single-tile lakes follow the 235 km tile edges; the base before texture is itself tiled. Known count: steep pixels on tile edges about 2.0 x chance (coasts off), limit 1.10, Earth 1.02. Question **413** to the advisor: method, order, pass rule.
+- The owner's other project gets an idle machine from 10:00 today for up to 30 minutes (both long runs frozen in memory).
+- 08:26: long T42 test, year 10 done, stop rule silent; ocean run 29 of 40 years.
+
 ## 2026-12-24 (vegetation-tuning-reading) — Vegetation, land evaporation and the tuning: plants have no resistance in plan or code; vegetation makes the land evaporate more (question 290; branch `vegetation-tuning-reading`)
 
 A reading: code, records, saved output, papers. Nothing built or run; steps 8–10 stay paused. All of it: `docs/plans/vegetation-tuning-reading.md`; tool `tools/vegetation_evaporation.py`.
