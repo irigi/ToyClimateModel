@@ -651,7 +651,7 @@ the three stop conditions of round two are no rows any more, torn tiles are prin
 | spectrum at d, sea | within 0.08 | −0.08, +0.05 | −0.14, +0.05 | −0.14, +0.05 |
 | spectrum at d/2, land; sea | within 0.08 | −0.04; −0.02 | −0.01; 0.00 | −0.03; −0.01 |
 | land slope, 50 %, the owner's rule | ≥ Earth's 0.0022, no further from it than today | 0.0088, 0.0075 | 0.0069, 0.0058 | 0.0076, 0.0063 |
-| the old rule, printed only | ≥ 0.9 × today | missed (0.85) | missed (0.84) | missed (0.83) |
+| the old rule, printed only | ≥ 0.9 × today | missed (0.85) | missed (0.83) | missed (0.83) |
 | land slope, 90 % | ≥ 0.9 × today | 0.0241, 0.0220 | 0.0179, **0.0158 missed** | 0.0202, 0.0182 (just) |
 | slope of the spectrum, land; sea | ≥ 0.9 × today | 3.61, 3.76; 3.43, 3.60 | 3.38, 3.52; 3.51, 3.75 | 3.47, 3.59; 3.40, 3.68 |
 | lowest 1 % [m] | ≤ today + 300 | −6436, −6537 | −6319, −6388 | −6932, −7081 |
