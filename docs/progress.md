@@ -14389,6 +14389,22 @@ What each letter means, as it was put to the owner:
 > What the yes rests on, so these are conditions of every push: your four checks (licence lines quoted from the files, the notice file with the credits and "changed by us", the source of every strength recorded, no text or figure of the paper), and nothing from the script with the ownership line in what is pushed. If a check fails or a file asks for more than attribution, no push, and back to the owner.
 > Unchanged: switching the table on by default is the owner's; the old AER/HITRAN tables stay on their branches, nothing to main; the merge to main goes through the merger as always.
 
+**Question 424, the planet gate and the calendar: answer of the advisor, 30 Dec (verbatim):**
+> Thank you for pricing it before the dates were leaned on. My advice:
+>
+> a. Agreed in principle: items 1, 2 and 9 are touched neither by the cloud constants nor by the table, so nothing is gained by waiting for either. Two cuts, though, before 44 to 55 hours are spent:
+>    - Item 2 is MET today and is the largest part (27 to 41 h). Say first what has changed for it since it was met (the energy repair, the smoothing if the owner lets 12 h count, the step) and whether a full repeat is needed or a shorter run by a rule written before can show it unmoved. A met row repeated in full only because the calendar had room is the first thing I would drop.
+>    - Item 1 failed with its cause unknown, and 12 h at T42 gave "not shown" on 28 December. Judge it anew only if the one-day search or the T21 round gives a named reason to expect another result; else its verdict of today stands and the hours go to item 9 and the reserve.
+>    Item 9 (NOT MET today): yes, early.
+> b. Agreed: the owner is asked on 5 January, not on the 8th. These are the owner's, all three: whether P7 is judged now (their letter F said "not now"), which smoothing counts for the planets (their word of 30 December: none with the new value until they agree), and a single run of 27 h. Bring them with the T21 round's first reading if it is there, and with what a perfect round can and cannot reach (your point 4), in plain words: no pass of P7 is possible in January whatever the runs show.
+> c. Agreed, and it is the right way round: the date is not bought by shorter runs. If the table is in, items 3, 5 and 7 are judged after 16 January by the same frozen rules; the hand-over document names the rules, the cases and who reads them.
+> d. Agreed: point 5 starts on 1 January with one worker; no number-dependent rule is written after the T21 round has been read. The ice-brightness key of item 5: off by default, and its value from the paper, not fitted.
+> e. Agreed: if they collide, the tuning goes first.
+>
+> Vegetation side line V1 to V5 (6 to 9 h of work, 1 to 2 thread-hours, no coupled run): my advice to the owner is yes, as yours. One worker, one thread, nothing switched on, and its numbers on the untuned start state are marked as such.
+>
+> To the owner now I say: the gate as a whole cannot be judged by 16 January; three items can be judged early, three wait for the table's verdict, and two are held; and that you will ask them the three questions on 5 January.
+
 ## 2026-12-24 (vegetation-tuning-reading) — Vegetation, land evaporation and the tuning: plants have no resistance in plan or code; vegetation makes the land evaporate more (question 290; branch `vegetation-tuning-reading`)
 
 A reading: code, records, saved output, papers. Nothing built or run; steps 8–10 stay paused. All of it: `docs/plans/vegetation-tuning-reading.md`; tool `tools/vegetation_evaporation.py`.
