@@ -503,6 +503,29 @@ Ruling: the gain is dropped. The coasts go back sideways, by an offset on each t
 - *New:* false relief, at most 0.5 % of the globe more than 100 m outside the range of all tiles within two rings of the owner; base before texture. **Today's value, printed first: 0.0 % on seeds 1, 2 and 3** (today's raster is bounded by the neighbours' values). Round one: 5.5, 6.2, 5.8 %.
 - *Land slope at 50 %, two rows:* the old one (≥ 0.9 × today), and the proposed one (at least Earth's own median, no further from Earth's than today's). **The owner has said yes to the new one (30 Dec, before round two was computed):** it is judged; the old one is printed beside it for good, and round one stays recorded as missed.
 
+### Round two stopped before its maps (2026-12-30): with the noise as fixed, the offsets tear the tiles
+**No map of seeds 1 to 3 was computed; round two is not used up.** The stop condition "tearing tiles more than today's 1.1 % of the area" is met already on Earth's moment, where the texture was to be fitted. Everything below was measured on Earth's heights (base, no texture), with one-off builds; the relief off by default is unchanged.
+"False" is the share of the globe more than 100 m outside the tiles' range (limit 0.5 %); "off" are tiles more than 5 % from their proper area (limit 1 % = 102 tiles). No centre and no tile was lost in any run.
+
+| on Earth | detached pieces (limit 1.15 %) | off | area mean before the remainder, worst [m] | remainder, largest / rms [m] | false |
+|---|---|---|---|---|---|
+| shift only, no offsets | 1.08 % | 9148 | 1409 | 2202 / 229 | 0.92 % |
+| b alone (right areas, no λ), noise seeds 0 / 1 / 2 / 3 | 1.91 / 2.03 / 1.95 / 1.93 % | 0 / 0 / 1 / 0 | 1346 / 1234 / 2201 / 1993 | 2175 / 214, 1967 / 216, 3632 / 217, 3059 / 214 | 0.81, 0.76, 0.74, 0.83 % |
+| λ limit 1; 2; 4 | 1.97; 1.99; 2.23 % | 0; 2; 18 | 1257; 1162; 966 | 2036 / 188; 1887 / 165; 1592 / 124 | 0.64; 0.49; 0.30 % |
+| **λ limit 8, as fixed for the round** | **2.78 %** | **225** | 618 | 1019 / 72 | 0.12 % |
+| λ 4, noise 0.3 tile instead of 0.4 | 0.89 % | 10 | 1009 | 1664 / 127 | 0.28 % |
+| λ 8, noise 0.3 | 1.26 % | 150 | 636 | 1052 / 74 | 0.12 % |
+| λ 4, noise 0.2 | 0.17 % | 1 | 1040 | 1713 / 130 | 0.27 % |
+| λ 8, noise 0.2 | 0.36 % | 82 | 675 | 1132 / 76 | 0.12 % |
+
+(The rows with noise 0.4 and λ 0, 4, 8 were also run without the quiet centres: 1.97, 2.33, 2.89 %, so these are not the cause.)
+
+- **Cause:** with noise of 0.4 tile a tile's edge is a fringe. An offset that lets a small tile grow back, or a large one shrink, widens the fringe into islands. Right areas alone double the detached share, on every noise seed. λ adds to it.
+- **Right areas alone do not bring the means back:** 214 m rms must still go into the heights, against 229 m with no offsets at all; the shift carries coasts across the borders of the areas with the tiles whole. λ does the work.
+- **The 1 m row and the row against false relief go together on Earth** from a λ limit of 2 upwards (0.49 %, 0.30 %, 0.12 %).
+- **What fits all three stop conditions on Earth:** noise 0.3 or 0.2 with λ limit 4 (also noise 0.2 with 8). That changes the noise, which the round keeps, so it needs a ruling. The price is not known: with less noise in the second trial (A, B) the count on the tile edges was higher (1.35 / 1.53 and 1.23 / 1.34 against 1.16 / 1.25), there without the long shift, which now carries fronts off the lines.
+- *Texture:* the two maps for the fit were made (λ 8, noise 0.4): factors 0.756 and 1.125. Not checked, not adopted, not logged as a value; the base will change. The factors in the code are still those of round one and do not belong to this base.
+
 **From Cortial et al. (2019), Procedural Tectonic Planets, Comput. Graph. Forum 38(2), doi:10.1111/cgf.13614 (method only).** (1) They have no such tiles because the crust is sampled by up to 500 000 points (about
 35 km) and read between the points with barycentric weights: positive weights that sum to one, as item 1 here. (2) Outlines of plates and rifts are made irregular by adding noise to the *distance*
 that decides which centre owns a point; that is another way to do item 2. (3) Texture is chosen by what made the land: young ranges, plateaus and old ranges each have their own, turned along the stored fold direction;

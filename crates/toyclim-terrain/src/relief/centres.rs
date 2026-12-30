@@ -38,7 +38,8 @@ pub const STILL: f64 = 0.3;
 pub const REACH: [f64; 2] = [1.2, 1.6];
 
 /// Factors on Earth's amplitude table for continental and oceanic crust, for this base: fitted so that Earth's map
-/// after step b has ETOPO's power at 56 to 235 km (`docs/tuning.md`) **[earth]**.
+/// after step b has ETOPO's power at 56 to 235 km (`docs/tuning.md`) **[earth]**. Fitted on the base of round one; to be
+/// fitted again on the base with offsets.
 pub const TEXTURE: [f64; 2] = [0.528, 0.972];
 
 /// Lengths in cell spacings **[choice]** (design, section 8f).

@@ -14672,3 +14672,16 @@ old mean height back, presses false dents and swells into the ground next to coa
 - **Missed:** land slope at 50 %, all seeds (0.0057, 0.0041, 0.0045 against today's 0.0088, 0.0069, 0.0076; Earth has 0.0022); highest 1 %, seeds 1 and 2 (−364 and −359 m, limit 300); spectrum at d on land, seeds 2 and 3 (+0.10, +0.14, limit 0.08).
 - **Fault of the step that restores the means:** 5.5 to 6.2 % of the globe (corrected; 4.5 to 5.5 % was a misread column) lies more than 100 m outside the range of the tiles around, and 8 to 11 % on the world's lowest value (tiles: 1 to 5 %). The rows met are therefore information only.
 - All numbers, causes, figures: `docs/plans/p10-g2-relief.md`, section 8f, "Round one". Round two only on the coordinator's word.
+
+## 2026-12-30 (world-tiles) — P10 G2: round two built, stopped before its maps (question 416; branch `world-tiles`)
+
+**In plain words:** instead of lifting the ground to give every region its old mean height, the new step moves the coasts and fronts back sideways. That works: the false dents and swells almost vanish. But the ragged outlines then break into more small islands than the order allows.
+This showed on Earth, before the three test worlds were touched. So the round was stopped, and one number (how ragged the outlines are) needs a ruling.
+
+- **Built** (off by default, key off byte-identical, 37 relief tests): `relief/offsets.rs` (offset of every tile until it owns its proper area; tilt λ for the means of the 470 km areas), a shift without divergence, quiet centres; the gain is gone. New rows in `tools/g2_tiles_round.py`: false relief (today 0.0 % on seeds 1 to 3),
+  the median land slope by the owner's rule of 30 Dec with the old rule printed beside it, and the three stop conditions.
+- **Review** (`/code-review` medium): six findings, all mended before any map of Earth.
+- **On Earth, as fixed (noise 0.4, λ limit 8):** detached pieces 2.8 % (limit 1.15), 225 tiles more than 5 % off their area (limit 102), false relief 0.12 % (limit 0.5), remainder in the heights 1019 m at most, 72 m rms.
+- **Noise 0.3 with λ limit 4** meets all of these on Earth: 0.9 %, 10 tiles, 0.28 %; remainder 1664 m at most, 127 m rms.
+- One count of round one corrected: false relief 5.5, 6.2, 5.8 % of the globe (4.5, 5.0, 5.5 % was a misread column).
+- Table and causes: `docs/plans/p10-g2-relief.md`, section 8f, "Round two stopped". Seeds 1 to 3 not computed; round two not used up.
