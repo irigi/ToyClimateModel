@@ -14476,6 +14476,20 @@ What each letter means, as it was put to the owner:
 
 **30 Dec, #203 merged: main 3d342a4, its own check passed.** It also adds three TEXTURE rows to docs/tuning.md (relief texture fitted on Earth, one per round): part of the form, seen by me before the order. No merge order open.
 
+**Question 428 (radiation table, C1 missed its test on training air; one repair?), 30 Dec, as asked by the coordinator:**
+> No seen column read. Text committed before computing: "test 4, training air, rms of outgoing and downward heat against the full renewed table, 1.0 W/m2; if a test fails: stop and report". Result on 300 columns (CO2 0 to 1 %, 0.3 to 3 bar, dry to 316 kg/m2): form a (128 terms) 1.88 out / 4.47 down; form b (1140 pairs, taken by the measure written before) 1.21 / 2.08. MISSED. Tests 1, 2, 3, 5 met. Vapour above 99 hPa: each term's own slope taken (0.018 against 0.022 in transmission); how far up it holds is not checked yet.
+> Causes, looked for on training air only:
+>  1. shown: nitrogen at 250-500 cm-1 is paired with vapour as if independent; put into the vapour's own term: 1.12 / 1.52, on a second draw 1.13 / 1.71;
+>  2. not established: above 1000 ppm CO2 the downward error is 2.55, below 0.68; mostly 820-1080 cm-1, where CO2 is a side gas; guess: taken at the wrong mixture point.
+> The worker proposes: repair the method ONCE (nitrogen; CO2 at 820-1180 when its cause is shown on the two draws already used), committed first, then test 4 once on a FRESH draw (seed 20270101), limit still 1.0; met: go on; missed: stop.
+> I recommend yes. It is work on training air, which is there for that; the limit stays; the fresh draw keeps the test honest; nothing judged is touched. Conditions I would set: the repair of CO2 has a cause shown, not a factor fitted; the first miss stays recorded; only this one repair, a second miss at test 4 ends the line and is brought to the owner with the date of 8 January; the few very moist columns (13 above 40 kg/m2) are raised to at least 40 in the fresh draw, since the moist rows are the table's reason.
+
+**Answer of the advisor (verbatim):**
+> Yes, with your conditions, all of them: the method repaired ONCE; the nitrogen repair as shown; the CO2 repair at 820-1180 only with its cause shown on the two draws already used, not a factor fitted, and left out if no cause is shown; the repair committed first; then test 4 once on the fresh draw (seed 20270101), limit still 1.0; the first miss stays recorded; the fresh draw with at least 40 very moist columns, written before it is drawn.
+> Why it is in order: training air is there to work on, no seen column has been read, and a draw the method has never met keeps the test honest.
+> On "a second miss ends the line": a second miss stops the work and comes to the owner with the date of 8 January, yes. But say then, beside the number, what the miss would mean for the rows that are actually judged: test 4 and its 1.0 are the worker's own yardstick on the stepping stone before the shrinking, not one of P1 to P7. The owner should decide the end of the line knowing that, not on the yardstick alone.
+> Still owed from 426, before C1 is read on seen columns: down to which pressure the vapour carried upward is meant to hold, and its check there.
+
 ## 2026-12-24 (vegetation-tuning-reading) — Vegetation, land evaporation and the tuning: plants have no resistance in plan or code; vegetation makes the land evaporate more (question 290; branch `vegetation-tuning-reading`)
 
 A reading: code, records, saved output, papers. Nothing built or run; steps 8–10 stay paused. All of it: `docs/plans/vegetation-tuning-reading.md`; tool `tools/vegetation_evaporation.py`.
