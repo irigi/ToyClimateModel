@@ -14116,6 +14116,39 @@ What each letter means, as it was put to the owner:
 - The owner's other project gets an idle machine from 10:00 today for up to 30 minutes (both long runs frozen in memory).
 - 08:26: long T42 test, year 10 done, stop rule silent; ocean run 29 of 40 years.
 
+**413 answered by the advisor, 30 Dec 08:52 (verbatim; the pass rule stands before any number is computed):**
+> I looked at hexagons_seed1_fine.png and read p10-g2-relief.md 8b to 8e. The owner is right, and I was wrong yesterday to put this below the dimples.
+> 
+> What the numbers already say. Earth's own tile means through the same steps give 1.23, the generated worlds 2.0. So half of the fault is not the remap at all: the history's tiles differ from their neighbours by whole steps, which real area means never do. The remap then treats each tile value as an exact area mean and with bound 0 has no choice but a flat hexagon with a cliff on the edge. A tile value of the plate run is a state of one piece of crust, not a measured mean of a smooth surface. That is the ground for loosening.
+> 
+> A. Method: your ways 1 and 2 together, in this form.
+>  1. Base by interpolation, not by mean-keeping. Take the tile values as values at the tile centres and interpolate smoothly (any weights that are positive and sum to one, about one tile wide). Such a base can never leave the range of its neighbours, so bound 0 and its flat tops go (cause i) and the 10 km overshoot of the withdrawn smooth rule cannot come back: that overshoot came from forcing exact means onto a smooth surface, which is not done here.
+>  2. Look-up positions shifted everywhere by a smooth noise field (wavelengths from about three tiles down to one, size about 0.4 tile), for height and for crust type alike. Fold-free by construction: keep the shift's steepness below one, then no cap by rays is needed. This moves every remaining step off the straight edge (causes ii and iii) and is the same shift piece (a) needs.
+>  3. Means are then put back only over large areas: a smooth correction field with a length of about two tiles (470 km, the parent cells of level 4), not per tile. Globally the water volume and the sum of height stay exact as today.
+>  4. Texture: no zero mean per tile any more (cause iv); its mean is held over the same large areas only. Refit its size afterwards, once, on Earth.
+>  Steep things must stay steep. Do not smooth more than one tile: a margin or a mountain front should remain a sharp step, on a wandering line. If the first picture looks like soft blobs, narrow the weights; do not add blur to meet the count.
+>  Way 4: have a worker read Cortial et al. 2019 for one hour beside this, for ideas only (the method, no code). It does not hold up the trial.
+>  Way 3 (half-size tiles): not now. It is the owner's, changes every world, and gives smaller hexagons, not none.
+>  First step, one to two hours, before anything is built properly: items 1 and 2 only, seed 1, behind a key, off by default; the same picture as hexagons_seed1_fine.png and the three edge counts. If the count does not fall well below 1.5 on that alone, stop and tell me before going on.
+> 
+>  Needs the owner's word: replacing the ruled rule of question 200 (exact tile means, bound 0) as the way fine relief is made. A trial behind a key that is off needs no word and can start. I ask the owner now for the principle ("the history decides the heights over areas of about 500 km, not tile by tile"); the switch-over itself they decide on the pictures.
+> 
+> B. Yes, first, joined with (a). (c), the cause of the high land, only reads: beside it, from the start. Then (b), (d), (e) on the new base. The owner asked for this themselves this morning, so the changed order is theirs; I tell them.
+> 
+> C. Pass rule, written before the trial is computed:
+>  - the edge count as it stands: all edges at most 1.10, land and sea, seeds 1 to 3. Unchanged.
+>  - the spectrum at the tile wavelength d and d/2 within 0.08 decades of its fit (the second statistic the table already has, Earth's own value).
+>  - against blur: land slope at 50 % and 90 % and the slope of the spectrum over 56 to 470 km not below today's values of the same seed by more than 10 %; the highest and lowest 1 % of heights not pulled in by more than 300 m.
+>  - what the model sees: heights cut to T42 before and after, rms difference and land fraction printed; means over the 470 km areas within 1 m.
+>  - Earth's tile means through the new steps against ETOPO: printed as a record, not a pass row. Reason, said openly: that rms rewards exact tile means, which are true for Earth and not for a generated world; question 201 withdrew it for the coasts on the same ground. If you think this is too easy on the method, say so before the trial.
+>  - pictures at three fixed places per seed, old and new and Earth at the same scale, for the owner's look. Their look decides the switch-over.
+> 
+> D. Two rounds after the first trial. Then stop and record what is reached. A third only if the second is below 1.3 with a named cause for the rest.
+
+- Coordinator: agreed, the pass rule as written. Added as printed information, no pass row: the edge count of the base alone (texture can dilute the count) and of Earth's tile means through the new steps.
+- **Not decided:** replacing the rule of question 200 (exact tile means, bound 0). The advisor asks the owner for the principle; the switch-over is the owner's, on the pictures. The trial stays behind a key that is off.
+- Start: when the ocean run has ended (the owner's condition), 2 threads. Order: trial with (a); (c) by reading beside it; then (b), (d), (e).
+
 ## 2026-12-24 (vegetation-tuning-reading) — Vegetation, land evaporation and the tuning: plants have no resistance in plan or code; vegetation makes the land evaporate more (question 290; branch `vegetation-tuning-reading`)
 
 A reading: code, records, saved output, papers. Nothing built or run; steps 8–10 stay paused. All of it: `docs/plans/vegetation-tuning-reading.md`; tool `tools/vegetation_evaporation.py`.
