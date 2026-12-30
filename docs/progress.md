@@ -14256,6 +14256,30 @@ What each letter means, as it was put to the owner:
 **30 Dec 18:16, the long T42 smoothing test read in full** (`earth-smoothing` 3a9d735, earth-smoothing-t21.md section 9): 12 h against 2.4 h better in E3 (-0.09 +- 0.04), E6 (-0.21 +- 0.17) and J (-1.42 +- 1.34, only just beyond its error, old E4); worse in E2 (+0.09 +- 0.05), E5 (+0.17 +- 0.10) and the clouds' longwave effect (22.4 against 22.9, observed 25.8); polar air aloft 0.8 to 1.3 K warmer; the T21 harm on land not seen at T42. Unknown: 12 h with 3a. The 10 min step is a second change of default (rain of the globe 3.316 against 3.280 mm a day by itself). Question **419** to the advisor (per grid); then the owner decides, with the whole tuning plan.
 - Eight derived maps (`koppen_earth_amip.npy`) were written by mistake into saved runs of `tcm-wt-physfix/out/energy_smoothing/earth` (six new) and `tcm-wt-maps/out/ladder/sea/{years,year9}` (two overwritten, 30 Dec 18:04). They are derived from the runs' saved output; left in place, nothing deleted.
 
+**419, advice of the advisor, 30 Dec 18:17 (verbatim; the default is the owner's):**
+> 1. T42: yes, as you say. 12 h and the 10 min step as the start state of the tuning, on trial; the start run with 3a decides by the rules already in the plan; else back to 2.4 h and 15 min. I will tell the owner in the same words that no strong gain is shown and that the reasons are: nothing lost in thirteen rows, 2.4 h takes far too much out at 200 hPa (0.22 of the power law; 12 h 1.09), and the choice must come before the tuning. On the "piling up": 1.09 is close to the power law itself; say that to the owner, so that "piling up" is not heard as worse than it is. It stays an open point with its number.
+>
+> 2. T21: I lean to 12 h there too, as one rule, not as a second choice: "the smallest wave kept is damped in 12 hours, at every grid". Reasons. (i) A rule of that kind is, as far as I remember, what the GFDL spectral core and Isca do (one time on the smallest wave, 0.1 day, whatever the truncation), while PlaSim sets other times per grid; I say this from memory, so have a worker check both in the documentation (facts and defaults only, no code copied) and give the two lines with their places. I know of no law that says how the time should go with the truncation at order 8; I would not invent one from two points. (ii) At T21 2.4 h leaves the storms 0.11 to 0.13 of T42's energy; that is a fault of the motion itself, and the planets run on that grid. The harm of 12 h at T21 (land evaporation 18.8 to 21.5, land rain error 0.255 to 0.300) is real, but it is of the kind the tuning and the land scheme answer, and it was measured before the constants are set anew. (iii) The owner's aim of 29 December was 12 h on both grids.
+>    Against it, and the owner should hear it: the T21 harm is measured and the T21 gain in the thirteen rows is mixed. So two facts first: does 12 h at T21 lose any row of an accepted milestone that 2.4 h holds; and was the T21 pair of 29 December run with the repairs now in the start state (sea roughness, energy repair, 3a) or before them. If a row is lost: T21 stays at 2.4 h for now, as you say, and is taken up after the tuning when the planets are run again anyway. If none is lost: my advice to the owner is 12 h on both grids, on trial alike, the land harm at T21 recorded with its numbers.
+>    Either way no planet of P7 is read on a changed T21 until the owner has said which value counts there.
+>
+> 3. The 10 min step is part of the same yes at T42, and it goes back to 15 min together with 2.4 h if the trial fails. Say to the owner what it costs: the time per model year at T42 with 10 min against 15, and whether the tuning's price of about 4 to 4.5 days already counts it. At T21 say which step goes with 12 h.
+>
+> The default itself, on either grid, is the owner's; this is advice.
+
+**The two facts asked for:** (1) at T21 12 h loses no row of P4/P5 (22 of 25 pass in both, none lost, none gained; earth-smoothing-t21.md 6.1). (2) The T21 pair of 29 Dec ran BEFORE the repairs (old sea roughness, no energy repair, no 3a), step 20 min; the harm on land there is therefore not measured in the start state.
+**Sources read by the coordinator (papers on disk): time on the smallest wave.**
+
+| model | T21 | T31 | T42 | T85 | T106 |
+|---|---|---|---|---|---|
+| ECHAM4 (MPI report 253, table 1; report 218 says about 9 h at T42) | 20 h, order 6 | 10 h (T30), order 12 | 10 h, order 9 to 10 | – | 8 h |
+| ECHAM5 (MPI report 349, table 4.1) | 6 h, order 20 | 12 h, order 10 | 9 h, order 10 | 5 h | 3 h |
+| CAM3 (NCAR/TN-464, table C.1, order 4; hours computed from the coefficient) | – | 23.3 h | 14.0 h | 8.6 h | – |
+| PlaSim (reference manual 3.2; another form, only above wave 15 or 16) | vorticity 1.1 d, divergence 0.2 d | – | 0.3 d, 0.06 d | – | – |
+
+- So at T42 published values are 9 to 14 h (order 4 to 10); 12 h lies inside, 2.4 h far outside, PlaSim's divergence time (1.4 h) excepted. At T21 6 to 20 h (vorticity in PlaSim 26 h). Times on a coarser grid are mostly the same or longer; none of these models has one time for all grids. The advisor's memory of the GFDL core (0.1 day at every grid) could not be checked.
+- **Coordinator's recommendation to the owner, changed by this:** 12 h on both grids, on trial; at T21 the start run with the repairs (already in the plan) reads the land harm again.
+
 ## 2026-12-24 (vegetation-tuning-reading) — Vegetation, land evaporation and the tuning: plants have no resistance in plan or code; vegetation makes the land evaporate more (question 290; branch `vegetation-tuning-reading`)
 
 A reading: code, records, saved output, papers. Nothing built or run; steps 8–10 stay paused. All of it: `docs/plans/vegetation-tuning-reading.md`; tool `tools/vegetation_evaporation.py`.
