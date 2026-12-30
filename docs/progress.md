@@ -14280,6 +14280,10 @@ What each letter means, as it was put to the owner:
 - So at T42 published values are 9 to 14 h (order 4 to 10); 12 h lies inside, 2.4 h far outside, PlaSim's divergence time (1.4 h) excepted. At T21 6 to 20 h (vorticity in PlaSim 26 h). Times on a coarser grid are mostly the same or longer; none of these models has one time for all grids. The advisor's memory of the GFDL core (0.1 day at every grid) could not be checked.
 - **Coordinator's recommendation to the owner, changed by this:** 12 h on both grids, on trial; at T21 the start run with the repairs (already in the plan) reads the land harm again.
 
+**30 Dec 18:30, the whole tuning plan goes to the owner** (`tuning-plan` 1ecb97a, docs/plans/earth-tuning.md; read in full by me, nothing loosened). **420, advisor: no objection.** Agreed: limit 1.14 for the last three waves at 200 hPa (mean of the two read years, set before the start run); start run from the end of the long test's own 12 h run; a 2.4 h twin of the T21 start state; T21 goes back to 2.4 h by the old frozen "clear harm" rule, unchanged (the advisor withdraws the looser wording of 419), and then the owner is asked with both facts.
+- Sentence questioned by the advisor and checked in clear-sky-split.md: it stands. Against the SAME gases the formula sends out 3.7 W/m2 too little; against the gases the Earth really has (with ozone) 3.4 too much. The plan names formula and ozone separately, so "too little" is right there.
+- Three questions to the owner: the plan as written with the three repairs; T42 12 h and a 10 min step on trial; T21 12 h on trial. Advice of both: yes to all. Computing 3.1 days, 3.6 with a second round; 4 to 5 days by the calendar. **Nothing starts before the owner's word.**
+
 ## 2026-12-24 (vegetation-tuning-reading) — Vegetation, land evaporation and the tuning: plants have no resistance in plan or code; vegetation makes the land evaporate more (question 290; branch `vegetation-tuning-reading`)
 
 A reading: code, records, saved output, papers. Nothing built or run; steps 8–10 stay paused. All of it: `docs/plans/vegetation-tuning-reading.md`; tool `tools/vegetation_evaporation.py`.
