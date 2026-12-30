@@ -14495,6 +14495,15 @@ What each letter means, as it was put to the owner:
 
 **31 Dec, early, radiation table: C1 MISSED ITS TEST 4 A SECOND TIME; stopped, goes to the owner (question 429)** (tcm-wt-lwtable, local commit 0a62ca0). Fresh draw: 1.17 outgoing, 1.66 W/m2 downward, limit 1.0; no seen column read. As information, announced beforehand: line by line the published table is off by 1.76 / 4.41 on the same columns, the new form by 1.83 / 4.15, so the yardstick is itself worse than the limit. Ways: A end the line; B record the miss, do the two owed checks, read the seen columns once, C1's frozen stop decides, any miss ends the line. Coordinator leans to B. Answer needed by the evening of 1 January.
 
+**Question 429: advice of the advisor to the owner, 31 Dec (verbatim; the owner decides):**
+> My advice is B, as yours, and I say why in the owner's terms: the test asked "is the combined form as good as the full table", and the answer is no by 0.17 and 0.66. But the numbers announced beforehand show the full table is itself off the exact calculation by 1.76 and 4.41 on the same columns, and form b by 1.83 and 4.15: against the truth, b is about as good as the table it was measured against. The judged rows are against the truth. So the yardstick answered a question that is not the one the rows ask, and one reading of the seen columns under C1's frozen stop answers the right one for an hour or two of work. No judged rule moves; test 4 stays recorded as missed twice; any miss of the stop ends the line.
+> What I will also tell the owner, against B:
+>  - a test written beforehand is set aside after two misses. That is only in order because it is not a judged row, because the reason is in numbers that were announced before the draw, and because what follows is stricter, not looser (the frozen stop on the seen columns, read once).
+>  - b is NOT better than the table everywhere: at 20-40 kg/m2 the outgoing heat is 3.27 against the table's 1.27 (10 columns). That is the range where today's scheme and the earlier attempts failed, and it speaks for your worry about the two narrow rows.
+>  - shrinking 826 terms to 48 adds its own error, and the odds are now below two in five; your one in four as a guess.
+> Conditions for B, please: the check of how far up the carried vapour holds, and the code review, are finished BEFORE the reading; the reading is made once; nothing is changed between this message and the reading except what those two checks force, and such a change is named.
+> If the owner chooses A, the hours go to the planet runs and the reserve, and items 3, 4 and 6 are recorded as waiting for a radiation scheme that does not exist yet.
+
 ## 2026-12-24 (vegetation-tuning-reading) — Vegetation, land evaporation and the tuning: plants have no resistance in plan or code; vegetation makes the land evaporate more (question 290; branch `vegetation-tuning-reading`)
 
 A reading: code, records, saved output, papers. Nothing built or run; steps 8–10 stay paused. All of it: `docs/plans/vegetation-tuning-reading.md`; tool `tools/vegetation_evaporation.py`.
