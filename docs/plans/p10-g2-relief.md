@@ -763,6 +763,43 @@ The amplitude is measured with a reviewed tool, on Earth only. The counts of thi
 
 **Once:** one form, one fit on Earth, seeds 1 to 3 once with a frozen program, pictures at the nine fixed places and one close-up of a coast per seed at the place with the most specks today. If it misses, it is recorded and the owner sees the pictures. **Price:** about 1 h of work **[e]**, under 15 minutes of computing at 2 threads.
 
+### Coast specks, measured (seeds 1 to 3, one round; 2026-12-30)
+**Not passed.** Seeds 1, 2, 3 miss three, five and four rows. Every one is the texture's miss: **the base alone meets every row on every seed.** Frozen program `toyclim11` (sha256 5de2bfbb…) and count tool (3efecbe3…); its twelve made shapes came out as wanted with the frozen version (the eleven, and an islet across 0° E added after the second review).
+That review found: teeth of one pixel towards east and west count only up to 26° of latitude (words above made exact, count unchanged); pieces lying across 0° E could be lost (mended; none was, Earth's and today's numbers and so the limits are the same to the last digit); the close-ups were chosen by all four counts (now by specks, as written).
+Texture factors, fitted once on Earth: 0.970 and 1.162, settled (check 0.999 and 0.975).
+
+| per 1000 km (number) | limit | seed 1: base; today → new | seed 2: base; today → new | seed 3: base; today → new |
+|---|---|---|---|---|
+| islets | ≤ 0.562 | 0.150; 0.721 → **0.822 missed** (186) | 0.108; 0.994 → **0.993 missed** (204) | 0.220; 0.996 → **1.088 missed** (223) |
+| teeth | ≤ 2.382 | 2.111; 3.160 → **2.854 missed** (646) | 2.228; 4.314 → **3.349 missed** (688) | 2.322; 3.585 → **3.361 missed** (689) |
+| ponds | ≤ 0.253 | 0.137; 0.280 → 0.199 met (45) | 0.118; 0.668 → **0.389 missed** (80) | 0.108; 0.347 → 0.239 met (49) |
+| notches | ≤ 2.356 | 2.034; 3.249 → **3.141 missed** (711) | 1.885; 4.213 → **3.568 missed** (733) | 2.141; 3.551 → **3.512 missed** (720) |
+| winding | 1.418 to 2.216 | 1.748; 2.182 → 2.109 met | 1.739; 2.739 → **2.415 missed** | 1.776; 2.387 → **2.278 missed** |
+| teeth and notches, lower limits | ≥ 0.953, ≥ 0.943 | met | met | met |
+| rows of round three | none worse | met | met | met |
+
+*Rows of round three against today:* all rows met stay met; own outlines on land of seed 1 go from 1.103 (missed) to 1.099 (met). No missed row gets worse by more than 0.8 % (own outlines on seed 3, 1.254 to 1.264).
+*Land slope:* 90 % is 0.0223, 0.0160, 0.0184 (today 0.0220, 0.0158, 0.0182), 50 % is 0.0079, 0.0059, 0.0066 (0.0075, 0.0058, 0.0063). The feared conflict did not show: the slopes got slightly steeper, because the fit made the texture above 500 m 6 % stronger. But the coast limits are not met here, so it is still not shown that both can be had together.
+
+| printed | seed 1 | seed 2 | seed 3 |
+|---|---|---|---|
+| one-pixel islets; teeth; ponds; notches | 77; 283; 17; 315 | 77; 317; 40; 323 | 84; 288; 22; 310 |
+| far islets; far ponds: today → new | 47 → 51; 16 → 6 | 83 → 86; 57 → 45 | 41 → 49; 23 → 17 |
+| heights at T42 against today: rms; largest [m] | 3; 26 | 4; 25 | 4; 25 |
+| land share: today, new | 0.278, 0.277 | 0.315, 0.316 | 0.307, 0.307 |
+| T42 cells that change side | 23 | 33 | 34 |
+
+*Earth's own map in the new form against ETOPO:* islets 1.77 (0.45), teeth 4.37 (1.91; before 6.28), ponds 0.77 (0.20; before 1.76), notches 4.63 (1.89; before 6.21), winding 2.81 (1.77; before 3.59).
+
+**Cause of what is left.** The form does its work where it applies: the area that the texture moves across sea level falls from 0.95, 1.39, 1.08 % of the globe to 0.59, 0.81, 0.69 %, and on low flat ground the clutter goes. But most islets do not come from there.
+Of all islets, near and far, 59, 70 and 65 % (139, 205, 176) stand on a base **deeper than 500 m**, where the texture is unchanged by the form; today they were 104, 168, 138. There the table gives continental crust 560 to 880 m rms, for the same reason as at sea level: the steps between continent and deep sea are in it. Tops of such texture come out of the water.
+That they grew fits with the higher land factor (0.912 to 0.970); not tested by itself. The text of the checkpoint had looked at the texture only between −500 and +500 m and did not foresee this.
+
+**Figures**, all looked at. `docs/figures/P10/g2/specks_closeup_seed1.jpg`, `_seed2`, `_seed3` (20° × 30° where today has the most specks; today, new): seed 1 hardly changes (30 specks, 32), the small islands on the greenish slopes stay; seed 2, a low plain sprinkled with ponds and islands, becomes a smooth plain with a few lakes (64 to 34); seed 3, a frayed flat coast becomes one calm line (30 to 11).
+`specks_closeup_seed2_teeth.jpg` (the west coast with the teeth): almost as before (21 teeth and notches, 20); these come from the base's own ragged step. `specks_seed1.jpg`, `_seed2`, `_seed3` (the nine fixed places; today, new, Earth): at this scale hardly a difference; the dimples on the plains stay.
+
+**State:** `--near-sea` stays a trial key of `world remap`, off; `generate --fine` is unchanged. No second round.
+
 ## 9. Questions for the owner (at this checkpoint; question 120 in `docs/progress.md`)
 
 1. The raster's bounds (section 2): f = 0 (no invented extremes; hexagonal plateaus at local peaks until steps b–c), free

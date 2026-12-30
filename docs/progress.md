@@ -14751,3 +14751,14 @@ Without `--fine` nothing changes. Worlds made before can be made again with one 
 - **Per 1000 km of coast, seeds 1 / 2 / 3 against Earth:** islets 0.72 / 0.99 / 1.00 (0.45), teeth 3.16 / 4.31 / 3.59 (1.91), ponds 0.28 / 0.67 / 0.35 (0.20), notches 3.25 / 4.21 / 3.55 (1.89).
 - **Texture near sea level (Earth's map):** 159 to 215 m rms between −200 and +200 m; Earth away from steps 53 to 90 m.
 - **Waits:** form and limits, `docs/plans/p10-g2-relief.md`, section 8g, for the coordinator's yes.
+
+## 2026-12-31 (coast-specks) — P10 G2: coast specks, the one round: not passed (branch `coast-specks`)
+
+**In plain words:** near sea level the bumpiness now has the strength measured on Earth. Low flat coasts became calm, ponds became fewer by 29 to 42 %. But small islands did not become fewer: most of them are tops of the bumpiness on sea floor deeper than 500 m, which this change does not touch. By the limits it fails. It stays switched off.
+
+- **Form and limits** approved by the coordinator before the round (30 Dec, 23:37). Texture fitted once on Earth, 0.970 / 1.162, settled. Seeds 1 to 3 once.
+- **Per 1000 km, new, seeds 1 / 2 / 3 (limit; today):** islets 0.82 / 0.99 / 1.09 (0.562; 0.72 / 0.99 / 1.00) missed; teeth 2.85 / 3.35 / 3.36 (2.382; 3.16 / 4.31 / 3.59) missed; ponds 0.20 / 0.39 / 0.24 (0.253; 0.28 / 0.67 / 0.35) missed on seed 2; notches 3.14 / 3.57 / 3.51 (2.356; 3.25 / 4.21 / 3.55) missed; winding 2.11 / 2.42 / 2.28 (at most 2.216) missed on seeds 2 and 3.
+- **The base without texture meets every one of these rows on every seed,** so all misses are the texture's.
+- **Rows of round three:** none worse; land slopes 1 to 5 % steeper than today.
+- **Cause of the islands left:** 59, 70, 65 % of them stand on a base deeper than 500 m, where the texture's table still holds the steps between continent and deep sea.
+- Table, causes, pictures: `docs/plans/p10-g2-relief.md`, section 8g, "Coast specks, measured". Next: a text for the plains.
