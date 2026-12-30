@@ -311,6 +311,400 @@ met both targets; after the review fixes of 2026-12-20 (the cap a strict bound) 
 and 2026-12-20. Off
 by default until the owner has seen them.
 
+## 8f. The plate tiles that show through (question 413): method, pass rule, trial (2026-12-30)
+
+The owner saw the hexagons in the fine relief of generated worlds (`docs/figures/P10/hexagons_seed1_fine.png` on the coordinator's branch). Method, order,
+pass rule and number of rounds are the advisor's answer to question 413 (30 Dec). **This section was committed before any number of the new method was computed.**
+
+**Method.** 1. *Base:* the tiles' values are values at the tile centres, interpolated with positive weights that sum to one, about one tile wide. No mean of a tile
+is kept, so there is no bound and no overshoot. 2. *Shift:* the position at which height and crust type are looked up is moved everywhere by a smooth
+noise field, wavelengths from about three tiles down to one, size about 0.4 tile, steepness below one, so that nothing folds. 3. *(later)* Means are put back over
+areas of about two tiles (470 km); water volume and sum of heights stay exact. 4. *(later)* The texture's mean is held over the same areas; its size is fitted once more on Earth.
+What is steep stays steep: if the picture looks like soft blobs, the weights are made narrower. **No blur to meet the count.**
+
+**Pass rule** (as answered; for the finished method, seeds 1 to 3, after a code review):
+
+| row | limit |
+|---|---|
+| steep pixels on tile edges against chance (`tools/g2_grid_test.py`), all edges, land and sea | at most 1.10 |
+| **added 2026-12-30 by the advisor (414):** the same count on the outlines the method itself draws, interior part (both sides the same crust type), land and sea | at most 1.10 |
+| spectrum at the tile wavelength d and at d/2 | within 0.08 decades of its fit |
+| land slope at 50 % and 90 %; slope of the spectrum over 56 to 470 km | not below today's value of the same seed by more than 10 % |
+| highest and lowest 1 % of the heights | not pulled in by more than 300 m |
+| heights cut to T42, before and after | rms difference and land fraction printed |
+| means over the 470 km areas | within 1 m |
+| Earth's tile means through the new steps, against ETOPO | printed as a record, no pass row |
+| pictures at three fixed places a seed: old, new, Earth at the same scale | the owner's look decides the switch-over |
+
+At most two rounds after the first trial, then stop and record; a third only if the second is below 1.3 with a named cause for the rest.
+
+**Trial** (items 1 and 2 only, seed 1, key off by default): the picture above, old beside new, and the three edge counts. It goes on only if the count of all edges, land and sea, falls
+well below 1.5. Steps b and c hold the tile means **of the new base**, as they do after the coasts step; items 3 and 4 are not built.
+
+**Remarks of the worker, before the trial; they change nothing in the rule.**
+- The count knows only the straight edges of the tiles. Tiles whose outlines merely wander would pass it and could still look like tiles. So the
+  same count is printed for information on the *shifted* outlines (which tile the shifted position falls into); interior outlines should then be near 1.
+- Today's land slope contains the cliffs on the tile edges, so the row "not below today's by more than 10 %" is strict for a method that removes them, not easy.
+
+### Trial, measured (seed 1, after step c; `relief/centres.rs`, `world remap --centres`)
+Weights w ∝ exp(−d²/2σ²); σ in tile spacings. A single shift with steepness below one (0.9) reaches 0.40 tile at most but only 0.12 rms. Twelve shifts in a row, each with its own noise and none
+steeper than 0.9, reach 0.39 rms; none can fold, so neither can all together (but they can stretch a tile until its neck is thinner than a pixel, see the second form's table). That is an addition of the worker to item 2. Six combinations were computed; the sixth, σ 0.35 with 4 shifts (0.23 tile rms), gave 1.15 / 1.24. The best was picked on this one seed.
+
+| | today | σ 0.50, 1 shift | σ 0.35, 1 | σ 0.25, 1 | σ 0.35, 12 | **σ 0.25, 12** |
+|---|---|---|---|---|---|---|
+| all edges, land / sea | 1.99 / 2.03 | 0.93 / 1.08 | 1.19 / 1.45 | 1.55 / 1.75 | 1.05 / 1.05 | **1.10 / 1.08** |
+| margin edges | 15.6 / 16.9 | 7.6 / 8.2 | 10.8 / 13.1 | 12.2 / 16.0 | 6.2 / 8.2 | 6.0 / 8.8 |
+| interior edges | 1.22 / 0.94 | 0.75 / 0.48 | 0.89 / 0.49 | 1.09 / 0.64 | 0.77 / 0.52 | 0.76 / 0.56 |
+| base without texture, all edges | 2.03 / 2.07 | 0.98 / 1.21 | 1.22 / 1.53 | 1.57 / 1.79 | 1.05 / 1.05 | 1.09 / 1.09 |
+| *shifted* outlines, all edges | – | 0.96 / 1.11 | 1.21 / 1.57 | 1.67 / 2.05 | 1.41 / 1.65 | 1.74 / 1.95 |
+| *shifted* outlines, interior | – | 0.78 / 0.48 | 0.93 / 0.49 | 1.23 / 0.73 | 1.07 / 0.58 | 1.18 / 0.73 |
+| land slope 50 / 90 % | 0.0088 / 0.0241 | 0.0080 / 0.0161 | 0.0085 / 0.0185 | 0.0086 / 0.0211 | 0.0086 / 0.0199 | 0.0087 / 0.0228 |
+| heights at 1 / 99 % [m] | −6436 / 4882 | −6250 / 3525 | −6309 / 3987 | −6356 / 4353 | −6311 / 3970 | −6364 / 4301 |
+| spectrum at d, d/2, land | −0.03, −0.05 | +0.11, −0.04 | +0.05, −0.06 | +0.06, −0.07 | +0.09, −0.03 | +0.08, −0.02 |
+| spectrum at d, d/2, sea | −0.08, −0.07 | +0.08, −0.02 | +0.02, −0.04 | +0.03, −0.05 | +0.10, −0.03 | +0.11, −0.01 |
+| land share; water [10⁹ km³] | 0.286; 1.632 | 0.270; 1.587 | 0.276; 1.601 | 0.279; 1.611 | 0.277; 1.599 | 0.280; 1.609 |
+| one-pixel islands / all land pieces | 168 / 425 | 153 / 340 | 174 / 397 | 197 / 520 | 164 / 421 | 220 / 554 |
+
+- **Wide weights meet the count by blur** (90 % slope −33 %, highest 1 % −1360 m). Narrow weights with one shift do not meet it: the shift is too small. Narrow weights with twelve shifts do both, on this seed: 90 % slope −5 %.
+- **Not met yet, as information:** highest 1 % lower by 580 m (limit 300) and the sea-floor spectrum at d, +0.11 (limit 0.08). Items 3 and 4 are not built.
+- **The steps are still tile outlines, now wandering:** on the shifted outlines the count is 1.74 / 1.95. The pass row cannot see that; the picture must be judged for it.
+- Key off: all 11 output files of `world remap` are byte-identical to those made before.
+- Figures `docs/figures/P10/g2/tiles_trial_seed1.jpg` (today and trial) and `tiles_trial_variants_seed1.jpg`, looked at: the hexagons are gone from ranges, margins and the plateau, and fronts stay sharp.
+  New faults: the base looks crumpled in places, with crease-like spurs beside ranges; single tiles remain as blobs of tile size; the dimples of the texture are as before. σ 0.50 is soft blobs.
+
+### Second form of the trial: noise on the distance (414), fixed before its first number (2026-12-30)
+**Rows.** The row added above was set after the first trial and before this one; known when it was set: the picked variant (σ 0.25, 12 shifts) has 1.18 on land and 0.73 at sea. Margins are left out of it on purpose: a margin is a real step (Earth's own margins count
+4.3 in this statistic). The limits of 300 m and 0.08 decades do not move; the picked variant misses both.
+
+**Form.** Tile k is as far from a point p as d'_k(p) = |p − x_k| + b tanh(a n_k(p) / b), n_k gradient noise of its own for every tile, rms 1, taken at p; the tile with the smallest d' owns p. Cortial et al. (2019, section 3)
+"warp the geodetic distances to the centroids using a simple noise function", without a formula or numbers; the form is mine. b = 0.45 of the smallest spacing of two centres, so that every tile keeps its own centre and none can
+vanish. Heights and crust type from the same weights w_k ∝ exp(−d'_k² / 2σ²), Σ w = 1, σ = 0.25 tile as in the narrow variant. Noise: lattice 1.5 tiles (wavelengths up to three tiles) and three halvings, amplitudes falling by g each.
+
+**Variants, no others will be computed:** A: a = 0.2 tile, g = 0.5. B: a = 0.3, g = 0.5. C: a = 0.4, g = 0.5. D: a = 0.3, g = 0.7 (more of the short waves).
+**Which one is shown beside the twelve shifts:** the one with the smallest a (B before D) whose count of all edges is at most 1.10 on land and sea; if none, the one whose larger value is lowest. All four are reported.
+**Also counted:** tiles whose owned area falls into several pieces, the area in the detached pieces, tiles without a pixel, the smallest owned area.
+
+### Second form, measured (seed 1, after step c; all four variants)
+| | today | 12 shifts, σ 0.25 | A | B | **C (shown)** | D |
+|---|---|---|---|---|---|---|
+| all edges, land / sea | 1.99 / 2.03 | 1.10 / 1.08 | 1.35 / 1.53 | 1.23 / 1.34 | **1.16 / 1.25** | 1.26 / 1.37 |
+| margin edges | 15.6 / 16.9 | 6.0 / 8.8 | 10.3 / 13.5 | 8.8 / 11.6 | 7.9 / 10.6 | 9.2 / 11.9 |
+| interior edges | 1.22 / 0.94 | 0.76 / 0.56 | 0.92 / 0.61 | 0.84 / 0.58 | 0.79 / 0.57 | 0.84 / 0.59 |
+| base without texture, all edges | 2.03 / 2.07 | 1.09 / 1.09 | 1.38 / 1.55 | 1.25 / 1.36 | 1.18 / 1.26 | 1.28 / 1.38 |
+| own outlines, all | – | 1.74 / 1.95 | 1.66 / 1.98 | 1.66 / 1.93 | 1.63 / 1.89 | 1.64 / 1.84 |
+| **own outlines, interior (limit 1.10)** | – | **1.18** / 0.73 | 1.17 / 0.69 | 1.15 / 0.68 | **1.11** / 0.66 | 1.06 / 0.64 |
+| land slope 50 / 90 % | 0.0088 / 0.0241 | 0.0087 / 0.0228 | 0.0086 / 0.0211 | 0.0086 / 0.0215 | 0.0087 / 0.0219 | 0.0087 / 0.0226 |
+| heights at 1 / 99 % [m] | −6436 / 4882 | −6364 / 4301 | −6355 / 4248 | −6353 / 4200 | −6352 / 4164 | −6353 / 4196 |
+| spectrum at d, d/2, land | −0.03, −0.05 | +0.08, −0.02 | +0.11, −0.05 | +0.12, −0.04 | +0.12, −0.03 | +0.08, −0.05 |
+| spectrum at d, d/2, sea | −0.08, −0.07 | +0.11, −0.01 | +0.05, −0.03 | +0.06, −0.02 | +0.07, −0.02 | +0.04, −0.03 |
+| one-pixel islands / all land pieces | 168 / 425 | 220 / 554 | 184 / 514 | 198 / 528 | 218 / 571 | 267 / 629 |
+| tiles in several pieces; detached pieces; their area | 0 | 911; 1031; 0.15 % | 351; 370; 0.06 % | 1393; 1640; 0.42 % | 2562; 3339; 1.09 % | 4561; 6770; 1.56 % |
+| smallest / largest owned area [mean tile]; tiles lost | – | 0.07 / 3.6; 0 | 0.18 / 2.1; 0 | 0.08 / 2.4; 0 | 0.03 / 2.6; 0 | 0.10 / 2.2; 0 |
+
+- **No variant of the second form reaches 1.10 on all edges.** C is shown by the rule fixed before. More noise lowers the count but breaks tiles: at C a quarter of the 10 242 tiles own a detached piece (mostly a pixel or two), at D 45 %. More short waves (D)
+  help the own-outline row and the slope, not the straight-edge count.
+- **Own outlines, interior:** C misses the new row by 0.01 on land (1.11), D meets it (1.06), the twelve shifts miss it (1.18).
+- Both forms miss the 300 m of the highest 1 % (−580 m shifts, −720 m C). The spectrum at d: the shifts miss at sea, C on land.
+- Key off: 11 of 11 output files byte-identical; the twelve shifts repeat byte for byte with the new code.
+- Figures `tiles_trial2_seed1.jpg` (today, twelve shifts, C) and `tiles_trial2_variants_seed1.jpg` (A, B, D), looked at: C has none of the creases and spurs of the shifts; fronts are sharp and frayed, the base
+  looks the most natural of the three. Against it: the long front at the right still runs along the tiles' line, only ragged; the one-tile lake in the high plateau has nearly vanished (its tile lost area); D and B show grains at the fronts. The
+  dimples of the texture are the same in all.
+- Reading, not proven: the noise of the distance moves an outline only across, at most about half a tile, and an outline stays where it was on average; the shifts carry it further. That is why the straight-edge count stays higher.
+
+### The finished method and round one (415), fixed before its first number (2026-12-30)
+The distance form C (σ 0.25 tile, noise 0.4 tile, g 0.5) goes on; the twelve shifts are dropped, their numbers stay above and their code is taken out. The pass rule is unchanged. **One size of each thing, no picking; seeds 1 to 3 are judged together.**
+
+**Order of the steps:** shift, distance form at the shifted place, means and spread over the areas (step a); texture (b); erosion (c).
+
+1. **One long shift.** p' = p + δ(p), one octave of gradient noise, lattice 3.5 tiles (wavelengths 3.5 to 7 tiles), **0.35 tile rms**, no chain. Weights, owner, crust type and ages are taken at p'.
+   *Does 0.35 fit under a steepness of 0.9?* Steepness grows as size / wavelength. Tried on the noise alone, twelve noise seeds, no world: with a lattice of 3 tiles 0.9 is reached at 0.32 to 0.34 tile rms (too short),
+   with 3.5 tiles at 0.36 to 0.41, with 4 at 0.43 to 0.48. So 3.5 is the shortest lattice (in halves of a tile) that allows 0.35. If a world's noise allows less, the shift is made smaller there and that is reported.
+2. **Item 3, mean and spread over the areas.** Areas: the pixels nearest to each centre of the icosphere one level coarser (2562 areas, 470 km apart). Wanted in every area: mean and standard deviation of the tiles' values over the area's
+   pixels, each pixel with the value of its nearest tile. D = base minus a smooth field that takes the area means out; z = G D + a smooth field that puts the wanted means in. Smooth: linear in the triangles between the area centres, as `means.rs`
+   does for tiles. The gain G is made of one number per area in the same way, each number between 1 and 3 and changed by (wanted / found) spread, 30 rounds. Then z is cut to the lowest and highest tile value of the world and the means are put
+   back, in turn, until both hold to 0.001 m. An area that would need a gain below 1 or above 3 keeps its difference; how many is printed. The bound holds for the base; the texture lies on top, as today.
+   *Sum of heights:* exact through all steps, as today. *Water:* today's fine map does not hold the water exactly either (measured on seeds 1 to 3: 0.6 % more than the tiles, 0.6 % after step c); that is the unbuilt step d, which solves the sea level. Printed beside the tiles' value, not mended here.
+3. **Item 4, texture.** Its mean, and the means after erosion, are held over the same areas. Its first lattice is one tile, not two: with means held over 470 km the longer waves would no longer be taken out, and those are the tiles' own relief.
+   **Size, fitted once on Earth:** one factor for continental and one for oceanic crust on the existing table (`EARTH_CONTINENTAL`, `EARTH_OCEANIC`), so that Earth's map after step b has ETOPO's power (both at 0.25°) at 56 to 235 km, in patches of 48 × 48 points
+   that are at least 90 % land (continental factor) or sea (oceanic factor) in ETOPO. The map is linear in the factor, so two maps give the answer. *Settled* means: both factors between 0 and 2, and the run with them within 5 % of ETOPO's power. If not: stop and report.
+4. **Three places a seed** (40° of latitude by 60° of longitude; centre latitude, longitude), chosen by a rule on the tile values alone: the window nearest to 75 % land (seed 1: the one shown so far); the one around the highest tile between 50° S and 50° N; the one with the most
+   one-tile lakes and islands. Seed 1: (−5, 280), (0, 330), (20, 140). Seed 2: (0, 280), (−30, 240), (10, 210). Seed 3: (−30, 200), (40, 130), (30, 170). Earth: (−20, 290) Andes, (30, 90) Tibet, (0, 120) Malay Archipelago.
+5. **Printed beside the rule.** *One-tile things:* a tile whose neighbours all lie on the other side of sea level (seed 1: 19 lakes, 20 islands; seed 2: 5, 28; seed 3: 8, 24). One survives if, among the pixels its tile owns, those on its own side of sea level make up at least a quarter of a
+   mean tile. Also: one-pixel islands, tiles in several pieces, tiles without a pixel, heights cut to T42 (rms difference, land fraction), Earth's tile means against ETOPO.
+
+### Round one, measured (seeds 1 to 3, after step c, one result; `tools/g2_tiles_round.py`)
+**Not passed.** Every seed misses at least two rows, and item 3 as fixed above has a fault of its own (below). Texture on Earth: factors 0.528 (continental) and 0.972 (oceanic), settled (check 1.000 and 0.962 of ETOPO's power; `docs/tuning.md`).
+
+| row | limit | seed 1: today, new | seed 2 | seed 3 |
+|---|---|---|---|---|
+| steep on tile edges, all, land | ≤ 1.10 | 1.99, 1.04 | 1.88, 1.02 | 1.92, 0.98 |
+| same, sea | ≤ 1.10 | 2.03, 1.07 | 2.11, 1.06 | 2.07, 1.08 |
+| own outlines, interior, land | ≤ 1.10 | 1.04 | 1.04 | 1.09 |
+| same, sea | ≤ 1.10 | 0.74 | 0.77 | 0.61 |
+| spectrum at d, land | within 0.08 | −0.03, +0.07 | +0.14, **+0.10 missed** | +0.11, **+0.14 missed** |
+| spectrum at d, sea | within 0.08 | −0.08, +0.07 | −0.14, +0.07 | −0.14, +0.08 (0.077) |
+| spectrum at d/2, land; sea | within 0.08 | −0.02; −0.01 | 0.00; +0.01 | 0.00; 0.00 |
+| land slope, 50 % | ≥ 0.9 × today | 0.0088, **0.0057 missed** | 0.0069, **0.0041 missed** | 0.0076, **0.0045 missed** |
+| land slope, 90 % | ≥ 0.9 × today | 0.0241, 0.0273 | 0.0179, 0.0194 | 0.0202, 0.0236 |
+| slope of the spectrum, land; sea | ≥ 0.9 × today | 3.61, 4.03; 3.43, 3.72 | 3.38, 3.67; 3.51, 3.85 | 3.47, 3.85; 3.40, 3.75 |
+| lowest 1 % [m] | ≤ today + 300 | −6436, −6435 | −6319, −6318 | −6932, −6902 |
+| highest 1 % [m] | ≥ today − 300 | 4882, **4517 missed** (−364) | 3971, **3611 missed** (−359) | 5125, 5137 |
+| means over 470 km, largest error [m] | ≤ 1 | < 0.0001 | < 0.0001 | < 0.0001 |
+
+| printed | seed 1 | seed 2 | seed 3 |
+|---|---|---|---|
+| heights cut to T42: rms difference [m]; land share today, new | 188; 0.258, 0.257 | 172; 0.292, 0.290 | 184; 0.287, 0.285 |
+| land share: tiles, today, new | 0.277, 0.286, 0.277 | 0.319, 0.328, 0.318 | 0.308, 0.319, 0.309 |
+| water [m over the globe]: tiles, today, new | 3180, 3201, 3181 | 2955, 2974, 2962 | 3211, 3232, 3216 |
+| one-tile lakes; islands of the history, still there | 17 of 19; 17 of 20 | 4 of 5; 24 of 28 | 7 of 8; 18 of 24 |
+| one-pixel islands / all land pieces: today, new | 168 / 423, 79 / 265 | 237 / 557, 106 / 339 | 207 / 510, 90 / 349 |
+| tiles in several pieces (share of the globe); without a pixel; smallest owned area [mean tile] | 2690 (1.1 %); 0; 0.015 | 2515 (1.1 %); 0; 0.037 | 2568 (1.1 %); 0; 0.019 |
+| shift: rms, largest [tiles]; steepness | 0.35, 1.04; 0.88 | 0.35, 0.94; 0.80 | 0.35, 0.93; 0.82 |
+| spread in the areas: wanted, before, after [m] | 1274, 1038, 1215 | 1223, 1016, 1188 | 1305, 1066, 1255 |
+
+(The pieces of land are joined round the globe here; the earlier 425 of seed 1 did not do that. Sum of heights: kept to 10⁻⁶ m.)
+Earth's tile means through the new steps against ETOPO (record): rms 335 m, median 142 m, 95 % 694 m, largest 3535 m; 366 of 10 242 tiles change sides of sea level; land 0.2865 in ETOPO, 0.2875 new.
+
+**The fault of item 3 (found in the picture of seed 3, place 1: a dead straight step in the open sea along 180°).** The two smooth fields, the one that takes the means out and the one that puts the wanted ones in, are exact solutions and swing from area to area
+where a front runs. They do not cancel. Along 20° S the base is a flat −5250 m; after item 3 it rises to −4503 m and then falls to the world's lowest value, −6111 m, within 1.5° of longitude, with a crease on the line between two area centres.
+How much (base, before texture): on seeds 1, 2, 3 5.5, 6.2, 5.8 % of the globe lies more than 100 m outside the range of all tiles within two rings (above 2.9 to 3.5 %, below 2.3 to 3.0 %; *corrected* with the tool: 4.5, 5.0, 5.5 % stood here, a column misread); 7.7, 9.7, 11.0 % of the globe lies on the world's lowest value, against 1.2, 2.1, 5.3 % of the tiles.
+Also, the promised 0.001 m on the bounds was not reached in 200 rounds: up to 24, 19, 19 m remain. So the rows met here are met by a map with false relief in it, and count as information only.
+Behind it is a conflict in the order itself: the shift moves a coast by 0.35 tile, which changes the mean of a 470 km area by up to 2.6 to 3.5 km; put back exactly by a smooth field, that must lift or press the ground around the front.
+
+**The other misses.** *Land slope at 50 %:* this is the texture. Today's median slope is 0.0069 to 0.0088, Earth's own at 0.25° is 0.0022, the new one 0.0041 to 0.0057. The fit on Earth halves the texture on land, the row asks for today's: both cannot be had. *Highest 1 %:* today's raster lies
+above the tiles' own 99 % value (seed 1: tiles 4607, today's raster 4828, new raster 4507; seed 2: 3873, 4101, 3643); against the tiles the new base loses 100 and 230 m. *Spectrum at d on land:* today's own value on seeds 2 and 3 is +0.14 and +0.11.
+
+**Figures** `docs/figures/P10/g2/tiles_round1_seed1.jpg`, `_seed2`, `_seed3` (today, new, Earth), looked at: the hexagon outlines are gone at all nine places; fronts and coasts look natural; the land between them is smoother than today, still rougher than Earth's plains. Faults: the straight step above; broad
+false swells and pits beside fronts (counted above); spiky coasts in places (seed 2, place 1, west); ranges have no direction, unlike Earth's.
+
+### Round two (416), fixed before its first number (2026-12-30); the second and last round
+Ruling: the gain is dropped. The coasts go back sideways, by an offset on each tile's distance; only the remainder goes into the heights. Noise, σ, areas, places, and the shift's size (0.35 tile rms) and the texture's lattice stay as in round one; the texture's size is fitted once more on Earth, by the same statistic.
+
+**Form of the offset.** The weights become w_k(p) ∝ exp(−d'_k(p)² / 2σ² + b_k + λ(p) z_k). The pixel belongs to the tile with the largest weight. Two parts:
+- **b_k, one number a tile:** moves the outline of the tile outwards or inwards all round, until the tile owns its proper area: Σ over the pixels of w_k × pixel area = the area of the pixels nearest to its centre. Each round b_k grows by ln(proper / owned), the known fixed-point form for this problem (Sinkhorn's). It acts on the squared distance, so without noise the outlines stay straight lines parallel to the old ones.
+- **λ(p), my addition, named here:** right areas are not enough. The long shift carries a coast across the border of a 470 km area with every tile whole, and the area's mean still changes. So the outlines between high and low tiles are moved a little further, smoothly from area to area: λ is linear in the triangles between the area centres, one number an area, each round grown by half of (wanted − found mean) / (area mean of the
+  variance of z under the weights). It moves a coast towards the sea where an area is too low, and does nothing where all tiles are alike. |λ| × (standard deviation of the tiles in reach of the area) is at most 8 (about one tile's width of moving). It takes back part of the shift near fronts; that is what the 1 m row costs.
+- Every height of the base is still a mean of tile values with positive weights that sum to one: this step cannot make false relief.
+
+**Stop.** At most 400 rounds; earlier when every tile is within 2 % of its proper area and every 470 km area within 1 m of its mean. "Areas reached" means: at least 99 % of the tiles within 5 %. If not reached, or a tile without a pixel, or detached pieces above 1.15 % of the globe (round one: 1.07 to 1.15 %): stop, as ordered.
+**A centre stays with its tile:** at the place whose shifted position is the centre x_k (found from the shift), tile k must have the largest weight. After every tenth round and at the end, b_k is raised where it does not, for all tiles until none is left; where that does not end in 200 passes, λ is halved in the areas around those tiles and it is tried again.
+**Remainder.** One smooth field, as `means.rs` makes it, brings every 470 km area to its mean exactly. Its largest value and its rms are printed. No gain, no cut to the world's bounds.
+
+**Amended before any map of the round (30 Dec, 17:30), after trials on made test worlds of 642 tiles with random heights (no generated world, no Earth):**
+- *The shift gets no divergence:* δ = p × ∇ψ, ψ one octave of gradient noise, instead of noise per axis. The old shift squeezed some tiles to half their area; giving them their area back pushed neighbours off their centres (1.6 to 4.7 % of the tiles stayed more than 5 % off). The new one carries areas along unchanged; on two test worlds none and one of the 642 tiles stay more than 5 % off then.
+  Size as before, 0.35 tile rms. Lattice 5 tiles instead of 3.5: with the noise alone, twelve seeds, a steepness of 0.9 allows 0.35 to 0.42 tile at 5, only 0.32 to 0.38 at 4.5.
+- *Quiet centres:* within 0.3 tile of a centre the noise on the distances falls smoothly to nothing. So a centre has a full spacing of room before a neighbour can own it.
+- *λ is needed, as expected:* with right tile areas alone the means on the test world stay off by up to 1030 m and the remainder is 224 m rms; with λ (limit 8) 573 m and 58 m rms. The 1 m of the stopping rule was not reached there: a remainder in the heights must be expected, and with it possibly a miss of the new row.
+- *Solver:* a step of λ divides by at least 0.05 of the variance of the tiles in reach. The raising of b is given up after 30 passes, not 200; λ is then halved around the tiles raised most (above 0.9 of the largest raise), b starts again from where it was, and λ stays below that there.
+- *After the code review:* the limit of λ of an area counts the largest spread its λ meets, also in the areas around; b changes by at most 2 a round; every weight falls to nothing between 1.2 and 1.6 tiles from its centre, inside the two rings
+  looked at (else a tile could come and go on the old straight lines); the halving acts on the limit. The three stop conditions are rows of the tool.
+
+**Rows.** All rows and limits as before. Two changes:
+- *New:* false relief, at most 0.5 % of the globe more than 100 m outside the range of all tiles within two rings of the owner; base before texture. **Today's value, printed first: 0.0 % on seeds 1, 2 and 3** (today's raster is bounded by the neighbours' values). Round one: 5.5, 6.2, 5.8 %.
+- *Land slope at 50 %, two rows:* the old one (≥ 0.9 × today), and the proposed one (at least Earth's own median, no further from Earth's than today's). **The owner has said yes to the new one (30 Dec, before round two was computed):** it is judged; the old one is printed beside it for good, and round one stays recorded as missed.
+
+### Round two stopped before its maps (2026-12-30): with the noise as fixed, the offsets tear the tiles
+**No map of seeds 1 to 3 was computed; round two is not used up.** The stop condition "tearing tiles more than today's 1.1 % of the area" is met already on Earth's moment, where the texture was to be fitted. Everything below was measured on Earth's heights (base, no texture), with one-off builds; the relief off by default is unchanged.
+"False" is the share of the globe more than 100 m outside the tiles' range (limit 0.5 %); "off" are tiles more than 5 % from their proper area (limit 1 % = 102 tiles). No centre and no tile was lost in any run.
+
+| on Earth | detached pieces (limit 1.15 %) | off | area mean before the remainder, worst [m] | remainder, largest / rms [m] | false |
+|---|---|---|---|---|---|
+| shift only, no offsets | 1.08 % | 9148 | 1409 | 2202 / 229 | 0.92 % |
+| b alone (right areas, no λ), noise seeds 0 / 1 / 2 / 3 | 1.91 / 2.03 / 1.95 / 1.93 % | 0 / 0 / 1 / 0 | 1346 / 1234 / 2201 / 1993 | 2175 / 214, 1967 / 216, 3632 / 217, 3059 / 214 | 0.81, 0.76, 0.74, 0.83 % |
+| λ limit 1; 2; 4 | 1.97; 1.99; 2.23 % | 0; 2; 18 | 1257; 1162; 966 | 2036 / 188; 1887 / 165; 1592 / 124 | 0.64; 0.49; 0.30 % |
+| **λ limit 8, as fixed for the round** | **2.78 %** | **225** | 618 | 1019 / 72 | 0.12 % |
+| λ 4, noise 0.3 tile instead of 0.4 | 0.89 % | 10 | 1009 | 1664 / 127 | 0.28 % |
+| λ 8, noise 0.3 | 1.26 % | 150 | 636 | 1052 / 74 | 0.12 % |
+| λ 4, noise 0.2 | 0.17 % | 1 | 1040 | 1713 / 130 | 0.27 % |
+| λ 8, noise 0.2 | 0.36 % | 82 | 675 | 1132 / 76 | 0.12 % |
+
+(The rows with noise 0.4 and λ 0, 4, 8 were also run without the quiet centres: 1.97, 2.33, 2.89 %, so these are not the cause.)
+
+- **Cause:** with noise of 0.4 tile a tile's edge is a fringe. An offset that lets a small tile grow back, or a large one shrink, widens the fringe into islands. Right areas alone double the detached share, on every noise seed. λ adds to it.
+- **Right areas alone do not bring the means back:** 214 m rms must still go into the heights, against 229 m with no offsets at all; the shift carries coasts across the borders of the areas with the tiles whole. λ does the work.
+- **The 1 m row and the row against false relief go together on Earth** from a λ limit of 2 upwards (0.49 %, 0.30 %, 0.12 %).
+- **What fits all three stop conditions on Earth:** noise 0.3 or 0.2 with λ limit 4 (also noise 0.2 with 8). That changes the noise, which the round keeps, so it needs a ruling. The price is not known: with less noise in the second trial (A, B) the count on the tile edges was higher (1.35 / 1.53 and 1.23 / 1.34 against 1.16 / 1.25), there without the long shift, which now carries fronts off the lines.
+- *Texture:* the two maps for the fit were made (λ 8, noise 0.4): factors 0.756 and 1.125. Not checked, not adopted, not logged as a value; the base will change. The factors in the code are still those of round one and do not belong to this base.
+
+### Round two goes on with one other pair (417), fixed before any seed was computed (2026-12-30)
+**Noise on the distances 0.3 tile rms (was 0.4), limit of λ 4 (was 8).** Found on Earth's heights alone, by the stop conditions, not by the edge count. No other size is tried after it: if the edge count misses because of the smaller noise, that is round two's result.
+All else as fixed in "Round two" and its amendment. The texture is fitted once more on Earth on this base, with one check run. If a stop condition breaks on a seed, the round is finished and that is reported as its result.
+*Added by the advisor:* the place of the largest remainder in the heights is printed for each seed, with one further picture there (today, new), centred on the nearest whole degree; within 20° of a pole the window is moved to the pole's edge. The three fixed places stay.
+
+### Round two, measured (seeds 1 to 3, after step c, one result; 2026-12-30)
+**Not passed.** On every seed at least five judged rows are missed. The three stop conditions hold on every seed. Frozen binary `toyclim8` (sha256 1b529071…). Texture fitted once on Earth, 0.851 and 1.162, settled (check 1.000 and 0.968; `docs/tuning.md`).
+Two reviews were run on this code (six and two findings, all mended). "Today, new" where today has a value.
+
+| row | limit | seed 1 | seed 2 | seed 3 |
+|---|---|---|---|---|
+| steep on tile edges, all, land | <= 1.10 | 1.99, 1.14 **missed** | 1.88, 1.13 **missed** | 1.92, 1.09 |
+| steep on tile edges, all, sea | <= 1.10 | 2.03, 1.15 **missed** | 2.11, 1.18 **missed** | 2.07, 1.20 **missed** |
+| steep on own outlines, interior, land | <= 1.10 | 1.08 | 1.15 **missed** | 1.17 **missed** |
+| steep on own outlines, interior, sea | <= 1.10 | 0.66 | 0.64 | 0.49 |
+| spectrum at d/1, land | within 0.08 | -0.0292, 0.14 **missed** | 0.14, 0.09 **missed** | 0.11, 0.10 **missed** |
+| spectrum at d/2, land | within 0.08 | -0.05, 0.0050 | -0.0240, -0.0176 | -0.05, -0.0077 |
+| spectrum at d/1, sea | within 0.08 | -0.08, 0.07 | -0.14, 0.05 | -0.14, 0.07 |
+| spectrum at d/2, sea | within 0.08 | -0.07, -0.0143 | -0.08, 0.0012 | -0.09, -0.0145 |
+| land slope 50 %, old rule, printed only | >= 0.9 x today | 0.0088, 0.0070 **missed** | 0.0069, 0.0053 **missed** | 0.0076, 0.0059 **missed** |
+| land slope 90 % | >= 0.9 x today | 0.0241, 0.0210 **missed** | 0.0179, 0.0151 **missed** | 0.0202, 0.0176 **missed** |
+| land slope 50 %, the rule (owner, 30 Dec) | >= Earth's 0.0022, no further from it than today | 0.0088, 0.0070 | 0.0069, 0.0053 | 0.0076, 0.0059 |
+| spectrum slope 56-470 km, land | >= 0.9 x today | 3.61, 3.84 | 3.38, 3.55 | 3.47, 3.57 |
+| spectrum slope 56-470 km, sea | >= 0.9 x today | 3.43, 3.67 | 3.51, 3.77 | 3.40, 3.75 |
+| lowest 1 % [m] | <= today + 300 | -6436, -6531 | -6319, -6416 | -6932, -7039 |
+| highest 1 % [m] | >= today - 300 | 4882, 4175 **missed** | 3971, 3155 **missed** | 5125, 4935 |
+| means over 470 km, largest error [m] | <= 1 | 0.0000 | 0.0000 | 0.0000 |
+| false relief, share of the globe | <= 0.005 | 0.00, 0.0252 **missed** | 0.00, 0.0243 **missed** | 0.00, 0.0253 **missed** |
+| stop: tiles more than 5 % off their area | <= 0.01 | 0.0035 | 0.0023 | 0.0019 |
+| stop: tiles without a pixel or their centre | <= 0 | 0.00 | 0.00 | 0.00 |
+| stop: detached pieces, share of the globe | <= 0.0115 | 0.0093 | 0.0097 | 0.0091 |
+
+| printed | seed 1 | seed 2 | seed 3 |
+|---|---|---|---|
+| remainder in the heights, largest [m] and where (lat, lon) | −3929 at (−2.4, 332.4) | +3688 at (−7.6, 240.6) | +3118 at (−2.4, 221.9) |
+| remainder, rms [m]; worst area mean before it [m] | 199; 2165 | 177; 2213 | 177; 1837 |
+| false relief, above / below the tiles' range | 0.8 / 1.7 % | 0.5 / 1.9 % | 0.7 / 1.8 % |
+| base outside the world's lowest or highest tile, at most [m] | 1892 | 1854 | 1668 |
+| highest 1 % [m]: tiles, today, new | 4607, 4882, 4175 | 3873, 3971, 3155 | 5060, 5125, 4935 |
+| one-tile lakes; islands still there | 17 of 19; 16 of 20 | 3 of 5; 23 of 28 | 6 of 8; 19 of 24 |
+| one-pixel islands / land pieces: today, new | 168 / 423, 165 / 406 | 237 / 557, 241 / 554 | 207 / 510, 177 / 469 |
+| tiles in several pieces | 2224 | 2307 | 2133 |
+| heights cut to T42: rms difference [m]; land share today, new | 144; 0.258, 0.258 | 139; 0.292, 0.291 | 138; 0.287, 0.286 |
+| land share: tiles, today, new | 0.277, 0.286, 0.278 | 0.319, 0.328, 0.316 | 0.308, 0.319, 0.307 |
+| water [m over the globe]: tiles, today, new | 3180, 3201, 3157 | 2955, 2974, 2937 | 3211, 3232, 3191 |
+
+Earth's tile means against ETOPO (record): rms 290 m, median 141 m, 95 % 627 m, largest 1891 m; 331 tiles change sides of sea level; land 0.286 in ETOPO, 0.284 new.
+
+**Causes.**
+- *The remainder is the price of the 1 m row, and it is high.* The generated worlds have ranges of 5 km beside sea floor of −6 km; Earth, on which the pair was found, is gentler (false relief 0.28 % there, 2.4 to 2.5 % here; the choice on Earth did not carry over). A front that the shift moves by 0.35 tile changes the mean of a 470 km area by up to 2 km. The outlines may not move back that far
+  (λ at its limit in 1805 to 1864 of the 2562 areas), and what is left is put into the heights beside the front. Measured on Earth, not on the seeds: a higher limit of λ lowers the remainder but tears the tiles.
+- *The 1 m row and the row against false relief are not both met.* As ordered, neither is moved.
+- *Edge counts, 90 % slope, spectrum at d, own outlines:* the noise is smaller and the coasts are drawn back towards the tiles' lines (reading, not separated by a run): 1.09 to 1.20 on the straight edges, against 0.98 to 1.08 in round one with its false relief. In the pictures the outline of the tiles is weakened, but on several long coasts still to be guessed.
+- *Highest 1 %:* also against the tiles' own values it now falls by 431, 718 and 125 m. The weights mix the edge of every high tile with its neighbours, and without the gain nothing gives that back.
+- *Median land slope:* met by the owner's rule; closer to Earth than today, still more than twice Earth's.
+
+**Figures** `docs/figures/P10/g2/tiles_round2_seed1.jpg`, `_seed2`, `_seed3`, and at the largest remainder `tiles_round2_worst_seed1.jpg`, `_seed2`, `_seed3`, looked at. Better than today: no clean hexagons, one-tile islands look less like cut-out discs. No straight step as in round one was seen. Against it: long coasts and the high range of seed 3, place 1, still run in tile-sized
+bends; the texture's dimples are as before. At the three worst places nothing looks broken at a glance, but the false heights are real: seed 1, a strait beside the high range is filled to a shallow sea; seed 2, a white summit stands at the coast where the tiles have none; seed 3, a pale shoal lies in the deep sea beside the range, and a summit is raised.
+
+### What the climate model would see (418), read from saved files (2026-12-30); a record, no pass row
+Asked: round one's base **before** its item 3, against today's map. **That base was not saved**, and the frozen program (`toyclim5`) has no switch to leave item 3 out, so it could not be made without a change of code. Nothing was run.
+What the files do hold is which tile owns every pixel there. Each pixel given its tile's height is that base with hard edges, a **stand-in**. Tested once where both exist (second trial C, seed 1, noise 0.4, no shift): T42 rms 233 m by the stand-in, 219 m true; largest −2701, −2227 m; area means rms 248, 231 m; ground 109 against 157 m. So its height numbers are about 6 % too
+high in rms and about a fifth too high at the largest; its ground numbers are too low by about a third and are not used.
+"Ground" is max(height, 0), what the model reads (before its own smoothing). Bases (no texture) are compared with today's base, finished maps with today's finished map. `tools/g2_tiles_seen.py`, not reviewed.
+
+| against today | round one before item 3, stand-in [estimate] | round one, base | round two, base | round one, finished | round two, finished |
+|---|---|---|---|---|---|
+| heights at T42, rms [m], seeds 1 / 2 / 3 | **369 / 365 / 389** | 180 / 166 / 172 | 128 / 125 / 126 | 188 / 172 / 184 | 144 / 139 / 138 |
+| largest [m], seed 1 (lat, lon) | −2885 (19, 151) | +1286 (28, 254) | +847 (−5, 332) | +1302 (28, 255) | +978 (−5, 333) |
+| seed 2 | −3056 (−25, 242) | −1421 (70, 16) | −856 (−13, 183) | −1335 (70, 15) | +919 (−19, 183) |
+| seed 3 | +2936 (−19, 186) | +968 (−69, 242) | −722 (−20, 336) | −1068 (−41, 121) | +764 (−3, 224) |
+| the same over today's land, rms [m] | 432 / 372 / 412 | 215 / 170 / 180 | 151 / 124 / 134 | 220 / 174 / 188 | 161 / 131 / 141 |
+| largest over land [m] | −2885 / −3056 / +2926 | −1208 / −1421 / −955 | −814 / −856 / −722 | −1250 / −1335 / −1068 | −871 / −891 / −710 |
+| ground at T42 over land, rms [m] | (223 / 179 / 226, too low) | 191 / 144 / 171 | 196 / 158 / 172 | 192 / 145 / 174 | 203 / 163 / 177 |
+| land share, today → new, seed 1 | 0.283 → 0.277 | → 0.276 | → 0.274 | 0.286 → 0.277 | → 0.278 |
+| seed 2 | 0.328 → 0.318 | → 0.319 | → 0.315 | 0.328 → 0.318 | → 0.316 |
+| seed 3 | 0.316 → 0.308 | → 0.307 | → 0.304 | 0.319 → 0.309 | → 0.307 |
+| T42 cells (of 8192) that change between mostly land and mostly sea | 342 / 281 / 341 | 295 / 284 / 339 | 239 / 249 / 302 | 287 / 271 / 351 | 234 / 245 / 303 |
+| means over 470 km against the tiles, rms [m] | 365 / 368 / 385 | 0 | 0 | 0 | 0 |
+| largest [m] | −2940 / +2777 / +3565 | 0 | 0 | 0 | 0 |
+| false relief [% of the globe] | 0 by construction | 5.5 / 6.2 / 5.8 | 2.5 / 2.4 / 2.5 | (base) | (base) |
+
+- **Without any putting back the heights at T42 differ from today's about twice as much as in round one** (about 350 m rms after the correction for the stand-in, estimated from one map), and up to about 2.5 km at single places.
+- **For the land and sea of the climate model it makes little difference:** 3.4 to 4.3 % of the globe changes sides at T42, against 2.7 to 3.5 % in rounds one and two. The land share is the tiles' own within 0.001 in the stand-in.
+- The mean height of the world moves by +3, −6 and −2 m in the stand-in; "the world's sums stay exact" would still have to be built.
+- *Today's map is itself not the tiles:* its area means differ from the tiles' by 82 to 84 m rms (base) and 97 to 100 m (finished), its land share is 0.006 to 0.009 above theirs (base).
+
+**Figure** `docs/figures/P10/g2/tiles_rounds_side_by_side.jpg`: the first fixed place of each seed, today, round one, round two, Earth (finished maps; the base before item 3 cannot be shown). Looked at: round one leaves the tile lines most clearly and has the smoothest plains, but shows its false step on the left of seed 3; round two is closer to today, with the
+tiles' bends still to be guessed.
+
+### Round three, fixed before its first number (2026-12-30); the third and last round
+Approved by the owner on 30 Dec 2026, evening, point 4: "without the rule that keeps the average height over areas of about 500 km. The world's totals (water, total height, continental area) stay exact, and the difference the climate model sees is printed." Whether the method becomes the standard the owner decides later, on the pictures. It stays off by default.
+
+**Form.** Round one's base with round one's sizes: noise on the distances 0.4 tile rms (lattice 1.5 tiles, 4 octaves, gain 0.5), one shift of 0.35 tile rms, blend 0.25 tile. No area means put back, no gain on the spread, no offsets, no tilt (round two's `offsets.rs` is taken out).
+**The shift is round one's** (noise per axis, lattice 3.5 tiles). For the later one (free of divergence, lattice 5) I have no reason that does not come from a result: it was made to help the offsets of round two, which are gone.
+**The world's totals.** Wanted: the sums over the tiles' own values, every pixel with the value of its nearest tile (the regions today's map uses too; how far these sums are from those with the exact tile areas is printed).
+- *Water and land volume,* ∫ max(−z, 0) and ∫ max(z, 0): one factor on all land heights and one on all sea depths (`means::hold_volumes`, as in the coasts step), after step a, after step b and after step c. The coastline does not move by it. Both volumes exact make the **sum of heights** exact. The factors are printed.
+- *Continental area:* a pixel is continental where the weighted share of continental tiles lies above a level; the level (one half until now) is chosen so that the area is the tiles' (`choose_level` of the coasts step, to within one pixel).
+- *Tolerances (judged, on the saved float32 maps, against the tiles):* water volume 10⁻⁶ of itself; land volume 10⁻⁶ of itself; mean height of the world 0.01 m; continental area 10⁻⁵ of itself (one pixel at the equator is about 4 · 10⁻⁶).
+
+**Texture.** As in round one (item 4): first lattice one tile, its mean held over the 470 km areas. What is held there, in steps b and c, are the area means of the base itself, whatever they are. Its two factors are fitted once on Earth for this base, by the rule of item 4, and logged.
+*Added after the code review, before any number:* the volume factors make the map no longer quite linear in the texture's factor, so the fit takes a third map of Earth (½, ½) in place of the mean of the other two. The frozen program gets the fitted factors on the command line.
+*Also amended before any number:* the erosion holds the area means of the map that enters it, that is the base's as moved by the volume factors after the texture; the largest such move is printed. With the base's own means, as written above, it fails on a made test world: the erosion moves land only, so in an area that is
+nearly all sea a sliver of land would have to make up for the change of the whole sea, a false height of the kind this round is to avoid.
+**Saved before every step:** `base.npy` (before the totals), `raster.npy` (after them, before the texture), `detail.npy` (before erosion), `relief.npy`; also `shifted_cell.npy` and `continental.npy`.
+
+**Rows.** All rows and limits as before, with these changes: the row "means over 470 km" falls away (its errors are printed); the land slope at 50 % is judged by the owner's rule of 30 Dec, the old rule printed beside it; false relief stays, at most 0.5 % of the globe (on `raster.npy`, that is with the totals' factors in it; `base.npy` beside it);
+the three stop conditions of round two are no rows any more, torn tiles are printed; four new rows of the totals with the tolerances above.
+**Printed:** heights at T42 against today's map (rms, largest with its place, also over land only); land share; T42 cells that change between land and sea; means over 470 km against the tiles; highest 1 % against today and against the tiles' own; one-tile and one-pixel counts; Earth against ETOPO.
+**Pictures.** The same three places a seed; a fourth where the finished map differs most from today's at T42 (over the globe; the window's centre is that place, latitude cut to ±70°). One picture side by side: today, round one, round three, Earth, at the first place of each seed.
+**Once.** Seeds 1 to 3 are computed once with the frozen program. No fourth round; what misses is recorded.
+
+### Round three, measured (seeds 1 to 3, after step c, one result; 2026-12-30)
+**Not passed.** Seeds 1, 2, 3 miss three, five and three judged rows. The world's totals are exact. Frozen program `toyclim9` (sha256 b99f2487…, commit fd3b9a8); texture fitted once on Earth, 0.912 and 1.165, settled (check 1.001 and 0.969; `docs/tuning.md`). No fourth round.
+
+| row | limit | seed 1: today, new | seed 2 | seed 3 |
+|---|---|---|---|---|
+| steep on tile edges, all, land | ≤ 1.10 | 1.99, 1.05 | 1.88, 1.04 | 1.92, 0.99 |
+| same, sea | ≤ 1.10 | 2.03, 1.04 | 2.11, 1.04 | 2.07, 1.05 |
+| own outlines, interior, land | ≤ 1.10 | **1.103 missed** | **1.21 missed** | **1.25 missed** |
+| same, sea | ≤ 1.10 | 0.66 | 0.67 | 0.54 |
+| spectrum at d, land | within 0.08 | −0.03, +0.03 | +0.14, **+0.10 missed** | +0.11, **+0.10 missed** |
+| spectrum at d, sea | within 0.08 | −0.08, +0.05 | −0.14, +0.05 | −0.14, +0.05 |
+| spectrum at d/2, land; sea | within 0.08 | −0.04; −0.02 | −0.01; 0.00 | −0.03; −0.01 |
+| land slope, 50 %, the owner's rule | ≥ Earth's 0.0022, no further from it than today | 0.0088, 0.0075 | 0.0069, 0.0058 | 0.0076, 0.0063 |
+| the old rule, printed only | ≥ 0.9 × today | missed (0.85) | missed (0.83) | missed (0.83) |
+| land slope, 90 % | ≥ 0.9 × today | 0.0241, 0.0220 | 0.0179, **0.0158 missed** | 0.0202, 0.0182 (just) |
+| slope of the spectrum, land; sea | ≥ 0.9 × today | 3.61, 3.76; 3.43, 3.60 | 3.38, 3.52; 3.51, 3.75 | 3.47, 3.59; 3.40, 3.68 |
+| lowest 1 % [m] | ≤ today + 300 | −6436, −6537 | −6319, −6388 | −6932, −7081 |
+| highest 1 % [m] | ≥ today − 300 | 4882, **4477 missed** (−405) | 3971, **3390 missed** (−581) | 5125, 5163 |
+| false relief [% of the globe] | ≤ 0.5 | 0, **1.28 missed** | 0, **0.72 missed** | 0, **1.09 missed** |
+| water volume, relative error | ≤ 10⁻⁶ | 0.0065, 9 · 10⁻¹¹ | 0.0065, 2 · 10⁻¹¹ | 0.0065, 5 · 10⁻¹¹ |
+| land volume, relative error | ≤ 10⁻⁶ | 0.047, 6 · 10⁻¹¹ | 0.053, 7 · 10⁻¹¹ | 0.046, 7 · 10⁻¹² |
+| continental area, relative error | ≤ 10⁻⁵ | 0, 1.6 · 10⁻⁶ | 0, 1.9 · 10⁻⁶ | 0, 1.2 · 10⁻⁷ |
+| mean height of the world, error [m] | ≤ 0.01 | < 10⁻⁶, < 10⁻⁶ | same | same |
+
+| printed | seed 1 | seed 2 | seed 3 |
+|---|---|---|---|
+| heights at T42 against today, finished maps: rms; largest [m] (lat, lon) | 365; +2649 (−63, 328) | 361; −2850 (−25, 242) | 388; +3094 (−19, 186) |
+| the same over today's land: rms; largest [m] | 424; +2649 | 371; −2850 | 414; +3080 |
+| ground (max(height, 0)) at T42 over land: rms; largest [m] | 259; −1483 | 213; −1873 | 266; −1917 |
+| land share: tiles, today, new | 0.277, 0.286, 0.278 | 0.319, 0.328, 0.315 | 0.308, 0.319, 0.307 |
+| T42 cells (of 8192) that change between mostly land and mostly sea (share of the globe) | 315 (3.8 %) | 272 (3.4 %) | 340 (3.4 %) |
+| means over 470 km against the tiles: rms; largest [m]; today's rms | 353; +2775; 98 | 356; +2810; 97 | 371; +3627; 100 |
+| highest 1 % [m]: tiles, today, new | 4607, 4882, 4477 | 3873, 3971, 3390 | 5061, 5125, 5163 |
+| the base before the totals: highest 1 % [m]; false relief | 4237; 0 | 3188; 0 | 4968; 0 |
+| factors on land heights and sea depths after a; after b; after c | 1.071, 1.010; 0.995, 0.999; 1.001, 1.000 | 1.071, 1.006; 0.994, 0.999; 1.000, 1.000 | 1.056, 1.007; 0.996, 0.999; 1.000, 1.000 |
+| largest lift of a height by the factor in a [m]; largest move of a 470 km mean by those in b [m] | 400; 31 | 411; 29 | 306; 23 |
+| level of the continental share | 0.530 | 0.460 | 0.475 |
+| one-tile lakes; islands of the history, still there | 13 of 19; 16 of 20 | 3 of 5; 20 of 28 | 7 of 8; 16 of 24 |
+| one-pixel islands / all land pieces: today, new | 168 / 423, 154 / 423 | 237 / 557, 216 / 547 | 207 / 510, 182 / 520 |
+| torn tiles (share of the globe in detached pieces); without a pixel | 2690 (1.15 %); 0 | 2515 (1.07 %); 0 | 2568 (1.08 %); 0 |
+| shift: rms, largest [tiles]; steepness | 0.35, 1.04; 0.88 | 0.35, 0.94; 0.80 | 0.35, 0.93; 0.82 |
+
+The tiles' sums over the pixels are within 0.013 % of those with the exact tile areas (volumes and continental area). Earth's tile means through the new steps against ETOPO (record): rms 402 m, median 170 m, 95 % 846 m, largest 3361 m; 420 of 10 242 tiles change sides of sea level; land 0.2865 in ETOPO, 0.2807 new.
+
+**Causes.**
+- *False relief* is wholly the land factor. The base before it has none on any seed; no sea bed is counted, only heights above the range. The blend between a land tile and a deep sea tile crosses sea level nearer to the land, so the base has 1.2 to 1.6 % less land than the tiles and its land is 4 to 5.5 % lower on average;
+  one factor of 1.056 to 1.071 on all land makes up for it, and lifts high plateaus by up to 300 to 410 m. The exact totals and the row of false relief pull against each other here.
+- *Highest 1 %:* without the area means nothing brings the ranges' height back but that factor. Against the tiles' own value seed 1 lies 130 m lower, seed 2 483 m lower, seed 3 103 m higher.
+- *Own outlines on land* are worse than in round one (1.04, 1.04, 1.09). Not traced.
+
+**Against rounds one and two.** Tile lines as faint as in round one (0.99 to 1.05); no false step in the open sea; false relief 0.7 to 1.3 % against 5.5 to 6.2 % and 2.4 to 2.5 %. The price is the one 418 foretold: heights at T42 differ from today's by 361 to 388 m rms (estimate there 365 to 389), about twice round one.
+
+**Figures**, all looked at. `docs/figures/P10/g2/tiles_round3_seed1.jpg`, `_seed2`, `_seed3` (three fixed places; today, new, Earth): the hexagon outlines are gone at all nine places; coasts and fronts look natural, islands irregular instead of round discs. Faults: some coasts are frayed into short teeth (seed 2, places 1 and 3);
+the great range of seed 3 has saw-toothed flanks; island arcs are thinner and more broken than today (seed 3, place 3); the texture's even dimples on the plains stay, far from Earth's smooth ones, and are stronger than in round one.
+`tiles_round3_worst_seed1.jpg`, `_seed2`, `_seed3` (where T42 differs most): each time a coast beside high ground has moved, nothing looks false. Seed 1: a bay in a high coast becomes high land. Seed 2: the land bridge with a white summit between two seas becomes a strait with small remains. Seed 3: a bay behind a coastal strip becomes land.
+`tiles_round3_side_by_side.jpg` (first place of each seed; today, round one, round three, Earth): round three has round one's outlines without the straight step on the left of seed 3, and rougher plains.
+
+### Decided (owner, 30 Dec 2026, 22:41): round three is the way `world generate --fine` is made
+**Recorded as NOT PASSED.** No limit is moved, there is no fourth round. The misses, all of them: own outlines on land (1.103, 1.21, 1.25; limit 1.10), spectrum at d on land on seeds 2 and 3 (+0.096, +0.098; limit 0.08), land slope at 90 % on seed 2 (0.879 of today's; limit 0.9), highest 1 % on seeds 1 and 2 (−405, −581 m; limit −300), false relief on all seeds (1.28, 0.72, 1.09 % of the globe; limit 0.5).
+`--fine` itself stays off by default, and so do the finer coasts (`--coasts`, which works on the older form only). The older form stays as `--fine-form cells`; `world.json` names the form (`fine.form`), and a fine world without that entry was made before and has the older one. `world remap` keeps the older form unless `--centres` is given.
+Next: the coast specks, then the plains. The lift of the land by 6 to 7 % is decided with the sea level (step d).
+
+**From Cortial et al. (2019), Procedural Tectonic Planets, Comput. Graph. Forum 38(2), doi:10.1111/cgf.13614 (method only).** (1) They have no such tiles because the crust is sampled by up to 500 000 points (about
+35 km) and read between the points with barycentric weights: positive weights that sum to one, as item 1 here. (2) Outlines of plates and rifts are made irregular by adding noise to the *distance*
+that decides which centre owns a point; that is another way to do item 2. (3) Texture is chosen by what made the land: young ranges, plateaus and old ranges each have their own, turned along the stored fold direction;
+sea floor gets oriented noise along the ridge direction, strong where the floor is young. Our history stores belt age and crust age, but no fold direction.
+
 ## 9. Questions for the owner (at this checkpoint; question 120 in `docs/progress.md`)
 
 1. The raster's bounds (section 2): f = 0 (no invented extremes; hexagonal plateaus at local peaks until steps b–c), free

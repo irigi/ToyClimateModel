@@ -14647,3 +14647,98 @@ The prices are in `docs/plans/world-side-line.md`, section 8.
 - **Trial, not read for results:** T42 10 days, 268 s on 4 threads with little else at work, so 163 min a year (the plan has 200 on a busy machine). T21 5 days, 56 s on one thread, so 1.1 h a year. Restarts accepted; every field of the list is there; step, smoothing and the three repairs are in the runs' own records.
 - **Code review** (medium): six findings, mended: a stop between two years was lost; the 24 h forgot unfinished attempts; `stop` did not find a script started from another folder; at T21 the left-out year was not read for Courant numbers; the T42 word named 12 h whatever was run; a power cut could leave a year marked as done with damaged files. The mended lines were tried, not reviewed again.
 - *In plain words:* Everything for the first long run of the tuning is built and tried. It has not been started.
+
+## 2026-12-30 (world-tiles) — P10 G2: trial against the plate tiles (question 413); why the land is so high; G5 (e) met (branch `world-tiles`)
+
+**In plain words:** the owner saw the hexagons of the plate model in the fine relief. A first trial on one world makes them disappear while mountain fronts stay sharp; some places now look crumpled instead. It is
+switched off and nothing else changes. And the land stands so high because the *sea sinks*: the sea floor grows too old and deep, and the continents lose area. The mountains are hardly to blame.
+
+- **Trial** (`world remap --centres`, off by default; pass rule committed first, 5f35540): steep pixels on tile edges, land / sea: today 1.99 / 2.03, trial **1.10 / 1.08** (weights 0.25 tile, twelve small shifts), with the 90 % slope 5 % lower.
+  The advisor's form with one shift: 0.93 / 1.08 with wide weights, but only by blur (slope −33 %), and 1.55 / 1.75 with narrow ones. All numbers, the faults and the figures: `docs/plans/p10-g2-relief.md`, section 8f.
+  Not reviewed yet; seed 1 only; it waits for the coordinator.
+- **High land** (reading of the saved histories, no rule changed): `docs/plans/world-side-line.md`, section 9.
+- **Cortial et al. (2019)** read for ideas: section 8f.
+- **G5 (e) with edges, met** (the coordinator's measurement on the owner's screen, built-in Intel UHD, 1600 × 900, 6 s a layer): 60 frames a second in all twelve cases, longest frame 23.9 ms. All rows of G5 but the owner's look (f) are met.
+- One-off counts (one-pixel islands, land heights) are not reviewed tools and serve as information only.
+
+### 30 Dec, second trial (414): noise on the distance, seed 1; the old sea floor and the price of the acceptance
+**In plain words:** the second way of hiding the tiles looks more natural than the first (no creases), but the tiles' lines can still be measured in it. Neither way is finished. The advisor chooses.
+- Fixed and pushed before the first number (db13f26): the new row, the form, four variants, the rule for the one shown.
+- Variant C (noise 0.4 tile): steep pixels on tile edges 1.16 / 1.25 (limit 1.10; twelve shifts 1.10 / 1.08); on its own outlines, interior, 1.11 / 0.66 (limit 1.10; twelve shifts 1.18 / 0.73). A quarter of the tiles own a detached piece, 1.1 % of the area; no tile is lost.
+  All numbers and figures: `docs/plans/p10-g2-relief.md`, section 8f.
+- **Correction to the first trial:** the twelve shifts do not fold, but on the pixels 911 tiles are in several pieces too (0.15 % of the area).
+- **Old sea floor:** no rule turns a quiet margin into a trench; it is most of cause 1 of the high land, but a repair has no source (question 170, closed 22 Dec). The price table of `docs/plans/world-side-line.md`, section 9, offered it by mistake and is corrected; machine time added.
+
+## 2026-12-30 (world-tiles) — P10 G2: round one of the relief without the plate tiles (question 415): not passed (branch `world-tiles`)
+
+**In plain words:** the finished method was built, checked by a review and run once on three worlds. The hexagons are gone everywhere, to the eye and in the count. But it does not pass. One of its steps, meant to give every region its
+old mean height back, presses false dents and swells into the ground next to coasts and mountain fronts; the plains are smoother than the rule allows, though still rougher than Earth's; and on two worlds the highest ground is a little too low. It stays switched off.
+
+- **Built** (`world remap --centres`, off by default; plan committed first, 6b7dd2b): one shift of long waves (0.35 tile rms), noise on the distances, mean and spread put back over 470 km areas (`relief/areas.rs`), texture and erosion holding the same areas. The twelve shifts are taken out.
+  Key off: all 11 map files byte-identical. 36 relief tests pass, among them no fold, no tile lost, means, bounds, 1 and 8 threads equal.
+- **Review** (`/code-review` medium, code and counting tool): one finding (the tool could read an old map), mended before any number.
+- **Texture fitted once on Earth:** 0.528 on continental, 0.972 on oceanic crust; settled (`docs/tuning.md`).
+- **Met on all three seeds:** steep pixels on tile edges 0.98 to 1.08 (today 1.88 to 2.11), on the method's own outlines 0.61 to 1.09, spectrum at d/2 and at sea, 90 % slope, spectrum slope, lowest 1 %, means.
+- **Missed:** land slope at 50 %, all seeds (0.0057, 0.0041, 0.0045 against today's 0.0088, 0.0069, 0.0076; Earth has 0.0022); highest 1 %, seeds 1 and 2 (−364 and −359 m, limit 300); spectrum at d on land, seeds 2 and 3 (+0.10, +0.14, limit 0.08).
+- **Fault of the step that restores the means:** 5.5 to 6.2 % of the globe (corrected; 4.5 to 5.5 % was a misread column) lies more than 100 m outside the range of the tiles around, and 8 to 11 % on the world's lowest value (tiles: 1 to 5 %). The rows met are therefore information only.
+- All numbers, causes, figures: `docs/plans/p10-g2-relief.md`, section 8f, "Round one". Round two only on the coordinator's word.
+
+## 2026-12-30 (world-tiles) — P10 G2: round two built, stopped before its maps (question 416; branch `world-tiles`)
+
+**In plain words:** instead of lifting the ground to give every region its old mean height, the new step moves the coasts and fronts back sideways. That works: the false dents and swells almost vanish. But the ragged outlines then break into more small islands than the order allows.
+This showed on Earth, before the three test worlds were touched. So the round was stopped, and one number (how ragged the outlines are) needs a ruling.
+
+- **Built** (off by default, key off byte-identical, 37 relief tests): `relief/offsets.rs` (offset of every tile until it owns its proper area; tilt λ for the means of the 470 km areas), a shift without divergence, quiet centres; the gain is gone. New rows in `tools/g2_tiles_round.py`: false relief (today 0.0 % on seeds 1 to 3),
+  the median land slope by the owner's rule of 30 Dec with the old rule printed beside it, and the three stop conditions.
+- **Review** (`/code-review` medium): six findings, all mended before any map of Earth.
+- **On Earth, as fixed (noise 0.4, λ limit 8):** detached pieces 2.8 % (limit 1.15), 225 tiles more than 5 % off their area (limit 102), false relief 0.12 % (limit 0.5), remainder in the heights 1019 m at most, 72 m rms.
+- **Noise 0.3 with λ limit 4** meets all of these on Earth: 0.9 %, 10 tiles, 0.28 %; remainder 1664 m at most, 127 m rms.
+- One count of round one corrected: false relief 5.5, 6.2, 5.8 % of the globe (4.5, 5.0, 5.5 % was a misread column).
+- Table and causes: `docs/plans/p10-g2-relief.md`, section 8f, "Round two stopped". Seeds 1 to 3 not computed; round two not used up.
+
+## 2026-12-30 (world-tiles) — P10 G2: round two of the relief without the plate tiles (questions 416, 417): not passed (branch `world-tiles`)
+
+**In plain words:** the second and last round was run on the three worlds. The hexagons are weaker than today, but not gone by the count, and the map still contains false heights beside steep coasts. The reason is a conflict between two wishes: coasts shall wander off the lines of the plate model, and every region of 500 km shall keep its mean height to a metre.
+On Earth both could be had; in the generated worlds, with 5 km ranges beside deep sea, they could not. The method stays switched off.
+
+- **Setting** (fixed before any seed): noise 0.3 tile, λ limit 4. Reviewed twice, all eight findings mended. Texture fitted once on Earth: 0.851 / 1.162, settled (`docs/tuning.md`).
+- **Met on all seeds:** the median land slope by the owner's rule (0.0070, 0.0053, 0.0059; today 0.0088, 0.0069, 0.0076; Earth 0.0022; the old rule, printed beside it, is missed), spectrum slope, spectrum at sea and at d/2, lowest 1 %, area means, the three stop conditions.
+- **Missed:** tile edges (land 1.14, 1.13, 1.09; sea 1.15, 1.18, 1.20; limit 1.10; today 1.88 to 2.11), own outlines on seeds 2 and 3 (1.15, 1.17), spectrum at d on land (+0.14, +0.09, +0.10; limit 0.08), 90 % land slope (−13, −16, −13 %; limit −10), highest 1 % on seeds 1 and 2 (−706, −816 m; limit 300),
+  false relief (2.5, 2.4, 2.5 % of the globe; limit 0.5; today 0.0).
+- **Largest remainder in the heights:** −3929 m, +3688 m, +3118 m; rms 199, 177, 177 m.
+- Table, causes, figures: `docs/plans/p10-g2-relief.md`, section 8f, "Round two, measured". No round three without a ruling.
+
+## 2026-12-30 (world-tiles) — P10 G2: what the climate model would see without putting means back (question 418; branch `world-tiles`)
+
+**In plain words:** if the coasts and ranges may wander freely and nothing is put back, the coarse map that the climate model reads differs from today's about twice as much in height as in round one. How much land there is, and where land and sea lie at that coarseness, hardly changes more than in the two rounds.
+This is an estimate: the exact map was never saved, and nothing new was computed.
+
+- **Read from saved files, nothing run.** Stand-in: every pixel has the height of the tile that owns it in round one; tested on one map, about 6 % too high in rms.
+- **Heights at T42 against today, rms, seeds 1 / 2 / 3:** stand-in 369 / 365 / 389 m, round one 188 / 172 / 184 m, round two 144 / 139 / 138 m. Largest about 3 km (stand-in; a fifth too high on the test map), 1.3 km, 1.0 km.
+- **Cells that change between land and sea:** 342 / 281 / 341 of 8192; round one 287 / 271 / 351; round two 234 / 245 / 303.
+- Table and picture: `docs/plans/p10-g2-relief.md`, section 8f, "What the climate model would see". No verdict; the third round waits for the owner.
+
+## 2026-12-30 (world-tiles) — P10 G2: round three of the relief without the plate tiles, the last: not passed (owner's yes of 30 Dec, point 4; branch `world-tiles`)
+
+**In plain words:** the third and last round was run once on the three worlds, without putting area averages back. In the pictures the hexagons are gone and no false step is left. The world's water, total height and continental area are now exact. By the rule it still fails: to keep the land's volume exact, all land has to be raised by 6 to 7 %, and that lifts the high plateaus too far.
+The coarse map the climate model reads differs from today's by about 370 m, because coasts have moved. The method stays switched off; the owner decides on the pictures.
+
+- **Setting** (fixed before any number): round one's sizes and shift, no area means, gain, offsets or tilt; two amendments after the review and before any number (what the erosion holds, a third map in the fit). Texture fitted once on Earth: 0.912 / 1.165, settled (`docs/tuning.md`). Off by default; the maps without the key are byte-identical.
+- **Met on all seeds:** tile edges (land 1.05, 1.04, 0.99; sea 1.04, 1.04, 1.05; limit 1.10; today 1.88 to 2.11), the median land slope by the owner's rule, spectrum at sea and at d/2, spectrum slope, lowest 1 %, the four rows of the totals (water and land to 10⁻¹⁰, today 0.65 and 5 % off).
+- **Missed:** own outlines on land (1.103, 1.21, 1.25; limit 1.10), spectrum at d on land on seeds 2 and 3 (+0.096, +0.098; limit 0.08; today +0.14, +0.11), 90 % land slope on seed 2 (−12 %; limit −10), highest 1 % on seeds 1 and 2 (−405, −581 m; limit −300), false relief (1.28, 0.72, 1.09 % of the globe; limit 0.5; all of it from the factor on the land heights, 0 before it).
+- **What the climate model would see:** heights at T42 against today 365 / 361 / 388 m rms, largest +2649 / −2850 / +3094 m; 315 / 272 / 340 of 8192 cells change between land and sea; land share 0.278 / 0.315 / 0.307 (tiles 0.277 / 0.319 / 0.308, today 0.286 / 0.328 / 0.319).
+- Table, causes, figures: `docs/plans/p10-g2-relief.md`, section 8f, "Round three, measured"; for the owner `docs/figures/P10/g2/tiles_round3_side_by_side.jpg`. There is no fourth round.
+
+## 2026-12-30 (world-tiles) — P10 G2: `generate --fine` is now made in the form of round three, not passed (owner, 22:41; branch `world-tiles`)
+
+**In plain words:** `toyclim world generate --seed N --fine` now makes worlds without the hexagons of the plate model. The owner chose this on the pictures although the form failed its rule; what fails is written down and nothing was made easier.
+Without `--fine` nothing changes. Worlds made before can be made again with one more key.
+
+- **Known to be wrong** (in the help of `--fine`, in the README and in `world.json`): on two of three worlds the highest land is 400 to 580 m too low, and plateaus are raised by 6 to 7 % so that the land's volume stays exact; some lakes and islands of one cell are lost. All misses: `docs/plans/p10-g2-relief.md`, section 8f, "Decided".
+- **Keys:** `--fine-form centres` (default with `--fine`) or `cells` (the form until today). `world.json` names it (`fine.form`). `--fine` and `--coasts` stay off by default.
+- **Measured, seed 2, whole command:** without `--fine` the world folder is the one made before this work but for the run's own time and the folder's name in two text files. `--fine --fine-form cells`: `heightmap.npy`, `heightmap_cells.npy`, `moment.csv`, `plates.json` byte-identical to the fine world made on 29 December.
+  `--fine`: all 14 maps byte-identical to round three's.
+- **Test:** a small world in both forms: only the heightmap changes, the form is named, the map is the remap's with the form's settings; made again without the flag the world has the cells' map again.
+- **Review of the whole branch, two findings, both mended:** a world of little land could be raised far, or lose all its land, without a word: a factor on the land heights beyond 15 % or a missed volume is now printed and stands in `world.json`; a history of 12 cells is refused with an error instead of a crash.
+  Seed 1 with `--land 0.1` (measured): factor 1.104, no warning. The mends were not reviewed again.
+- **Next:** the coast specks, then the plains; the lift of the land with the sea level (step d).
