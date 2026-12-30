@@ -27,6 +27,7 @@ pub mod erosion;
 #[cfg(test)]
 mod erosion_tests;
 pub mod means;
+pub mod plains;
 pub mod raster;
 #[cfg(test)]
 mod raster_tests;
@@ -236,6 +237,13 @@ pub fn remap_world(
     let path = dir.join(&name);
     let text = std::fs::read_to_string(&path).map_err(|e| format!("{}: {e}", path.display()))?;
     let m = Moment::from_csv(&text)?;
+    if s.centres.is_some_and(|c| c.plains.is_some()) && m.level != plains::LEVEL {
+        return Err(format!(
+            "--plains: its law is measured on tiles of level {}, not {}",
+            plains::LEVEL,
+            m.level
+        ));
+    }
     if s.centres.is_some() && m.level == 0 {
         return Err("the form from the cell centres needs a level of 1 or more".into());
     }
@@ -320,7 +328,7 @@ pub fn remap_world(
     };
     if steps != Steps::A {
         let t1 = std::time::Instant::now();
-        let ds = detail::DetailSettings {
+        let mut ds = detail::DetailSettings {
             seed,
             beta_land: detail::BETA_LAND,
             beta_sea: detail::BETA_SEA,
@@ -335,7 +343,16 @@ pub fn remap_world(
                 None => detail::earth_amplitude(),
             },
             first: if s.centres.is_some() { 1.0 } else { 2.0 },
+            size: None,
         };
+        // the trial of section 8h: the size by place in place of the table
+        let sizes = (s.centres.and_then(|c| c.plains))
+            .map(|seen| plains::sizes(&m, &r, seed, seen, threads));
+        if let Some(p) = sizes {
+            write("wanted.npy", &p.wanted)?;
+            write("rough_base.npy", &p.base)?;
+            ds.size = Some(p.texture);
+        }
         let (mut z, rep) = detail::add_detail(&held, &r, &ds, threads);
         // the world's totals again after the step. The erosion holds the means this leaves, not the base's: it moves
         // land only, and a sliver of land would have to make up for the sea of its whole area
@@ -394,6 +411,11 @@ pub fn remap_world(
             "seed": seed, "wall_s": wall_b, "report": rep,
             "rms_inside_cells": {"columns": ["raster_m", "rms_m", "area_share"],
                 "continental": rows(&amp.continental), "oceanic": rows(&amp.oceanic)}});
+        if ds.size.is_some() {
+            json["b_detail"]["plains"] = serde_json::json!({"what": "trial (section 8h): size of the texture by place, in place of the table by height",
+                "continental": plains::CONTINENTAL, "oceanic": plains::OCEANIC, "radius_rad": plains::RADIUS,
+                "files": {"wanted.npy": "roughness wanted m", "rough_base.npy": "roughness of the base m"}});
+        }
         if let Some(v) = b_volumes {
             json["b_detail"]["volumes"] = serde_json::to_value(v).map_err(|e| e.to_string())?;
             // the largest change of an area's mean by these factors [m]

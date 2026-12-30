@@ -48,6 +48,9 @@ pub struct CentreSettings {
     pub texture: [f64; 2],
     /// Near sea level the texture has the size measured on Earth there ([`super::detail::NEAR_SEA`]); a trial, off.
     pub near_sea: bool,
+    /// The size of the texture by place ([`super::plains`]) in place of the table, `texture` and `near_sea`: the share
+    /// [`super::plains::SEEN`]; a trial, off (None).
+    pub plains: Option<f64>,
     pub seed: u64,
 }
 
@@ -63,6 +66,7 @@ impl Default for CentreSettings {
             gain: 0.5,
             texture: TEXTURE,
             near_sea: false,
+            plains: None,
             seed: 0,
         }
     }

@@ -115,6 +115,7 @@ fn texture_and_erosion_keep_the_areas() {
         beta_sea: 3.17,
         amplitude: earth_amplitude().times([0.5, 2.0]),
         first: 1.0,
+        size: None,
     };
     let (mut z, _) = add_detail(&m, &r, &s, 1);
     let (reg, target) = Regions::held(&r, &m);

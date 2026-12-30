@@ -104,6 +104,8 @@ pub struct Raster {
     /// means the later steps hold, what was done for the world's totals, and the base before that.
     pub centres: Option<CentreReport>,
     pub shifted_cell: Vec<u32>,
+    /// ... and the position it looks up.
+    pub shifted_at: Vec<[f64; 3]>,
     pub areas: Option<Areas>,
     pub totals: Option<TotalsReport>,
     pub free: Vec<f64>,
@@ -287,6 +289,7 @@ pub fn rasterise(m: &Moment, fine: FineGrid, s: RasterSettings, threads: usize) 
             },
             centres: Some(centres),
             shifted_cell: look.iter().map(|l| l.cell as u32).collect(),
+            shifted_at: look.iter().map(|l| l.at).collect(),
             areas: Some(areas),
             totals: Some(totals),
             free,
@@ -401,6 +404,7 @@ pub fn rasterise(m: &Moment, fine: FineGrid, s: RasterSettings, threads: usize) 
         },
         centres: None,
         shifted_cell: Vec::new(),
+        shifted_at: Vec::new(),
         areas: None,
         totals: None,
         free: Vec::new(),

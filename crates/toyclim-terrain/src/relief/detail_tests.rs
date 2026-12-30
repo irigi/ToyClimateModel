@@ -15,6 +15,7 @@ fn settings(seed: u64) -> DetailSettings {
         beta_sea: 3.17,
         amplitude: earth_amplitude(),
         first: 2.0,
+        size: None,
     }
 }
 

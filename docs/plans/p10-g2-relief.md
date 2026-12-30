@@ -883,7 +883,14 @@ Not mended by this: too much flat land in the plate history itself, too high ran
 **Once:** one form, one check of the law on Earth, seeds 1 to 3 once with a frozen program, pictures at the nine fixed places and the close-ups of 8g. The new form is a trial key of `world remap`, off; `generate --fine` stays as it is. A miss is recorded, no limit moves.
 **Price [g]:** 1.5 to 2 h in all, at 2 threads, nice 19; of that about 20 minutes for the maps and counts and 20 for `scripts/check`. No single run above 5 minutes except `scripts/check`.
 
-**To decide before building:** whether the round may start although the median slope is expected to miss on seeds 2 and 3 (its rule is the owner's), and whether the outline and spectrum rows stay as they are. My proposal: start, change no limit, record the misses.
+**Decided by the coordinator (31 December):** the round starts; no limit moves; outline and spectrum rows stay; the form is a trial key, off; one round.
+- **Expected miss, written before any map was made:** land slope 50 % on seeds 2 and 3, about 0.0011 and 0.0012 against the owner's floor of 0.00219. If it comes, the part that is the base's is printed; that belongs to the plate rules. Close: calm sea on seed 3 (13.6 of at least 14.14).
+
+**Fixed before any map was made** (`world remap --centres --plains`, `crates/toyclim-terrain/src/relief/plains.rs`):
+- *Law and patches* as in "Form" above: a, b, s of both crusts, alike by a third, cut ±2, relief 60 to 1469 m, at most 878 m. They are not fitted again.
+- *Two details of the code that the text left open.* (1) The tiles around a point are weighted by ((1.7 tiles − d) / d)² in place of "the four nearest by 1/d²": with four, the size would jump where the fourth changes, along lines between tiles. On Earth's places the logarithm of the relief changes by 0.05 rms and 0.001 in the mean, so the constants stay. (2) Relief and patches are looked up at the shifted position, like the base's heights and crust.
+- *Check on Earth, one number.* Expected roughness of a place: the root mean square over its circle of the larger of R and B. Over the places away from the borders between the crusts where that is at least 1.5 times the base's own roughness, the median of (roughness after step b / expected) has to be within 5 % of 1. If it is not, the share 0.63 is corrected **once**, by that median, and the check is repeated; nothing else is changed. Logged in `docs/tuning.md`.
+- Then the program and the tools are frozen, and seeds 1 to 3 are made once.
 
 ## 9. Questions for the owner (at this checkpoint; question 120 in `docs/progress.md`)
 

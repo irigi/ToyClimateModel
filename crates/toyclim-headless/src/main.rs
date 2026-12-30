@@ -320,6 +320,12 @@ enum WorldCmd {
         /// coast specks, docs/plans/p10-g2-relief.md, section 8g).
         #[arg(long, requires = "centres")]
         near_sea: bool,
+        /// Trial, off by default: the texture supplies what the base lacks of the roughness Earth has where neighbouring
+        /// tiles differ as much in height, in patches, in place of a size by height (docs/plans/p10-g2-relief.md, section
+        /// 8h). Optional, for the check on Earth: the share of the texture that a circle of 120 km sees.
+        #[arg(long, requires = "centres", conflicts_with = "near_sea", value_name = "SHARE", num_args = 0..=1,
+              default_missing_value = "")]
+        plains: Option<String>,
         /// Diagnostic: do not restore the cell means during step c.
         #[arg(long)]
         no_restore_means: bool,
@@ -507,6 +513,7 @@ fn main() -> Result<()> {
                     coast_hold_width,
                     centres,
                     near_sea,
+                    plains,
                     threads,
                 },
         } => {
@@ -564,6 +571,17 @@ fn main() -> Result<()> {
                 .transpose()
                 .map_err(|e| anyhow::anyhow!("--centres: {e}"))?
                 .map(|c| CentreSettings { near_sea, ..c });
+            let plains = plains
+                .map(|t| match t.as_str() {
+                    "" => Ok(toyclim_terrain::relief::plains::SEEN),
+                    t => t.parse::<f64>(),
+                })
+                .transpose()?;
+            anyhow::ensure!(
+                plains.is_none_or(|v| v > 0.0 && v <= 1.0),
+                "--plains: a share above 0 and up to 1"
+            );
+            let centres = centres.map(|c| CentreSettings { plains, ..c });
             let r = remap_world(
                 &world,
                 moment.as_deref(),

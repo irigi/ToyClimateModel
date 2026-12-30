@@ -150,6 +150,8 @@ pub struct DetailSettings {
     pub beta_land: f64,
     pub beta_sea: f64,
     pub amplitude: Amplitude,
+    /// Size by pixel \[m\] in place of the amplitude table ([`super::plains`]).
+    pub size: Option<Vec<f64>>,
     /// Lattice of the first octave in the cells' largest spacings: 2 where the cells' means are held.
     pub first: f64,
 }
@@ -310,7 +312,11 @@ pub fn add_detail(
     let noise_rms = reg.global_mean(&sq).sqrt();
     let mut z = r.z.clone();
     for (w, v) in z.iter_mut().enumerate() {
-        *v += s.amplitude.at(r.z[w], r.continental[w]) * noise[w] / noise_rms;
+        let size = match &s.size {
+            Some(by_place) => by_place[w],
+            None => s.amplitude.at(r.z[w], r.continental[w]),
+        };
+        *v += size * noise[w] / noise_rms;
     }
     let keep = reg.keep_means(&mut z, target, None);
     (
