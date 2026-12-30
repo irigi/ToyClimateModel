@@ -14155,6 +14155,10 @@ What each letter means, as it was put to the owner:
 **30 Dec 10:07, G5 row (e) with edges and arrows: MET.** Owner's display, built-in Intel UHD, 1600 x 900, machine idle, seed 1 (201 moments), `--motion --history-fps --seconds=6`, viewer a770e02: 60 frames a second (the desktop's cap) in all twelve cases (globe and map, six layers), 99th percentile 16.8 to 17.9 ms, longest 23.9 ms, 20 moments a second; the world opens in 0.27 s. Output `tcm-wt-worldhist/out/worldhist/fps_edges.txt`. Of G5 only row (f), the owner's look, is open.
 - Idle window: both long runs frozen 10:00:09 to 10:07:29, resumed whole.
 
+**30 Dec 16:06: the ocean run of item 7 (54 degrees) has ended: 50 years, no year failed, NOT SETTLED** (years 41 to 50: T_s trend +0.0172 K a year, passes; TOA less residual +0.466 W/m2, limit 0.3; years 31 to 40: +0.707). Its script adds ten years once if the first ten are not settled; I had left that out of the time I gave the owner (12:30; it was 16:06). No further extension without the owner. Being read, once, marked not settled.
+- World worker started 16:07 (2 threads): trial of 413 on seed 1, the cause of the high land by reading, Cortial et al. 2019 for ideas. Stops at the trial's picture and counts.
+- Long T42 test: year 12 done 14:54, stop rule silent (fine detail +0.0 +- 0.8 % a year); year 13 runs, end about 18:00.
+
 ## 2026-12-24 (vegetation-tuning-reading) — Vegetation, land evaporation and the tuning: plants have no resistance in plan or code; vegetation makes the land evaporate more (question 290; branch `vegetation-tuning-reading`)
 
 A reading: code, records, saved output, papers. Nothing built or run; steps 8–10 stay paused. All of it: `docs/plans/vegetation-tuning-reading.md`; tool `tools/vegetation_evaporation.py`.
