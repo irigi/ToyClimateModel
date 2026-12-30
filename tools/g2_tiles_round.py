@@ -34,7 +34,12 @@ FIT_N, FIT_BAND, FIT_NEAR = 48, (56.0, 235.0), 0.05
 
 
 def load(world, name):
-    return np.load(pathlib.Path(world) / "relief" / f"{name}.npy").astype(np.float64)
+    """A map of the last remap; refused if it is left from an older one that ran more steps."""
+    d = pathlib.Path(world) / "relief"
+    step = {"detail": "b_detail", "relief": "c_erosion"}.get(name)
+    if step and step not in json.loads((d / "remap.json").read_text()):
+        sys.exit(f"{d}: the last remap did not make {name}.npy")
+    return np.load(d / f"{name}.npy").astype(np.float64)
 
 
 def areas(nlat):

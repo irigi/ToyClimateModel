@@ -25,9 +25,9 @@ pub const STEEPEST: f64 = 0.9;
 /// cell comes nearer to a centre than its own.
 pub const BOUND: f64 = 0.45;
 
-/// Factors on Earth's amplitude table for continental and oceanic crust, for this base: not fitted yet
-/// (`docs/tuning.md`) **[earth]**.
-pub const TEXTURE: [f64; 2] = [1.0, 1.0];
+/// Factors on Earth's amplitude table for continental and oceanic crust, for this base: fitted so that Earth's map
+/// after step b has ETOPO's power at 56 to 235 km (`docs/tuning.md`) **[earth]**.
+pub const TEXTURE: [f64; 2] = [0.528, 0.972];
 
 /// Lengths in cell spacings **[choice]** (design, section 8f).
 #[derive(Debug, Clone, Copy, PartialEq, serde::Serialize)]
