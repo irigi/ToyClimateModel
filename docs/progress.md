@@ -14209,6 +14209,12 @@ What each letter means, as it was put to the owner:
 
 - World worker started on round two at 17:07. **With the owner (asked by the advisor):** the row on the median land slope, from "at least 0.9 x today" to "at least Earth's own value and no further from Earth than today"; until then both are printed and the verdict waits.
 
+**Owner's decisions on the world generator, 30 Dec, after 17:07 (verbatim):**
+> 1. Yes to the new steepness rule from round two on: typical land at least as steep as Earth's and no further from Earth than today's; the rule for the steep places stays; round one stays recorded as missed and the old number is always shown beside the new one.
+> 2. Yes, change the plate rules after the hexagon work, using the two changes that have published sources. Conditions: not while the tuning needs the machine; before any plate rule is touched, write a pass rule for the land's height and show it to me; tell me the expected machine hours before the ten-world acceptance run starts.
+> 3. For Fable's question of this morning: yes to the principle that the plate history fixes the heights over areas of about 500 km and no longer tile by tile. The switch-over to the new method as the standard I decide later, on the pictures.
+> Please pass all three on to Fable.
+
 ## 2026-12-24 (vegetation-tuning-reading) — Vegetation, land evaporation and the tuning: plants have no resistance in plan or code; vegetation makes the land evaporate more (question 290; branch `vegetation-tuning-reading`)
 
 A reading: code, records, saved output, papers. Nothing built or run; steps 8–10 stay paused. All of it: `docs/plans/vegetation-tuning-reading.md`; tool `tools/vegetation_evaporation.py`.
