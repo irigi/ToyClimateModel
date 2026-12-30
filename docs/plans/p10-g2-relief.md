@@ -411,6 +411,27 @@ vanish. Heights and crust type from the same weights w_k ∝ exp(−d'_k² / 2σ
   dimples of the texture are the same in all.
 - Reading, not proven: the noise of the distance moves an outline only across, at most about half a tile, and an outline stays where it was on average; the shifts carry it further. That is why the straight-edge count stays higher.
 
+### The finished method and round one (415), fixed before its first number (2026-12-30)
+The distance form C (σ 0.25 tile, noise 0.4 tile, g 0.5) goes on; the twelve shifts are dropped, their numbers stay above and their code is taken out. The pass rule is unchanged. **One size of each thing, no picking; seeds 1 to 3 are judged together.**
+
+**Order of the steps:** shift, distance form at the shifted place, means and spread over the areas (step a); texture (b); erosion (c).
+
+1. **One long shift.** p' = p + δ(p), one octave of gradient noise, lattice 3.5 tiles (wavelengths 3.5 to 7 tiles), **0.35 tile rms**, no chain. Weights, owner, crust type and ages are taken at p'.
+   *Does 0.35 fit under a steepness of 0.9?* Steepness grows as size / wavelength. Tried on the noise alone, twelve noise seeds, no world: with a lattice of 3 tiles 0.9 is reached at 0.32 to 0.34 tile rms (too short),
+   with 3.5 tiles at 0.36 to 0.41, with 4 at 0.43 to 0.48. So 3.5 is the shortest lattice (in halves of a tile) that allows 0.35. If a world's noise allows less, the shift is made smaller there and that is reported.
+2. **Item 3, mean and spread over the areas.** Areas: the pixels nearest to each centre of the icosphere one level coarser (2562 areas, 470 km apart). Wanted in every area: mean and standard deviation of the tiles' values over the area's
+   pixels, each pixel with the value of its nearest tile. D = base minus a smooth field that takes the area means out; z = G D + a smooth field that puts the wanted means in. Smooth: linear in the triangles between the area centres, as `means.rs`
+   does for tiles. The gain G is made of one number per area in the same way, each number between 1 and 3 and changed by (wanted / found) spread, 30 rounds. Then z is cut to the lowest and highest tile value of the world and the means are put
+   back, in turn, until both hold to 0.001 m. An area that would need a gain below 1 or above 3 keeps its difference; how many is printed. The bound holds for the base; the texture lies on top, as today.
+   *Sum of heights:* exact through all steps, as today. *Water:* today's fine map does not hold the water exactly either (measured on seeds 1 to 3: 0.6 % more than the tiles, 0.6 % after step c); that is the unbuilt step d, which solves the sea level. Printed beside the tiles' value, not mended here.
+3. **Item 4, texture.** Its mean, and the means after erosion, are held over the same areas. Its first lattice is one tile, not two: with means held over 470 km the longer waves would no longer be taken out, and those are the tiles' own relief.
+   **Size, fitted once on Earth:** one factor for continental and one for oceanic crust on the existing table (`EARTH_CONTINENTAL`, `EARTH_OCEANIC`), so that Earth's map after step b has ETOPO's power (both at 0.25°) at 56 to 235 km, in patches of 48 × 48 points
+   that are at least 90 % land (continental factor) or sea (oceanic factor) in ETOPO. The map is linear in the factor, so two maps give the answer. *Settled* means: both factors between 0 and 2, and the run with them within 5 % of ETOPO's power. If not: stop and report.
+4. **Three places a seed** (40° of latitude by 60° of longitude; centre latitude, longitude), chosen by a rule on the tile values alone: the window nearest to 75 % land (seed 1: the one shown so far); the one around the highest tile between 50° S and 50° N; the one with the most
+   one-tile lakes and islands. Seed 1: (−5, 280), (0, 330), (20, 140). Seed 2: (0, 280), (−30, 240), (10, 210). Seed 3: (−30, 200), (40, 130), (30, 170). Earth: (−20, 290) Andes, (30, 90) Tibet, (0, 120) Malay Archipelago.
+5. **Printed beside the rule.** *One-tile things:* a tile whose neighbours all lie on the other side of sea level (seed 1: 19 lakes, 20 islands; seed 2: 5, 28; seed 3: 8, 24). One survives if, among the pixels its tile owns, those on its own side of sea level make up at least a quarter of a
+   mean tile. Also: one-pixel islands, tiles in several pieces, tiles without a pixel, heights cut to T42 (rms difference, land fraction), Earth's tile means against ETOPO.
+
 **From Cortial et al. (2019), Procedural Tectonic Planets, Comput. Graph. Forum 38(2), doi:10.1111/cgf.13614 (method only).** (1) They have no such tiles because the crust is sampled by up to 500 000 points (about
 35 km) and read between the points with barycentric weights: positive weights that sum to one, as item 1 here. (2) Outlines of plates and rifts are made irregular by adding noise to the *distance*
 that decides which centre owns a point; that is another way to do item 2. (3) Texture is chosen by what made the land: young ranges, plateaus and old ranges each have their own, turned along the stored fold direction;
