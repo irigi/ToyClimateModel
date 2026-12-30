@@ -1,8 +1,24 @@
-# The one Earth tuning: the plan (for the owner's approval as a whole, 2026-12-29)
+# The one Earth tuning: the plan (for the owner's approval as a whole, 2026-12-30)
 
 Paper only: no model run, nothing tuned, no default, SPEC.md or `docs/tuning.md` changed. **Nothing starts before the owner's word.** *Measured* = from saved runs; *estimated* = from saved offline work or simple sums; *guess* is marked. All fluxes in W/m²; "net" = heat the planet keeps at the top.
 
-## In plain words
+## In plain words, for the owner
+**What is switched on.** Three repairs you have already agreed to: how the sea gives off heat and vapour, falling rain that partly dries up on its way down, and a smoothing of the air that no longer makes energy. A fourth change comes on trial: a five times gentler smoothing, with a shorter time step on the finer map. In its long test nothing got lost, and there was no strong gain either. The reason for it is that today's smoothing wipes out most of the energy of the smallest whirls, far more than most published models do.
+
+**What is turned.** Five settings of the clouds: when cloud forms high up, how much water it holds (two settings), how much low cloud lies over cool seas, and the size of the droplets. One value each, the same for every planet.
+
+**What decides.** First the model runs three years with today's settings and all repairs together. Then a quick calculation tries about a thousand combinations, and at most three (five if none is good enough) are run for real. They are compared with the observed Earth: clouds, cloud water, humidity, winds, rain. Today's settings stay unless another set is clearly better, and the winner must prove itself on three more years. No other planet has a say.
+
+**What can go wrong.** The gentler smoothing and the drying rain have never run together; if they do not get on, we go back to today's smoothing and ask you. Perhaps no set beats today's. Cloud water over the southern subtropical seas will probably stay wrong. With a free ocean the Earth will probably stay about 5 degrees too warm, as you accepted. On the coarser map, where the planets run, the clouds are too bright, and this tuning does not mend that.
+
+**How long.** About half a day of preparation, then a good 3 days of computing, nearly 4 with a second round. With pauses count on 4 to 5 days. The longest single run is the 30 hours you allowed.
+
+**What you are asked**
+1. **May the tuning run as written here, with the three repairs on?** *Advice: yes.*
+2. **On the finer map: the gentler smoothing and the shorter step on trial, with the first three years deciding by limits fixed now?** A model year then takes about 3 hours 20 minutes instead of 2 hours 40; the times above already count this. *Advice: yes.*
+3. **On the coarser map of the planets: the gentler smoothing on trial as well?** Before the repairs it made the rain of single regions better there, but land gave off even more water than before and got too much rain. No accepted requirement was lost. We measure this again with the repairs on, against today's smoothing, by limits fixed now. *Advice: yes; no planet test is read with it until you have said which value counts.*
+
+## More on the background
 The repairs make the Earth rain about right. Now a handful of cloud constants are to be fitted to the observed Earth once more, and only to the Earth.
 
 **The main difficulty.** With the repairs the model keeps 2.7 W/m² of heat; the real Earth keeps about 1. Its clouds reflect about 4 W/m² too much sunlight, and under a clear sky it keeps about 6 too much. The two faults partly cancel. The clear-sky gap is **several things of opposite sign**: a radiation formula that lets out too little heat, a missing ozone layer (in the heat radiation) that would hold heat back, air that is too cold, missing dust and haze, and a part nobody can attribute yet. **A better radiation table would not close it**; with ozone it would make it larger. No cloud constant mends it either.
@@ -13,7 +29,7 @@ The repairs make the Earth rain about right. Now a handful of cloud constants ar
 
 **One more thing to know:** the tuning fits the finer grid, but the planets run on the coarser one, where the same constants give another Earth, with clouds that reflect about 8 W/m² more.
 
-**Cost:** about 4 to 5 days of machine time, one run of 30 hours (allowed), no other above 24.
+**Cost:** section 8.
 
 ## 1. The starting state
 Every setting that differs from main. The owner approves this list once, as a whole.
@@ -23,12 +39,46 @@ Every setting that differs from main. The owner approves this list once, as a wh
 | `ocean_scalar_roughness = "smooth"` (owner's yes, 29 Dec, question 398) | one row missed (B6: 0.604, limit 0.6), accepted by the owner as not blocking; the rest met | T42, years 7–9 |
 | `reevaporation = true` (rain form 3a) | "main cause": driest land 303 → 166 mm/yr | on the line above, years 7–9 |
 | `conserve_energy = true` | all rows hold except A0 as first written; A0b holds | on the first line, **without 3a**, years 7–11 |
-| `tau` 12 h **and** a 10 min step at T42 (*only if the long test holds*) | not judged yet; else 2.4 h and 15 min stay | long test: first line + energy repair, **without 3a** |
+| **THE ONE LINE OF THE SMOOTHING DECISION: `tau = "12h"` and `dt = "10min"` at T42, ON TRIAL; if the trial fails, `tau = "2.4h"` and `dt = "15min"`, both together** | **held, "with energy piling up at 200 hPa"** (1.09 of the power law, so close to the law itself; 2.4 h: 0.22, far too little): 13 rows no change, no named row lost | T42, first line + energy repair, **without 3a**, years 9–13 |
+
+Everything else in this plan is the same for both values of that line; only the times of section 8 differ. T21 has its own line in section 6. The default itself, on either grid, is the owner's; the advisor (419) and the coordinator advise 12 h on trial on both. Published times for the smallest wave are 9 to 14 h at T42 and 6 to 20 h at T21 (ECHAM4, ECHAM5, CAM3; PlaSim has another form; places in the coordinator's `docs/progress.md`, entry 419).
 
 **Never run together:** 3a with the energy repair, with 12 h, or with a 10 min step.
 
-**The start run** (T42, from the gate's restart converted as for the long test, 1 year left out + 2 read, constants untouched) is the only place before the tuning where they meet. It comes after the long 12 h test and is not a tuning run. About 9.6 h at 10 min (3.2 h a year, timed), 7 h at 15 min, on 4 threads.
-**It needs a fuller output than the long smoothing test,** or the screen cannot run: snapshots every 5 days of `ps ts t q rh omega cl cl_split cldwp land sic v snw precip`, and the climatology maps with `clwvi`. The long test leaves out `rh`, `omega` and `cl_split`. *Disk, from the file sizes of a T42 run of December:* 7.0 MB a snapshot, 73 a year: 0.51 GB a year, 1.5 GB for the three years, of which the three missing fields are 0.19 GB a year; climatology about 0.05 GB a piece. *The hourly rain is needed too:* the row "humidity on rainless days ≤ 0.347" (`water_budget.rainless`) looks at the 24 hours around each snapshot. `precip` in the `weather` stream, not all 25 fields: about 0.14 GB a year (8766 hours, 2 bytes a cell). *And the hourly cover, `clt_now`,* the same again: without it the screen's sunlight is 1 to 2 W/m² off (clouds are fewer by day; `docs/plans/earth-tuning-offset.md`, branch `tuning-screen-tool`). **In all about 2.5 GB for the start run.** `precip` for every candidate too, because that row may not be lost; `clt_now` also for a candidate from which round 2 is screened.
+**What the start state is known to be worse in, or not to show**
+- **With 12 h two scored rows start worse:** E2 (clouds in the tropics) by +0.09 ± 0.05 and E5 (winter low cloud) by +0.17 ± 0.10; the clouds' effect on heat falls 22.9 → 22.4 (observed 25.8). E3 (−0.09 ± 0.04) and E6 (−0.21 ± 0.17) start better.
+- **Harm is counted from the start run.** So what 12 h itself makes worse does not appear as harm of a candidate. The 3a run with 2.4 h is therefore printed beside every table (E2 1.94, E5 0.29).
+- **The J of the long test (19.3 against 20.7, −1.4 ± 1.3) holds the old E4, not C,** and is not comparable with any J of this plan. It rests on one row, E6.
+- **A gain that comes from the smoothing is not a gain of the tuning.** Candidates are compared with the start run, which has the same smoothing. The difference between the start run and the older runs is described by hand and credited to no constant.
+- **Made energy:** expected −0.05 W/m² with 12 h, −0.02 to −0.03 with 2.4 h (limit ±0.10). The smoothing's own share (limit 0.01) is not in a run's output; it is worked out by hand from the last restart (`tools/energy_smoothing_forms.py`).
+- **The effect of a higher `conv_max` cannot be computed by the screen** (section 2).
+- **The 10 min step is a second change of default,** with an effect of its own (2.4 h in both): rain 3.316 against 3.280 mm/day, latent heat +1.0 W/m², showers' share 0.123 against 0.144.
+- *Net of the start run, estimated:* about +3.0 exact. 12 h without 3a has +3.33 (five years, 3.21 to 3.42), 2.4 h +3.24; 3a took 0.36 off. N1 ends at +4.02.
+
+**The start run:** T42, 1 year left out + 2 read, constants untouched, 4 threads, in yearly pieces. The only place before the tuning where the repairs meet; it is not a tuning run. About 10 h with 12 h and 10 min, 8 h with 2.4 h and 15 min (section 8).
+**Where it starts (changed on 30 Dec, for the coordinator to confirm):** from the end of the long test's own 12 h run (`tcm-wt-veg/out/smooth-t42/12h/y13/restart`, day 4748.25), not from the gate's restart. That state already has the sea roughness, the energy repair, 12 h and 10 min; only 3a is new. The one year left out then has one change to settle, not four, and no restart has to be converted. The fallback has such a state too: `tcm-wt-physfix/out/energy_smoothing/earth/energy_on/y11/restart` (2.4 h, 15 min, day 4017.75). Step and smoothing in both restart records are the ones the case needs (read, not tried).
+
+**Its output, exact keys.** The long test's own list is too thin for the screen and the score.
+- `output_every = "5day"`, `output_fields = ["ps", "ts", "t", "q", "rh", "omega", "v", "cl", "cl_split", "cldwp", "land", "orog", "sic", "snw", "precip"]`.
+- `weather = { every = "1h", start = <first read year>, fields = ["precip", "clt_now", "u200", "v200", "u850", "v850"] }`. `precip`: humidity on rainless days. `clt_now`: the screen's sunlight (`docs/plans/earth-tuning-offset.md`). **The winds were missing in this plan until 30 Dec; without them the limits on the last waves below could not be read.**
+- `[climatology]`: `every = "6h"`, `monthly = true`, the `maps` of the long test's case (they include `clwvi`). `station_every = "1h"` with the long test's stations and `station_fields`; `diagnostics_every = "1day"`.
+- *Checked on the saved 3a run (30 Dec):* with only these snapshots and streams the score tool and the screen's check of today's constants give the same results as with the full output, except for the return code and the computing time, which lie in files beside the run. (Its maps were left whole.)
+- **Disk** (*from measured file sizes*): snapshots 0.51 GB a year, hourly stream 0.83 GB a year (138 MB a field, two years), maps 0.2 GB a year: **about 3.8 GB for the three years.** The earlier 2.5 GB had no winds. Candidates get the same output, so that round 2 can be screened from any of them.
+
+**To be built and reviewed BEFORE the start run**
+
+| what | hours |
+|---|---|
+| Case file `cases/bench/tuning/start_t42_12h_10min.toml` = the long test's 12 h case + `[condensation] reevaporation = true` + the output above; its fallback twin, which differs in the one line; the two T21 cases of section 6. The test that loads every case of the repository | 0.3 |
+| Run script for yearly pieces, after the long test's; and the limits below as a tool. The parts exist (`tools/earth_smoothing_long.py`, branch `earth-smoothing`); it must be turned from a pair to one run and get the fixed numbers | 0.3 |
+| The two T21 start states: record of the energy repair added to the restarts of the T21 pair, checked | 0.2 |
+| Program built from main, frozen with its checksum; `scripts/check`, GitHub | 0.5–1 |
+| Code review (medium) of script, limits and converter, repairs | 0.5 |
+| Trial of 10 days from the start state: restart accepted, every file of the list there, size, minutes a day; the tools' reading of the files. The screen itself needs a whole year (37 snapshots) and was tried on the saved 3a year instead | 0.3 |
+| **together, by the clock (*guess*)** | **2 to 3** |
+
+*Later, before the coupled run:* its start state has the old step and smoothing in its record and must be converted in the same way.
+
 **It must keep every one of these, by name:**
 - *Sound run:* exit code 0; no abort; no non-finite value; energy closure ≤ 0.5; water closure ≤ 1e-3 mm/day; humidity fixer ≤ 1 % a day; storm index G ≤ 2.0; horizontal and vertical Courant number < 1; made energy within ±0.10 and the smoothing's own share ≤ 0.01.
 - *Rows of P4/P5:* albedo 0.27–0.33; outgoing longwave 228–250; net within ±8; cloud effect on sunlight −30 to −60, on heat +15 to +35; cloud cover 0.5–0.75; cloud maxima and minima by latitude; rain 2.4–3.4 mm/day; zonal rain correlation ≥ 0.85; tropical rain peak 5–9 mm/day between 10° S and 12° N; subtropical minima < 2.5 mm/day; rain map correlation ≥ 0.60; land 2 m temperature error ≤ 4.5 K; July − January: correlation ≥ 0.90, amplitude 0.75–1.3; pressure maps ≥ 0.60 in both seasons; winter jets 30–55 m/s at 25–45°; Indian monsoon ≥ 3 mm/day; Köppen ≥ 60 %; named regions; daily range (Sahara 10–22 K, tropical sea < 1.5 K). *Failing already and not counted: northern snow cover, speed.*
@@ -36,7 +86,30 @@ Every setting that differs from main. The owner approves this list once, as a wh
 
 *No contradiction:* the start run is held to the gate's rows (net within ±8); the candidates must also meet N1 (net −1.98 to +4.02, section 5).
 
-**"12 h does not hold with 3a"** means any of: a step with horizontal Courant number above 0.8 or vertical above 1; a hook or growth of the last waves at 200 hPa (rules of `earth-smoothing-t21.md` on branch `earth-smoothing`, sections 5 and 7.3; with two read years growth is a weak test); skin or air more than 5 K beyond the long test's control; or a named row lost. **The row to watch is the driest land:** 12 h alone raised it from 303 to 375 mm/yr, and 3a has only 44 mm of room. Then: the same start run with 2.4 h and 15 min (7 h) and the owner is asked. If that fails too: stop, no tuning.
+**"12 h does not hold with 3a": the limits, fixed on 30 Dec, before the start run.** Any one of these:
+
+| | limit | long test, 12 h |
+|---|---|---|
+| horizontal Courant number, any step | above 0.8 | 0.535 |
+| vertical Courant number, any step | above 1 | 0.589 |
+| **last three waves at 200 hPa against the power law, mean of the 24 months of the two read years** | **above 1.14** | 1.09; single years 1.07 to 1.12 |
+| hook at 200 hPa (last three waves above the three before, beyond 2.8 standard errors) | any | 0.79, none |
+| growth at 200 hPa over the read years, beyond 2.8 standard errors | any | 0.0 ± 0.5 % a year |
+| the word "energy piles up" at 850 hPa | any | 0.69, "neither" |
+| skin temperature | below 180.7 or above 340.1 K | 188.0; 335.8 |
+| air temperature, snapshots | below 158.1 or above 323.4 K | 162.8; 317.5 |
+| a value not finite, or a stop by the model itself | any | none |
+| any named row above | lost | none lost |
+
+- **The gap closed here:** before, only a hook or growth counted. A piling up that is stronger from the start but steady, say 1.5, would have passed in silence. Section 9 of `earth-smoothing-t21.md` says "if the start run piles up more: back".
+- **Why 1.14:** single years of the long test scatter by 1.7 % around 1.094. The difference between a mean of two years and its mean of five then has a standard error of 1.4 %; 2.8 of them make 4 %. So 1.14 means "more than in the long test, beyond chance". It is no measure of harm; none is known. A rise below about 4 % is not seen.
+- *Beside it, looked at after the limit was worked out:* at 2.4 h, 3a does not raise the value (0.19; without 3a 0.21 and 0.21).
+- Temperatures: 5 K beyond the extremes of the long test's control over its seven years, that test's own rule.
+- Growth over two read years is a weak test. The left-out year is not read for it.
+- **The same limits hold for every candidate and the winner;** one that breaks them is out. They stay as they are for 2.4 h.
+
+**The row to watch is the driest land,** but less than thought: in the first three-year run 12 h went with 375 against 303 mm/yr; in the long test with 354 against 361, no change seen. 3a had 166, the limit is 210.
+**If a limit is broken:** the same start run with 2.4 h and 15 min (8 h), and the owner is asked. If that fails too: stop, no tuning.
 
 ## 2. The constants
 **Five are turned.** Effect of a tenth of the range near today's value (*estimated*, a smooth fit to the 1029 sets of `screen_new.json` on an **older state**; it only shows directions). "Clouds" = effect of clouds on sunlight; plus = they reflect less.
@@ -146,8 +219,18 @@ It continues the rule of 16 Dec (`docs/tuning.md`, sections 1–8).
 - **The smoothing is not the reason:** with 12 h the clouds at T21 still reflect about 7.5 more. (At T42, 12 h changed absorbed sunlight by only +0.1; two years, repaired sea roughness.)
 - *Equal in these three:* constants, old sea roughness, no 3a, no energy repair. *Different besides the grid:* the time step (15 min at T42, 20 at T21) and the years. Against the T42 runs with the **repaired** sea roughness (−45.0; net +3.06, maps +3.41) the sea differs too. How 3a acts at T21 is not known.
 - A second set for T21 is not made; the difference is printed beside every planet result.
-- Start and winner run once at T21 (1 + 5 years). A named row lost there is a question.
-- 12 h at T21 showed clear gain and clear harm; it may be decided differently per grid. **The plan works for either;** the winner's T21 run uses the smoothing decided for T21.
+- The winner runs once at T21 too (1 + 5 years), against the start state's run above. A named row lost there is a question.
+- **THE LINE FOR T21: `tau = "12h"`, ON TRIAL, step 20 min as today; if the trial fails, `tau = "2.4h"`, step 20 min.** At T21 12 h showed clear gain (rain of the 13 regions) and clear harm (evaporation of land 18.8 → 21.5 W/m² above the reference, error of the rain on all land 0.255 → 0.300); no row of P4/P5 was lost, none gained. **That was measured before the repairs;** none of the three was on.
+- **So the harm is read again in the start state, against 2.4 h:** two T21 Earths with today's constants and all three repairs, 12 h and 2.4 h, 1 + 5 years, one thread each, beside the T42 start run (9 h, no time added). They start from the ends of the T21 pair (`tcm-wt-veg/out/smooth-t21/{12h,2p4h}/y12/restart`). *New against the earlier plan: the 2.4 h run.* Without it, what the smoothing does could not be told from what the repairs do.
+- **What sends T21 back to 2.4 h, fixed now** (the frozen rule for "clear harm" of `earth-smoothing-t21.md`, section 4, with its old allowances from ten years). Any one of these, 12 h against 2.4 h:
+  - evaporation of land worse by more than 1.7 W/m² (it was +2.7), or the error of the rain on all land worse by more than 0.042 (it was +0.045);
+  - any other error row worse by more than twice its allowance, or more than three rows worse beyond it;
+  - a row of P4/P5 or a named row of section 1 lost that 2.4 h keeps;
+  - more steps above Courant number 1 than with 2.4 h, or a stop by the model.
+  - *Its weakness:* five years scatter 1.4 times as much as ten, so a false "back to 2.4 h" is somewhat more likely than the old rule meant. That errs towards today's setting.
+  - A smaller harm is written down with its numbers, and 12 h stays on trial.
+- If T42 goes back to 2.4 h, T21 does not follow by itself; the owner is asked about both then.
+- **No planet test is read on a changed T21 before the owner has said which value counts there.** The winner's T21 run uses the value left by this trial.
 
 ## 7. Other planets: safety without tuning on them
 Cloud constants do nothing in the tests without clouds (items 1, 2, 9 and the dry THAI case). For the tests with clouds (THAI Hab 1, item 5, item 7 at 54°, and items 4 and 6 once the longwave without CO₂ is mended) start and winner each run a short T21 stretch from the same restart, about 3 Earth years.
@@ -156,24 +239,27 @@ Cloud constants do nothing in the tests without clouds (items 1, 2, 9 and the dr
 - *Only a crash or a broken closure* that the start state does not have sends the winner back to the owner.
 - The judged planet tests are run anew afterwards, by their own rules; not in this price.
 
-## 8. Price (*estimated;* 4 threads a run, two runs side by side)
+## 8. Price (30 Dec, 12 threads: up to three T42 runs of 4 threads at once)
+**What the 10 min step costs, measured:** a T42 year took 200 min with it (14 years, 180 to 222; two runs at once with 4 threads each, mostly a third job of 4 threads beside) and 159 min with 15 min (four years, 152 to 164, one run of 4 threads, mostly beside other jobs). **So about a quarter more, 41 min a year; the totals below count it.** The load of the machine was not the same in both; by the number of steps alone it could be up to half more. The fuller output is not in these numbers; the 10-day trial will show it. All else *estimated*.
+
 | step | 12 h, 10 min step | 2.4 h, 15 min step |
 |---|---|---|
-| start run, 3 years | 9.6 h | 7 h |
-| screen (39 million columns; about 5000 a second and thread measured, with cloud and sunlight) | 1–3 h | 1–3 h |
-| round 1, 3 candidates × 3 years | 19 h | 14 h |
-| round 2, if needed | 10 h | 7 h |
-| winner and start, 3 more years each | 10 h | 7 h |
-| T21 Earth, start and winner (1 thread each, beside others) | 9 h | 9 h |
-| planets, short | 10 h | 10 h |
-| coupled run (allowed), 8 threads | 30 h: about 20 years | 30 h: about 27–35 years |
-| 400/800 ppm pair, for the record | 14 h | 14 h |
-| **one after the other** | **about 4.5 days** | **about 4 days** |
+| building, review, trial (section 1) | 2–3 h | the same |
+| start run, 3 years; beside it the two T21 Earths (6 years, 1 thread each, 1.5 h a year measured) | 10 h | 9 h |
+| screen | 1–2 h | 1–2 h |
+| round 1: 3 candidates × 3 years, all at once | 10 h | 8 h |
+| round 2, if needed: screen, 2 candidates × 3 years | 11–12 h | 9–10 h |
+| winner and start, 3 more years each, at once; beside them the winner's T21 Earth | 10 h | 9 h |
+| coupled run (allowed), 8 threads; beside it the short planet runs (10 h, 4 threads) | 30 h: about 18 years (15 to 24) | 30 h: about 27 (23 to 36) |
+| 400/800 ppm pair at T21, for the record, 8 threads (13.9 h measured) | 14 h | 14 h |
+| **computing, without / with round 2** | **about 3.1 / 3.6 days** | **about 3.0 / 3.4 days** |
 
-- Longest single run: 14 h (the 400/800 ppm pair), except the coupled one. From the last coupled state it is probably not settled after 20 years; then the word is "not settled", and more hours are asked for.
+- **By the calendar 4 to 5 days** with the preparation, readings between the steps and pauses for the owner's other work (*guess*). If 12 h fails its trial: 8 h more.
+- The coupled years come from five December segments of 10 years, 8.4 to 13.3 h each on 8 threads with 15 min; × 1.5 for the 10 min step. No coupled year was timed with 10 min.
+- Longest single run: 14 h (the 400/800 ppm pair), except the coupled one. From the last coupled state it is probably not settled after 18 years; then the word is "not settled", and more hours are asked for.
 - **What a yes to this plan covers:** the runs of the table, each once. **What needs the owner's word again:** any continuation of the coupled run beyond its 30 h, any other run or chain of pieces past 24 h, a third round of candidates, a change of a range or a sixth constant, new defaults after the winner, and the judged planet tests.
 - Before it: the screen tool, `docs/plans/earth-tuning-screen.md`. The model's physics is not changed; the offline radiation gets one new input (droplet size).
-- Disk: about 2 GB a candidate without the `weather` stream, 30 to 40 GB in all; 81 GB are free, the long 12 h test takes 19 of them. Nothing starts below 10 GB free.
+- Disk: about 3.8 GB for each T42 run of 3 years; for all runs of the table 35 to 45 GB (*estimate*). 98 GB are free (30 Dec). Nothing starts below 10 GB free.
 
 ## 9. Draft texts (not entered anywhere yet)
 **(a) `docs/tuning.md`, new section, after the owner's yes:**
@@ -194,7 +280,8 @@ Cloud constants do nothing in the tests without clouds (items 1, 2, 9 and the dr
 
 ## 10. Open
 - **The owner's approval of this whole plan,** the starting state of section 1 included. Nothing starts before it.
-- **The long 12 h test** decides smoothing and step.
+- **The smoothing per grid** (sections 1 and 6): the owner's, questions 2 and 3 at the top.
+- **Where the start run starts** (section 1) **and the second T21 run** (section 6): for the coordinator to confirm.
 - **For the owner after the tuning:** should the planet tests be judged at T42 where their papers' grids allow it, or should the grid dependence (section 6) be looked into first?
 - *Not found:* a published range for `water_ratio`; a printed error for Kinne's 1.1. *Not known before the new screen:* the effect of droplet size, and everything in section 2 on the repaired state.
 
