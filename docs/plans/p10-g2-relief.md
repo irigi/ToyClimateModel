@@ -627,6 +627,9 @@ Approved by the owner on 30 Dec 2026, evening, point 4: "without the rule that k
 - *Tolerances (judged, on the saved float32 maps, against the tiles):* water volume 10⁻⁶ of itself; land volume 10⁻⁶ of itself; mean height of the world 0.01 m; continental area 10⁻⁵ of itself (one pixel at the equator is about 4 · 10⁻⁶).
 
 **Texture.** As in round one (item 4): first lattice one tile, its mean held over the 470 km areas. What is held there, in steps b and c, are the area means of the base itself, whatever they are. Its two factors are fitted once on Earth for this base, by the rule of item 4, and logged.
+*Added after the code review, before any number:* the volume factors make the map no longer quite linear in the texture's factor, so the fit takes a third map of Earth (½, ½) in place of the mean of the other two. The frozen program gets the fitted factors on the command line.
+*Also amended before any number:* the erosion holds the area means of the map that enters it, that is the base's as moved by the volume factors after the texture; the largest such move is printed. With the base's own means, as written above, it fails on a made test world: the erosion moves land only, so in an area that is
+nearly all sea a sliver of land would have to make up for the change of the whole sea, a false height of the kind this round is to avoid.
 **Saved before every step:** `base.npy` (before the totals), `raster.npy` (after them, before the texture), `detail.npy` (before erosion), `relief.npy`; also `shifted_cell.npy` and `continental.npy`.
 
 **Rows.** All rows and limits as before, with these changes: the row "means over 470 km" falls away (its errors are printed); the land slope at 50 % is judged by the owner's rule of 30 Dec, the old rule printed beside it; false relief stays, at most 0.5 % of the globe (on `raster.npy`, that is with the totals' factors in it; `base.npy` beside it);

@@ -26,7 +26,8 @@ pub const STEEPEST: f64 = 0.9;
 pub const BOUND: f64 = 0.45;
 
 /// Factors on Earth's amplitude table for continental and oceanic crust, for this base: fitted so that Earth's map
-/// after step b has ETOPO's power at 56 to 235 km (`docs/tuning.md`) **[earth]**.
+/// after step b has ETOPO's power at 56 to 235 km (`docs/tuning.md`) **[earth]**. Provisional: still round one's, whose
+/// base had a gain on the spread; round three gives its own on the command line until they are logged.
 pub const TEXTURE: [f64; 2] = [0.528, 0.972];
 
 /// Lengths in cell spacings **[choice]** (design, section 8f).

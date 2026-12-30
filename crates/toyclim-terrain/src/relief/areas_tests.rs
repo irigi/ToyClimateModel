@@ -108,7 +108,7 @@ fn totals_are_exact() {
 #[test]
 fn texture_and_erosion_keep_the_areas() {
     let m = moment();
-    let r = base(&m, 1);
+    let mut r = base(&m, 1);
     let s = DetailSettings {
         seed: 7,
         beta_land: 3.26,
@@ -116,14 +116,22 @@ fn texture_and_erosion_keep_the_areas() {
         amplitude: earth_amplitude().times([0.5, 2.0]),
         first: 1.0,
     };
-    let (z, _) = add_detail(&m, &r, &s, 1);
+    let (mut z, _) = add_detail(&m, &r, &s, 1);
     let (reg, target) = Regions::held(&r, &m);
     assert!(worst(&reg, &z, target) < 1e-6);
     assert!(z == add_detail(&m, &base(&m, 8), &s, 8).0);
+    // as `remap_world` runs them: the totals after the texture, then the erosion with the means that leaves
+    let mean = reg.global_mean(&r.z);
+    r.totals.unwrap().wanted.hold(&mut z, FINE);
+    let moved = r.areas.as_mut().unwrap().take(&z, FINE);
+    assert!(moved > 0.0 && moved < 100.0, "{moved}");
+    let (reg, target) = Regions::held(&r, &m);
     let es = ErosionSettings::default();
     let mut e = erode(&z, FINE, &reg, target, &es, None);
     assert!(worst(&reg, &e.z, target) < 1.0);
-    assert!((reg.global_mean(&e.z) - reg.global_mean(&z)).abs() < 1e-3);
+    assert!(
+        (reg.global_mean(&e.z) - mean).abs() < 1e-3 && (reg.global_mean(&z) - mean).abs() < 1e-7
+    );
 
     let (before, lakes, slope) = (e.z.clone(), e.lakes.clone(), e.slope.clone());
     let v = r

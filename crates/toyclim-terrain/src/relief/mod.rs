@@ -325,12 +325,11 @@ pub fn remap_world(
             first: if s.centres.is_some() { 1.0 } else { 2.0 },
         };
         let (mut z, rep) = detail::add_detail(&held, &r, &ds, threads);
-        // the world's totals again after the step; the next one holds the means this leaves
+        // the world's totals again after the step. The erosion holds the means this leaves, not the base's: it moves
+        // land only, and a sliver of land would have to make up for the sea of its whole area
         let totals = r.totals.map(|t| t.wanted);
         let b_volumes = totals.map(|t| t.hold(&mut z, fine));
-        if let Some(a) = &mut r.areas {
-            a.take(&z, fine);
-        }
+        let b_means_moved = r.areas.as_mut().map(|a| a.take(&z, fine));
         write("detail.npy", &z)?;
         let wall_b = t1.elapsed().as_secs_f64();
         if steps == Steps::Abc {
@@ -385,6 +384,8 @@ pub fn remap_world(
                 "continental": rows(&amp.continental), "oceanic": rows(&amp.oceanic)}});
         if let Some(v) = b_volumes {
             json["b_detail"]["volumes"] = serde_json::to_value(v).map_err(|e| e.to_string())?;
+            // the largest change of an area's mean by these factors [m]
+            json["b_detail"]["area_means_moved_max"] = b_means_moved.into();
         }
     }
     std::fs::write(

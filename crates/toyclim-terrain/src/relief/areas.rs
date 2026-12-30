@@ -37,21 +37,23 @@ impl Areas {
         .into_iter()
         .flatten()
         .unzip();
-        let mut a = Areas {
+        let mean = Regions::over(fine, &cell, &corners, g.len()).means(z);
+        Areas {
             cell,
             corners,
-            mean: vec![0.0; g.len()],
-        };
-        a.take(z, fine);
-        a
+            mean,
+        }
     }
 
     pub fn regions(&self, fine: FineGrid) -> Regions<'_> {
         Regions::over(fine, &self.cell, &self.corners, self.mean.len())
     }
 
-    /// Hold the means of `z` from now on.
-    pub fn take(&mut self, z: &[f64], fine: FineGrid) {
-        self.mean = self.regions(fine).means(z);
+    /// Hold the means of `z` from now on; the largest change of a mean \[m\].
+    pub fn take(&mut self, z: &[f64], fine: FineGrid) -> f64 {
+        let new = self.regions(fine).means(z);
+        let moved = (new.iter().zip(&self.mean)).fold(0.0, |a: f64, (x, y)| a.max((x - y).abs()));
+        self.mean = new;
+        moved
     }
 }

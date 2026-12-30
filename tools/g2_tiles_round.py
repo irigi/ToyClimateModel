@@ -7,9 +7,9 @@
       without and with --centres. Every row of the rule per world, and what is only printed.
   tools/g2_tiles_round.py false WORLD [...]
       Only the share of false relief in the base.
-  tools/g2_tiles_round.py fit EARTH ZERO ONE [CHECK]
-      The texture's two factors on Earth. EARTH: folder of `world earth-moment` (etopo_q.npy); ZERO and ONE: folders of
-      its remap (--steps ab) with --centres 0,0 and 1,1; CHECK: the same with the factors found.
+  tools/g2_tiles_round.py fit EARTH ZERO HALF ONE [CHECK]
+      The texture's two factors on Earth. EARTH: folder of `world earth-moment` (etopo_q.npy); ZERO, HALF and ONE:
+      folders of its remap (--steps ab) with --centres 0,0, 0.5,0.5 and 1,1; CHECK: the same with the factors found.
   tools/g2_tiles_round.py earth EARTH NEW [--json out.json]
       Record: the tile means of Earth's map through the new steps against ETOPO's.
   tools/g2_tiles_round.py pictures OUT.jpg EARTH SEED OLD NEW
@@ -313,17 +313,16 @@ def patches(z):
         spec.N = n
 
 
-def fit(earth, zero, one, check):
+def fit(earth, zero, middle, one, check=None):
     e = np.load(pathlib.Path(earth) / "etopo_q.npy").astype(np.float64)
     share = [(p > 0).mean() for _, _, p, _ in patches(e)]
     classes = ["land" if v >= 0.9 else "sea" if v <= 0.1 else None for v in share]
     want = band_power(e, classes)
-    a, b = load(zero, "detail"), load(one, "detail")
     print("patches", {c: classes.count(c) for c in ("land", "sea")}, "ETOPO", want)
-    p0, p1, half = (band_power(z, classes) for z in (a, b, (a + b) / 2))
+    p0, p1, half = (band_power(z, classes) for z in (load(f, "detail") for f in (zero, one, middle)))
     out = {}
     for c in ("land", "sea"):
-        # P(f) = p0 + q f + r f^2 through 0, 1/2 and 1 (the map is linear in f)
+        # P(f) = p0 + q f + r f^2 through 0, 1/2 and 1 (the map is linear in f but for the factors that hold the volumes)
         r = 2 * (p0[c] + p1[c] - 2 * half[c])
         q = p1[c] - p0[c] - r
         disc = q * q - 4 * r * (p0[c] - want[c])
@@ -452,7 +451,7 @@ def main():
     elif a.what == "table":
         table(a.pair, a.earth, a.json)
     elif a.what == "fit":
-        fit(*(a.folders + [None])[:4])
+        fit(*a.folders)
     elif a.what == "earth":
         earth_record(a.earth, a.new, a.json)
     else:
