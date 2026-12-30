@@ -3,7 +3,7 @@
 and 6, branch tuning-plan; approved by the owner the same day). Nothing here may be changed after a start run was read.
 
     P=/home/blue-whale/Projects/ToyClimateModel/.venv/bin/python
-    $P tools/tuning_limits.py t42 LEFT_OUT YEAR1 YEAR2 --score S.json    # 12 h at T42: "HOLDS" or "DOES NOT HOLD", each limit with its number
+    $P tools/tuning_limits.py t42 LEFT_OUT YEAR1 YEAR2 --score S.json    # a T42 run: "HOLDS" or "DOES NOT HOLD", with its smoothing and step
     $P tools/tuning_limits.py t21 DIR_12H DIR_2P4H                       # 12 h at T21 against 2.4 h: years 14 to 18 (13 is left out)
     $P tools/tuning_limits.py trial YEAR... --score S.json --t21 DIR_12H DIR_2P4H   # saved years, then every limit broken on made-up numbers
 
@@ -104,6 +104,20 @@ def judge(years, rows, own):
     return out
 
 
+def settings(paths):
+    """What was run: "12 h, 10 min step". Refused if the three repairs are not on or the pieces differ."""
+    out = set()
+    for p in paths:
+        c = json.loads((p / "meta.json").read_text())["config"]
+        q = c["physics"]
+        if not (c["diffusion"].get("conserve_energy") and (q.get("condensation") or {}).get("reevaporation") and q["boundary_layer"].get("ocean_scalar_roughness") == "smooth"):
+            raise SystemExit(f"NOT READ: {p} does not have the three repairs on")
+        out.add((c["diffusion"]["tau"], c["dt"]))
+    if len(out) != 1 or (one := out.pop()) not in ((43200.0, 600.0), (8640.0, 900.0)):
+        raise SystemExit(f"NOT READ: smoothing and step are not those of the plan: {out or one}")
+    return f"{one[0] / 3600:g} h WITH A STEP OF {one[1] / 60:g} min AT T42"
+
+
 def pieces(paths):
     """The three years follow each other, all ended with code 0."""
     paths = [pathlib.Path(p).resolve() for p in paths]
@@ -124,24 +138,25 @@ def say(out, what):
 def t42(paths, score, dry=True):
     for p in map(pathlib.Path, paths):
         if el.code(p.resolve()) not in (None, "0"):
-            print(f"  BROKEN  a stop by the model itself: {p.name}, code {el.code(p.resolve())}\n12 h AT T42: DOES NOT HOLD: a stop by the model itself")
+            print(f"  BROKEN  a stop by the model itself: {p.name}, code {el.code(p.resolve())}\nTHIS T42 RUN DOES NOT HOLD: a stop by the model itself")
             return 3, None
-    paths, s = pieces(paths), json.loads(pathlib.Path(score).read_text())
+    paths = pieces(paths)
+    what, s = settings(paths) if dry else "SAVED YEARS WITHOUT 3a AT T42", json.loads(pathlib.Path(score).read_text())
     if s["pieces"] != [str(p) for p in paths[1:]]:
         raise SystemExit(f"NOT READ: the score is of {s['pieces']}")
     x = [year(p, i > 0) for i, p in enumerate(paths)], named(s, dry), share(paths[-1])
-    return say(judge(*x), "12 h AT T42"), x
+    return say(judge(*x), what), x
 
 
 # ---- T21 --------------------------------------------------------------------------------------------------------------
-def arm21(paths, rainless="24 h"):
-    """Everything the T21 rule needs of one run; the pair of 29 December has no hourly rain: "proxy", the rain at the snapshot."""
+def arm21(paths, rainless="24 h", before=()):
+    """Everything the T21 rule needs of one run. `before`: the left-out year, read for the Courant numbers alone ("any step"). The pair of 29 December has no hourly rain: "proxy", the rain at the snapshot."""
     import earth_smoothing_t21 as e2
     import water_budget as wb
     y = [e2.load(p) for p in paths]
     s = e2.scores(y)
     gate, air = e2.gate_rows(paths)
-    h = e2.stability(paths)
+    h = e2.stability([*before, *paths])
     wt = wb.level_weights(np.load(paths[0] / "climatology/monthly_ps.npy").astype(float).mean(0))
     rh = [v["rh"] for p in paths for k, v in wb.rainless(p, {"d": e2.REF["driest"]}, e2.W2, wt, rainless == "24 h").items() if k == f"{int(p.name[1:])}|{rainless}|d"]
     if len(rh) != len(paths):
@@ -184,7 +199,7 @@ def t21(dirs):
                 raise SystemExit(f"NOT READ: the 2.4 h run stopped itself in {p.name}")
             if el.code(p) is None or json.loads((p / "meta.json").read_text())["config"]["diffusion"]["tau"] != tau:
                 raise SystemExit(f"NOT READ: {p} is not finished or not the run of the plan")
-        arms.append(arm21(paths[1:]))
+        arms.append(arm21(paths[1:], before=paths[:1]))
     return tell21(*arms)
 
 

@@ -18,6 +18,8 @@ import re
 import shutil
 import sys
 
+import numpy as np
+
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 O = pathlib.Path(os.environ.get("TUNING_START", ROOT / "out/tuning/start"))
 VEG, PHYS = ROOT.parent / "tcm-wt-veg/out", ROOT.parent / "tcm-wt-physfix/out"
@@ -78,14 +80,25 @@ def case(lane, year, out, trial=False):
     pathlib.Path(out).write_text(f"# made by tools/tuning_start.py from cases/bench/tuning/{name}.toml: model year {year}\n{t}")
 
 
+def whole(piece):
+    """Are the arrays of the restart and the maps there and readable to their last byte (a power cut can leave them empty)?"""
+    j = json.loads((piece / "restart/restart.json").read_text())
+    for f in [piece / f"restart/{n}.npy" for n in j.get("arrays", [])] + sorted((piece / "climatology").glob("*.npy")):
+        try:
+            np.load(f, mmap_mode="r")
+        except (OSError, ValueError, EOFError) as e:
+            return f"{f.name}: {e}"
+    return "whole"
+
+
 def after(piece, lane, year):
-    """A finished year: step, smoothing, repairs and last day as planned?"""
+    """A finished year: step, smoothing, repairs and last day as planned, files whole? Also asked before a finished year is gone on from."""
     piece = pathlib.Path(piece)
     _, _, _, tau, dt, _ = LANES[lane]
     c, h = json.loads((piece / "meta.json").read_text())["config"], json.loads((piece / "run_health.json").read_text())
-    is_ = {"step": c["dt"], "smoothing": c["diffusion"]["tau"], "energy repair": c["diffusion"].get("conserve_energy"), "rain": c["physics"]["condensation"].get("reevaporation"),
-           "sea": c["physics"]["boundary_layer"].get("ocean_scalar_roughness"), "last day": h["model_day"]}
-    want = {"step": dt, "smoothing": tau, "energy repair": True, "rain": True, "sea": "smooth", "last day": float(year) * YEAR}
+    is_ = {"step": c["dt"], "smoothing": c["diffusion"]["tau"], "energy repair": c["diffusion"].get("conserve_energy"), "rain": (c["physics"].get("condensation") or {}).get("reevaporation"),
+           "sea": c["physics"]["boundary_layer"].get("ocean_scalar_roughness"), "last day": h["model_day"], "restart": whole(piece)}
+    want = {"step": dt, "smoothing": tau, "energy repair": True, "rain": True, "sea": "smooth", "last day": float(year) * YEAR, "restart": "whole"}
     bad = [f"{k} {is_[k]} in place of {v}" for k, v in want.items() if is_[k] != v]
     if bad:
         raise SystemExit(f"{piece}: NOT the run of the plan: {'; '.join(bad)}")

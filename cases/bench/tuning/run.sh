@@ -21,7 +21,7 @@ say() { echo "$(date '+%F %T') $lane $*" | tee -a "$O/$lane/done.txt"; }
 free() { df --output=avail -BG "$O" | tail -1 | tr -dc 0-9; }
 note() { printf "%s\n" "$1" >"$2.new" && sync "$2.new" && mv "$2.new" "$2"; }  # whole or not at all
 code() { grep -xE '[0-9]+' "$1.done" 2>/dev/null; }                              # an empty or broken .done is no end of a year
-computed() { local f s=0; for f in "$O/$lane"/y??.seconds; do [ "$(code "${f%.seconds}")" = 0 ] && s=$((s + $(cat "$f"))); done; echo $s; }
+computed() { local f s=0; for f in "$O/$lane"/y??.seconds "$O/$lane"/y??.unfinished_*.seconds; do [ -s "$f" ] && s=$((s + $(cat "$f"))); done; echo $s; }  # all attempts
 threads() { case $1 in t42_*) echo 4 ;; *) echo 1 ;; esac; }
 years() { case $1 in t42_12h) echo 14 16 ;; t42_2p4h) echo 12 14 ;; *) echo 13 18 ;; esac; }  # the first is left out
 
@@ -37,7 +37,7 @@ run_lane() {
     d=$O/$lane/y$y c=$(code "$O/$lane/y$y")
     if [ -n "$c" ]; then
       [ "$c" = 0 ] || { say "y$y: the model stopped itself with code $c; not tried again"; exit 1; }
-      [ -f "$d/restart/restart.json" ] && [ -f "$d/run_health.json" ] || { say "y$y is marked as done but is not whole"; exit 1; }
+      "$PY" tools/tuning_start.py after "$d" "$lane" "$y" || { say "y$y is marked as done but is not whole"; exit 1; }
       before=$d/restart
       continue
     fi
@@ -46,8 +46,11 @@ run_lane() {
     n0=$(computed)
     [ "$n0" -lt "$DAY" ] || [ -e "$O/$lane/owner_said_go_on" ] || { say "$n0 s computed, years $y to $last are left: ask the owner"; exit 14; }
     [ "$(free)" -ge $FREE ] || { say "$(free) GB free, $FREE needed"; exit 10; }
-    [ ! -e "$d" ] || mv "$d" "$d.unfinished_$(date +%s)" || exit 7
+    old=$d.unfinished_$(date +%s)
+    [ ! -e "$d" ] || mv "$d" "$old" || exit 7
+    [ ! -e "$d.seconds" ] || mv "$d.seconds" "$old.seconds" || exit 7
     "$PY" tools/tuning_start.py case "$lane" "$y" "$d.toml" || { say "the case of y$y"; exit 1; }
+    [ -z "$stopped" ] || { say "ended by a signal"; exit 13; }
     say "y$y: start, $(free) GB free"
     (
       trap - TERM INT HUP
@@ -59,17 +62,19 @@ run_lane() {
       sleep "$NAP" 9>&- &
       wait $!  # so that a signal is answered at once
       n=$((n + NAP))
-      [ -z "$cut$stopped" ] || continue
+      [ $((n % 60)) -ge "$NAP" ] || note $n "$d.seconds"  # once a minute, so that a lost attempt counts too
+      [ -z "$cut$stopped" ] || { kill "$p" 2>/dev/null; continue; }  # again, if the signal came before the model was there
       [ "$(free)" -ge 10 ] || cut=10
       [ $((n0 + n)) -lt "$DAY" ] || [ -e "$O/$lane/owner_said_go_on" ] || cut=14
       [ -z "$cut" ] || kill "$p" 2>/dev/null
     done
     wait "$p"; rc=$?
     p=
+    note $n "$d.seconds"
     if [ $rc = 0 ]; then  # finished, also if a signal came in the last seconds
       "$PY" tools/tuning_start.py after "$d" "$lane" "$y" 2>&1 | tee -a "$O/$lane/done.txt"
       [ "${PIPESTATUS[0]}" = 0 ] || { say "y$y: not as planned"; exit 1; }
-      note $n "$d.seconds" && note 0 "$d.done" || { say "could not write the end of y$y"; exit 10; }
+      sync -f "$d" && note 0 "$d.done" || { say "could not write the end of y$y"; exit 10; }
       say "y$y: done, $n s of computing"
     else
       [ -z "$stopped" ] || { say "y$y: ended by a signal; the same command makes it again"; exit 13; }
@@ -108,11 +113,11 @@ start)
   exit $bad ;;
 stop)
   p=$(cat "$O/pid" 2>/dev/null)
-  if [ -n "$p" ] && tr '\0' ' ' <"/proc/$p/cmdline" 2>/dev/null | grep -q "$SELF start"; then kill "$p" && echo "stopping $p; wait for \"all lanes ended\""; else echo "not at work"; fi ;;
+  if [ -n "$p" ] && ! flock -n "$O/lock" true && tr '\0' ' ' <"/proc/$p/cmdline" 2>/dev/null | grep -q "run.sh start"; then kill "$p" && echo "stopping $p; wait for \"all lanes ended\""; else echo "not at work"; fi ;;
 status)
   for lane in $LANES; do
     [ -e "$O/$lane/done.txt" ] || continue
-    echo "$lane: $(computed) s computed in finished years; $(du -sh "$O/$lane" | cut -f1); $(tail -1 "$O/$lane/done.txt")"
+    echo "$lane: $(computed) s computed, unfinished attempts included; $(du -sh "$O/$lane" | cut -f1); $(tail -1 "$O/$lane/done.txt")"
     for f in "$O/$lane"/y??.log; do [ -e "${f%.log}.done" ] || grep -a "  day " "$f" | tail -1 | cut -c1-90; done
   done
   echo "$(free) GB free" ;;
