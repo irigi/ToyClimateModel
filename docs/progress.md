@@ -14314,6 +14314,8 @@ What each letter means, as it was put to the owner:
 - **Merge order: #202, head eed1f0d, merge commit, keep the branch** (cases and tools, no default; coordinator's decision under the owner's approval of the tuning).
 - Start: 31 Dec 08:00 unless the owner says tonight. Command: `cd /home/blue-whale/Projects/tcm-wt-screen && setsid nohup bash cases/bench/tuning/run.sh start >> out/tuning/start/start.log 2>&1 < /dev/null &`; `status` and `stop` in place of `start`.
 
+**30 Dec, #202 merged: main 3808998, its own check passed.** No merge order open.
+
 ## 2026-12-24 (vegetation-tuning-reading) — Vegetation, land evaporation and the tuning: plants have no resistance in plan or code; vegetation makes the land evaporate more (question 290; branch `vegetation-tuning-reading`)
 
 A reading: code, records, saved output, papers. Nothing built or run; steps 8–10 stay paused. All of it: `docs/plans/vegetation-tuning-reading.md`; tool `tools/vegetation_evaporation.py`.
