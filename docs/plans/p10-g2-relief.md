@@ -311,6 +311,40 @@ met both targets; after the review fixes of 2026-12-20 (the cap a strict bound) 
 and 2026-12-20. Off
 by default until the owner has seen them.
 
+## 8f. The plate tiles that show through (question 413): method, pass rule, trial (2026-12-30)
+
+The owner saw the hexagons in the fine relief of generated worlds (`docs/figures/P10/hexagons_seed1_fine.png` on the coordinator's branch). Method, order,
+pass rule and number of rounds are the advisor's answer to question 413 (30 Dec). **This section was committed before any number of the new method was computed.**
+
+**Method.** 1. *Base:* the tiles' values are values at the tile centres, interpolated with positive weights that sum to one, about one tile wide. No mean of a tile
+is kept, so there is no bound and no overshoot. 2. *Shift:* the position at which height and crust type are looked up is moved everywhere by a smooth
+noise field, wavelengths from about three tiles down to one, size about 0.4 tile, steepness below one, so that nothing folds. 3. *(later)* Means are put back over
+areas of about two tiles (470 km); water volume and sum of heights stay exact. 4. *(later)* The texture's mean is held over the same areas; its size is fitted once more on Earth.
+What is steep stays steep: if the picture looks like soft blobs, the weights are made narrower. **No blur to meet the count.**
+
+**Pass rule** (as answered; for the finished method, seeds 1 to 3, after a code review):
+
+| row | limit |
+|---|---|
+| steep pixels on tile edges against chance (`tools/g2_grid_test.py`), all edges, land and sea | at most 1.10 |
+| spectrum at the tile wavelength d and at d/2 | within 0.08 decades of its fit |
+| land slope at 50 % and 90 %; slope of the spectrum over 56 to 470 km | not below today's value of the same seed by more than 10 % |
+| highest and lowest 1 % of the heights | not pulled in by more than 300 m |
+| heights cut to T42, before and after | rms difference and land fraction printed |
+| means over the 470 km areas | within 1 m |
+| Earth's tile means through the new steps, against ETOPO | printed as a record, no pass row |
+| pictures at three fixed places a seed: old, new, Earth at the same scale | the owner's look decides the switch-over |
+
+At most two rounds after the first trial, then stop and record; a third only if the second is below 1.3 with a named cause for the rest.
+
+**Trial** (items 1 and 2 only, seed 1, key off by default): the picture above, old beside new, and the three edge counts. It goes on only if the count of all edges, land and sea, falls
+well below 1.5. Steps b and c hold the tile means **of the new base**, as they do after the coasts step; items 3 and 4 are not built.
+
+**Remarks of the worker, before the trial; they change nothing in the rule.**
+- The count knows only the straight edges of the tiles. Tiles whose outlines merely wander would pass it and could still look like tiles. So the
+  same count is printed for information on the *shifted* outlines (which tile the shifted position falls into); interior outlines should then be near 1.
+- Today's land slope contains the cliffs on the tile edges, so the row "not below today's by more than 10 %" is strict for a method that removes them, not easy.
+
 ## 9. Questions for the owner (at this checkpoint; question 120 in `docs/progress.md`)
 
 1. The raster's bounds (section 2): f = 0 (no invented extremes; hexagonal plateaus at local peaks until steps b–c), free
