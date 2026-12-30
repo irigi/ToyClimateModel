@@ -13218,7 +13218,7 @@ Information only: no verdict, no default, no further run. Read once by section S
 - **Codes and health:** 50 times 0; Courant at most 0.63 (0.8); energy closure at most 0.052 W m⁻² (0.3); no limited cell, no ice.
 - **Settling:** trend met, balance missed in both windows: +0.707, then +0.466 W m⁻² (0.3). By the rule the words are "not settled".
 - **Contrast** (limit −4.05 K): **−0.68 ± 0.24 K** in years 41–50, −0.55 ± 0.21 in 31–40. **Winter pole** (limit −2.25 K): **−0.66 ± 0.21**, −0.48 ± 0.13 before. Mean T_s +0.36 K.
-- **Can the rest of the settling turn it?** Hardly (estimate). The heat uptake falls by a factor of 0.63 per ten years; carried on, the contrast ends near −0.9, at the outside −2 K; the winter pole near −1, at the outside −1.8 K.
+- **Can the rest of the settling turn it?** Hardly (estimate). The heat uptake falls by a factor of 0.63 per ten years; carried on, the contrast ends near −0.9, at the outside −1.4 K; the winter pole near −1, at the outside −1.8 K.
 - **Leftover heat:** +0.37 of +0.41 W m⁻² goes into the lower layer, half of it at 30–60°, half within 30° of the equator, about nothing under the caps.
 - **Heat moved by the sea** (control 0): up to 0.75 PW toward the equator, at 22°; Ferreira et al. at most 0.3. At 44° more than half is the model's fixed diffusion, not the wind. In "January" nothing crosses the equator, where they have up to 7 PW.
 - **The air and the clouds** give the caps 6.6 of the 7.9 W m⁻² back that the sea takes.
