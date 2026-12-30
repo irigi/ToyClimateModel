@@ -13314,6 +13314,20 @@ Only the text of item 4 in SPEC.md changed; no other criterion, no code, no run,
 
 **In plain words.** We compare how the wind blows on three planets that always show the same side to their star. The scientific papers disagree on the details, so the rule asks only for what they share: the wind blows eastward over the equator, it gets stronger the faster the planet turns, and on the middle planet it is not stronger than 59 m/s. For the fastest planet no paper gives an upper number, so there is none here either.
 
+### 2026-12-30 — Two prices for the plan to 16 January: planet tests, vegetation side line
+
+Branch `prices-to-16-jan`, text `docs/plans/prices-to-16-january.md`. Records read only: nothing built, no model run, no field opened. No criterion, default or rule changed.
+
+- **Planet tests at T21 as information, 5 to 7 January:** 18 runs, 279 thread-hours; 25 h on 12 threads by the measured speeds, 31 h with a quarter added (guessed); with the two runs for the smoothing 28 and 35 h. Fits. Items 4 and 6 held, item 8 has no case.
+- **Gate, 14 to 15 January:** 18 runs, 650 thread-hours, 56 and 71 h: **does not fit in 48 h.** Without item 2: 30 and 37 h, fits if nothing is repeated. Items 3, 5, 7 alone: 15 and 19 h.
+- **Over 24 h:** item 2 at four times Earth's rotation, T42 (27 h at a 7.5 min step, 41 h at the recorded 5 min); with repeats also item 1 fast and item 2 at twice the rotation.
+- Items 1, 2, 9 use their own radiation and have no clouds, so they can run before the gate days, once the smoothing is decided.
+- **With the new longwave table** items 3, 5, 7 cost 1.6 to 2 times more and settle anew: not in two days.
+- **Missing:** the ice brightness key of item 5; corrected cases of items 2 and 9; the reading tools are only on branch `planet-item-rules`.
+- **Vegetation:** built and off on main; steps 8 to 10 wait for the tuned model (about 135 h at T42, 90 to 130 thread-hours at T21, estimated). Against a fixed climate: five pieces, 6 to 9 h of work (guessed), 1 to 2 thread-hours. Not started; the owner decides.
+
+**In plain words.** The first round of planet tests fits into its three days. The final round does not fit into its two, unless the most expensive test is dropped or the tests with simple radiation run earlier. The vegetation can be prepared on one thread meanwhile, but whether a green and a bare Earth stay different needs the big runs after the tuning.
+
 ## Open questions for the owner
 
 294. **What is "the strength of the trigger as in the source" inside our convection, and is it still wanted?** (`docs/plans/convection-trigger.md`; entries "2026-12-25 (convection-trigger)".) **Decided 2026-12-25 by the advisor in the owner's place: the repair is NOT built, no form R1 to R3, no rule.** Reason: in the cloudy column the upper layer closes the trigger, and for that layer the source has an on/off too. **Read since (section 7, no switch proposed):** with the trigger off the cloudy column loses 105 W/m² of sunlight, and the convective cloud carries all of it; without that cloud nothing is lost (+9). Two published candidates are listed with their risks: a cover linear in the strength of convection (GA8), a slower boundary layer in convection (Betts & Miller 1993). **Decided 2026-12-25 (advisor in the owner's place): no repair now, neither of the two; "showers and convective cloud" goes to the owner with the tuning decision.** **Size on the globe (section 8, 60 days without the trigger):** convective cloud takes −14 W/m² of sunlight, the other clouds give +14 to +16 back; net −0.9 ± 1.4 and −0.5 ± 0.8 at 15 and 7.5 min, within chance. Convective rain 0.5 → 2.1 mm/day. Showers become hours long but still shorten with the time step.
