@@ -40,6 +40,7 @@ from g2_grid_test import slope
 
 RADIUS, PLACES, LAT, PAIR = 120.0, 12000, 60.0, (230.0, 270.0)
 SHARES = (0.1, 0.25, 0.5, 0.75, 0.9)
+LEVEL_5, DRAWS = 10242, 8  # tiles of the history; draws of the estimate
 RELIEF_LOW, PATCH = 60.0, 2.0  # the law's lowest regional relief [m]; patches reach +-2 of their spread
 
 
@@ -152,11 +153,11 @@ def moment(folder):
 
 
 def relief(z, near, crust):
-    """Regional relief of every tile [m]; a tile without a neighbour of its own crust has none."""
-    out = np.zeros(len(z))
+    """Regional relief of every tile [m]; a tile without a neighbour of its own crust has none (NaN)."""
+    out = np.full(len(z), np.nan)
     for a, nb in enumerate(near):
         nb = nb[crust[nb] == crust[a]]
-        out[a] = np.sqrt(np.mean((z[nb] - z[a]) ** 2)) if len(nb) else 0.0
+        out[a] = np.sqrt(np.mean((z[nb] - z[a]) ** 2)) if len(nb) else np.nan
     return out
 
 
@@ -172,7 +173,11 @@ class At:
         return (v[self.i] * self.w).sum(1)
 
     def relief(self, v):
-        return np.exp(self(np.log(np.maximum(v, 5.0))))
+        """In logarithms; tiles that have none are left out, and where no near tile has one it is the law's lowest."""
+        has = np.isfinite(v)
+        share = self(has.astype(float))
+        y = self(np.log(np.where(has, np.maximum(v, 5.0), 1.0)))
+        return np.where(share > 0, np.exp(y / np.where(share > 0, share, 1.0)), RELIEF_LOW)
 
 
 def classes(v, n):
@@ -223,8 +228,21 @@ def ages(path, x):
     return np.where(d < 130 / KM, rows[i, 2], np.nan)
 
 
+def usable(world, tiles, size):
+    """Refuses a remap the estimate can't read: another grid or number of tiles, another moment, a coasts step."""
+    d = pathlib.Path(world) / "relief"
+    remap = json.loads((d / "remap.json").read_text())
+    if "a2_coasts" in remap or pathlib.Path(remap.get("moment", "moment.csv")).name != "moment.csv":
+        raise SystemExit(f"{world}: made with the coasts step or from an older moment, not supported")
+    if np.load(d / "raster.npy", mmap_mode="r").shape != size or len(g.tiles(tiles)[0]) != LEVEL_5:
+        raise SystemExit(f"{world}: another grid than Earth's map, or not the 10 242 tiles the law is measured on")
+
+
 def earth_record(earth, new, age_file, worlds):
     z, x, near, crust = moment(earth)
+    size = np.load(pathlib.Path(earth) / "etopo_q.npy", mmap_mode="r").shape
+    for world in [new, *worlds]:
+        usable(world, earth if world == new else world, size)
     truth, base = np.load(pathlib.Path(earth) / "etopo_q.npy").astype(float), g.load(new, "raster")
     q = places()
     circles, at = Circles(q, len(truth)), At(x, q)
@@ -262,7 +280,7 @@ def earth_record(earth, new, age_file, worlds):
               "| base", *np.quantile(below[0][k], SHARES[::2]).round(), "| law",
               *np.quantile(law(laws[name], r[k], patch[:, k], top), SHARES[::2]).round())
     for world in [new, *worlds]:
-        estimate(world, earth if world == new else world, laws, top, q, circles, rng)
+        estimate(world, earth if world == new else world, laws, top, q, circles)
 
 
 def gradient(z):
@@ -274,9 +292,9 @@ def gradient(z):
     return (np.roll(z, -1, 1) - np.roll(z, 1, 1)) / (2 * d * np.cos(lat)), north
 
 
-def estimate(world, tiles, laws, top, q, circles, rng):
+def estimate(world, tiles, laws, top, q, circles):
     """What texture that fills the base up to the law would give: independent numbers at places and pixels, no map, no
-    erosion. Slope and share of a circle of the texture are measured on the world's own detail of today."""
+    erosion; mean and spread of DRAWS draws, the same for every world. Slope and share of a circle of the texture are measured on the world's own detail of today."""
     z, x, near, crust = moment(tiles)
     base, detail = g.load(world, "raster"), g.load(world, "detail")
     n, p = len(base), points(len(base))
@@ -286,34 +304,44 @@ def estimate(world, tiles, laws, top, q, circles, rng):
     in_circle = np.sqrt((circles.measure(texture)[0] ** 2).mean() / (texture[here] ** 2).mean())
     gx, gy = gradient(texture)
     steep = np.sqrt((gx[calm] ** 2 + gy[calm] ** 2).mean() / (texture[calm] ** 2).mean() / 2)
-    patch = rng.standard_normal(len(x))
-    patch = patch + 0.35 * np.array([patch[a].sum() for a in near])  # neighbours alike, about as on Earth
     r, rough = relief(z, near, crust), circles.measure(base)
+    pixels, near_pairs = p.reshape(-1, 3), pairs(q, *PAIR)[0]
+    at_pixels, at_places = At(x, pixels), At(x, q)
+    base_there = At(q, pixels).relief(rough[0])
+    bx, by = gradient(base)
+    land = (base > 0) & here
 
-    def filled(points_, base_rough):
-        at = At(x, points_)
+    def filled(at, patch, base_rough):
         v, c, s = at(patch), at(crust.astype(float)) > 0.5, at.relief(r)
         v = np.clip(v / v.std(), -PATCH, PATCH)
         goal = np.where(c, law(laws["continental"], s, v, top), law(laws["oceanic"], s, v, top))
         return np.sqrt(np.maximum(goal**2 - base_rough**2, 0))
 
-    pixels = p.reshape(-1, 3)
-    size = filled(pixels, At(q, pixels).relief(rough[0])).reshape(base.shape) / in_circle * here
-    gx, gy = gradient(base)
-    s = np.hypot(gx + size * steep * rng.standard_normal(base.shape), gy + size * steep * rng.standard_normal(base.shape))
-    land = (base > 0) & here
-    crossed = lambda t: 100 * float((w * here * norm.cdf(-np.abs(base) / np.maximum(t, 1e-3))).sum())
+    def crossed(t):
+        return 100 * float((w * here * norm.cdf(-np.abs(base) / np.maximum(t, 1e-3))).sum())
+
+    rng, got = np.random.default_rng(3), {}
+    for _ in range(DRAWS):
+        patch = rng.standard_normal(len(x))
+        # neighbours a little alike, so that places 230 to 300 km apart are alike by about a third, as on Earth
+        patch = patch + 0.12 * np.array([patch[a].sum() for a in near])
+        size = filled(at_pixels, patch, base_there).reshape(base.shape) / in_circle * here
+        s = np.hypot(bx + size * steep * rng.standard_normal(base.shape), by + size * steep * rng.standard_normal(base.shape))
+        one = {"flat share": flat_share(s, land, w), "moved across sea level [% of the globe]": crossed(size)}
+        one |= {f"land slope {100 * a:.0f} % [1/1000]": 1000 * g.quantile(s[land], w[land], a) for a in (0.5, 0.9)}
+        total = np.hypot(rough[0], filled(at_places, patch, rough[0]))
+        for name, side in (("land", rough[2] > 0), ("sea", rough[3] <= 0)):
+            v = spread(total, side, near_pairs)
+            if v:
+                one |= {f"{name} roughness {k} % [m]": v["rough"][i] for i, k in ((0, 10), (2, 50), (4, 90))}
+                one |= {f"{name} even": v["even"], f"{name} patchy": v["patchy"]}
+        for k, v in one.items():
+            got.setdefault(k, []).append(float(v))
     today = At(q, pixels)(circles.measure(texture)[0]).reshape(base.shape) / in_circle
-    total = np.hypot(rough[0], filled(q, rough[0]))
-    near_pairs = pairs(q, *PAIR)[0]
-    print(f"  ESTIMATE {world}: flat share {flat_share(s, land, w):.3f}, slope 50/90 %",
-          *[f"{g.quantile(s[land], w[land], a):.5f}" for a in (0.5, 0.9)],
-          f"| moved across sea level {crossed(size):.2f} % of the globe (today, estimated alike, {crossed(today):.2f}; "
-          f"counted {100 * float((w * here * ((detail > 0) != (base > 0))).sum()):.2f})")
-    for name, side in (("land", rough[2] > 0), ("sea", rough[3] <= 0)):
-        v = spread(total, side, near_pairs)
-        print(f"    {name}: roughness 10/50/90 %", *[f"{a:.0f}" for a in v["rough"][::2]],
-              f"m, even {v['even']:.1f}, patchy {v['patchy']:.2f}")
+    print(f"  ESTIMATE {world}, mean and spread of {DRAWS} draws; today moved across sea level: estimated alike "
+          f"{crossed(today):.2f} %, counted {100 * float((w * here * ((detail > 0) != (base > 0))).sum()):.2f} %")
+    for k, v in got.items():
+        print(f"    {k}: {np.mean(v):.3f} +- {np.std(v):.3f}")
 
 
 # ---- made maps ----
@@ -370,6 +398,10 @@ def main():
     a.add_argument("--ages")
     a.add_argument("--estimate", nargs="+", default=[], metavar="WORLD")
     o = a.parse_args()
+    if not (o.maps or o.shapes or o.earth):
+        a.error("give maps, --shapes or --earth")
+    if (o.estimate or o.ages) and not o.earth or o.json and not o.maps:
+        a.error("--ages and --estimate belong to --earth, --json to maps")
     if o.shapes:
         shapes()
     if o.earth:

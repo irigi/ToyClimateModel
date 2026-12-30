@@ -800,6 +800,90 @@ That they grew fits with the higher land factor (0.912 to 0.970); not tested by 
 
 **State:** `--near-sea` stays a trial key of `world remap`, off; `generate --fine` is unchanged. No second round.
 
+## 8h. The plains (after the coast specks): text for the checkpoint, nothing built (2026-12-31)
+"Base": the round-three map before texture. "Today": the finished map (`generate --fine`). All numbers measured on saved maps with `tools/g2_plains.py`, unless marked **[e]** estimated or **[g]** guessed. No map in the proposed form exists.
+
+**What is counted.** *Place:* 12 000 points spread evenly over the globe and tied to no tile, those between 60° S and 60° N. *Roughness* of a place: rms of the heights within 120 km about their best plane. *Land place:* no sea within 120 km; *sea place:* no land.
+- *Even:* the roughness of 90 % of the places over that of 10 %. Small means the same bumps everywhere.
+- *Patchy:* the mean of |ln(roughness here / there)| for places 230 to 270 km apart.
+- *Flat share:* the share of land with a slope below 1 in 1000.
+- Checked on made maps (`--shapes`, twelve checks: even bumps, a tilt, two halves, patches, sparse bumps). The tool was reviewed (medium): no finding touched the counts; nine on the estimate and the options, all mended; the mends were not reviewed again.
+
+| | Earth | base, seeds 1 / 2 / 3 | today, seeds 1 / 2 / 3 |
+|---|---|---|---|
+| land: roughness of 10 % [m] | 18.3 | 5.3 / 4.7 / 3.3 | 143 / 103 / 123 |
+| land: 50 % [m] | 66 | 27 / 15 / 15 | 206 / 167 / 178 |
+| land: 90 % [m] | 300 | 322 / 198 / 264 | 375 / 287 / 331 |
+| land: even | 16.4 | 60 / 42 / 81 | 2.6 / 2.8 / 2.7 |
+| land: patchy | 0.599 | 0.94 / 0.79 / 0.85 | 0.30 / 0.26 / 0.29 |
+| sea: roughness of 10 %, 50 %, 90 % [m] | 28, 134, 509 | 6, 33, 411 / 2, 61, 573 / 2, 47, 553 | 180, 260, 483 / 182, 267, 575 / 191, 305, 565 |
+| sea: even | 18.0 | 71 / 257 / 364 | 2.7 / 3.2 / 3.0 |
+| sea: patchy | 0.767 | 0.85 / 1.06 / 1.00 | 0.28 / 0.33 / 0.30 |
+| flat share of land | 0.278 | 0.51 / 0.63 / 0.64 | 0.014 / 0.024 / 0.019 |
+
+*Earth's own scatter* (three thirds of longitude): land even 11 to 22, patchy 0.55 to 0.69, roughness of 10 % 15 to 21 m; sea 10 to 22, 0.75 to 0.80, 24 to 43 m.
+
+**What is wrong.** The rough tenth of our land is about right; the calm places are 6 to 8 times too rough. The base has calm and rough regions, more strongly than Earth. **The texture covers them all with the same bumps.** The picture shows it: `docs/figures/P10/g2/plains_roughness.jpg` (roughness on Earth, on the base and today, seed 1; looked at: today is one green plane with only coasts and ranges standing out).
+*A correction to 8g:* "most ground is flat and a little of it rough" holds between places, hardly within one. Inside a circle of 120 km the median distance from the plane is 0.680 of the rms on Earth's land; even bumps give 0.687 in the made map (sea 0.629). So patches are needed at 200 km and more, not inside a tile.
+
+**What decides where Earth is rough.** Share of the variance of the logarithm of the roughness that a property explains, away from the borders between the crusts:
+
+| property | continental crust, 2326 places | oceanic crust, 5472 places |
+|---|---|---|
+| **regional relief** (below) | **0.58** | **0.36** |
+| height | 0.39 (with the relief 0.66) | 0.02 (0.37) |
+| distance to a tile above 1500 m, "a range" | 0.32 (0.61) | 0.01 (0.37) |
+| age of the ocean floor (Müller et al. 2008) | – | 0.05 (0.37) |
+
+*Regional relief* of a tile: rms of the height differences to its neighbours **of the same crust**. The step between continent and deep sea, which the base draws itself, is thereby left out by a plate property and not by a threshold in metres. That also replaces the 500 m criterion of 8g, which left no quiet ground between −500 and −2000 m.
+It needs only heights and crust, so it works on any planet. Age and distance to a range add next to nothing and are not used. The time since the last mountain building, which our worlds know, could not be tested: Earth's data here have no such map.
+
+**Sources.**
+- Gagnon, Lovejoy & Schertzer (2006), doi:10.5194/npg-13-541-2006, read: Earth's relief is patchy on all scales (multifractal), and their evenly spread random models (fBm, fLm) are not compatible with it. Sparseness C₁ 0.13 on continents, 0.15 in oceans, 0.12 at margins, α about 1.8 (2 would be log-normal). It supports drawing roughness as a random factor, near log-normal, and with similar spread on both crusts. Their constants are not used; ours are measured on the same map and scale as the texture.
+- Goff (2010), doi:10.1029/2010JB007867, and Goff & Arbic (2010): the height of abyssal hills falls with spreading rate and under sediment. **Only abstracts and search extracts seen, not the papers.** Not used: such hills are a few km wide, below our 28 km pixels, and age explains only 0.05 here.
+- No published law was found that gives roughness at 30 to 240 km from regional relief. The law below is our own measurement on Earth.
+
+**Form (one, no variants).** At every place Earth's roughness for this regional relief is wanted, and the texture supplies **only what the base lacks**:
+1. Wanted roughness R = a · (relief / 300 m)^b · e^(s·n), per crust. Fitted on Earth: continental a = 66.8 m, b = 0.975, s = 0.910; oceanic a = 74.7 m, b = 0.966, s = 1.138. The misfit is 13 and 17 % over eight classes of relief.
+2. n is random, smooth, with a spread of 1 and cut at ±2, drawn from the world's seed; places 230 to 300 km apart are alike by about a third, as measured on Earth (0.32 and 0.36). This makes the patches.
+3. Texture rms = √(R² − B²) / 0.63, zero where the base's own roughness B is already larger; 0.63 is the share of the texture's rms that a circle of 120 km sees. The texture's shape (spectrum) stays as today; the table by height, both texture factors and `--near-sea` drop out of this form.
+4. It holds for land and sea at all heights, with no special rule at sea level. Shift, noise, blend, totals and erosion stay.
+5. After building, a, b, s and 0.63 are checked **once** on Earth's own map and logged in `docs/tuning.md`.
+
+*Only choices, not measured:* the circle of 120 km; four nearest tiles; the power law; the cut at ±2; relief kept to 60 to 1469 m and R to at most 878 m (the upper ends are Earth's 98 % and 99 %; our ranges reach reliefs of 3500 m, where Earth has no data); the same law at the borders between the crusts, where Earth can't tell texture from a misplaced step.
+
+**Limits, proposed.** The digits given decide. Tried on today's maps and on the base alone:
+
+| row, each seed | limit | today, seeds 1 / 2 / 3 | base alone | expected **[e]** |
+|---|---|---|---|---|
+| calm land: roughness of 10 % [m] | 9.16 to 36.6 (½ to 2 × Earth) | 143 / 103 / 123 missed | 5.3 / 4.7 / 3.3 missed | 11.6 / 9.6 / 9.4, close |
+| calm sea: the same [m] | 14.14 to 56.6 | 180 / 182 / 191 missed | 5.8 / 2.2 / 1.5 missed | 14.7 / 16.1 / **13.6**, close |
+| land and sea: even | ≥ 8.19 and ≥ 8.99 (½ Earth) | all missed | met | met |
+| land and sea: patchy | ≥ 0.449 and ≥ 0.575 (¾ Earth) | all missed | met | met |
+| flat share of land | 0.139 to 0.556 (½ to 2 × Earth) | 0.014 / 0.024 / 0.019 missed | 0.508 met / 0.634 / 0.637 missed | 0.34 / 0.47 / 0.47 |
+| coasts: the five rows of 8g and the lower limits | unchanged | 4 or 5 of 5 missed | met | not known, see below |
+| land slope 50 % (owner's rule) | ≥ 0.00219, no further from Earth than the older form | met | 0.0010 / 0.0005 / 0.0005 missed | 0.0024 / **0.0011 / 0.0012 missed** |
+| land slope 90 % | ≥ 0.9 × the older form: 0.0217 / 0.0161 / 0.0182 | met / missed / met | 0.0198 / 0.0128 / 0.0156 missed | 0.0256 / 0.0175 / 0.0206 |
+| the other rows of round three | a met row stays met, a missed one no worse by more than 2 % | – | own outlines and spectrum worse, see below | at risk |
+
+- The lower limit of the flat share is the plan's of 29 December; the other factors are my choice **[g]**. "Even" and "patchy" have no upper limit: too strong a contrast comes from the plate history, and the rows for calm ground and the flat share catch a map that is too smooth.
+- *How far the estimate can be trusted:* made with independent random numbers at places and pixels, without erosion, eight draws. On Earth it gives a flat share of 0.333 (true 0.278), slopes of 0.0019 and 0.0117 (0.0022, 0.0126), and a roughness of 10 % of 17.4 m on land (18.3) and 35 m at sea (28.3). So it can be off by a fifth to a quarter. I saw these estimates before proposing the limits.
+- *Printed:* all quantiles, "calm inside", the same counts and coasts on Earth's own map, T42 heights against today, land share.
+
+**Rows that may fight each other.**
+1. **Typical land slope against plains (expected miss on seeds 2 and 3).** Real plains lower the median slope to about 0.0012, below the owner's floor of 0.0022. Half of the land tiles of these seeds differ from their neighbours by less than 95 and 126 m (all neighbours, any crust), Earth's by less than 252 m: the plate history makes land that flat. Only bumps that Earth doesn't have there would lift the slope.
+2. **Outlines of the tiles against less texture.** The base alone has more of its own outlines on land (1.18 / 1.32 / 1.36; today 1.10 / 1.21 / 1.25, limit 1.10) and more spectrum at the tile's width on seeds 2 and 3 (+0.118 and +0.144; today +0.096 and +0.098, limit 0.08). Today's texture hides part of it. These missed rows may get worse by more than 2 %.
+3. **Coasts against patches.** The texture is estimated to move 0.55 / 0.61 / 0.53 % of the globe across sea level (today 0.99 / 1.47 / 1.13 % estimated the same way, 0.77 / 1.29 / 0.93 % counted). That halves the cause of the specks, but islets must fall by 22 to 44 %, and teeth on seed 3 may exceed the base's by only 2.6 %. Patches concentrate the rest in few places. Met or not: open.
+4. **Calm sea against the base:** the base's sea floor is so smooth that the calmest tenth stays near the lower limit.
+
+**Expected result [e].** Calm plains and rough regions side by side, on land and at sea; a third to a half of the land flatter than 1 in 1000 (Earth 28 %, today 1 to 2 %); fewer specks. **As the rules stand, I expect "not passed" on seeds 2 and 3**, at least by the median slope.
+Not mended by this: too much flat land in the plate history itself, too high ranges, the 6 to 7 % lift, river plains (deposition).
+
+**Once:** one form, one check of the law on Earth, seeds 1 to 3 once with a frozen program, pictures at the nine fixed places and the close-ups of 8g. The new form is a trial key of `world remap`, off; `generate --fine` stays as it is. A miss is recorded, no limit moves.
+**Price [g]:** 1.5 to 2 h in all, at 2 threads, nice 19; of that about 20 minutes for the maps and counts and 20 for `scripts/check`. No single run above 5 minutes except `scripts/check`.
+
+**To decide before building:** whether the round may start although the median slope is expected to miss on seeds 2 and 3 (its rule is the owner's), and whether the outline and spectrum rows stay as they are. My proposal: start, change no limit, record the misses.
+
 ## 9. Questions for the owner (at this checkpoint; question 120 in `docs/progress.md`)
 
 1. The raster's bounds (section 2): f = 0 (no invented extremes; hexagonal plateaus at local peaks until steps b–c), free

@@ -14762,3 +14762,13 @@ Without `--fine` nothing changes. Worlds made before can be made again with one 
 - **Rows of round three:** none worse; land slopes 1 to 5 % steeper than today.
 - **Cause of the islands left:** 59, 70, 65 % of them stand on a base deeper than 500 m, where the texture's table still holds the steps between continent and deep sea.
 - Table, causes, pictures: `docs/plans/p10-g2-relief.md`, section 8g, "Coast specks, measured". Next: a text for the plains.
+
+## 2026-12-31 (plains-text) — P10 G2: the plains: what is wrong, one form, limits written; nothing built (branch `coast-specks`)
+
+**In plain words:** Earth has calm regions and rough regions. Ours are bumpy everywhere by the same amount, because the fine texture is spread evenly. On Earth, the difference in height between a tile and its neighbours tells best how rough the ground inside is; age and distance to a range tell almost nothing more. The plan is to add only as much bumpiness as Earth has at such a place, in patches, and none where the ground is already rough enough.
+
+- **Tool:** `tools/g2_plains.py`, twelve checks on made maps; reviewed (medium): nine findings on the estimate and the options, all mended, none on the counts; the mends were not reviewed again.
+- **Land, Earth against today's seeds 1 / 2 / 3:** roughness of the calmest tenth 18 m against 143 / 103 / 123; rough over calm places 16.4 against 2.6 / 2.8 / 2.7; land flatter than 1 in 1000: 28 % against 1.4 / 2.4 / 1.9 %. The base without texture: 51 / 63 / 64 %.
+- **What explains Earth's roughness:** height differences to neighbour tiles of the same crust 0.58 (land and shelves), 0.36 (ocean floor); height 0.39 and 0.02; distance to a range 0.32 and 0.01; age of the ocean floor 0.05.
+- **Expected (estimated):** flat land 34 / 47 / 47 %; the median slope on seeds 2 and 3 about 0.0012, below the owner's floor of 0.0022, so a miss there is expected beforehand.
+- **Waits:** form, limits and two questions, `docs/plans/p10-g2-relief.md`, section 8h, for the coordinator. Picture: `docs/figures/P10/g2/plains_roughness.jpg`.
