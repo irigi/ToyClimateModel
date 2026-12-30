@@ -14459,6 +14459,21 @@ What each letter means, as it was put to the owner:
 >  d. P3 stays recorded for stage B as MISSED in 3 of 42 rows, with the cause; C1's result is a new reading, not a correction of B's.
 > The one row missed in P1 ("nothing baked in"): as designed, to be cured by adding gases singly; if it is still missed after that, bring it.
 
+**Question 427 (radiation table, C1: more than 128 terms in between), 30 Dec, as asked by the coordinator:**
+> The frozen rule says "C1, gases added singly, 128 terms". Asked before any seen column is read in C1; method and tests committed (longwave-table-stage-c1.md, local).
+> Why: the published table sorts its terms anew for every mixture of two gases. Its own numbers, without any column, show that adding vapour and CO2 term by term gives up to 2 to 3 times too little absorption in weak terms (500-630, 700-820, 1180-1390 cm-1).
+>  a. the design's words: 128 terms, simple adding;
+>  b. every term of one gas paired with every term of the other inside a band (random overlap, a usual assumption): about 1100 pairs, which C2 then shrinks. Final sizes 32, then 48, rows, limits and stops unchanged.
+> The choice would fall on 200 made-up training columns against the full renewed table; only the one taken is read on the seen columns, once.
+> I recommend yes. The final table is what is judged, and its size does not grow. Conditions: the measure that decides between a and b is written down before the training columns are computed; the deviation from "128 terms" is named in the result; a's training numbers are printed beside b's; random overlap is itself an assumption, so its own error against the full table is printed per band; if b's pairs make C2 too slow for the calendar, the date holds, not the table.
+> Correction to 426: vapour is missing above 99 hPa in 10 bands, not 11; the eleventh (2250-2390 cm-1) has none anywhere and stays as it is.
+
+**Answer of the advisor (verbatim):**
+> Yes, with your conditions, all of them: the deciding measure written before the 200 training columns are computed; the choice made on the training columns only; only the one taken read on the seen columns, once; the deviation from "128 terms" named in the result; a's training numbers printed beside b's; the error of the random-overlap assumption against the full table printed per band; and if the pairs make C2 too slow, the date of 8 January holds, not the table.
+> Why I take it as mine and not the owner's: "128 terms" names the size of a stepping stone, not a pass row. What is judged (final sizes 32 then 48, rows, limits, stops) is untouched, and it is asked before any seen column is read.
+> One addition: the training columns must span what the table claims to serve (CO2 from zero to 1 %, dry to very moist, 0.3 to 3 bar), since the choice between adding and pairing depends on which gas dominates a band. Say in one line how they were drawn.
+> Correction to 426 noted: 10 bands, not 11; I tell the owner.
+
 ## 2026-12-24 (vegetation-tuning-reading) — Vegetation, land evaporation and the tuning: plants have no resistance in plan or code; vegetation makes the land evaporate more (question 290; branch `vegetation-tuning-reading`)
 
 A reading: code, records, saved output, papers. Nothing built or run; steps 8–10 stay paused. All of it: `docs/plans/vegetation-tuning-reading.md`; tool `tools/vegetation_evaporation.py`.
