@@ -233,3 +233,12 @@ As in section 5. Where that left a gap:
 - Whether the shorter step is needed at 12 h, or another smoothing time would do better.
 - The behaviour of 12 h on today's defaults, on other planets, or with an ocean that answers.
 - A slow growth of the last waves below about 3 % a year (2.8 × the 0.9 % seen with four years).
+
+## 8. Beside the reading: what 12 h gains and harms (written 2026-12-30, after both runs had ended and before any of their years was read)
+Asked by the coordinator with the order to read. Information only; **the word "held" or "not held" comes from section 5 alone.** Known before: the numbers the stop rule prints each year (Courant numbers, last waves at 200 hPa, extremes of temperature).
+
+- **Tool:** `tools/earth_smoothing_long_extra.py`. *targets:* E1 to E8, J and its filters, E4n, by the project's own tools, unchanged. *sheet:* 94 rows of the ladder's sheet (rain in the tropics, heat into the sea and others). *polar:* air at 70–90° and 50–70° and in the tropics, five heights, two seasons.
+- **Every number year by year;** five years against five; 95 % by Student's t from the scatter of the single years (2.306, eight degrees of freedom), years taken as independent. Words: "no change seen", "higher", "lower", with "better" or "worse" where an observed value exists. "(99.9 %)" marks a change beyond that level.
+- **False words:** one in twenty. A single row at 95 % alone is no finding; the number of rows beyond is printed beside the number expected by chance.
+- **Did the harm of T21 come again?** For land evaporation, rain of all land and rain on the driest land, by the rows and allowances of section 5: "yes" if worse beyond the allowance, "same sign, not seen" if worse within it, else "no". The same for the two gains, rain of the regions and 2 m temperature.
+- **Tried** on stage C, years 8 to 11, against its control: 1 of 168 rows beyond 95 % (winter low cloud), about 8 expected. J 19.9 against 20.6; E4n 4.2 in both, limit 1.
