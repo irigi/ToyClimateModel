@@ -299,12 +299,11 @@ enum WorldCmd {
         /// factors (default: the global factors).
         #[arg(long)]
         coast_hold_width: Option<f64>,
-        /// Trial (question 413), off by default: the cell values at the cell centres, looked up at shifted
-        /// positions, in place of the raster that keeps every cell's mean. Optional: width of the weights and size of
-        /// the shift in cell spacings, and the number of shifts it is made of ("0.25,0.4,12"); or the second form,
-        /// noise on the distance to the centres: "distance", width, size of the noise, factor of its octaves
-        /// ("distance,0.25,0.3,0.5").
-        #[arg(long, value_name = "SETTINGS", num_args = 0..=1, default_missing_value = "")]
+        /// Trial (questions 413 to 415), off by default: the cell values at the cell centres, looked up at shifted
+        /// positions with noise on the distances, in place of the raster that keeps every cell's mean; means and
+        /// spreads are held over 470 km. Optional, for the fit on Earth: factors on the texture's amplitude,
+        /// continental and oceanic crust ("1,1").
+        #[arg(long, value_name = "TEXTURE", num_args = 0..=1, default_missing_value = "")]
         centres: Option<String>,
         /// Diagnostic: do not restore the cell means during step c.
         #[arg(long)]

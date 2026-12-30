@@ -12,6 +12,9 @@
 //! before the loop; sums run serially in pixel order. The result therefore does not depend on the
 //! thread count.
 
+pub mod areas;
+#[cfg(test)]
+mod areas_tests;
 pub mod centres;
 pub mod coasts;
 #[cfg(test)]
@@ -272,8 +275,10 @@ pub fn remap_world(
     });
     if let Some(c) = &r.centres {
         json["a_raster"]["what"] =
-            "trial (question 413): values at the cell centres, positive weights, shifted".into();
+            "trial (questions 413 to 415): values at the cell centres, shifted, noise on the distances, means and spreads held over 470 km".into();
         json["a_raster"]["centres"] = serde_json::to_value(c).map_err(|e| e.to_string())?;
+        json["a_raster"]["areas"] =
+            serde_json::to_value(r.area_report).map_err(|e| e.to_string())?;
         let k: Vec<f64> = r.shifted_cell.iter().map(|&c| c as f64).collect();
         write("shifted_cell.npy", &k)?;
     }
@@ -291,10 +296,10 @@ pub fn remap_world(
             "seed": seed, "wall_s": t.elapsed().as_secs_f64(), "report": rep,
             "files": {"coast.npy": "m, the raster after the step", "continental.npy": "1 continental crust"}});
     }
-    // what steps b and c keep: the cell means of the relief the coasts step or the trial base left (the history's
-    // without them)
+    // what steps b and c keep: the cell means of the relief the coasts step left (the history's without it);
+    // with the base from the cell centres the means of its areas instead (`Regions::held`)
     let held = Moment {
-        elevation: if coast.on || r.centres.is_some() {
+        elevation: if coast.on {
             means::Regions::new(&r, m.elevation.len()).means(&r.z)
         } else {
             m.elevation.clone()
@@ -307,15 +312,19 @@ pub fn remap_world(
             seed,
             beta_land: detail::BETA_LAND,
             beta_sea: detail::BETA_SEA,
-            amplitude: detail::earth_amplitude(),
+            amplitude: match &s.centres {
+                Some(c) => detail::earth_amplitude().times(c.texture),
+                None => detail::earth_amplitude(),
+            },
+            first: if s.centres.is_some() { 1.0 } else { 2.0 },
         };
         let (z, rep) = detail::add_detail(&held, &r, &ds, threads);
         write("detail.npy", &z)?;
         let wall_b = t1.elapsed().as_secs_f64();
         if steps == Steps::Abc {
             let t2 = std::time::Instant::now();
-            let reg = means::Regions::new(&r, m.elevation.len());
-            let e = erosion::erode(&z, fine, &reg, &held.elevation, erosion, None);
+            let (reg, target) = means::Regions::held(&r, &held);
+            let e = erosion::erode(&z, fine, &reg, target, erosion, None);
             write("relief.npy", &e.z)?;
             let km2: Vec<f64> = e.drainage.area.iter().map(|a| a * 1e-6).collect();
             write("area.npy", &km2)?;

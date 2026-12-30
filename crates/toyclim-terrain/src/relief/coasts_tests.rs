@@ -312,6 +312,7 @@ fn off_by_default_is_the_path_without_the_step() {
         beta_land: detail::BETA_LAND,
         beta_sea: detail::BETA_SEA,
         amplitude: detail::earth_amplitude(),
+        first: 2.0,
     };
     let (z, _) = detail::add_detail(&mm, &r, &ds, 2);
     let reg = means::Regions::new(&r, mm.elevation.len());

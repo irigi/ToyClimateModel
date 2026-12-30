@@ -19,6 +19,7 @@
 //! ([`RasterReport::last_change_max`]). The number of sweeps is a
 //! numerical choice (no physics), chosen by measurement in the design.
 
+use super::areas::{AreaReport, Areas};
 use super::centres::{look_up, CentreReport, CentreSettings};
 use super::{par_rows, FineGrid, Moment};
 use crate::grid::{cross, dot, Icosphere};
@@ -98,14 +99,17 @@ pub struct Raster {
     /// linear interpolation used by the later steps to spread a per-cell correction smoothly.
     pub corners: Vec<[(u32, f32); 3]>,
     pub report: RasterReport,
-    /// With [`RasterSettings::centres`]: its report, and the cell nearest to every pixel's shifted position.
+    /// With [`RasterSettings::centres`]: its report, the cell that owns every pixel there, and the areas
+    /// whose means and spreads were put back and whose means the later steps hold.
     pub centres: Option<CentreReport>,
     pub shifted_cell: Vec<u32>,
+    pub areas: Option<Areas>,
+    pub area_report: Option<AreaReport>,
 }
 
 /// Triangles of the icosphere around each cell: (cell, a, b) with a, b neighbours of the cell and of
 /// each other.
-fn triangles(g: &Icosphere) -> Vec<Vec<[usize; 2]>> {
+pub(super) fn triangles(g: &Icosphere) -> Vec<Vec<[usize; 2]>> {
     (0..g.len())
         .map(|k| {
             let nb = &g.neighbours[k];
@@ -125,7 +129,12 @@ fn triangles(g: &Icosphere) -> Vec<Vec<[usize; 2]>> {
 /// Weights of the three corners for the point `p` in the triangle around cell `k` that contains it
 /// (the one with the largest smallest weight; negative weights, when `p`'s triangle has not `k` as a
 /// corner, are set to 0 and the rest renormalised).
-fn corners(g: &Icosphere, tri: &[Vec<[usize; 2]>], k: usize, p: [f64; 3]) -> [(usize, f64); 3] {
+pub(super) fn corners(
+    g: &Icosphere,
+    tri: &[Vec<[usize; 2]>],
+    k: usize,
+    p: [f64; 3],
+) -> [(usize, f64); 3] {
     let mut best = ([(k, 1.0), (k, 0.0), (k, 0.0)], f64::NEG_INFINITY);
     for &[a, b] in &tri[k] {
         let (pa, pb, pk) = (g.pos[a], g.pos[b], g.pos[k]);
@@ -242,6 +251,14 @@ pub fn rasterise(m: &Moment, fine: FineGrid, s: RasterSettings, threads: usize) 
         })
         .collect();
     if let Some((look, centres)) = shifted {
+        let (lo, hi) = m
+            .elevation
+            .iter()
+            .fold((f64::INFINITY, f64::NEG_INFINITY), |(l, h), &v| {
+                (l.min(v), h.max(v))
+            });
+        let areas = Areas::new(fine, m.level, &cell, &m.elevation, threads);
+        let area_report = areas.restore(&mut z, fine, lo, hi);
         let sum: Vec<f64> = region_sums(&z, &cell, &area, nlon, g.len());
         let mean_error_max = (0..g.len())
             .filter(|&c| region[c] > 0.0)
@@ -261,10 +278,12 @@ pub fn rasterise(m: &Moment, fine: FineGrid, s: RasterSettings, threads: usize) 
                 last_change_max: 0.0,
                 last_change_rms: 0.0,
                 mean_error_max,
-                bound_excess_max: 0.0,
+                bound_excess_max: area_report.bound_excess_max,
             },
             centres: Some(centres),
             shifted_cell: look.iter().map(|l| l.cell as u32).collect(),
+            areas: Some(areas),
+            area_report: Some(area_report),
         };
     }
     restore(&mut z);
@@ -376,6 +395,8 @@ pub fn rasterise(m: &Moment, fine: FineGrid, s: RasterSettings, threads: usize) 
         },
         centres: None,
         shifted_cell: Vec::new(),
+        areas: None,
+        area_report: None,
     }
 }
 

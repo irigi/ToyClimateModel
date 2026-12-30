@@ -6,13 +6,13 @@
 //!   neighbours. The weights are positive, so z stays between the values around it. Between two centres a distance s
 //!   apart the step is a logistic curve with 10 to 90 % over 4.4 σ²/s: about one spacing for σ = s/2.
 //! - **Shift:** everything (height, crust type, ages) is looked up at p' = (p + δ(p)) / |p + δ(p)|, δ a tangential
-//!   vector of gradient noise. Its size is what is asked for, or less, so that its steepness (the largest stretch of its
-//!   gradient) stays at or below [`STEEPEST`] < 1 everywhere: then p + δ(p) cannot fold.
-
-//! - **Or, second form, noise on the distance** ([`Form::Distance`]; Cortial et al. 2019, Comput. Graph. Forum 38(2),
-//!   doi:10.1111/cgf.13614, section 3, give the idea without a formula): nothing is shifted, but cell k counts as
-//!   d'_k = |p − x_k| + b tanh(a n_k(p) / b) away, n_k noise of its own for every cell. The weights take d' for the distance,
-//!   the smallest d' owns the pixel. b is [`BOUND`] of the smallest spacing, so every centre stays with its cell.
+//!   vector of long-waved gradient noise. Its size is what is asked for, or less, so that its steepness (the largest
+//!   stretch of its gradient) stays at or below [`STEEPEST`] < 1 everywhere: then p + δ(p) cannot fold.
+//! - **Noise on the distance** (Cortial et al. 2019, Comput. Graph. Forum 38(2), doi:10.1111/cgf.13614, section 3, give
+//!   the idea without a formula): cell k counts as d'_k = |p' − x_k| + b tanh(a n_k(p') / b) away, n_k noise of its own for
+//!   every cell. The weights take d' for the distance, the smallest d' owns the pixel. b is [`BOUND`] of the smallest
+//!   spacing, so every centre stays with its cell.
+//! - Means and spreads are put back over larger areas afterwards ([`super::areas`]).
 
 use super::detail::{frame, gradient_noise};
 use super::{par_rows, FineGrid, Moment};
@@ -25,44 +25,40 @@ pub const STEEPEST: f64 = 0.9;
 /// cell comes nearer to a centre than its own.
 pub const BOUND: f64 = 0.45;
 
-/// How the cells' straight outlines are broken.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize)]
-pub enum Form {
-    /// The place looked up is shifted.
-    Shift,
-    /// The distances to the centres get noise.
-    Distance,
-}
+/// Factors on Earth's amplitude table for continental and oceanic crust, for this base: not fitted yet
+/// (`docs/tuning.md`) **[earth]**.
+pub const TEXTURE: [f64; 2] = [1.0, 1.0];
 
+/// Lengths in cell spacings **[choice]** (design, section 8f).
 #[derive(Debug, Clone, Copy, PartialEq, serde::Serialize)]
 pub struct CentreSettings {
-    pub form: Form,
-    /// σ of the weights, in cell spacings.
+    /// σ of the weights.
     pub width: f64,
-    /// Root-mean-square length of the shift asked for, of all steps together, in cell spacings; in the
-    /// second form that of the noise on the distance.
+    /// Root-mean-square length of the shift, and the lattice of its noise (wavelengths one to two times that).
     pub shift: f64,
-    /// Lattice spacing of the first octave in cell spacings (the noise's wavelengths are one to two times that), the
-    /// number of octaves (each half the one before) and the factor of their amplitudes.
+    pub shift_lattice: f64,
+    /// Root mean square of the noise on the distance, the lattice of its first octave, the number of octaves (each half
+    /// the one before) and the factor of their amplitudes.
+    pub noise: f64,
     pub lattice: f64,
     pub octaves: usize,
     pub gain: f64,
-    /// Shifts one after another, each with its own noise and each no steeper than [`STEEPEST`]: none can fold, so neither can
-    /// all together, and the whole reaches further than one shift may.
-    pub steps: usize,
+    /// Factors on the texture's amplitude, continental and oceanic crust.
+    pub texture: [f64; 2],
     pub seed: u64,
 }
 
 impl Default for CentreSettings {
     fn default() -> Self {
         CentreSettings {
-            form: Form::Shift,
-            width: 0.5,
-            shift: 0.4,
+            width: 0.25,
+            shift: 0.35,
+            shift_lattice: 3.5,
+            noise: 0.4,
             lattice: 1.5,
-            octaves: 2,
+            octaves: 4,
             gain: 0.5,
-            steps: 1,
+            texture: TEXTURE,
             seed: 0,
         }
     }
@@ -71,38 +67,21 @@ impl Default for CentreSettings {
 impl std::str::FromStr for CentreSettings {
     type Err = String;
 
-    /// "width,shift,steps" or "distance,width,noise,gain"; what is left out has its default.
+    /// Nothing, or the texture's two factors: "continental,oceanic".
     fn from_str(t: &str) -> Result<Self, String> {
         let mut s = CentreSettings::default();
-        let mut words: Vec<&str> = t
+        if t.trim().is_empty() {
+            return Ok(s);
+        }
+        let v = t
             .split(',')
-            .map(str::trim)
-            .filter(|w| !w.is_empty())
-            .collect();
-        if words.first() == Some(&"distance") {
-            words.remove(0);
-            s = CentreSettings {
-                form: Form::Distance,
-                width: 0.25,
-                shift: 0.3,
-                octaves: 4,
-                ..s
-            };
-        }
-        let v = words
-            .iter()
-            .map(|w| w.parse::<f64>().map_err(|e| format!("{w}: {e}")))
+            .map(|w| w.trim().parse::<f64>().map_err(|e| format!("{w}: {e}")))
             .collect::<Result<Vec<_>, _>>()?;
-        if v.len() > 3 || v.iter().any(|x| !(0.0..=100.0).contains(x)) || v.first() == Some(&0.0) {
-            return Err("three numbers at most, the first above 0".into());
-        }
-        s.width = v.first().copied().unwrap_or(s.width);
-        s.shift = v.get(1).copied().unwrap_or(s.shift);
-        match (s.form, v.get(2)) {
-            (Form::Shift, Some(&n)) => s.steps = n as usize,
-            (Form::Distance, Some(&g)) => s.gain = g,
-            _ => {}
-        }
+        s.texture = v
+            .try_into()
+            .ok()
+            .filter(|v: &[f64; 2]| v.iter().all(|x| (0.0..=10.0).contains(x)))
+            .ok_or("two factors from 0 to 10, continental and oceanic")?;
         Ok(s)
     }
 }
@@ -112,7 +91,7 @@ pub struct CentreReport {
     pub settings: CentreSettings,
     /// Mean distance of neighbouring cell centres \[rad\].
     pub spacing: f64,
-    /// Length of the whole shift reached, in cell spacings, and the largest steepness of any one of its steps.
+    /// Length of the shift reached, in cell spacings, and its largest steepness.
     pub shift_rms: f64,
     pub shift_max: f64,
     pub steepness_max: f64,
@@ -190,8 +169,8 @@ fn owned(fine: FineGrid, cells: usize, look: &[Look]) -> Owned {
 
 /// What a pixel looks up.
 pub(super) struct Look {
-    /// The shifted position, the cell whose centre is nearest to it, and the cell that owns the pixel (another one only
-    /// with noise on the distance).
+    /// The shifted position, the cell whose centre is nearest to it, and the cell that owns the pixel by the noisy
+    /// distances.
     pub at: [f64; 3],
     pub near: usize,
     pub cell: usize,
@@ -206,37 +185,19 @@ pub fn spacing(cells: usize) -> f64 {
 
 type Axes = [([[f64; 3]; 3], u64); 3];
 
-/// One shift: gradient noise per axis, (lattice \[rad\], factor, axes) of every octave, times `scale`.
+/// The shift: gradient noise of lattice `length` \[rad\] per axis, times `scale`.
 struct Shift {
-    octaves: Vec<(f64, f64, Axes)>,
+    length: f64,
+    axes: Axes,
     scale: f64,
 }
 
 impl Shift {
-    fn new(rng: &mut Rng, d: f64, s: &CentreSettings) -> Self {
-        let octaves = (0..s.octaves)
-            .map(|o| {
-                (
-                    s.lattice * d / 2f64.powi(o as i32),
-                    s.gain.powi(o as i32),
-                    [0; 3].map(|_| (frame(rng), rng.next_u64())),
-                )
-            })
-            .collect();
-        Shift {
-            octaves,
-            scale: 1.0,
-        }
-    }
-
     /// The tangential shift at `p`.
     fn at(&self, p: [f64; 3]) -> [f64; 3] {
-        let mut v = [0.0; 3];
-        for (length, gain, axes) in &self.octaves {
-            for (v, (f, seed)) in v.iter_mut().zip(axes) {
-                *v += gain * gradient_noise(*seed, f.map(|a| dot(a, p) / length));
-            }
-        }
+        let v = self
+            .axes
+            .map(|(f, seed)| gradient_noise(seed, f.map(|a| dot(a, p) / self.length)));
         let up = dot(v, p);
         [0, 1, 2].map(|k| self.scale * (v[k] - up * p[k]))
     }
@@ -287,27 +248,20 @@ fn shifts(
 ) -> (Vec<[f64; 3]>, CentreReport) {
     let d = spacing(cells);
     let mut rng = Rng::new(s.seed ^ 0x5417_F7ED_u64);
-    let asked = s.shift * d / (s.steps.max(1) as f64).sqrt();
-    let mut steepness_max = 0.0f64;
-    let steps: Vec<Shift> = (0..s.steps)
-        .map(|_| {
-            let mut one = Shift::new(&mut rng, d, s);
-            let (rms, steep) = one.measure(fine, threads);
-            if rms > 0.0 {
-                one.scale = (asked / rms).min(STEEPEST / steep);
-                steepness_max = steepness_max.max(one.scale * steep);
-            }
-            one
-        })
-        .collect();
+    let mut shift = Shift {
+        length: s.shift_lattice * d,
+        axes: [0; 3].map(|_| (frame(&mut rng), rng.next_u64())),
+        scale: 1.0,
+    };
+    let (rms, steep) = shift.measure(fine, threads);
+    shift.scale = (s.shift * d / rms).min(STEEPEST / steep);
     let nlon = fine.nlon();
     let at = par_rows(fine.nlat, threads, |i| {
         (0..nlon)
             .map(|j| {
-                steps.iter().fold(fine.pos(i, j), |p, one| {
-                    let v = one.at(p);
-                    normalize([p[0] + v[0], p[1] + v[1], p[2] + v[2]])
-                })
+                let p = fine.pos(i, j);
+                let v = shift.at(p);
+                normalize([p[0] + v[0], p[1] + v[1], p[2] + v[2]])
             })
             .collect::<Vec<_>>()
     })
@@ -325,7 +279,7 @@ fn shifts(
         spacing: d,
         shift_rms: (sq / area).sqrt() / d,
         shift_max: longest.sqrt() / d,
-        steepness_max,
+        steepness_max: shift.scale * steep,
         owned: Owned::default(),
     };
     (at, report)
@@ -339,56 +293,7 @@ pub(super) fn look_up(
     s: &CentreSettings,
     threads: usize,
 ) -> (Vec<Look>, CentreReport) {
-    if s.form == Form::Distance {
-        return by_distance(m, g, fine, s, threads);
-    }
     let (shifted, mut report) = shifts(fine, g.len(), s, threads);
-    let near = crate::history_edges::neighbourhoods(g, 2);
-    let sigma = s.width * report.spacing;
-    let nlon = fine.nlon();
-    let look: Vec<Look> = par_rows(fine.nlat, threads, |i| {
-        (0..nlon)
-            .map(|j| {
-                let at = shifted[i * nlon + j];
-                let cell = g.nearest(at);
-                let dist = |k: usize| {
-                    let e = [0, 1, 2].map(|x| at[x] - g.pos[k][x]);
-                    dot(e, e)
-                };
-                // against the nearest one's, so that narrow weights do not all vanish
-                let d0 = dist(cell);
-                let (mut w, mut z, mut c) = (0.0, 0.0, 0.0);
-                for k in std::iter::once(cell).chain(near[cell].iter().map(|&k| k as usize)) {
-                    let f = ((d0 - dist(k)) / (2.0 * sigma * sigma)).exp();
-                    w += f;
-                    z += f * m.elevation[k];
-                    c += if m.continental[k] { f } else { 0.0 };
-                }
-                Look {
-                    at,
-                    near: cell,
-                    cell,
-                    z: z / w,
-                    continental: c / w > 0.5,
-                }
-            })
-            .collect::<Vec<_>>()
-    })
-    .into_iter()
-    .flatten()
-    .collect();
-    report.owned = owned(fine, g.len(), &look);
-    (look, report)
-}
-
-/// The base with noise on the distances.
-fn by_distance(
-    m: &Moment,
-    g: &Icosphere,
-    fine: FineGrid,
-    s: &CentreSettings,
-    threads: usize,
-) -> (Vec<Look>, CentreReport) {
     let d = spacing(g.len());
     let least = (0..g.len())
         .flat_map(|k| g.neighbours[k].iter().map(move |&n| (k, n)))
@@ -429,12 +334,12 @@ fn by_distance(
         sq * fine.row_area(i)
     });
     let rms = (rows.iter().sum::<f64>() / (4.0 * std::f64::consts::PI)).sqrt();
-    let scale = if rms > 0.0 { s.shift * d / rms } else { 0.0 };
+    let scale = if rms > 0.0 { s.noise * d / rms } else { 0.0 };
     let sigma = s.width * d;
     let look: Vec<Look> = par_rows(fine.nlat, threads, |i| {
         (0..fine.nlon())
             .map(|j| {
-                let p = fine.pos(i, j);
+                let p = shifted[i * fine.nlon() + j];
                 let own = g.nearest(p);
                 let far: Vec<(usize, f64)> = std::iter::once(own)
                     .chain(near[own].iter().map(|&k| k as usize))
@@ -467,20 +372,13 @@ fn by_distance(
     .into_iter()
     .flatten()
     .collect();
-    let report = CentreReport {
-        settings: *s,
-        spacing: d,
-        shift_rms: 0.0,
-        shift_max: 0.0,
-        steepness_max: 0.0,
-        owned: owned(fine, g.len(), &look),
-    };
+    report.owned = owned(fine, g.len(), &look);
     (look, report)
 }
 
 #[cfg(test)]
 mod tests {
-    use super::super::raster::{rasterise, RasterSettings};
+    use super::super::raster::{rasterise, Raster, RasterSettings};
     use super::*;
 
     fn moment() -> Moment {
@@ -500,95 +398,105 @@ mod tests {
         }
     }
 
-    fn run(s: CentreSettings, threads: usize) -> super::super::raster::Raster {
-        rasterise(
-            &moment(),
-            FineGrid { nlat: 180 },
-            RasterSettings {
-                centres: Some(s),
+    fn look(m: &Moment, s: CentreSettings, threads: usize) -> (Vec<Look>, CentreReport) {
+        let (g, fine) = (Icosphere::new(3), FineGrid { nlat: 180 });
+        look_up(m, &g, fine, &s, threads)
+    }
+
+    fn run(m: &Moment, threads: usize) -> Raster {
+        let s = RasterSettings {
+            centres: Some(CentreSettings {
+                seed: 5,
                 ..Default::default()
-            },
-            threads,
-        )
-    }
-
-    /// The base stays inside the range of the values, a constant stays, nothing folds, and the threads do not matter.
-    #[test]
-    fn base_is_bounded_and_the_shift_does_not_fold() {
-        let s = CentreSettings {
-            seed: 5,
+            }),
             ..Default::default()
         };
-        let r = run(s, 1);
-        assert!(r.z.iter().all(|z| (-4000.001..=1300.001).contains(z)));
-        let c = r.centres.unwrap();
-        assert!(
-            c.steepness_max <= STEEPEST + 1e-9 && c.shift_rms > 0.05,
-            "{c:?}"
-        );
-        let two = run(s, 2);
-        assert!(r.z == two.z && r.continental == two.continental);
-        // on every pixel triangle the shifted corners keep their sense of turning
-        let (d, _) = shifts(r.grid, 642, &s, 2);
-        let n = r.grid.nlon();
-        let q = |i: usize, j: usize| d[i * n + j % n];
-        for i in 1..r.grid.nlat - 2 {
-            for j in 0..n {
-                let (a, b, c) = (q(i, j), q(i + 1, j), q(i, j + 1));
-                assert!(dot(a, crate::grid::cross(b, c)) > 0.0, "{i} {j}");
+        rasterise(m, FineGrid { nlat: 180 }, s, threads)
+    }
+
+    /// The shift has its size, is not steeper than allowed, and on every pixel triangle the shifted corners keep their
+    /// sense of turning: nothing folds.
+    #[test]
+    fn shift_does_not_fold() {
+        for (seed, asked) in [(5, 0.35), (6, 0.35), (7, 5.0)] {
+            let s = CentreSettings {
+                seed,
+                shift: asked,
+                ..Default::default()
+            };
+            let fine = FineGrid { nlat: 180 };
+            let (d, c) = shifts(fine, 642, &s, 2);
+            assert!(c.steepness_max <= STEEPEST + 1e-9, "{c:?}");
+            assert!(c.shift_rms > 0.25 && c.shift_rms < 0.5, "{c:?}");
+            let n = fine.nlon();
+            let q = |i: usize, j: usize| d[i * n + j % n];
+            for i in 0..fine.nlat - 1 {
+                for j in 0..n {
+                    let (a, b, c) = (q(i, j), q(i + 1, j), q(i, j + 1));
+                    assert!(dot(a, crate::grid::cross(b, c)) > 0.0, "{i} {j}");
+                    let (a, b, c) = (q(i + 1, j), q(i + 1, j + 1), q(i, j + 1));
+                    assert!(dot(a, crate::grid::cross(b, c)) > 0.0, "{i} {j}");
+                }
             }
         }
     }
 
-    /// Noise on the distances: bounded, every centre stays with its cell, no cell vanishes, the threads do not matter.
+    /// The weights are positive and sum to one: a constant stays, and no value leaves the range of the cells'.
     #[test]
-    fn noise_on_the_distance_keeps_every_cell() {
-        let s = CentreSettings {
-            form: Form::Distance,
-            width: 0.25,
-            octaves: 4,
-            seed: 5,
-            ..Default::default()
-        };
-        let r = run(s, 1);
-        assert!(r.z.iter().all(|z| (-4000.001..=1300.001).contains(z)));
-        let two = run(s, 2);
-        assert!(r.z == two.z && r.shifted_cell == two.shifted_cell);
-        let o = r.centres.unwrap().owned;
-        assert!(o.cells_without_pixels == 0 && o.smallest > 0.05, "{o:?}");
-        assert!(r.shifted_cell != r.cell);
+    fn weights_sum_to_one() {
+        let mut m = moment();
+        for l in look(&m, CentreSettings::default(), 2).0 {
+            assert!((-4000.001..=1300.001).contains(&l.z));
+        }
+        m.elevation = vec![-1234.5; m.elevation.len()];
+        for l in look(&m, CentreSettings::default(), 2).0 {
+            assert!((l.z + 1234.5).abs() < 1e-9);
+        }
+        assert!(run(&m, 2).z.iter().all(|z| (z + 1234.5).abs() < 1e-6));
+    }
+
+    /// Every cell keeps the pixels around its centre, wherever the shift has put it, and none is lost; without noise and
+    /// shift the owner is the nearest centre, in one piece.
+    #[test]
+    fn no_cell_is_lost() {
         let g = Icosphere::new(3);
-        for (k, p) in g.pos.iter().enumerate() {
-            let i = ((0.5 - p[2].asin() / std::f64::consts::PI) * 180.0) as usize;
-            let j = (p[1].atan2(p[0]) / std::f64::consts::TAU).rem_euclid(1.0) * 360.0;
-            if (2..178).contains(&i) {
-                assert_eq!(r.shifted_cell[i * 360 + j as usize % 360] as usize, k);
+        let (l, r) = look(&moment(), CentreSettings::default(), 2);
+        assert!(r.owned.cells_without_pixels == 0, "{r:?}");
+        // well inside (1/2 − BOUND) spacings of a centre no other cell can own
+        let near = 0.04 * r.spacing;
+        let mut seen = 0;
+        for x in &l {
+            let e = [0, 1, 2].map(|k| x.at[k] - g.pos[x.near][k]);
+            if dot(e, e).sqrt() < near {
+                seen += 1;
+                assert_eq!(x.cell, x.near);
             }
         }
-        // without noise the owner is the nearest centre, in one piece
-        let q = run(CentreSettings { shift: 0.0, ..s }, 2);
-        assert!(q.shifted_cell == q.cell && q.centres.unwrap().owned.detached == 0);
-    }
-
-    /// Without a shift and with narrow weights every pixel has its own cell's value.
-    #[test]
-    fn narrow_weights_give_the_cells() {
-        let s = CentreSettings {
-            width: 0.02,
+        assert!(seen > 50, "{seen}");
+        let still = CentreSettings {
             shift: 0.0,
+            noise: 0.0,
             ..Default::default()
         };
-        let (r, m) = (run(s, 2), moment());
-        let same =
-            r.z.iter()
-                .zip(&r.cell)
-                .filter(|(z, &c)| (**z - m.elevation[c as usize]).abs() < 1.0)
-                .count();
-        assert!(same as f64 > 0.99 * r.z.len() as f64, "{same}");
-        assert!(r
-            .continental
-            .iter()
-            .zip(&r.cell)
-            .all(|(&k, &c)| k == m.continental[c as usize]));
+        let (l, r) = look(&moment(), still, 2);
+        assert!(l.iter().all(|x| x.cell == x.near) && r.owned.detached == 0);
+    }
+
+    #[test]
+    fn threads_do_not_matter() {
+        let (one, eight) = (run(&moment(), 1), run(&moment(), 8));
+        assert!(one.z == eight.z && one.shifted_cell == eight.shifted_cell);
+        assert!(one.continental == eight.continental && one.age == eight.age);
+    }
+
+    #[test]
+    fn settings_from_text() {
+        let d = CentreSettings::default();
+        assert_eq!("".parse::<CentreSettings>(), Ok(d));
+        let s = "0.5, 2".parse::<CentreSettings>().unwrap();
+        assert_eq!(s.texture, [0.5, 2.0]);
+        for t in ["1", "1,2,3", "-1,1", "a,1", "NaN,1"] {
+            assert!(t.parse::<CentreSettings>().is_err(), "{t}");
+        }
     }
 }

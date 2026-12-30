@@ -17,6 +17,7 @@
 //! coastline unchanged).
 
 use super::raster::Raster;
+use super::{FineGrid, Moment};
 
 /// The largest |region mean − target| at which the correction stops \[m\] **[choice]**: round-off
 /// scale for heights of kilometres.
@@ -117,21 +118,40 @@ pub struct KeepReport {
 
 impl<'a> Regions<'a> {
     pub fn new(r: &'a Raster, ncell: usize) -> Self {
-        let (nlat, nlon) = (r.grid.nlat, r.grid.nlon());
-        let row_area: Vec<f64> = (0..nlat).map(|i| r.grid.row_area(i)).collect();
+        Self::over(r.grid, &r.cell, &r.corners, ncell)
+    }
+
+    /// Any regions: the region of every pixel, and the triangle of region centres around it with its weights.
+    pub fn over(
+        grid: FineGrid,
+        cell: &'a [u32],
+        corners: &'a [[(u32, f32); 3]],
+        ncell: usize,
+    ) -> Self {
+        let (nlat, nlon) = (grid.nlat, grid.nlon());
+        let row_area: Vec<f64> = (0..nlat).map(|i| grid.row_area(i)).collect();
         let mut region_area = vec![0.0; ncell];
         for (i, &a) in row_area.iter().enumerate() {
             for w in i * nlon..(i + 1) * nlon {
-                region_area[r.cell[w] as usize] += a;
+                region_area[cell[w] as usize] += a;
             }
         }
         Regions {
             nlat,
             nlon,
-            cell: &r.cell,
-            corners: &r.corners,
+            cell,
+            corners,
             row_area,
             region_area,
+        }
+    }
+
+    /// What steps b and c hold of the raster `r` of moment `m`: the means of the cells, or of the areas of
+    /// [`super::areas`] with the base from the cell centres.
+    pub fn held(r: &'a Raster, m: &'a Moment) -> (Self, &'a [f64]) {
+        match &r.areas {
+            Some(a) => (a.regions(r.grid), &a.mean),
+            None => (Self::new(r, m.elevation.len()), &m.elevation),
         }
     }
 
