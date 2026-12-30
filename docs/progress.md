@@ -14350,6 +14350,22 @@ What each letter means, as it was put to the owner:
 - **Tiles:** round three becomes the way `--fine` is made, recorded as NOT PASSED. Then specks, plains.
 - P7's judging: question to the owner on 8 January.
 
+### 30 Dec 2026, 22:46: two owner's decisions through the advisor (letter verbatim)
+> I put both to the owner as written below and asked whether to pass them on as their words. The owner (verbatim): "Yes, pass both on to the orchestrator". Their own words before that, on the paper: "I would expect that licence to the paper means redistribution of the paper, which we are not going to do. But anything published in the scientific paper should be usable, you can hardly copyright a scientific result, no?"
+>
+> 1. The paper (CC BY-NC) and the table.
+>  - Methods, formulas and values published in the paper may be used for our table, with the citation. That is using a scientific result, not redistributing the paper, and it is what CLAUDE.md already asks for every published scheme (fetch the paper, transcribe its constants with the citation).
+>  - No text and no figure of the paper is copied into the repository.
+>  - Where the data file (Zenodo 10909710, CC BY 4.0) holds the same numbers, the file is the source, with its credit and "changed by us".
+>  - If the table would need a large block of numbers that exists ONLY in the paper and not in the file, that one case comes back to the owner before it is committed.
+>  So stage B does not stop merely because a strength has to be taken from the paper's formulas. Your one confirmation by the owner before the first public push stays as you planned it.
+>  Unchanged: AER and HITRAN material; nobody contacts the authors.
+>
+> 2. The first long tuning run starts tonight, as soon as the preparation is done, not at 08:00. The owner keeps the laptop awake overnight.
+
+- Carried out: this replaces my reading of 22:50 that no number of the paper may be used. Told to the table's worker. The owner's confirmation before the first public push stays.
+- The start run starts by itself when the owner's film player is closed, at 01:00 at the latest (the owner asked for light work during the film).
+
 ## 2026-12-24 (vegetation-tuning-reading) — Vegetation, land evaporation and the tuning: plants have no resistance in plan or code; vegetation makes the land evaporate more (question 290; branch `vegetation-tuning-reading`)
 
 A reading: code, records, saved output, papers. Nothing built or run; steps 8–10 stay paused. All of it: `docs/plans/vegetation-tuning-reading.md`; tool `tools/vegetation_evaporation.py`.
