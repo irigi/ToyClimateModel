@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Checks of the information run of question 425 (docs/plans/investigation-item1.md, 6.1); exit code 1 if one fails.
+"""Checks of the information run of question 425 (docs/plans/investigation-item1.md, 6.1).
+Exit code 3: a setting or stop rule is broken; any other code but 0: the check itself failed, nothing is said about the run.
 
   item1_p98_check.py case NEW.toml OLD.toml       the case files differ in tau_q and in output keys only
   item1_p98_check.py run DIR CONTROL [short]      settings as the program read them, key by key against the control;
@@ -16,6 +17,10 @@ KEY, OLD, NEW = "tau_q", 0.01001, 0.1001
 FREE = ("description", "length", "climatology.")  # act on the output only
 
 
+class Broken(Exception):
+    """A setting or a stop rule is not as section 6.1 asks."""
+
+
 def flat(x, at=""):
     if isinstance(x, dict):
         return {k: v for n, y in x.items() for k, v in flat(y, f"{at}.{n}" if at else n).items()} or {at: {}}
@@ -28,7 +33,7 @@ def compare(new, old):
     d = {k: (b.get(k, "absent"), a.get(k, "absent")) for k in sorted(set(a) | set(b)) if a.get(k, "absent") != b.get(k, "absent")}
     acts = {k: v for k, v in d.items() if not k.startswith(FREE)}
     if len(acts) != 1 or not next(iter(acts)).endswith("radiation." + KEY) or next(iter(acts.values())) != (OLD, NEW):
-        raise SystemExit(f"not the one change (control, new): {acts}")
+        raise Broken(f"not the one change (control, new): {acts}")
     return acts, sorted(set(d) - set(acts)), len(set(a) | set(b))
 
 
@@ -58,10 +63,14 @@ def main(a):
         report(load(d / "meta.json"), load(ctl / "meta.json"), "settings as read")
         report(load(d / "restart/restart.json"), load(ctl / "restart/restart.json"), "restart written")
         if len(a) == 3 and not stop_rules(d):
-            raise SystemExit("a stop rule is broken")
+            raise Broken("a stop rule is broken")
     else:
         raise SystemExit(__doc__)
 
 
 if __name__ == "__main__":
-    main(sys.argv[1:])
+    try:
+        main(sys.argv[1:])
+    except Broken as e:
+        print(e)
+        sys.exit(3)

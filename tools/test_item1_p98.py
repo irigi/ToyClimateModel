@@ -3,14 +3,14 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
-from item1_p98_check import compare  # noqa: E402
+from item1_p98_check import Broken, compare  # noqa: E402
 from item1_p98_read import word  # noqa: E402
 
 
 def refused(new, old):
     try:
         compare(new, old)
-    except SystemExit:
+    except Broken:
         return True
     return False
 

@@ -14,7 +14,7 @@ from pathlib import Path
 import numpy as np
 
 from item1_fig1 import contours, sample, zones
-from item1_p98_check import compare, stop_rules
+from item1_p98_check import Broken, compare, stop_rules
 
 DAYS = [4600, 4700, 4800, 4900, 5000]
 
@@ -67,20 +67,20 @@ def usable(dirs, control):
     """Every block finished, checked, with the one changed setting, and the last 500 days steady."""
     for d in dirs:
         if not (d / "OK").exists() or (d / "BROKEN").exists():
-            raise SystemExit(f"{d}: not a finished, checked block; the run is not read")
+            raise Broken(f"{d}: not a finished, checked block; the run is not read")
         cfg = lambda p, f: json.loads((p / f).read_text())["config"]
         compare(cfg(d, "meta.json"), cfg(control, "meta.json"))
         compare(cfg(d, "restart/restart.json"), cfg(control, "restart/restart.json"))
         if not stop_rules(d):
-            raise SystemExit(f"{d}: a stop rule is broken; the run is not read")
+            raise Broken(f"{d}: a stop rule is broken; the run is not read")
     x = np.concatenate([np.genfromtxt(d / "diagnostics.csv", delimiter=",", names=True)[["time_s", "ts"]] for d in dirs[5:]])
     day, ts = x["time_s"] / 86400, x["ts"]
     if len(ts) != 500 or not (abs(day[0] - 4501) < 0.01 and abs(day[-1] - 5000) < 0.01):
-        raise SystemExit(f"daily rows of days 4500-5000: {len(ts)}, from {day[0]:.2f} to {day[-1]:.2f}")
+        raise Broken(f"daily rows of days 4500-5000: {len(ts)}, from {day[0]:.2f} to {day[-1]:.2f}")
     drift = ts[250:].mean() - ts[:250].mean()
     print(f"T_s of the two halves of the last 500 days differs by {drift:+.2f} K (limit 0.3)")
     if abs(drift) > 0.3:
-        raise SystemExit("not steady; the run is not read")
+        raise Broken("not steady; the run is not read")
 
 
 def lines(r, pts):
@@ -100,7 +100,7 @@ def main(out, c42, c21, pdf):
         print(f"\n== {g}" + (" (beside it, decides nothing)" if g == "t21" else ""))
         try:
             usable(dirs, control[-1])
-        except (SystemExit, OSError) as e:
+        except (Broken, OSError) as e:
             print(f"NOT READ: {e}")
             continue
         new, old = Run(dirs[5:]), Run(control)

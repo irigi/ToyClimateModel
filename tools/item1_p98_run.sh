@@ -5,7 +5,8 @@
 #   tools/item1_p98_run.sh all       T21 (2 threads) and T42 (4 threads) side by side, 10 blocks of 100 days each; the same command resumes
 #   tools/item1_p98_run.sh t21|t42   one of them
 # A block counts when it carries the file OK (settings, restart and stop rules checked). After a stop the unfinished block is set aside as
-# NAME.partN and run again from the block before it. A block that broke a stop rule carries BROKEN: that grid is not continued.
+# NAME.partN and run again from the block before it. A block that broke a stop rule, or whose program ended by itself with an error,
+# carries BROKEN: that grid is not continued. If only the check could not run, the finished block is kept (file RAN) and checked again.
 W=$(cd "$(dirname "$0")/.." && pwd); O=$W/out/item1_p98; P=$W/../tcm-wt-physfix3/out; cd "$W" || exit 1
 K=cases/bench/merlis_schneider2010; BIN=$O/toyclim_polar
 SHA=8f1fd4301abb0505427e113b0243f2922058ea433322eb7d6a6857555b8fd7c7  # program of the controls (main aa0e175)
@@ -24,7 +25,7 @@ model() {
   p=$!; trap 'kill $p 2> /dev/null; wait $p; say "$(basename "$3" .toml): ended by a signal, program stopped $(date "+%F %T")"; exit 143' TERM INT HUP
   while kill -0 $p 2> /dev/null; do
     sleep 5; n=$((n + 5))
-    [ $n -lt $LIMIT ] || { echo "time limit of $LIMIT s awake" >> "$6.log"; kill $p; break; }
+    [ $n -lt $LIMIT ] || { echo "time limit of $LIMIT s awake" >> "$6.log"; kill $p; wait $p; return 200; }
   done
   wait $p; rc=$?; trap - TERM INT HUP; return $rc
 }
@@ -36,16 +37,21 @@ grid() {
   say "$g: start or resume $(date '+%F %T'), program sha256 $SHA, $th threads"
   for e in 4100 4200 4300 4400 4500 4600 4700 4800 4900 5000; do
     d=$R/b$e
-    [ ! -e "$d/BROKEN" ] || fail "$g $e broke a stop rule before; not continued"
+    [ ! -e "$d/BROKEN" ] || fail "$g $e is marked BROKEN; not continued"
     if [ -e "$d/OK" ]; then r=$d/restart; continue; fi
-    if [ -e "$d" ]; then i=1; while [ -e "$d.part$i" ]; do i=$((i + 1)); done; mv "$d" "$d.part$i"; mv "$d.log" "$d.part$i.log" 2> /dev/null; fi
-    sums || fail "$g $e: a checksum (program, copy or case)"
-    disk || fail "$g $e: less than 10 GB free"
-    t0=$(date +%s); model $th 10 "$c" "$r" ${e}day "$d"; rc=$?
-    say "$g to day $e rc=$rc wall=$(($(date +%s) - t0))s end $(date '+%F %T')"
-    [ $rc = 0 ] || fail "$g $e: the program ended with $rc"
+    if [ ! -e "$d/RAN" ]; then
+      if [ -e "$d" ]; then i=1; while [ -e "$d.part$i" ]; do i=$((i + 1)); done; mv "$d" "$d.part$i"; mv "$d.log" "$d.part$i.log" 2> /dev/null; fi
+      sums || fail "$g $e: a checksum (program, copy or case)"
+      disk || fail "$g $e: less than 10 GB free"
+      t0=$(date +%s); model $th 10 "$c" "$r" ${e}day "$d"; rc=$?
+      say "$g to day $e rc=$rc wall=$(($(date +%s) - t0))s end $(date '+%F %T')"
+      [ $rc -lt 128 ] || fail "$g $e: ended from outside or by the time limit (200); the same command runs this block again"
+      [ $rc = 0 ] || { mkdir -p "$d"; echo "program ended with $rc" > "$d/BROKEN"; fail "$g $e: the program ended by itself with $rc, not read (section 6.1)"; }
+      touch "$d/RAN"
+    fi
     x=$(python3 tools/item1_p98_check.py run "$d" "$(ctl "$g")" 2>&1); rc=$?; say "$x"
-    [ $rc = 0 ] || { echo "$x" > "$d/BROKEN"; fail "$g $e: a check or stop rule of section 6.1"; }
+    [ $rc != 3 ] || { echo "$x" > "$d/BROKEN"; fail "$g $e: a setting or stop rule of section 6.1"; }
+    [ $rc = 0 ] || fail "$g $e: the check could not run ($rc); the same command repeats it"
     echo "$x" > "$d/OK"; r=$d/restart
   done
   say "$g done $(date '+%F %T')"
@@ -77,5 +83,5 @@ case $1 in
     bash tools/item1_p98_run.sh t21 & a=$!; bash tools/item1_p98_run.sh t42 & b=$!
     trap 'kill $a $b 2> /dev/null; wait; exit 143' TERM INT HUP
     wait $a; x=$?; wait $b; y=$?; say "both ended, codes t21 $x, t42 $y $(date '+%F %T')"; [ $x = 0 ] && [ $y = 0 ] ;;
-  *) sed -n '2,8p' "$0"; exit 2 ;;
+  *) sed -n '2,9p' "$0"; exit 2 ;;
 esac

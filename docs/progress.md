@@ -14668,3 +14668,16 @@ Owner's bounds of 30 Dec: one day, saved files first. Information only: no verdi
 We rebuilt a planet from a paper and its dark pole came out too cold. We looked for something wrong at the pole. Now we see that the whole dark side is too cold. The reason is probably a number: the first version of the paper gives one of the constants ten times larger than the printed version does, and we had copied the first. With our number, damp air holds back too little warmth.
 A calculation by hand brings the dark side of the slowly turning planet most of the way to the paper. Whether it also warms the pole of the fast one, only a run can tell.
 
+## 2026-12-30 (item1-search, 2) — Question 425: information run with 98 Pa prepared, NOT started; every other planet case agrees with the published version of its paper (branch `item1-search`)
+
+**A. Information run, prepared.** No long run started, no verdict, the judged cases and the record unchanged.
+- Cases `cases/bench/merlis_schneider2010/ms10_fast_p98_t21.toml`, `_t42.toml`: copies of `ms10_fast_paper_*` with `tau_q` 0.01001 -> 0.1001; else only length, start of the means and output differ (compared by script, 58 keys).
+- `tools/item1_p98_run.sh`: 10 blocks of 100 days a grid, 2 threads (T21) and 4 (T42), program `toyclim_polar` (sha256 8f1fd430...) as for the T42 control. The same command resumes; an unfinished block is set aside and repeated. A grid stops for good on a stop rule of section 6.1 or when the program ends with an error.
+- `tools/item1_p98_check.py` compares all 124 settings of the program's own record with the control after every block, and the restart it wrote. `tools/item1_p98_read.py` reads once by section 6.1.
+- **Trial** (3 h of model time at T21, 1 h at T42, 1 thread): loads, and both the settings record and the written restart carry 0.1001; `tau_q` is the only acting difference. No number of the trial says anything about the climate.
+- Stop, resume, a second start, an outside kill, a failing check, a program error and a broken rule were exercised on a stand-in program that copies saved output, not on the model.
+- `/code-review medium`: two findings, both fixed (a check that could not run marked a good block as broken; a program error was silently run again).
+- **Known before the start:** the limit "halves of the last 500 days within 0.3 K" is missed by chance: in the old runs 15 % (T21) and 7 % (T42) of all 500-day windows after day 500 differ by more (spread 0.20 and 0.18 K). The limit stays as written.
+
+**B. The other planet cases (items 2 to 9, Ben 1, Hab 1, columns):** table in `docs/papers/published-versions.md`. No constant differs between the version we used and the published one, so **item 2's MET does not rest on a preprint's number.** Item 7 could only be compared with the accepted manuscript. Read only; no case changed.
+
