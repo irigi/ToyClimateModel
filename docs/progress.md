@@ -14638,6 +14638,16 @@ The viewer draws the relief of such a world twice as sharp as before.
 
 The prices are in `docs/plans/world-side-line.md`, section 8.
 
+## 2026-12-30 (tuning-start) — The start runs of the Earth tuning are ready; not started (branch `tuning-start`; plan: `docs/plans/earth-tuning.md` on `tuning-plan`, approved by the owner on 2026-12-30)
+- **Four cases** in `cases/bench/tuning/`: T42 with 12 h and 10 min, its fallback with 2.4 h and 15 min, T21 with 12 h and with 2.4 h. The pairs differ in smoothing (and step) alone. Against the long T42 test: the drying of falling rain (3a) and more output. No default changed.
+- **Run script** `cases/bench/tuning/run.sh start | stop | status`: yearly pieces, three lanes side by side, goes on after a stop, 24 h of computing at most without the owner's word (unfinished attempts count). Tried with a stand-in for the model: stop at nine moments, the model's own stop, a crash, a wrong record, the 24 h, a damaged restart; and with the real program at T21 for a minute, with a pause of 10 s by the coordinator's script.
+- **Limits** `tools/tuning_limits.py`, the numbers of the plan. On the long test's years 9 and 10 it says HOLDS (200 hPa: 1.089, limit 1.14; the two rows of 3a left out, that test had no 3a). 76 made-up breaches of T42 are each caught, each for its own reason. At T21 it finds the known harm of 29 December again on the last five years (evaporation of land +2.4 W/m², bar 1.7); 16 made-up cases and 30 lost rows give the right word.
+- **Start states** (`tools/tuning_start.py`): copies; at T42 as saved, at T21 with the energy repair set in the record. All four records are as the plan says. The saved restarts were only read.
+- **Program:** main 0e78bc8, frozen, sha256 ba2f9068…
+- **Trial, not read for results:** T42 10 days, 268 s on 4 threads with little else at work, so 163 min a year (the plan has 200 on a busy machine). T21 5 days, 56 s on one thread, so 1.1 h a year. Restarts accepted; every field of the list is there; step, smoothing and the three repairs are in the runs' own records.
+- **Code review** (medium): six findings, mended: a stop between two years was lost; the 24 h forgot unfinished attempts; `stop` did not find a script started from another folder; at T21 the left-out year was not read for Courant numbers; the T42 word named 12 h whatever was run; a power cut could leave a year marked as done with damaged files. The mended lines were tried, not reviewed again.
+- *In plain words:* Everything for the first long run of the tuning is built and tried. It has not been started.
+
 ## 2026-12-30 (world-tiles) — P10 G2: trial against the plate tiles (question 413); why the land is so high; G5 (e) met (branch `world-tiles`)
 
 **In plain words:** the owner saw the hexagons of the plate model in the fine relief. A first trial on one world makes them disappear while mountain fronts stay sharp; some places now look crumpled instead. It is
