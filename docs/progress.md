@@ -14178,6 +14178,9 @@ What each letter means, as it was put to the owner:
 
 - World worker started on the distance form at 16:28 (4 threads until 20:00); at most four variants, named beforehand; the new pass row is committed before the first number. It also reads which rule lets old sea floor survive and what the ten-seed acceptance costs.
 
+**30 Dec 16:39, distance form on seed 1 read** (`world-tiles` 2c19eb0; picture opened by me): no creases, the most natural picture; but no variant reaches 1.10 on the straight edges (C 1.16 / 1.25), own outlines interior 1.11 / 0.66 (limit 1.10), highest 1 % -720 m (limit 300). Question **415** to the advisor: which form; one gentle long-wave shift added in round one; cause of the lost heights.
+**High land, two answers:** the old sea floor is only partly the same cause, and its repair has no source (question 170, closed 22 Dec: observed trench speed too slow). With a source: more new sea floor (plate speeds and number, Bird 2003) and continents that keep their area (Clift et al. 2009). Acceptance on ten seeds: 1 to 1.75 thread-hours a pass; both changes about 8 passes, 4 to 6.5 h at 3 threads (guess). It has no row for the land's height; one would have to be written first.
+
 ## 2026-12-24 (vegetation-tuning-reading) — Vegetation, land evaporation and the tuning: plants have no resistance in plan or code; vegetation makes the land evaporate more (question 290; branch `vegetation-tuning-reading`)
 
 A reading: code, records, saved output, papers. Nothing built or run; steps 8–10 stay paused. All of it: `docs/plans/vegetation-tuning-reading.md`; tool `tools/vegetation_evaporation.py`.
