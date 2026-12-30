@@ -14295,6 +14295,11 @@ What each letter means, as it was put to the owner:
 - The time of the first long run came with both choices left in: the preparation starts now; the start run is started tomorrow morning unless the owner says tonight.
 - Tiles, round three: round one's sizes (noise 0.4 tile, shift 0.35), no area means put back, 1 m row dropped, all other rows as they stand; the last round.
 
+**30 Dec 19:32, tiles, ROUND THREE on seeds 1 to 3: NOT PASSED; no fourth round** (`world-tiles` 13b8a46, 8f "Round three, measured"; side-by-side picture opened by me). Met on all three: tile edges (land 1.05, 1.04, 0.99; sea 1.04, 1.04, 1.05), the world's totals exact, the owner's slope row, lowest 1 %, spectrum at sea and at d/2. Missed: own outlines interior on land 1.103, 1.21, 1.25 (1.10); false relief 1.28, 0.72, 1.09 % (0.5); highest 1 % on seeds 1 and 2 (-405, -581 m; 300); spectrum at d on land on seeds 2 and 3 (+0.096, +0.098; 0.08); 90 % slope on seed 2 (0.879; 0.9).
+- Cause of the false relief: the blend gives 1.2 to 1.6 % less land, 4 to 5.5 % lower; the exact land volume then lifts all land by 6 to 7 %. The base itself has none. T42 heights against today 365, 361, 388 m rms; 3.4 to 3.8 % of the globe changes between land and sea.
+- Two amendments after the code review and before any map (erosion holds the means of the map that enters it; a third Earth map for the texture fit): checked, both concern the working of the method, no limit.
+- Pictures: hexagons gone at all places, no straight step any more; some coasts frayed into short teeth, saw-toothed flanks on seed 3, dimples on the plains stay. **The switch-over is the owner's, on the pictures.** Question **421** to the advisor: what to advise them.
+
 ## 2026-12-24 (vegetation-tuning-reading) — Vegetation, land evaporation and the tuning: plants have no resistance in plan or code; vegetation makes the land evaporate more (question 290; branch `vegetation-tuning-reading`)
 
 A reading: code, records, saved output, papers. Nothing built or run; steps 8–10 stay paused. All of it: `docs/plans/vegetation-tuning-reading.md`; tool `tools/vegetation_evaporation.py`.
