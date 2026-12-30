@@ -52,28 +52,59 @@ fn worst(reg: &Regions, z: &[f64], target: &[f64]) -> f64 {
         .fold(0.0, f64::max)
 }
 
-/// The areas have the cells' means, the sum of the heights is kept, and before the remainder no value leaves the range.
-#[test]
-fn means_come_back() {
-    let m = moment();
-    let r = base(&m, 2);
-    let (rep, o) = (r.area_report.unwrap(), r.centres.unwrap().offsets);
-    let (reg, target) = Regions::held(&r, &m);
-    assert_eq!(reg.len(), 162);
-    assert!(worst(&reg, &r.z, target) < 1e-6, "{rep:?}");
-    let cells: Vec<f64> = r.cell.iter().map(|&c| m.elevation[c as usize]).collect();
-    assert!((reg.global_mean(&r.z) - reg.global_mean(&cells)).abs() < 1e-7);
-    let (lo, hi) = (m.elevation.iter()).fold((0.0f64, 0.0f64), |(l, h), &v| (l.min(v), h.max(v)));
-    let most = rep.remainder_max + 1e-6;
-    assert!(r.z.iter().all(|&z| z >= lo - most && z <= hi + most));
-    // the remainder is 224 m rms here without the tilt, 112 m with its limit at 4
-    assert!(
-        o.cells_off_5 < 3 && o.centres_lost == 0 && rep.remainder_rms < 150.0,
-        "{o:?} {rep:?}"
-    );
+/// Land and water volume and the continental area of a map on the unit sphere.
+fn sums(z: &[f64], cont: &[bool]) -> [f64; 3] {
+    let mut s = [0.0; 3];
+    for (w, v) in z.iter().enumerate() {
+        let a = FINE.row_area(w / FINE.nlon());
+        s[0] += a * v.max(0.0);
+        s[1] += a * (-v).max(0.0);
+        s[2] += if cont[w] { a } else { 0.0 };
+    }
+    s
 }
 
-/// The texture and the erosion keep the means of the areas; the threads do not matter.
+/// The sums over the pixels with the values of their nearest cells.
+fn wanted(m: &Moment, r: &Raster) -> [f64; 3] {
+    let z: Vec<f64> = r.cell.iter().map(|&c| m.elevation[c as usize]).collect();
+    let c: Vec<bool> = (r.cell.iter())
+        .map(|&c| m.continental[c as usize])
+        .collect();
+    sums(&z, &c)
+}
+
+fn near(a: f64, b: f64, by: f64) -> bool {
+    (a / b - 1.0).abs() < by
+}
+
+/// The base has the world's volumes, sum of heights and continental area (to one pixel); nothing but one factor on land
+/// and one at sea was applied; the areas hold the base's own means.
+#[test]
+fn totals_are_exact() {
+    let m = moment();
+    let r = base(&m, 2);
+    let (t, want) = (r.totals.unwrap(), wanted(&m, &r));
+    let have = sums(&r.z, &r.continental);
+    assert!(near(have[0], want[0], 1e-10) && near(have[1], want[1], 1e-10));
+    assert!((have[0] - have[1] - want[0] + want[1]).abs() < 1e-7);
+    assert!((have[2] - want[2]).abs() <= FINE.row_area(FINE.nlat / 2));
+    assert!(t.level > 0.1 && t.level < 0.9, "{t:?}");
+    for (z, f) in r.z.iter().zip(&r.free) {
+        let by = if *f > 0.0 {
+            t.volumes.land_factor
+        } else {
+            t.volumes.water_factor
+        };
+        assert_eq!(*z, f * by);
+    }
+    assert!(near(t.exact_cells.water, want[1], 0.02));
+    let (reg, target) = Regions::held(&r, &m);
+    assert_eq!(reg.len(), 162);
+    assert!(worst(&reg, &r.z, target) < 1e-9);
+}
+
+/// The texture and the erosion keep the means of the areas; the threads do not matter; after the erosion the totals are
+/// exact again, and lakes and slopes fit the new heights.
 #[test]
 fn texture_and_erosion_keep_the_areas() {
     let m = moment();
@@ -89,9 +120,34 @@ fn texture_and_erosion_keep_the_areas() {
     let (reg, target) = Regions::held(&r, &m);
     assert!(worst(&reg, &z, target) < 1e-6);
     assert!(z == add_detail(&m, &base(&m, 8), &s, 8).0);
-    let e = erode(&z, FINE, &reg, target, &ErosionSettings::default(), None);
+    let es = ErosionSettings::default();
+    let mut e = erode(&z, FINE, &reg, target, &es, None);
     assert!(worst(&reg, &e.z, target) < 1.0);
     assert!((reg.global_mean(&e.z) - reg.global_mean(&z)).abs() < 1e-3);
+
+    let (before, lakes, slope) = (e.z.clone(), e.lakes.clone(), e.slope.clone());
+    let v = r
+        .totals
+        .unwrap()
+        .wanted
+        .hold_eroded(&mut e, FINE, es.radius);
+    let (have, want) = (sums(&e.z, &r.continental), wanted(&m, &r));
+    assert!(near(have[0], want[0], 1e-10) && near(have[1], want[1], 1e-10));
+    let mut seen = 0;
+    for w in 0..e.z.len() {
+        assert_eq!(e.z[w] > 0.0, before[w] > 0.0);
+        assert_eq!(e.lakes[w] > 0.0, lakes[w] > 0.0);
+        if before[w] > 0.0 {
+            seen += usize::from(lakes[w] > 0.0);
+            assert!((e.lakes[w] - v.land_factor * lakes[w]).abs() < 1e-9);
+        }
+        // a slope from land to land or to the sea's level goes with the land's factor
+        let down = e.drainage.receiver[w] as usize;
+        if before[w] > 0.0 && (e.ocean[down] || before[down] > 0.0) {
+            assert!((e.slope[w] - v.land_factor * slope[w]).abs() < 1e-12);
+        }
+    }
+    assert!(seen > 0);
 }
 
 #[test]

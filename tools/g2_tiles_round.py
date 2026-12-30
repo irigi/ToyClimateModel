@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""P10 G2: the fine relief without the plate tiles (questions 413 to 415) against its pass rule, beside today's
+"""P10 G2: the fine relief without the plate tiles (questions 413 to 416, round three) against its pass rule, beside today's
 (docs/plans/p10-g2-relief.md, section 8f; the rule, the places and the fit are fixed there).
 
   tools/g2_tiles_round.py table --earth EARTH --pair OLD NEW [--pair OLD NEW ...] [--json out.json]
@@ -15,7 +15,7 @@
   tools/g2_tiles_round.py pictures OUT.jpg EARTH SEED OLD NEW
       The seed's three fixed places, today and new, and Earth's three at the same scale.
   tools/g2_tiles_round.py worst OUT.jpg SEED OLD NEW
-      Today and new where the largest remainder went into the heights.
+      Today and new where the finished maps differ most after cutting both to T42.
 """
 import argparse
 import csv
@@ -165,7 +165,7 @@ def coarse_centres(x, near):
 
 
 def area_error(z, x, near, values, w):
-    """Largest difference of the means over the 470 km areas from the tiles' values there [m]."""
+    """The means over the 470 km areas minus those of the tiles' values there [m]."""
     from scipy.spatial import cKDTree
     c = coarse_centres(x, near)
     nlat = z.shape[0]
@@ -174,10 +174,26 @@ def area_error(z, x, near, values, w):
     p = np.stack([np.cos(la) * np.cos(lo), np.cos(la) * np.sin(lo), np.broadcast_to(np.sin(la), z.shape)], -1)
     k = cKDTree(c).query(p.reshape(-1, 3))[1].reshape(z.shape)
     d = region_means(z, k, w, len(c)) - region_means(values, k, w, len(c))
-    return float(np.nanmax(np.abs(d)))
+    size = np.bincount(k.ravel(), w.ravel(), len(c))
+    return dict(rms=float(np.sqrt((size * d * d).sum() / size.sum())), largest=float(d[np.argmax(np.abs(d))]))
 
 
-def false_relief(world, owner, by=100.0):
+def differences(a, b, w, over):
+    """b minus a after cutting both to T42, over the pixels `over`: root mean square, largest and its latitude and longitude."""
+    d = truncated(b, w) - truncated(a, w)
+    k = np.unravel_index(np.argmax(np.abs(np.where(over, d, 0))), d.shape)
+    n = d.shape[0]
+    return dict(rms=float(np.sqrt((w * d * d)[over].sum() / w[over].sum())), largest=float(d[k]),
+                at=[90 - (k[0] + 0.5) * 180 / n, (k[1] + 0.5) * 180 / n])
+
+
+def totals(z, crust, w):
+    """The world's totals of a map: land and water volume, mean height (metres over the globe), continental share."""
+    return dict(land=float((w * np.maximum(z, 0)).sum()), water=float((w * np.maximum(-z, 0)).sum()),
+                mean=float((w * z).sum()), continental=float(w[crust].sum()))
+
+
+def false_relief(world, owner, by=100.0, field="raster"):
     """Shares of the globe where the base (no texture) lies more than `by` metres above and below the range of all tiles
     within two rings of the tile that owns the pixel."""
     tile, _, near = tiles(world)
@@ -185,7 +201,7 @@ def false_relief(world, owner, by=100.0):
     for _ in range(2):
         lo = np.array([min(lo[k], lo[a].min()) for k, a in enumerate(near)])
         hi = np.array([max(hi[k], hi[a].max()) for k, a in enumerate(near)])
-    z = load(world, "raster")
+    z = load(world, field)
     k = load(world, owner).astype(np.int64)
     w = areas(z.shape[0])
     return [float(w[z > hi[k] + by].sum()), float(w[z < lo[k] - by].sum())]
@@ -202,7 +218,6 @@ def compare(old, new, earth):
     o, n = numbers(a, cell, crust, w), numbers(b, cell, crust, w)
     own = {k: {q or "all": v["ratio" + (q and "_" + q)] for q in ("", "margin", "interior")}
            for k, v in edge_ratio(b, owner, crust).items()}
-    ta, tb = truncated(a, w), truncated(b, w)
     rows = []
 
     def row(name, value, limit, ok, today=None):
@@ -228,25 +243,26 @@ def compare(old, new, earth):
     (lo0, hi0), (lo1, hi1) = o["heights"], n["heights"]
     row("lowest 1 % [m]", lo1, "<= today + 300", lo1 <= lo0 + 300, lo0)
     row("highest 1 % [m]", hi1, ">= today - 300", hi1 >= hi0 - 300, hi0)
-    v = area_error(b, x, near, tile[cell], w)
-    row("means over 470 km, largest error [m]", v, "<= 1", v <= 1)
     u, v = sum(false_relief(old, "cell")), sum(false_relief(new, "shifted_cell"))
     row("false relief, share of the globe", v, "<= 0.005", v <= 0.005, u)
     remap = json.loads((pathlib.Path(new) / "relief" / "remap.json").read_text())["a_raster"]
-    o2, own2 = remap["centres"].get("offsets"), remap["centres"]["owned"]
-    # what the plan of round two calls "areas reached"; if one is missed, the round has broken a stop condition
-    for name, v, limit in (
-            ("stop: tiles more than 5 % off their area", o2 and o2["cells_off_5"] / len(tile), 0.01),
-            ("stop: tiles without a pixel or their centre", o2 and own2["cells_without_pixels"] + o2["centres_lost"], 0),
-            ("stop: detached pieces, share of the globe", own2["detached_share"], 0.0115)):
-        row(name, v, f"<= {limit}" + ("" if o2 else " (no offsets)"), v is not None and v <= limit)
+    # the world's totals against the tiles' (round three); today's map has the tiles' crust type itself
+    want, had = totals(tile[cell], crust[cell], w), totals(a, crust[cell], w)
+    have = totals(b, load(new, "continental") > 0.5, w)
+    for key, name, limit in (("water", "water volume", 1e-6), ("land", "land volume", 1e-6), ("continental", "continental area", 1e-5)):
+        u, v = (abs(t[key] / want[key] - 1) for t in (had, have))
+        row(f"{name}, relative error", v, f"<= {limit:.0e}", v <= limit, u)
+    u, v = (abs(t["mean"] - want["mean"]) for t in (had, have))
+    row("mean height of the world, error [m]", v, "<= 0.01", v <= 0.01, u)
     printed = dict(
         bound_excess_max=remap["report"]["bound_excess_max"],
         highest=dict(tiles=quantile(tile[cell].ravel(), w.ravel(), 0.99), today=hi0, new=hi1,
                      today_base=quantile(load(old, "raster").ravel(), w.ravel(), 0.99),
                      new_base=quantile(load(new, "raster").ravel(), w.ravel(), 0.99)),
         false_relief=[false_relief(old, "cell"), false_relief(new, "shifted_cell")],
-        t42=dict(rms=float(np.sqrt((w * (ta - tb) ** 2).sum())), land=[float(w[ta > 0].sum()), float(w[tb > 0].sum())]),
+        false_before_totals=false_relief(new, "shifted_cell", field="base"),
+        t42=differences(a, b, w, np.ones(a.shape, bool)), t42_land=differences(a, b, w, a > 0),
+        area_means=[area_error(z, x, near, tile[cell], w) for z in (a, b)], totals=dict(tiles=want, today=had, new=have),
         land=[float(w[tile[cell] > 0].sum()), o["land"], n["land"]],
         water=[float((w * np.maximum(-tile[cell], 0)).sum()), o["water"], n["water"]],
         mean=[float((w * tile[cell]).sum()), o["mean"], n["mean"]], range=[o["range"], n["range"]],
@@ -255,7 +271,7 @@ def compare(old, new, earth):
         own_all={k: own[k]["all"] for k in own}, one_pixel_islands=[o["islands"], n["islands"]],
         one_tile_today=one_tile(tile, near, a, cell, w), one_tile_new=one_tile(tile, near, b, owner, w),
         owned=remap["centres"]["owned"], shift={k: remap["centres"][k] for k in ("shift_rms", "shift_max", "steepness_max")},
-        areas=remap["areas"], offsets=remap["centres"].get("offsets"), texture=remap["centres"]["settings"]["texture"])
+        held=remap["totals"], texture=remap["centres"]["settings"]["texture"])
     return dict(old=str(old), new=str(new), rows=rows, printed=printed)
 
 
@@ -265,7 +281,7 @@ def table(pairs, earth, out):
     land = (e > 0) & (np.abs(np.degrees(lat)) <= 60)[:, None]
     median = quantile(s[land], areas(e.shape[0])[land], 0.5)
     res = [compare(*p, median) for p in pairs]
-    f = lambda v: "-" if v is None else f"{v:.4f}" if abs(v) < 0.1 else f"{v:.2f}" if abs(v) < 100 else f"{v:.0f}"  # noqa: E731
+    f = lambda v: "-" if v is None else f"{v:.1e}" if 0 < abs(v) < 1e-4 else f"{v:.4f}" if abs(v) < 0.1 else f"{v:.2f}" if abs(v) < 100 else f"{v:.0f}"  # noqa: E731
     print("| row | limit | " + " | ".join(f"{pathlib.Path(r['new']).name}: today, new" for r in res) + " |")
     print("|---" * (2 + len(res)) + "|")
     for i, r in enumerate(res[0]["rows"]):
@@ -378,12 +394,13 @@ def pictures(out, earth, seed, old, new):
 
 
 def worst(out, seed, old, new):
-    """Today and new at the place of the largest remainder in the heights."""
+    """Today and new where they differ most at T42."""
     import matplotlib
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
-    a = json.loads((pathlib.Path(new) / "relief" / "remap.json").read_text())["a_raster"]["areas"]
-    lat, lon = a["remainder_at"]
+    a, b = load(old, "relief"), load(new, "relief")
+    d = differences(a, b, areas(a.shape[0]), np.ones(a.shape, bool))
+    lat, lon = d["at"]
     at = int(np.clip(round(lat), -70, 70)), int(round(lon)) % 360
     fig, ax = plt.subplots(2, 2, figsize=(18, 13))
     for x, (name, world) in enumerate((("today", old), ("new", new))):
@@ -394,7 +411,7 @@ def worst(out, seed, old, new):
             q.contour(z, [0], colors=c, linewidths=0.9)
             q.plot(((lon - at[1] + 180) % 360 - 180 + 30) * 4 - 0.5, (at[0] + 20 - lat) * 4 - 0.5, "o", ms=26, mfc="none", mec="r", mew=2)
             q.axis("off")
-        ax[0, x].set_title(f"seed {seed}, {name}: largest remainder {a['remainder_there']:+.0f} m at {lat:.1f}, {lon:.1f} (red)", fontsize=12)
+        ax[0, x].set_title(f"seed {seed}, {name}: largest T42 difference {d['largest']:+.0f} m at {lat:.1f}, {lon:.1f} (red)", fontsize=12)
     plt.tight_layout()
     plt.savefig(out, dpi=58)
 

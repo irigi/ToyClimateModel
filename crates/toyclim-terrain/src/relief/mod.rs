@@ -27,10 +27,10 @@ pub mod erosion;
 #[cfg(test)]
 mod erosion_tests;
 pub mod means;
-pub mod offsets;
 pub mod raster;
 #[cfg(test)]
 mod raster_tests;
+pub mod totals;
 
 use crate::grid::Icosphere;
 use crate::plates::{PlateMoment, Plates};
@@ -276,10 +276,15 @@ pub fn remap_world(
     });
     if let Some(c) = &r.centres {
         json["a_raster"]["what"] =
-            "trial (questions 413 to 416): values at the cell centres, shifted, noise and offsets on the distances, means held over 470 km".into();
+            "trial (questions 413 to 416, round three): values at the cell centres, shifted, noise on the distances; the world's totals held, no means put back".into();
         json["a_raster"]["centres"] = serde_json::to_value(c).map_err(|e| e.to_string())?;
-        json["a_raster"]["areas"] =
-            serde_json::to_value(r.area_report).map_err(|e| e.to_string())?;
+        json["a_raster"]["totals"] = serde_json::to_value(r.totals).map_err(|e| e.to_string())?;
+        // the base before the totals, and the crust type
+        write("base.npy", &r.free)?;
+        let c: Vec<f64> = (r.continental.iter())
+            .map(|&v| f64::from(u8::from(v)))
+            .collect();
+        write("continental.npy", &c)?;
         let k: Vec<f64> = r.shifted_cell.iter().map(|&c| c as f64).collect();
         write("shifted_cell.npy", &k)?;
     }
@@ -319,13 +324,20 @@ pub fn remap_world(
             },
             first: if s.centres.is_some() { 1.0 } else { 2.0 },
         };
-        let (z, rep) = detail::add_detail(&held, &r, &ds, threads);
+        let (mut z, rep) = detail::add_detail(&held, &r, &ds, threads);
+        // the world's totals again after the step; the next one holds the means this leaves
+        let totals = r.totals.map(|t| t.wanted);
+        let b_volumes = totals.map(|t| t.hold(&mut z, fine));
+        if let Some(a) = &mut r.areas {
+            a.take(&z, fine);
+        }
         write("detail.npy", &z)?;
         let wall_b = t1.elapsed().as_secs_f64();
         if steps == Steps::Abc {
             let t2 = std::time::Instant::now();
             let (reg, target) = means::Regions::held(&r, &held);
-            let e = erosion::erode(&z, fine, &reg, target, erosion, None);
+            let mut e = erosion::erode(&z, fine, &reg, target, erosion, None);
+            let c_volumes = totals.map(|t| t.hold_eroded(&mut e, fine, erosion.radius));
             write("relief.npy", &e.z)?;
             let km2: Vec<f64> = e.drainage.area.iter().map(|a| a * 1e-6).collect();
             write("area.npy", &km2)?;
@@ -357,6 +369,10 @@ pub fn remap_world(
                 "wall_s": t2.elapsed().as_secs_f64(), "report": e.report,
                 "files": {"relief.npy": "m", "area.npy": "drainage area km2", "lakes.npy": "lake depth m",
                           "basin.npy": "outlet pixel index", "flowlen.npy": "longest flow path upstream km", "ocean.npy": "1 ocean", "rslope.npy": "slope to receiver m/m", "mouth.npy": "1 at a land pixel draining into an outlet"}});
+            if let Some(v) = c_volumes {
+                json["c_erosion"]["volumes"] =
+                    serde_json::to_value(v).map_err(|e| e.to_string())?;
+            }
         }
         // the relief inside the cells that step b made, in the table's form (compare Earth's)
         let amp = earth::measure_amplitude(&z, &r, 500.0);
@@ -367,6 +383,9 @@ pub fn remap_world(
             "seed": seed, "wall_s": wall_b, "report": rep,
             "rms_inside_cells": {"columns": ["raster_m", "rms_m", "area_share"],
                 "continental": rows(&amp.continental), "oceanic": rows(&amp.oceanic)}});
+        if let Some(v) = b_volumes {
+            json["b_detail"]["volumes"] = serde_json::to_value(v).map_err(|e| e.to_string())?;
+        }
     }
     std::fs::write(
         out.join("remap.json"),

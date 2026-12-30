@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
-"""P10 G2 (418): what a map changes for the climate model, against today's map of the same world. A record, no pass row.
+"""P10 G2 (418, round three): what a map changes for the climate model, against today's map of the same world. A record, no pass row.
 
   tools/g2_tiles_seen.py [--json out.json] NAME=OLD_WORLD/FIELD,NEW_WORLD/FIELD [...]
       FIELD is raster (base without texture) or relief (finished), or owner: every pixel has the height of the tile
       that owns it (moment.csv and shifted_cell.npy), hard edges.
-  tools/g2_tiles_seen.py --picture OUT.jpg EARTH SEED,TODAY,ROUND1,ROUND2 [...]
-      The first fixed place of each seed: today, round one, round two, and Earth's three places.
+  tools/g2_tiles_seen.py --picture OUT.jpg EARTH SEED,NAME=WORLD,NAME=WORLD [...]
+      The first fixed place of each seed in the named worlds (as many for every seed), and Earth's three places.
 
 Heights and max(height, 0) (what the model reads for the ground) cut to T42: root mean square and largest difference,
 over the globe and over today's land; the land share of the full map; the 64 x 128 cells that are more than half land in
@@ -41,14 +41,6 @@ def cells(z, w):
     return np.bincount(k, (w * (z > 0)).ravel(), 64 * 128) / a, a
 
 
-def differences(a, b, w, over):
-    d = g.truncated(b, w) - g.truncated(a, w)
-    k = np.unravel_index(np.argmax(np.abs(np.where(over, d, 0))), d.shape)
-    n = d.shape[0]
-    return dict(rms=float(np.sqrt((w * d * d)[over].sum() / w[over].sum())), largest=float(d[k]),
-                at=[90 - (k[0] + 0.5) * 180 / n, (k[1] + 0.5) * 180 / n])
-
-
 def seen(old, new):
     (wo, a), (wn, b) = field(old), field(new)
     w = g.areas(a.shape[0])
@@ -67,9 +59,9 @@ def seen(old, new):
     values = tile[g.load(wo, "cell").astype(int)]
     size = np.bincount(k.ravel(), w.ravel(), len(c))
     d = {n: g.region_means(b, k, w, len(c)) - g.region_means(v, k, w, len(c)) for n, v in (("tiles", values), ("today", a))}
-    out = dict(old=old, new=new, t42=differences(a, b, w, every), t42_land=differences(a, b, w, land),
-               ground=differences(np.maximum(a, 0), np.maximum(b, 0), w, every),
-               ground_land=differences(np.maximum(a, 0), np.maximum(b, 0), w, land),
+    out = dict(old=old, new=new, t42=g.differences(a, b, w, every), t42_land=g.differences(a, b, w, land),
+               ground=g.differences(np.maximum(a, 0), np.maximum(b, 0), w, every),
+               ground_land=g.differences(np.maximum(a, 0), np.maximum(b, 0), w, land),
                land=[float((w * (v > 0)).sum()) for v in (a, b)], t42_cells_land=[int((v > 0.5).sum()) for v in (ca, cb)],
                t42_land_area=[float(area[v > 0.5].sum()) for v in (ca, cb)], cells_changed=int(flip.sum()),
                cells_changed_area=float(area[flip].sum()),
@@ -88,11 +80,12 @@ def picture(out, earth, worlds):
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
     e = np.load(pathlib.Path(earth) / "etopo_q.npy").astype(np.float64)
-    fig, ax = plt.subplots(2 * len(worlds), 4, figsize=(32, 12 * len(worlds)))
+    n = worlds[0].count(",") + 1
+    fig, ax = plt.subplots(2 * len(worlds), n, figsize=(8 * n, 12 * len(worlds)))
     for y, text in enumerate(worlds):
         seed, *dirs = text.split(",")
         place = g.PLACES[int(seed)][0]
-        maps = [(f"seed {seed}, {n}", g.load(d, "relief"), place) for n, d in zip(("today", "round one", "round two"), dirs)]
+        maps = [(f"seed {seed}, {n}", g.load(d, "relief"), place) for n, d in (q.split("=", 1) for q in dirs)]
         for x, (name, z, at) in enumerate(maps + [("Earth (ETOPO)", e, g.EARTH[y % len(g.EARTH)])]):
             a, la = g.window(z, *at)
             ax[2 * y, x].imshow(g.shade(a, la), cmap="gray", vmin=0, vmax=1.2)

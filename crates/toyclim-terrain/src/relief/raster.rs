@@ -19,8 +19,9 @@
 //! ([`RasterReport::last_change_max`]). The number of sweeps is a
 //! numerical choice (no physics), chosen by measurement in the design.
 
-use super::areas::{AreaReport, Areas};
+use super::areas::Areas;
 use super::centres::{look_up, CentreReport, CentreSettings};
+use super::totals::{Totals, TotalsReport};
 use super::{par_rows, FineGrid, Moment};
 use crate::grid::{cross, dot, Icosphere};
 
@@ -99,12 +100,13 @@ pub struct Raster {
     /// linear interpolation used by the later steps to spread a per-cell correction smoothly.
     pub corners: Vec<[(u32, f32); 3]>,
     pub report: RasterReport,
-    /// With [`RasterSettings::centres`]: its report, the cell that owns every pixel there, and the areas
-    /// whose means were put back and whose means the later steps hold.
+    /// With [`RasterSettings::centres`]: its report, the cell that owns every pixel there, the areas whose
+    /// means the later steps hold, what was done for the world's totals, and the base before that.
     pub centres: Option<CentreReport>,
     pub shifted_cell: Vec<u32>,
     pub areas: Option<Areas>,
-    pub area_report: Option<AreaReport>,
+    pub totals: Option<TotalsReport>,
+    pub free: Vec<f64>,
 }
 
 /// Triangles of the icosphere around each cell: (cell, a, b) with a, b neighbours of the cell and of
@@ -163,17 +165,7 @@ pub fn rasterise(m: &Moment, fine: FineGrid, s: RasterSettings, threads: usize) 
     assert_eq!(g.len(), m.elevation.len(), "moment and level differ");
     let tri = triangles(&g);
     let (nlat, nlon) = (fine.nlat, fine.nlon());
-    let shifted = s.centres.map(|c| {
-        let nearest = par_rows(nlat, threads, |i| {
-            (0..nlon)
-                .map(|j| g.nearest(fine.pos(i, j)) as u32)
-                .collect::<Vec<_>>()
-        })
-        .concat();
-        let areas = Areas::new(fine, m.level, &nearest, &m.elevation, threads);
-        let (look, report) = look_up(m, &g, fine, &c, &nearest, &areas, threads);
-        (look, report, areas)
-    });
+    let shifted = s.centres.map(|c| look_up(m, &g, fine, &c, threads));
     // the region of every pixel, and the linear interpolation of the fields
     let rows = par_rows(nlat, threads, |i| {
         let mut out = Vec::with_capacity(nlon);
@@ -182,7 +174,7 @@ pub fn rasterise(m: &Moment, fine: FineGrid, s: RasterSettings, threads: usize) 
             let k = g.nearest(p);
             let own = corners(&g, &tri, k, p);
             // the fields are looked up at the shifted position, if any
-            let look = shifted.as_ref().map(|(l, _, _)| &l[i * nlon + j]);
+            let look = shifted.as_ref().map(|(l, _)| &l[i * nlon + j]);
             let (c, k_at) = look.map_or((own, k), |l| (corners(&g, &tri, l.near, l.at), l.cell));
             // corners of zero weight are left out: 0 × NaN would be NaN
             let lin = |f: &[f64]| {
@@ -260,9 +252,13 @@ pub fn rasterise(m: &Moment, fine: FineGrid, s: RasterSettings, threads: usize) 
             [1.0 / (c * c), north, south]
         })
         .collect();
-    if let Some((look, centres, areas)) = shifted {
-        let area_report = areas.put_back(&mut z, fine);
-        // outside the world's lowest and highest cell value (the remainder may leave it)
+    if let Some((look, centres)) = shifted {
+        let free = z.clone();
+        let share: Vec<f64> = look.iter().map(|l| l.continental).collect();
+        let (continental, totals) =
+            Totals::of(m, fine, &cell).hold_base(m, &g, fine, &mut z, &share);
+        let areas = Areas::new(fine, m.level, &z, threads);
+        // outside the world's lowest and highest cell value (the totals' factors may lead there)
         let (lo, hi) = (m.elevation.iter())
             .fold((f64::INFINITY, f64::NEG_INFINITY), |(l, h), &v| {
                 (l.min(v), h.max(v))
@@ -277,7 +273,7 @@ pub fn rasterise(m: &Moment, fine: FineGrid, s: RasterSettings, threads: usize) 
             grid: fine,
             z,
             cell,
-            continental: look.iter().map(|l| l.continental).collect(),
+            continental,
             age,
             belt_since,
             corners: corner,
@@ -292,7 +288,8 @@ pub fn rasterise(m: &Moment, fine: FineGrid, s: RasterSettings, threads: usize) 
             centres: Some(centres),
             shifted_cell: look.iter().map(|l| l.cell as u32).collect(),
             areas: Some(areas),
-            area_report: Some(area_report),
+            totals: Some(totals),
+            free,
         };
     }
     restore(&mut z);
@@ -405,7 +402,8 @@ pub fn rasterise(m: &Moment, fine: FineGrid, s: RasterSettings, threads: usize) 
         centres: None,
         shifted_cell: Vec::new(),
         areas: None,
-        area_report: None,
+        totals: None,
+        free: Vec::new(),
     }
 }
 
