@@ -13255,6 +13255,22 @@ Section 5 of `docs/plans/earth-smoothing-t21.md` is frozen, section 7 says how i
 
 *In plain words:* everything for the long test is prepared and tried on old runs. The test itself takes about a day and will say whether the weaker smoothing can be kept on the fine grid for years without trouble.
 
+## 2026-12-30 (earth-smoothing) — The long T42 Earth test of the 12 h smoothing: held, with energy piling up at 200 hPa (branch `earth-smoothing`)
+
+Tables: `docs/plans/earth-smoothing-t21.md`, section 9. Rules and rows were pushed before the reading (sections 5, 7, 8). Two runs, 12 h and 2.4 h, step 10 min, repaired roughness of the sea and energy repair on, without 3a; years 7 to 13, return code 0; years 9 to 13 judged. No new run, no default changed.
+
+- **Held:** 13 of 13 rows "no change seen"; section A none missed; P4/P5 23 rows in both, none lost or gained; stop rule silent (largest Courant number 0.535 and 0.553 horizontal, 0.589 and 0.552 vertical).
+- **Open fault:** at 200 hPa the last waves hold 1.09 of the power law with 12 h ("energy piles up"), 0.22 with 2.4 h.
+- **Better with 12 h:** E3 1.57 → 1.49, E6 3.75 → 3.54, J 20.73 → 19.31 (change −1.42 ± 1.34, nearly all from E6), cloud cover 0.562 → 0.572. **Worse:** E2 1.38 → 1.47, E5 0.39 → 0.56, cloud effect on longwave 22.9 → 22.4 W m⁻² (observed 25.8). E1, E4, E7, E8, balance at the top, jets, tropical rain: no change seen. E4n about 4 in both, limit 1; not ranked.
+- **Polar air** at 500 and 250 hPa warmer with 12 h, over Antarctica by 0.8 to 1.1 K; no observed value beside it.
+- **The harm of T21 on land is not seen at T42:** land evaporation −0.5 ± 1.13 W m⁻² (T21 +2.7), land rain −0.004 ± 0.031 (+0.045). For the driest land the test is too coarse to say.
+- **Energy:** lost, not made: −0.046 W m⁻² (12 h), −0.020 (2.4 h), limit ±0.10; the temperature smoothing's part is 0.000 with the repair. Cause of the rest unknown.
+- **Recommendation, not a decision:** start the tuning with 12 h on both grids and a 10 min step at T42; choose before the tuning, because the time moves the clouds and four targets.
+- **My mistake:** the trial of the extra reading tool wrote `climatology/koppen_earth_amip.npy` into eight saved runs of other folders (stage C and the ladder): six new files, two overwritten. Found by the code review, mended before the reading; the files are left as they are.
+- No figure was made.
+
+**In plain words.** We let the Earth run for seven years with a weaker smoothing and compared it with today's. Nothing we had promised to check got worse. Some cloud numbers got a little better, some a little worse. The damage seen on the coarse grid, too much rain and evaporation on land, did not show up on the finer one. One thing is not nice: high in the air, the smallest eddies collect more energy than they should. We saw no harm from it, but it stays on the list.
+
 ## 2026-12-24 (vegetation-tuning-reading) — Vegetation, land evaporation and the tuning: plants have no resistance in plan or code; vegetation makes the land evaporate more (question 290; branch `vegetation-tuning-reading`)
 
 A reading: code, records, saved output, papers. Nothing built or run; steps 8–10 stay paused. All of it: `docs/plans/vegetation-tuning-reading.md`; tool `tools/vegetation_evaporation.py`.

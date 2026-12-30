@@ -243,3 +243,87 @@ Asked by the coordinator with the order to read. Information only; **the word "h
 - **Did the harm of T21 come again?** For land evaporation, rain of all land and rain on the driest land, by the rows and allowances of section 5: "yes" if worse beyond the allowance, "same sign, not seen" if worse within it, else "no". The same for the two gains, rain of the regions and 2 m temperature.
 - **Code review of this tool** (medium, 30 December, after the reading of section 5 and before any row of this section was read): four findings, mended. (1) The scorecard inside `targets` wrote its map of climate classes into the runs; it is now held. The trial had already written it into the eight saved runs of stage C and the ladder: six new files, two overwritten, `climatology/koppen_earth_amip.npy`, all outside my folder. Reported, not removed. (2, 3) "Near 500 hPa" was a sigma level, wrong over Antarctica, and 850 hPa lies inside its ice: now true pressures, over cells where the air reaches that deep. (4) E4n must not rank runs (`cloud-water-limit.md`, section 8): its values are printed for each run, without a word on the change.
 - **Tried again** on stage C, years 8 to 11, against its control: 1 of 160 rows beyond 95 % (winter low cloud), about 8 expected; the runs were not touched. The pressure interpolation agrees with an independent one to rounding at 4868 points. The mended lines had no second review.
+
+## 9. Result of the long T42 test (read once on 2026-12-30)
+Years 7 to 13 of both runs, all with return code 0; years 9 to 13 judged. Both runs were twice frozen in memory for another project and went on whole.
+
+**The word of section 5: "12 h at T42, step 10 min, with the repaired roughness of the sea and the energy repair (not today's defaults), without the drying of falling rain (3a), which will be on in the tuning; the tuning's start run is where 12 h and 3a first meet: held, with energy piling up at 200 hPa".**
+
+### 9.1 The thirteen rows (five years against five)
+| row (error, smaller is better) | 12 h | 2.4 h | change | allowance |
+|---|---|---|---|---|
+| evaporation by region and month, W m-2 | 31.1 | 30.2 | +0.9 | 1.06 |
+| sensible heat by region, W m-2 | 32.2 | 31.8 | +0.4 | 0.62 |
+| evaporation of Amazon and Congo, W m-2 | 0.5 | 1.1 | -0.6 | 3.20 |
+| evaporation of land, excess, W m-2 | 22.4 | 22.9 | -0.5 | 1.13 |
+| runoff share of land rain | 0.095 | 0.099 | -0.004 | 0.0079 |
+| 2 m temperature by region and month, K | 2.11 | 2.32 | -0.22 | 0.344 |
+| too warm in local summer, K | 0.31 | 0.28 | +0.03 | 0.241 |
+| rain, all land, abs ln | 0.335 | 0.339 | -0.004 | 0.0310 |
+| rain, 13 regions, abs ln | 0.539 | 0.572 | -0.034 | 0.0775 |
+| rain, driest class, abs ln | 1.114 | 1.136 | -0.022 | 0.1208 |
+| rain map, 1 - correlation | 0.191 | 0.183 | +0.008 | 0.0190 |
+| net balance at the top, W m-2 | 2.33 | 2.24 | +0.10 | 0.357 |
+| humidity on rainless days | 0.319 | 0.327 | -0.008 | 0.0152 |
+
+All thirteen: "no change seen". Section A: none missed. P4/P5: 23 rows pass in both, none lost, none gained. Stop rule silent: largest Courant number 0.535 (12 h) and 0.553 (2.4 h) horizontal, 0.589 and 0.552 vertical.
+
+### 9.2 What 12 h gains and harms at T42
+Section 5's values and the rows of section 8. Beyond 95 %: 9 of 18 target rows, 23 of 94 sheet rows, 16 of 48 polar rows; about 1, 5 and 2 would by chance. The rows are not independent of each other. "+++" stands for beyond 99.9 %.
+
+| | row | 12 h | 2.4 h | change ± 95 % | observed |
+|---|---|---|---|---|---|
+| better | E3 cover by band | 1.49 | 1.57 | -0.09 ± 0.04 +++ | |
+| better | E6 winter humidity over the sea | 3.54 | 3.75 | -0.21 ± 0.17 | |
+| better | J, sum of squares | 19.31 | 20.73 | -1.42 ± 1.34 | |
+| better | cloud cover | 0.572 | 0.562 | +0.009 ± 0.003 +++ | 0.674 |
+| better | air at 850 hPa, K | 281.5 | 281.3 | +0.2 +++ | 283.3 |
+| better | Hadley cell, south, 1e10 kg/s | 9.50 | 9.97 | -0.47 ± 0.36 | 8.16 |
+| worse | E2 net cloud effect, tropics | 1.47 | 1.38 | +0.09 ± 0.05 | |
+| worse | E5 winter low cloud | 0.56 | 0.39 | +0.17 ± 0.10 | |
+| worse | winter low cloud, sea 40-60S | 0.497 | 0.522 | -0.025 ± 0.009 +++ | 0.584 |
+| worse | cloud effect on longwave, W m-2 | 22.4 | 22.9 | -0.53 ± 0.16 +++ | 25.8 |
+| worse | humidity at 850 hPa, g/kg | 7.31 | 7.26 | +0.05 ± 0.04 | 6.56 |
+| worse | latent heat 40-60N, W m-2 | 82.9 | 80.1 | +2.8 ± 2.0 | 59.5 |
+| no change seen | E1, E4 (old comparison), E7, E8 | | | | |
+
+- **J rests on one row:** E6 gives -1.5 of the -1.4; E3 gives -0.2, E2 and E5 take +0.4 back. J holds the old liquid-water row E4, not E4n. It is only just beyond its error.
+- **E4n** (limit 1), by year: 12 h 4.18, 4.27, 4.20, 4.04, 4.09, one "fail", four "undecided"; 2.4 h 4.36, 4.29, 4.19, 4.21, 4.28, the same count. Not ranked. Both are far outside the limit.
+- **Balance at the top:** no change seen; outgoing 240.9 and absorbed 244.5 W m-2 in both.
+- **Jets and tropical rain:** jets 39.8 against 38.9 m/s (north) and 43.6 against 44.0 (south), rain of the globe 3.316 mm/day in both, rain by latitude: no change seen. Eddies a little stronger: globe +1.3 ± 0.74, 30-60S +1.9 ± 1.06 m2 s-2.
+- **Polar air:** warmer with 12 h in the middle and upper air. South of 70S +0.8 K at 500 hPa and +1.0 to +1.1 K at 250 hPa, in both seasons; 50-70S +1.0 and +0.5 to +0.6 K; north of 70N +0.9 to +1.3 K at 500 hPa. Colder at 100 hPa: north of 70N in summer (-1.0 K), 50-70N in both seasons (-1.5 and -0.4 K), 50-70S in southern summer (-0.6 K). No observed value stands beside these rows, so no "better" or "worse".
+- **Clouds:** high +0.017, low -0.009, middle -0.009, water and ice -1.7 g m-2, all beyond 99.9 %. High, low and middle cloud moved the same way at T21.
+- **Fine detail:** at 200 hPa the last waves hold 1.09 of the power law with 12 h ("energy piles up") and 0.22 with 2.4 h ("neither"); at 850 hPa 0.69 and 0.13, "neither" in both. 12 h against 2.4 h at 200 hPa: 1.02 at l = 18, 1.23 at 24, 1.8 at 30, 3.7 at 36, 10.7 at 42.
+
+**Did the harm of T21 come again? No.** By the rule of section 8:
+
+| | T21 | T42 | word |
+|---|---|---|---|
+| evaporation of land, W m-2 | +2.7, worse | -0.5 ± 1.13 | no |
+| rain, all land, abs ln | +0.045, worse | -0.004 ± 0.031 | no |
+| rain, driest land, abs ln | +0.064, worse | -0.022 ± 0.121 | no |
+| gain: rain of the 13 regions | -0.108, better | -0.034 ± 0.078 | same sign, not seen |
+| gain: 2 m temperature by region, K | -0.42, better | -0.22 ± 0.34 | same sign, not seen |
+
+For land evaporation and land rain, a harm of the T21 size would have shown at T42: it is larger than the allowance. For the driest land it would not; there the test says little.
+
+### 9.3 The energy the smoothing makes
+**With the repair on, the air loses energy in both runs: 12 h -0.046 to -0.047 W m-2, 2.4 h -0.020 to -0.021, every year.** Limit ±0.10. The part of the temperature smoothing is -0.0000 and +0.0001 (limit 0.01): the repair does its work with both times.
+
+- The rest of the loss is therefore not from the temperature smoothing. It is larger with 12 h. **Cause unknown.** The motion energy the smoothing takes (1.37 and 1.78 W m-2) is given back as heat in both runs (`energy_fixer`). Without the repair, 12 h at T42 had -0.055, 2.4 h -0.016 to -0.020.
+- **For the tuning, with `conserve_energy` on:** these are the numbers to expect at T42 with a 10 min step. They are about 2 % (12 h) and 1 % (2.4 h) of the 2.3 W m-2 of the net balance at the top, too small to steer a tuning.
+- At T21 the made energy was +0.083 (2.4 h) and +0.010 (12 h) **without** the repair. With it: not measured in this test.
+
+### 9.4 For the tuning plan (recommendation; the default is the owner's)
+**Recommended: 12 h as the start value on both grids, with a 10 min step at T42, and the piling up at 200 hPa carried as an open fault.**
+
+- *For:* it held; no row of section 5 is worse; J is a little lower; the T21 harm on land is not seen at T42; at T21 2.4 h is "too strong" by the frozen rule and 12 h is not. One value serves both grids.
+- *Against:* at T42 the spectrum alone speaks for less than 12 h: with 2.4 h nothing piles up. E2, E5 and the cloud effect on longwave get worse. At T21 the harm on land stands.
+- **Choose before the tuning, not after:** the time moves the clouds and four targets (E2, E3, E5, E6) beyond their errors, so constants tuned with one value do not carry over to the other.
+- If the start run piles up more, or section A misses a row there: back to 2.4 h at T42, or a value between, which nobody has run.
+
+**Unknown:** 12 h together with 3a. 12 h at T42 with today's 15 min step over many years (only years 8 and 9 were read). Any value between 2.4 and 12 h. The energy repair at T21. Whether seven years are settled in the deep soil and whether single years are independent, as the errors assume. An answer of the sea (its surface is prescribed). Other planets. Whether the piling up harms anything: no row shows it, none was made to look for it.
+
+**The step is a second change of default.** 10 min against 15 min, both with 2.4 h (four older years): no change in the thirteen rows, but rain of the globe 3.316 against 3.280 mm/day, latent heat +1.0, outgoing +0.5, absorbed +0.6 W m-2, convective share 0.123 against 0.144, all beyond their allowances. One and a half times the steps.
+
+*Expected and found:* less energy lost by the smoothing (1.37 against 1.78 W m-2) and more high cloud, as at T21. *Not expected:* the harm on land did not come back, and the air over both poles is warmer.
