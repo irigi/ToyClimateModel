@@ -13211,6 +13211,21 @@ Reading only; tables with page numbers in `docs/plans/investigation-dry-planet.m
 
 **In plain words.** We laid our set-ups beside those of the papers. The dry planet follows its recipe closely; the big difference, heat radiation, is known. For the tilted planets the papers differ from us in many parts nobody has tried. And the target number itself comes from our own plan. One paper supports it roughly: at that tilt its poles and equator are about equally warm, while our poles are far warmer.
 
+## 2026-12-30 (tilt-wind-ocean-read) — Item 7 at 54° with the wind-driven ocean: NOT SETTLED after 50 years; the contrast falls by 0.7 of 16.2 K, far from the 4.05 of "a share" (questions 363, 364; branch `tilt-wind-ocean`)
+
+Information only: no verdict, no default, no further run. Read once by section S of `docs/plans/investigation-dry-planet.md`, limits unchanged; all numbers in S6.
+
+- **Codes and health:** 50 times 0; Courant at most 0.63 (0.8); energy closure at most 0.052 W m⁻² (0.3); no limited cell, no ice.
+- **Settling:** trend met, balance missed in both windows: +0.707, then +0.466 W m⁻² (0.3). By the rule the words are "not settled".
+- **Contrast** (limit −4.05 K): **−0.68 ± 0.24 K** in years 41–50, −0.55 ± 0.21 in 31–40. **Winter pole** (limit −2.25 K): **−0.66 ± 0.21**, −0.48 ± 0.13 before. Mean T_s +0.36 K.
+- **Can the rest of the settling turn it?** Hardly (estimate). The heat uptake falls by a factor of 0.63 per ten years; carried on, the contrast ends near −0.9, at the outside −2 K; the winter pole near −1, at the outside −1.8 K.
+- **Leftover heat:** +0.37 of +0.41 W m⁻² goes into the lower layer, half of it at 30–60°, half within 30° of the equator, about nothing under the caps.
+- **Heat moved by the sea** (control 0): up to 0.75 PW toward the equator, at 22°; Ferreira et al. at most 0.3. At 44° more than half is the model's fixed diffusion, not the wind. In "January" nothing crosses the equator, where they have up to 7 PW.
+- **The air and the clouds** give the caps 6.6 of the 7.9 W m⁻² back that the sea takes.
+- **Figure** `docs/figures/P7/q363_wind_ocean_o54.png`, opened; described in S6.
+
+**In plain words.** We let the wind move the sea of the tilted planet for 50 years. The sea carries warmth from the warm poles to the cool equator, but the air and the clouds give most of it back to the poles. The poles stay about 15 degrees warmer than the equator. The planet has not quite come to rest, but what is still to come looks far too small to change this answer. So this ocean does not explain the miss of item 7.
+
 ## 2026-12-29 (tilt-wind-ocean) — Item 7 at 54° with the wind-driven ocean: prepared, limits written, NOT started (questions 363, 364; branch `tilt-wind-ocean`)
 
 Agreed by the owner as information only. Plan, words and limits: `docs/plans/investigation-dry-planet.md`, section S. The start waits for the coordinator's word.

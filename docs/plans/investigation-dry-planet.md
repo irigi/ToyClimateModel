@@ -874,3 +874,50 @@ Read before the start, so the run is not quite blind; none of it is a number S4 
 - **Start test, 5 days:** return code 0, Courant 0.40, energy closure 0.035 W m-2, no cell limited. Settings differ from the control's only in the ocean.
 - **Time:** 22.5 s for 5 days on 2 threads beside other work, the slab 22.4 s: the ocean costs under 1 %. On 4 threads the last three ten-year runs took 3.4 to 3.9 h. **40 years 14 to 16 h, 50 years 17 to 19 h;** alone on the machine less (2.4 h per ten years from 5 days). Disk: 40 MB a year, about 2 GB.
 - **Tried on old runs:** the control read against itself gives no change in every row, and a yearly heat transport of the sea of 0.00 PW, as a slab must. Joining and reading of years tried on made-up years; the runner with a stand-in program (stop by signal, by kill, restart, second ten years).
+
+### S6. Result: NOT SETTLED (read once, 2026-12-30; limits of S4 unchanged; output `out/tilt_ocean/reading_y41.txt`, `reading_y31.txt`, `reading_drift.txt`)
+**Return codes** 0 for all 50 years; checksums in order. **Health:** Courant number at most 0.63 (limit 0.8, control 0.60), energy closure at most 0.052 W m-2 (0.3), no cell with limited outflow in any year, no ice.
+**Settling (SPEC.md 9.5.2):** trend met in both windows, balance missed in both. Years 31 to 40: +0.0096 K/yr, +0.707 W m-2; years 41 to 50: +0.0172 K/yr, +0.466 W m-2 (limits 0.02 and 0.3). The one repetition is used. **By the rule the words of 363 and 364 are "not settled"; the numbers below are information without a word.**
+
+| row | limit | control | years 31-40, change ± se | **years 41-50**, value and change ± se |
+|---|---|---|---|---|
+| **363 contrast [K]** | -4.05 | +16.22 | -0.55 ± 0.21 | +15.54, **-0.68 ± 0.24** |
+| **364 winter pole, air [K]** | -2.25 | 300.2 | -0.48 ± 0.13 | 299.5, **-0.66 ± 0.21** |
+| mean T_s [K] | 2 K is named | 293.32 | +0.29 ± 0.04 | 293.68, +0.36 ± 0.05 |
+| lower layer, uptake at the poles less at the equator [W m-2] | 1 | | -0.33 | -0.82 |
+| longwave out, poles less equator [W m-2] | none | -16.5 | -6.1 ± 0.7 | -22.9, -6.4 ± 0.8 |
+
+*Bands, control → years 41-50, T_s [K]:* 0-10° 288.1 → 289.1; 10-30° 289.0 → 290.0; 30-60° 295.7 → 295.6; 60-80° 302.5 → 302.0; 80-90° 304.4 → 304.2.
+
+**Can the missing settlement turn the answer?** Not likely by far (estimate).
+
+| years | contrast | winter pole | mean T_s | heat into the lower layer [W m-2] |
+|---|---|---|---|---|
+| 1-10 | +0.50 | -0.62 | 292.91 | +2.28 |
+| 11-20 | -0.13 | -0.64 | 293.25 | +1.50 |
+| 21-30 | -0.17 | -0.36 | 293.49 | +0.94 |
+| 31-40 | -0.55 | -0.48 | 293.61 | +0.60 |
+| 41-50 | -0.68 | -0.66 | 293.68 | +0.37 |
+
+- *Distance:* 3.4 K are left to the limit of the contrast, 1.6 K to that of the winter pole. *Drift between the windows:* -0.14 and -0.18 K, both inside their errors. Trend of years 21 to 50: -0.23 ± 0.10 and -0.14 ± 0.15 K per ten years; of years 31 to 50 -0.05 ± 0.16 and -0.11 ± 0.28.
+- *The uptake shrinks by a factor of 0.63 per ten years* (22 years per e-fold, as on Earth). If the contrast goes on in step with it, about -0.2 K more is to come from the drift between the windows, and about -1.2 K with the steepest trend the errors allow (two standard errors). So the contrast would end near -0.9, at the outside near -2 K. For the winter pole the same sums give about -0.3 and -1.2 K more, so -1 and at the outside -1.8 K. **Neither reaches its limit; the winter pole's margin is the smaller one.**
+- *Direction:* the drift goes toward a smaller contrast, because the lower layer still warms under the equator (+0.43) and cools under the poles (-0.39 W m-2).
+
+**Where the leftover heat goes.** Into the lower layer: +0.37 of the +0.41 W m-2 net at the top; the upper 50 m take +0.15 and the air's residual (-0.04) and storage the small rest (maps and restarts do not sample alike, about 0.1). By latitude: 23 % within 10° of the equator, 27 % at 10 to 30°, 50 % at 30 to 60°, about nothing beyond. Only two layers exist, so depth is not resolved further.
+
+**How much heat does the sea move?** The control moves none (0.00 PW, as a slab must).
+- *Yearly mean:* from the poles toward the equator in both halves: 0.24 PW at 61°, 0.43 at 44°, **0.75 PW at 22°**; in the last 10° it turns outward (0.26). It takes 7.9 W m-2 from the caps. Ferreira et al. have at most 0.3 PW (read).
+- *Of what kind* (years 41 to 50, from yearly and monthly means): at 44° 0.24 of 0.43 PW is horizontal diffusion with the model's fixed 3125 m2 s-1, 0.12 the wind-driven overturning, 0.07 the rest (seasonal net flow and the scheme's own mixing). At 22°: 0.22, 0.28, 0.25. **So in middle latitudes more than half hangs on a chosen constant, not on the wind.**
+- *"January", overturning part:* up to 1.0 PW at 19° of the summer half, toward the equator, but **nothing crosses it**. Ferreira et al. have up to 7 PW across the tropics. Our sea lacks their seasonal cell; the cause was not looked for.
+- *The air answers:* it brings the caps 3.3 W m-2 more than before (it carries less away), clouds in the longwave another 3.3. That takes back most of the 7.9.
+
+**In plain words: does the wind-driven ocean explain a share of item 7's miss?** No share by our limits, and the run is not settled, so this is no word of the rule. The sea does carry warmth from the warm poles toward the equator. But the air and the clouds give the poles most of it back. The contrast falls by 0.7 of 16.2 K; the poles stay 15.5 K warmer than the equator, where Ferreira et al. have about -5 K.
+
+**What it does not show**
+- Where the planet ends: it still takes up heat.
+- Which part comes from the currents, from diffusion or from the greater store of heat. The run with the flow held still was not made.
+- That a fuller ocean would do no more. Ours has no seasonal cell across the equator, no eddies, no salt.
+
+**The guesses:** the first ("less than 2 K") came out; the second, made from the ocean alone ("falls by 1 to 5 K"), was too large, because it left out the answer of the air.
+**Figure** `docs/figures/P7/q363_wind_ocean_o54.png`, opened. a: the ground is 1 to 1.5 K warmer within 20° of the equator, up to 1 K cooler at 50 to 75°, nearly the same at the poles; the lower layer lies 8 K below the ground at the poles and 1 K at the equator. b: heat of the sea, toward the equator in both halves with peaks at 22°, outward near the equator; "January" only in the summer half. c: by month the pole is hardly changed, slightly cooler in winter; the equator about 1 K warmer all year. d: the caps take in about 5 W m-2 more at the top than before.
+**Tool:** `tools/tilt_wind_drift.py` (decades, uptake, parts of the transport) was written after the first reading, for question 2; no code review, no word depends on it.
