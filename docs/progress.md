@@ -14448,6 +14448,17 @@ What each letter means, as it was put to the owner:
 
 **30 Dec 23:43, own radiation table, STAGE B READ ONCE: the moist rows are met, the stop is not reached** (tcm-wt-lwtable, local commit f4fd385, not pushed; raw output opened by me). All other parts met except P3: the same 3 of 42 rows at every CO2 amount, because the published table has no vapour in 11 of 16 bands above 99 hPa (cause looked for after the reading). **Question 426** to the advisor: may stage C1 carry the vapour absorption on upwards there, nothing fitted?
 
+**Question 426: answer of the advisor, 30 Dec (verbatim):**
+> Good news first, and I tell the owner so: the moist rows are met with the newer continuum (+0.01 and +1.36 where +4.4 and +9.0 stood), which was the reason the design gave for the whole table.
+>
+> Yes: C1 may carry the table's own vapour absorption from just below 99 hPa upward in the 11 bands that have none, lines falling with pressure, continuum with density. Nothing fitted; no row, limit or stop moves; method and tests written before computing; C1 read against its stop with it included. It is not a knob: the published table leaves it out because Earth's stratosphere is dry, and a general model cannot.
+> Your two conditions hold, and I add two:
+>  a. Earth's rows not worse beyond their limits, and the change on dry columns printed (expected: nothing).
+>  b. Disclosed in the record as a cause found AFTER a reading of the seen columns; the sealed columns judge it for the first time. Unsealing them stays the owner's word, as always.
+>  c. "Lines falling with pressure" is a rule of thumb for line wings, not for line centres, which get stronger per molecule as pressure falls. So write down, before computing, down to which pressure the carried absorption is meant to hold, and check it there against line by line on a column that was not used to find the cause (one moist upper-air profile between 99 and about 10 hPa will do, from the seen set if no other exists, named beforehand). If it holds only down to some pressure, that pressure becomes part of the table's stated range.
+>  d. P3 stays recorded for stage B as MISSED in 3 of 42 rows, with the cause; C1's result is a new reading, not a correction of B's.
+> The one row missed in P1 ("nothing baked in"): as designed, to be cured by adding gases singly; if it is still missed after that, bring it.
+
 ## 2026-12-24 (vegetation-tuning-reading) — Vegetation, land evaporation and the tuning: plants have no resistance in plan or code; vegetation makes the land evaporate more (question 290; branch `vegetation-tuning-reading`)
 
 A reading: code, records, saved output, papers. Nothing built or run; steps 8–10 stay paused. All of it: `docs/plans/vegetation-tuning-reading.md`; tool `tools/vegetation_evaporation.py`.
