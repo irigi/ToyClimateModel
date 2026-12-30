@@ -840,6 +840,7 @@ It needs only heights and crust, so it works on any planet. Age and distance to 
 
 **Sources.**
 - Gagnon, Lovejoy & Schertzer (2006), doi:10.5194/npg-13-541-2006, read: Earth's relief is patchy on all scales (multifractal), and their evenly spread random models (fBm, fLm) are not compatible with it. Sparseness C₁ 0.13 on continents, 0.15 in oceans, 0.12 at margins, α about 1.8 (2 would be log-normal). It supports drawing roughness as a random factor, near log-normal, and with similar spread on both crusts. Their constants are not used; ours are measured on the same map and scale as the texture.
+- Landais, Schmidt & Lovejoy (arXiv:1805.11249, abstract read): rough and smooth ground side by side is found on Earth, Mars, Mercury and the Moon, at scales above about 10 km. So patches are not a peculiarity of the Earth; how strong they are elsewhere is not taken from there.
 - Goff (2010), doi:10.1029/2010JB007867, and Goff & Arbic (2010): the height of abyssal hills falls with spreading rate and under sediment. **Only abstracts and search extracts seen, not the papers.** Not used: such hills are a few km wide, below our 28 km pixels, and age explains only 0.05 here.
 - No published law was found that gives roughness at 30 to 240 km from regional relief. The law below is our own measurement on Earth.
 
