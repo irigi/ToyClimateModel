@@ -14504,6 +14504,9 @@ What each letter means, as it was put to the owner:
 > Conditions for B, please: the check of how far up the carried vapour holds, and the code review, are finished BEFORE the reading; the reading is made once; nothing is changed between this message and the reading except what those two checks force, and such a change is named.
 > If the owner chooses A, the hours go to the planet runs and the reserve, and items 3, 4 and 6 are recorded as waiting for a radiation scheme that does not exist yet.
 
+**31 Dec, plains piece: text approved by the coordinator, one round may be built** (`coast-specks` ccafa4d, section 8h). Measured: Earth's land has calm and rough regions (rough over calm places 16.4, land flatter than 1 in 1000: 28 %); our maps today 2.6 to 2.8 and 1.4 to 2.4 %: the same bumps everywhere; the base alone is too contrasted (42 to 81; 51 to 64 %). Best teller of roughness on Earth: height differences to neighbour tiles of the same crust (58 % of the variance on continents). Form: texture adds only what the base lacks against a law fitted on Earth, in patches; land and sea, all heights; the old table, both factors and `--near-sea` drop out.
+- Ruled: (1) the round starts although the owner's row for the median land slope is EXPECTED TO MISS on seeds 2 and 3 (about 0.0012, floor 0.0022: their plate history makes that land so flat). The rule is not changed; a miss is recorded, and the cause goes to the plate-rule piece. (2) Outline and spectrum rows stay. (3) Trial key, off. One round, no second.
+
 ## 2026-12-24 (vegetation-tuning-reading) — Vegetation, land evaporation and the tuning: plants have no resistance in plan or code; vegetation makes the land evaporate more (question 290; branch `vegetation-tuning-reading`)
 
 A reading: code, records, saved output, papers. Nothing built or run; steps 8–10 stay paused. All of it: `docs/plans/vegetation-tuning-reading.md`; tool `tools/vegetation_evaporation.py`.
