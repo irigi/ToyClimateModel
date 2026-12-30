@@ -467,7 +467,7 @@ Earth's tile means through the new steps against ETOPO (record): rms 335 m, medi
 
 **The fault of item 3 (found in the picture of seed 3, place 1: a dead straight step in the open sea along 180°).** The two smooth fields, the one that takes the means out and the one that puts the wanted ones in, are exact solutions and swing from area to area
 where a front runs. They do not cancel. Along 20° S the base is a flat −5250 m; after item 3 it rises to −4503 m and then falls to the world's lowest value, −6111 m, within 1.5° of longitude, with a crease on the line between two area centres.
-How much (base, before texture): on seeds 1, 2, 3 4.5, 5.0, 5.5 % of the globe lies more than 100 m outside the range of all tiles within two rings (above 2.9 to 3.5 %, below 1.6 to 2.0 %); 7.7, 9.7, 11.0 % of the globe lies on the world's lowest value, against 1.2, 2.1, 5.3 % of the tiles.
+How much (base, before texture): on seeds 1, 2, 3 5.5, 6.2, 5.8 % of the globe lies more than 100 m outside the range of all tiles within two rings (above 2.9 to 3.5 %, below 2.3 to 3.0 %; *corrected* with the tool: 4.5, 5.0, 5.5 % stood here, a column misread); 7.7, 9.7, 11.0 % of the globe lies on the world's lowest value, against 1.2, 2.1, 5.3 % of the tiles.
 Also, the promised 0.001 m on the bounds was not reached in 200 rounds: up to 24, 19, 19 m remain. So the rows met here are met by a map with false relief in it, and count as information only.
 Behind it is a conflict in the order itself: the shift moves a coast by 0.35 tile, which changes the mean of a 470 km area by up to 2.6 to 3.5 km; put back exactly by a smooth field, that must lift or press the ground around the front.
 
@@ -476,6 +476,23 @@ above the tiles' own 99 % value (seed 1: tiles 4607, today's raster 4828, new ra
 
 **Figures** `docs/figures/P10/g2/tiles_round1_seed1.jpg`, `_seed2`, `_seed3` (today, new, Earth), looked at: the hexagon outlines are gone at all nine places; fronts and coasts look natural; the land between them is smoother than today, still rougher than Earth's plains. Faults: the straight step above; broad
 false swells and pits beside fronts (counted above); spiky coasts in places (seed 2, place 1, west); ranges have no direction, unlike Earth's.
+
+### Round two (416), fixed before its first number (2026-12-30); the second and last round
+Ruling: the gain is dropped. The coasts go back sideways, by an offset on each tile's distance; only the remainder goes into the heights. Shift, noise, σ, areas, places and the texture's lattice stay as in round one; the texture's size is fitted once more on Earth, by the same statistic.
+
+**Form of the offset.** The weights become w_k(p) ∝ exp(−d'_k(p)² / 2σ² + b_k + λ(p) z_k). The pixel belongs to the tile with the largest weight. Two parts:
+- **b_k, one number a tile:** moves the outline of the tile outwards or inwards all round, until the tile owns its proper area: Σ over the pixels of w_k × pixel area = the area of the pixels nearest to its centre. Each round b_k grows by ln(proper / owned), the known fixed-point form for this problem (Sinkhorn's). It acts on the squared distance, so without noise the outlines stay straight lines parallel to the old ones.
+- **λ(p), my addition, named here:** right areas are not enough. The long shift carries a coast across the border of a 470 km area with every tile whole, and the area's mean still changes. So the outlines between high and low tiles are moved a little further, smoothly from area to area: λ is linear in the triangles between the area centres, one number an area, each round grown by half of (wanted − found mean) / (area mean of the
+  variance of z under the weights). It moves a coast towards the sea where an area is too low, and does nothing where all tiles are alike. |λ| × (standard deviation of the tiles in reach of the area) is at most 8 (about one tile's width of moving). It takes back part of the shift near fronts; that is what the 1 m row costs.
+- Every height of the base is still a mean of tile values with positive weights that sum to one: this step cannot make false relief.
+
+**Stop.** At most 400 rounds; earlier when every tile is within 2 % of its proper area and every 470 km area within 1 m of its mean. "Areas reached" means: at least 99 % of the tiles within 5 %. If not reached, or a tile without a pixel, or detached pieces above 1.15 % of the globe (round one: 1.07 to 1.15 %): stop, as ordered.
+**A centre stays with its tile:** at the place whose shifted position is the centre x_k (found from the shift), tile k must have the largest weight. After every tenth round and at the end, b_k is raised where it does not, for all tiles until none is left; where that does not end in 200 passes, λ is halved in the areas around those tiles and it is tried again.
+**Remainder.** One smooth field, as `means.rs` makes it, brings every 470 km area to its mean exactly. Its largest value and its rms are printed. No gain, no cut to the world's bounds.
+
+**Rows.** All rows and limits as before. Two changes:
+- *New:* false relief, at most 0.5 % of the globe more than 100 m outside the range of all tiles within two rings of the owner; base before texture. **Today's value, printed first: 0.0 % on seeds 1, 2 and 3** (today's raster is bounded by the neighbours' values). Round one: 5.5, 6.2, 5.8 %.
+- *Land slope at 50 %, two rows:* the old one (≥ 0.9 × today), and the proposed one (at least Earth's own median, no further from Earth's than today's). The verdict on this point waits for the owner's word.
 
 **From Cortial et al. (2019), Procedural Tectonic Planets, Comput. Graph. Forum 38(2), doi:10.1111/cgf.13614 (method only).** (1) They have no such tiles because the crust is sampled by up to 500 000 points (about
 35 km) and read between the points with barycentric weights: positive weights that sum to one, as item 1 here. (2) Outlines of plates and rifts are made irregular by adding noise to the *distance*

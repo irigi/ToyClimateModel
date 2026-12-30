@@ -2,9 +2,11 @@
 """P10 G2: the fine relief without the plate tiles (questions 413 to 415) against its pass rule, beside today's
 (docs/plans/p10-g2-relief.md, section 8f; the rule, the places and the fit are fixed there).
 
-  tools/g2_tiles_round.py table --pair OLD NEW [--pair OLD NEW ...] [--json out.json]
+  tools/g2_tiles_round.py table --earth EARTH --pair OLD NEW [--pair OLD NEW ...] [--json out.json]
       OLD and NEW are world folders of the same history (moment.csv in OLD), with relief/*.npy of `toyclim world remap`
       without and with --centres. Every row of the rule per world, and what is only printed.
+  tools/g2_tiles_round.py false WORLD [...]
+      Only the share of false relief in the base.
   tools/g2_tiles_round.py fit EARTH ZERO ONE [CHECK]
       The texture's two factors on Earth. EARTH: folder of `world earth-moment` (etopo_q.npy); ZERO and ONE: folders of
       its remap (--steps ab) with --centres 0,0 and 1,1; CHECK: the same with the factors found.
@@ -173,7 +175,21 @@ def area_error(z, x, near, values, w):
     return float(np.nanmax(np.abs(d)))
 
 
-def compare(old, new):
+def false_relief(world, owner, by=100.0):
+    """Shares of the globe where the base (no texture) lies more than `by` metres above and below the range of all tiles
+    within two rings of the tile that owns the pixel."""
+    tile, _, near = tiles(world)
+    lo, hi = tile, tile
+    for _ in range(2):
+        lo = np.array([min(lo[k], lo[a].min()) for k, a in enumerate(near)])
+        hi = np.array([max(hi[k], hi[a].max()) for k, a in enumerate(near)])
+    z = load(world, "raster")
+    k = load(world, owner).astype(np.int64)
+    w = areas(z.shape[0])
+    return [float(w[z > hi[k] + by].sum()), float(w[z < lo[k] - by].sum())]
+
+
+def compare(old, new, earth):
     cell = load(old, "cell").astype(np.int64)
     assert (cell == load(new, "cell")).all(), f"{old} and {new} have different tiles"
     owner = load(new, "shifted_cell").astype(np.int64)
@@ -201,6 +217,10 @@ def compare(old, new):
             row(f"spectrum at {q}, {k}", v, "within 0.08", abs(v) <= 0.08, o["excess"][k][q])
     for q, u, v in zip((50, 90), o["slope"], n["slope"]):
         row(f"land slope {q} %", v, ">= 0.9 x today", v >= 0.9 * u, u)
+    u, v = o["slope"][0], n["slope"][0]
+    row("land slope 50 %, proposed (416)", v, f">= Earth's {earth:.4f}, no further from it than today",
+        v >= earth and abs(v - earth) <= abs(u - earth), u)
+    rows[-1]["met"] = f"{'inside' if rows[-1]['met'] else 'outside'}, the owner's word is awaited"
     for k in ("land", "sea"):
         u, v = o["beta"][k], n["beta"][k]
         row(f"spectrum slope 56-470 km, {k}", v, ">= 0.9 x today", v >= 0.9 * u, u)
@@ -209,8 +229,14 @@ def compare(old, new):
     row("highest 1 % [m]", hi1, ">= today - 300", hi1 >= hi0 - 300, hi0)
     v = area_error(b, x, near, tile[cell], w)
     row("means over 470 km, largest error [m]", v, "<= 1", v <= 1)
+    u, v = sum(false_relief(old, "cell")), sum(false_relief(new, "shifted_cell"))
+    row("false relief, share of the globe", v, "<= 0.005", v <= 0.005, u)
     remap = json.loads((pathlib.Path(new) / "relief" / "remap.json").read_text())["a_raster"]
     printed = dict(
+        highest=dict(tiles=quantile(tile[cell].ravel(), w.ravel(), 0.99), today=hi0, new=hi1,
+                     today_base=quantile(load(old, "raster").ravel(), w.ravel(), 0.99),
+                     new_base=quantile(load(new, "raster").ravel(), w.ravel(), 0.99)),
+        false_relief=[false_relief(old, "cell"), false_relief(new, "shifted_cell")],
         t42=dict(rms=float(np.sqrt((w * (ta - tb) ** 2).sum())), land=[float(w[ta > 0].sum()), float(w[tb > 0].sum())]),
         land=[float(w[tile[cell] > 0].sum()), o["land"], n["land"]],
         water=[float((w * np.maximum(-tile[cell], 0)).sum()), o["water"], n["water"]],
@@ -220,19 +246,23 @@ def compare(old, new):
         own_all={k: own[k]["all"] for k in own}, one_pixel_islands=[o["islands"], n["islands"]],
         one_tile_today=one_tile(tile, near, a, cell, w), one_tile_new=one_tile(tile, near, b, owner, w),
         owned=remap["centres"]["owned"], shift={k: remap["centres"][k] for k in ("shift_rms", "shift_max", "steepness_max")},
-        areas=remap["areas"], texture=remap["centres"]["settings"]["texture"])
+        areas=remap["areas"], offsets=remap["centres"].get("offsets"), texture=remap["centres"]["settings"]["texture"])
     return dict(old=str(old), new=str(new), rows=rows, printed=printed)
 
 
-def table(pairs, out):
-    res = [compare(*p) for p in pairs]
+def table(pairs, earth, out):
+    e = np.load(pathlib.Path(earth) / "etopo_q.npy").astype(np.float64)
+    s, lat = slope(e)
+    land = (e > 0) & (np.abs(np.degrees(lat)) <= 60)[:, None]
+    median = quantile(s[land], areas(e.shape[0])[land], 0.5)
+    res = [compare(*p, median) for p in pairs]
     f = lambda v: "-" if v is None else f"{v:.4f}" if abs(v) < 0.1 else f"{v:.2f}" if abs(v) < 100 else f"{v:.0f}"  # noqa: E731
     print("| row | limit | " + " | ".join(f"{pathlib.Path(r['new']).name}: today, new" for r in res) + " |")
     print("|---" * (2 + len(res)) + "|")
     for i, r in enumerate(res[0]["rows"]):
         q = [x["rows"][i] for x in res]
         print(f"| {r['row']} | {r['limit']} | "
-              + " | ".join(f"{f(x['today'])}, {f(x['new'])} {'met' if x['met'] else '**missed**'}" for x in q) + " |")
+              + " | ".join(f"{f(x['today'])}, {f(x['new'])} {x['met'] if isinstance(x['met'], str) else 'met' if x['met'] else '**missed**'}" for x in q) + " |")
     for r in res:
         print(pathlib.Path(r["new"]).name, json.dumps(r["printed"]))
     if out:
@@ -342,8 +372,11 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="what", required=True)
     p = sub.add_parser("table")
+    p.add_argument("--earth", required=True)
     p.add_argument("--pair", nargs=2, action="append", required=True)
     p.add_argument("--json")
+    p = sub.add_parser("false")
+    p.add_argument("worlds", nargs="+")
     p = sub.add_parser("fit")
     p.add_argument("folders", nargs="+")
     p = sub.add_parser("earth")
@@ -357,8 +390,12 @@ def main():
     p.add_argument("old")
     p.add_argument("new")
     a = ap.parse_args()
-    if a.what == "table":
-        table(a.pair, a.json)
+    if a.what == "false":
+        for f in a.worlds:
+            new = (pathlib.Path(f) / "relief" / "shifted_cell.npy").exists()
+            print(f, "above, below the tiles' range:", false_relief(f, "shifted_cell" if new else "cell"))
+    elif a.what == "table":
+        table(a.pair, a.earth, a.json)
     elif a.what == "fit":
         fit(*(a.folders + [None])[:4])
     elif a.what == "earth":

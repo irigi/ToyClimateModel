@@ -14670,5 +14670,5 @@ old mean height back, presses false dents and swells into the ground next to coa
 - **Texture fitted once on Earth:** 0.528 on continental, 0.972 on oceanic crust; settled (`docs/tuning.md`).
 - **Met on all three seeds:** steep pixels on tile edges 0.98 to 1.08 (today 1.88 to 2.11), on the method's own outlines 0.61 to 1.09, spectrum at d/2 and at sea, 90 % slope, spectrum slope, lowest 1 %, means.
 - **Missed:** land slope at 50 %, all seeds (0.0057, 0.0041, 0.0045 against today's 0.0088, 0.0069, 0.0076; Earth has 0.0022); highest 1 %, seeds 1 and 2 (−364 and −359 m, limit 300); spectrum at d on land, seeds 2 and 3 (+0.10, +0.14, limit 0.08).
-- **Fault of the step that restores the means:** 4.5 to 5.5 % of the globe lies more than 100 m outside the range of the tiles around, and 8 to 11 % on the world's lowest value (tiles: 1 to 5 %). The rows met are therefore information only.
+- **Fault of the step that restores the means:** 5.5 to 6.2 % of the globe (corrected; 4.5 to 5.5 % was a misread column) lies more than 100 m outside the range of the tiles around, and 8 to 11 % on the world's lowest value (tiles: 1 to 5 %). The rows met are therefore information only.
 - All numbers, causes, figures: `docs/plans/p10-g2-relief.md`, section 8f, "Round one". Round two only on the coordinator's word.
