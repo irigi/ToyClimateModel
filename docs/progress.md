@@ -14658,3 +14658,17 @@ switched off and nothing else changes. And the land stands so high because the *
   All numbers and figures: `docs/plans/p10-g2-relief.md`, section 8f.
 - **Correction to the first trial:** the twelve shifts do not fold, but on the pixels 911 tiles are in several pieces too (0.15 % of the area).
 - **Old sea floor:** no rule turns a quiet margin into a trench; it is most of cause 1 of the high land, but a repair has no source (question 170, closed 22 Dec). The price table of `docs/plans/world-side-line.md`, section 9, offered it by mistake and is corrected; machine time added.
+
+## 2026-12-30 (world-tiles) — P10 G2: round one of the relief without the plate tiles (question 415): not passed (branch `world-tiles`)
+
+**In plain words:** the finished method was built, checked by a review and run once on three worlds. The hexagons are gone everywhere, to the eye and in the count. But it does not pass. One of its steps, meant to give every region its
+old mean height back, presses false dents and swells into the ground next to coasts and mountain fronts; the plains are smoother than the rule allows, though still rougher than Earth's; and on two worlds the highest ground is a little too low. It stays switched off.
+
+- **Built** (`world remap --centres`, off by default; plan committed first, 6b7dd2b): one shift of long waves (0.35 tile rms), noise on the distances, mean and spread put back over 470 km areas (`relief/areas.rs`), texture and erosion holding the same areas. The twelve shifts are taken out.
+  Key off: all 11 map files byte-identical. 36 relief tests pass, among them no fold, no tile lost, means, bounds, 1 and 8 threads equal.
+- **Review** (`/code-review` medium, code and counting tool): one finding (the tool could read an old map), mended before any number.
+- **Texture fitted once on Earth:** 0.528 on continental, 0.972 on oceanic crust; settled (`docs/tuning.md`).
+- **Met on all three seeds:** steep pixels on tile edges 0.98 to 1.08 (today 1.88 to 2.11), on the method's own outlines 0.61 to 1.09, spectrum at d/2 and at sea, 90 % slope, spectrum slope, lowest 1 %, means.
+- **Missed:** land slope at 50 %, all seeds (0.0057, 0.0041, 0.0045 against today's 0.0088, 0.0069, 0.0076; Earth has 0.0022); highest 1 %, seeds 1 and 2 (−364 and −359 m, limit 300); spectrum at d on land, seeds 2 and 3 (+0.10, +0.14, limit 0.08).
+- **Fault of the step that restores the means:** 4.5 to 5.5 % of the globe lies more than 100 m outside the range of the tiles around, and 8 to 11 % on the world's lowest value (tiles: 1 to 5 %). The rows met are therefore information only.
+- All numbers, causes, figures: `docs/plans/p10-g2-relief.md`, section 8f, "Round one". Round two only on the coordinator's word.

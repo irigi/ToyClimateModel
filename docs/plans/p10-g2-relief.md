@@ -432,6 +432,51 @@ The distance form C (σ 0.25 tile, noise 0.4 tile, g 0.5) goes on; the twelve sh
 5. **Printed beside the rule.** *One-tile things:* a tile whose neighbours all lie on the other side of sea level (seed 1: 19 lakes, 20 islands; seed 2: 5, 28; seed 3: 8, 24). One survives if, among the pixels its tile owns, those on its own side of sea level make up at least a quarter of a
    mean tile. Also: one-pixel islands, tiles in several pieces, tiles without a pixel, heights cut to T42 (rms difference, land fraction), Earth's tile means against ETOPO.
 
+### Round one, measured (seeds 1 to 3, after step c, one result; `tools/g2_tiles_round.py`)
+**Not passed.** Every seed misses at least two rows, and item 3 as fixed above has a fault of its own (below). Texture on Earth: factors 0.528 (continental) and 0.972 (oceanic), settled (check 1.000 and 0.962 of ETOPO's power; `docs/tuning.md`).
+
+| row | limit | seed 1: today, new | seed 2 | seed 3 |
+|---|---|---|---|---|
+| steep on tile edges, all, land | ≤ 1.10 | 1.99, 1.04 | 1.88, 1.02 | 1.92, 0.98 |
+| same, sea | ≤ 1.10 | 2.03, 1.07 | 2.11, 1.06 | 2.07, 1.08 |
+| own outlines, interior, land | ≤ 1.10 | 1.04 | 1.04 | 1.09 |
+| same, sea | ≤ 1.10 | 0.74 | 0.77 | 0.61 |
+| spectrum at d, land | within 0.08 | −0.03, +0.07 | +0.14, **+0.10 missed** | +0.11, **+0.14 missed** |
+| spectrum at d, sea | within 0.08 | −0.08, +0.07 | −0.14, +0.07 | −0.14, +0.08 (0.077) |
+| spectrum at d/2, land; sea | within 0.08 | −0.02; −0.01 | 0.00; +0.01 | 0.00; 0.00 |
+| land slope, 50 % | ≥ 0.9 × today | 0.0088, **0.0057 missed** | 0.0069, **0.0041 missed** | 0.0076, **0.0045 missed** |
+| land slope, 90 % | ≥ 0.9 × today | 0.0241, 0.0273 | 0.0179, 0.0194 | 0.0202, 0.0236 |
+| slope of the spectrum, land; sea | ≥ 0.9 × today | 3.61, 4.03; 3.43, 3.72 | 3.38, 3.67; 3.51, 3.85 | 3.47, 3.85; 3.40, 3.75 |
+| lowest 1 % [m] | ≤ today + 300 | −6436, −6435 | −6319, −6318 | −6932, −6902 |
+| highest 1 % [m] | ≥ today − 300 | 4882, **4517 missed** (−364) | 3971, **3611 missed** (−359) | 5125, 5137 |
+| means over 470 km, largest error [m] | ≤ 1 | < 0.0001 | < 0.0001 | < 0.0001 |
+
+| printed | seed 1 | seed 2 | seed 3 |
+|---|---|---|---|
+| heights cut to T42: rms difference [m]; land share today, new | 188; 0.258, 0.257 | 172; 0.292, 0.290 | 184; 0.287, 0.285 |
+| land share: tiles, today, new | 0.277, 0.286, 0.277 | 0.319, 0.328, 0.318 | 0.308, 0.319, 0.309 |
+| water [m over the globe]: tiles, today, new | 3180, 3201, 3181 | 2955, 2974, 2962 | 3211, 3232, 3216 |
+| one-tile lakes; islands of the history, still there | 17 of 19; 17 of 20 | 4 of 5; 24 of 28 | 7 of 8; 18 of 24 |
+| one-pixel islands / all land pieces: today, new | 168 / 423, 79 / 265 | 237 / 557, 106 / 339 | 207 / 510, 90 / 349 |
+| tiles in several pieces (share of the globe); without a pixel; smallest owned area [mean tile] | 2690 (1.1 %); 0; 0.015 | 2515 (1.1 %); 0; 0.037 | 2568 (1.1 %); 0; 0.019 |
+| shift: rms, largest [tiles]; steepness | 0.35, 1.04; 0.88 | 0.35, 0.94; 0.80 | 0.35, 0.93; 0.82 |
+| spread in the areas: wanted, before, after [m] | 1274, 1038, 1215 | 1223, 1016, 1188 | 1305, 1066, 1255 |
+
+(The pieces of land are joined round the globe here; the earlier 425 of seed 1 did not do that. Sum of heights: kept to 10⁻⁶ m.)
+Earth's tile means through the new steps against ETOPO (record): rms 335 m, median 142 m, 95 % 694 m, largest 3535 m; 366 of 10 242 tiles change sides of sea level; land 0.2865 in ETOPO, 0.2875 new.
+
+**The fault of item 3 (found in the picture of seed 3, place 1: a dead straight step in the open sea along 180°).** The two smooth fields, the one that takes the means out and the one that puts the wanted ones in, are exact solutions and swing from area to area
+where a front runs. They do not cancel. Along 20° S the base is a flat −5250 m; after item 3 it rises to −4503 m and then falls to the world's lowest value, −6111 m, within 1.5° of longitude, with a crease on the line between two area centres.
+How much (base, before texture): on seeds 1, 2, 3 4.5, 5.0, 5.5 % of the globe lies more than 100 m outside the range of all tiles within two rings (above 2.9 to 3.5 %, below 1.6 to 2.0 %); 7.7, 9.7, 11.0 % of the globe lies on the world's lowest value, against 1.2, 2.1, 5.3 % of the tiles.
+Also, the promised 0.001 m on the bounds was not reached in 200 rounds: up to 24, 19, 19 m remain. So the rows met here are met by a map with false relief in it, and count as information only.
+Behind it is a conflict in the order itself: the shift moves a coast by 0.35 tile, which changes the mean of a 470 km area by up to 2.6 to 3.5 km; put back exactly by a smooth field, that must lift or press the ground around the front.
+
+**The other misses.** *Land slope at 50 %:* this is the texture. Today's median slope is 0.0069 to 0.0088, Earth's own at 0.25° is 0.0022, the new one 0.0041 to 0.0057. The fit on Earth halves the texture on land, the row asks for today's: both cannot be had. *Highest 1 %:* today's raster lies
+above the tiles' own 99 % value (seed 1: tiles 4607, today's raster 4828, new raster 4507; seed 2: 3873, 4101, 3643); against the tiles the new base loses 100 and 230 m. *Spectrum at d on land:* today's own value on seeds 2 and 3 is +0.14 and +0.11.
+
+**Figures** `docs/figures/P10/g2/tiles_round1_seed1.jpg`, `_seed2`, `_seed3` (today, new, Earth), looked at: the hexagon outlines are gone at all nine places; fronts and coasts look natural; the land between them is smoother than today, still rougher than Earth's plains. Faults: the straight step above; broad
+false swells and pits beside fronts (counted above); spiky coasts in places (seed 2, place 1, west); ranges have no direction, unlike Earth's.
+
 **From Cortial et al. (2019), Procedural Tectonic Planets, Comput. Graph. Forum 38(2), doi:10.1111/cgf.13614 (method only).** (1) They have no such tiles because the crust is sampled by up to 500 000 points (about
 35 km) and read between the points with barycentric weights: positive weights that sum to one, as item 1 here. (2) Outlines of plates and rifts are made irregular by adding noise to the *distance*
 that decides which centre owns a point; that is another way to do item 2. (3) Texture is chosen by what made the land: young ranges, plateaus and old ranges each have their own, turned along the stored fold direction;
