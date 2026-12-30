@@ -14149,6 +14149,9 @@ What each letter means, as it was put to the owner:
 - **Not decided:** replacing the rule of question 200 (exact tile means, bound 0). The advisor asks the owner for the principle; the switch-over is the owner's, on the pictures. The trial stays behind a key that is off.
 - Start: when the ocean run has ended (the owner's condition), 2 threads. Order: trial with (a); (c) by reading beside it; then (b), (d), (e).
 
+**Owner, 30 Dec about 08:55 (verbatim):** "I will not be using the machine the whole day, only from cca 20:00 to watch a movie or so. There are two other Claude sessions, TheLongBurn and ChroniclesOfDarknessCombatSim. If you need the machine for yourself, align with them to grant a pause. (But I think they will both finish before afternoon - you can ask for better estimate)."
+- So the measurement of G5 row (e) on the owner's screen runs today in the idle window after 10:00, after the other project's test; owner told before and after. From 20:00 only light work of ours.
+
 ## 2026-12-24 (vegetation-tuning-reading) — Vegetation, land evaporation and the tuning: plants have no resistance in plan or code; vegetation makes the land evaporate more (question 290; branch `vegetation-tuning-reading`)
 
 A reading: code, records, saved output, papers. Nothing built or run; steps 8–10 stay paused. All of it: `docs/plans/vegetation-tuning-reading.md`; tool `tools/vegetation_evaporation.py`.
