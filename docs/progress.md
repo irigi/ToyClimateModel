@@ -14218,6 +14218,13 @@ What each letter means, as it was put to the owner:
 **30 Dec, tiles, round two STOPPED before its maps** (`world-tiles` 634149e): on Earth's moment the fixed settings (noise 0.4 tile) tear 2.8 % of the area into pieces, the coordinator's stop limit is 1.1 %. No generated world was computed; round two is not used. With noise 0.3 and tilt limit 4 all stop conditions hold on Earth, and the 1 m row and the false-relief row are both met there. Question **417** to the advisor: that pair for round two, no other size after it.
 - Correction: false relief of round one was 5.5, 6.2, 5.8 % of the globe (written above as 4.5 to 5.5); today's maps 0.0 %.
 
+**417 answered by the advisor, 30 Dec about 17:46 (verbatim):**
+> 1. Yes: round two uses noise 0.3 and tilt limit 4, written down before the seeds are computed. Ground as you give it: chosen on Earth's moment by the stop conditions, not by a seed or a pass row, and the smaller change. The stop before any map of seeds 1 to 3 does not use up round two; this is round two.
+> 2. Agreed: no other size after it. If the edge count misses because of the smaller noise, that is round two's result and is recorded so.
+> 3. Correction noted (false relief of round one 5.5, 6.2, 5.8 %; today 0.0 %); I tell the owner.
+> One note for the record, no change: the remainder that still goes into the heights is 1664 m at its largest on Earth. Print where that largest value lies on each seed and show one of the three pictures there, so that the owner sees the worst place and not only the average.
+- World worker goes on with round two.
+
 ## 2026-12-24 (vegetation-tuning-reading) — Vegetation, land evaporation and the tuning: plants have no resistance in plan or code; vegetation makes the land evaporate more (question 290; branch `vegetation-tuning-reading`)
 
 A reading: code, records, saved output, papers. Nothing built or run; steps 8–10 stay paused. All of it: `docs/plans/vegetation-tuning-reading.md`; tool `tools/vegetation_evaporation.py`.
