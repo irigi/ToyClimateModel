@@ -531,6 +531,60 @@ Ruling: the gain is dropped. The coasts go back sideways, by an offset on each t
 All else as fixed in "Round two" and its amendment. The texture is fitted once more on Earth on this base, with one check run. If a stop condition breaks on a seed, the round is finished and that is reported as its result.
 *Added by the advisor:* the place of the largest remainder in the heights is printed for each seed, with one further picture there (today, new), centred on the nearest whole degree; within 20° of a pole the window is moved to the pole's edge. The three fixed places stay.
 
+### Round two, measured (seeds 1 to 3, after step c, one result; 2026-12-30)
+**Not passed.** On every seed at least five judged rows are missed. The three stop conditions hold on every seed. Frozen binary `toyclim8` (sha256 1b529071…). Texture fitted once on Earth, 0.851 and 1.162, settled (check 1.000 and 0.968; `docs/tuning.md`).
+Two reviews were run on this code (six and two findings, all mended). "Today, new" where today has a value.
+
+| row | limit | seed 1 | seed 2 | seed 3 |
+|---|---|---|---|---|
+| steep on tile edges, all, land | <= 1.10 | 1.99, 1.14 **missed** | 1.88, 1.13 **missed** | 1.92, 1.09 |
+| steep on tile edges, all, sea | <= 1.10 | 2.03, 1.15 **missed** | 2.11, 1.18 **missed** | 2.07, 1.20 **missed** |
+| steep on own outlines, interior, land | <= 1.10 | 1.08 | 1.15 **missed** | 1.17 **missed** |
+| steep on own outlines, interior, sea | <= 1.10 | 0.66 | 0.64 | 0.49 |
+| spectrum at d/1, land | within 0.08 | -0.0292, 0.14 **missed** | 0.14, 0.09 **missed** | 0.11, 0.10 **missed** |
+| spectrum at d/2, land | within 0.08 | -0.05, 0.0050 | -0.0240, -0.0176 | -0.05, -0.0077 |
+| spectrum at d/1, sea | within 0.08 | -0.08, 0.07 | -0.14, 0.05 | -0.14, 0.07 |
+| spectrum at d/2, sea | within 0.08 | -0.07, -0.0143 | -0.08, 0.0012 | -0.09, -0.0145 |
+| land slope 50 %, old rule, printed only | >= 0.9 x today | 0.0088, 0.0070 **missed** | 0.0069, 0.0053 **missed** | 0.0076, 0.0059 **missed** |
+| land slope 90 % | >= 0.9 x today | 0.0241, 0.0210 **missed** | 0.0179, 0.0151 **missed** | 0.0202, 0.0176 **missed** |
+| land slope 50 %, the rule (owner, 30 Dec) | >= Earth's 0.0022, no further from it than today | 0.0088, 0.0070 | 0.0069, 0.0053 | 0.0076, 0.0059 |
+| spectrum slope 56-470 km, land | >= 0.9 x today | 3.61, 3.84 | 3.38, 3.55 | 3.47, 3.57 |
+| spectrum slope 56-470 km, sea | >= 0.9 x today | 3.43, 3.67 | 3.51, 3.77 | 3.40, 3.75 |
+| lowest 1 % [m] | <= today + 300 | -6436, -6531 | -6319, -6416 | -6932, -7039 |
+| highest 1 % [m] | >= today - 300 | 4882, 4175 **missed** | 3971, 3155 **missed** | 5125, 4935 |
+| means over 470 km, largest error [m] | <= 1 | 0.0000 | 0.0000 | 0.0000 |
+| false relief, share of the globe | <= 0.005 | 0.00, 0.0252 **missed** | 0.00, 0.0243 **missed** | 0.00, 0.0253 **missed** |
+| stop: tiles more than 5 % off their area | <= 0.01 | 0.0035 | 0.0023 | 0.0019 |
+| stop: tiles without a pixel or their centre | <= 0 | 0.00 | 0.00 | 0.00 |
+| stop: detached pieces, share of the globe | <= 0.0115 | 0.0093 | 0.0097 | 0.0091 |
+
+| printed | seed 1 | seed 2 | seed 3 |
+|---|---|---|---|
+| remainder in the heights, largest [m] and where (lat, lon) | −3929 at (−2.4, 332.4) | +3688 at (−7.6, 240.6) | +3118 at (−2.4, 221.9) |
+| remainder, rms [m]; worst area mean before it [m] | 199; 2165 | 177; 2213 | 177; 1837 |
+| false relief, above / below the tiles' range | 0.8 / 1.7 % | 0.5 / 1.9 % | 0.7 / 1.8 % |
+| base outside the world's lowest or highest tile, at most [m] | 1892 | 1854 | 1668 |
+| highest 1 % [m]: tiles, today, new | 4607, 4882, 4175 | 3873, 3971, 3155 | 5060, 5125, 4935 |
+| one-tile lakes; islands still there | 17 of 19; 16 of 20 | 3 of 5; 23 of 28 | 6 of 8; 19 of 24 |
+| one-pixel islands / land pieces: today, new | 168 / 423, 165 / 406 | 237 / 557, 241 / 554 | 207 / 510, 177 / 469 |
+| tiles in several pieces | 2224 | 2307 | 2133 |
+| heights cut to T42: rms difference [m]; land share today, new | 144; 0.258, 0.258 | 139; 0.292, 0.291 | 138; 0.287, 0.286 |
+| land share: tiles, today, new | 0.277, 0.286, 0.278 | 0.319, 0.328, 0.316 | 0.308, 0.319, 0.307 |
+| water [m over the globe]: tiles, today, new | 3180, 3201, 3157 | 2955, 2974, 2937 | 3211, 3232, 3191 |
+
+Earth's tile means against ETOPO (record): rms 290 m, median 141 m, 95 % 627 m, largest 1891 m; 331 tiles change sides of sea level; land 0.286 in ETOPO, 0.284 new.
+
+**Causes.**
+- *The remainder is the price of the 1 m row, and it is high.* The generated worlds have ranges of 5 km beside sea floor of −6 km; Earth, on which the pair was found, is gentler (false relief 0.28 % there, 2.4 to 2.5 % here; the choice on Earth did not carry over). A front that the shift moves by 0.35 tile changes the mean of a 470 km area by up to 2 km. The outlines may not move back that far
+  (λ at its limit in 1805 to 1864 of the 2562 areas), and what is left is put into the heights beside the front. Measured on Earth, not on the seeds: a higher limit of λ lowers the remainder but tears the tiles.
+- *The 1 m row and the row against false relief are not both met.* As ordered, neither is moved.
+- *Edge counts, 90 % slope, spectrum at d, own outlines:* the noise is smaller and the coasts are drawn back towards the tiles' lines (reading, not separated by a run): 1.09 to 1.20 on the straight edges, against 0.98 to 1.08 in round one with its false relief. In the pictures the outline of the tiles is weakened, but on several long coasts still to be guessed.
+- *Highest 1 %:* also against the tiles' own values it now falls by 431, 718 and 125 m. The weights mix the edge of every high tile with its neighbours, and without the gain nothing gives that back.
+- *Median land slope:* met by the owner's rule; closer to Earth than today, still more than twice Earth's.
+
+**Figures** `docs/figures/P10/g2/tiles_round2_seed1.jpg`, `_seed2`, `_seed3`, and at the largest remainder `tiles_round2_worst_seed1.jpg`, `_seed2`, `_seed3`, looked at. Better than today: no clean hexagons, one-tile islands look less like cut-out discs. No straight step as in round one was seen. Against it: long coasts and the high range of seed 3, place 1, still run in tile-sized
+bends; the texture's dimples are as before. At the three worst places nothing looks broken at a glance, but the false heights are real: seed 1, a strait beside the high range is filled to a shallow sea; seed 2, a white summit stands at the coast where the tiles have none; seed 3, a pale shoal lies in the deep sea beside the range, and a summit is raised.
+
 **From Cortial et al. (2019), Procedural Tectonic Planets, Comput. Graph. Forum 38(2), doi:10.1111/cgf.13614 (method only).** (1) They have no such tiles because the crust is sampled by up to 500 000 points (about
 35 km) and read between the points with barycentric weights: positive weights that sum to one, as item 1 here. (2) Outlines of plates and rifts are made irregular by adding noise to the *distance*
 that decides which centre owns a point; that is another way to do item 2. (3) Texture is chosen by what made the land: young ranges, plateaus and old ranges each have their own, turned along the stored fold direction;

@@ -14685,3 +14685,15 @@ This showed on Earth, before the three test worlds were touched. So the round wa
 - **Noise 0.3 with λ limit 4** meets all of these on Earth: 0.9 %, 10 tiles, 0.28 %; remainder 1664 m at most, 127 m rms.
 - One count of round one corrected: false relief 5.5, 6.2, 5.8 % of the globe (4.5, 5.0, 5.5 % was a misread column).
 - Table and causes: `docs/plans/p10-g2-relief.md`, section 8f, "Round two stopped". Seeds 1 to 3 not computed; round two not used up.
+
+## 2026-12-30 (world-tiles) — P10 G2: round two of the relief without the plate tiles (questions 416, 417): not passed (branch `world-tiles`)
+
+**In plain words:** the second and last round was run on the three worlds. The hexagons are weaker than today, but not gone by the count, and the map still contains false heights beside steep coasts. The reason is a conflict between two wishes: coasts shall wander off the lines of the plate model, and every region of 500 km shall keep its mean height to a metre.
+On Earth both could be had; in the generated worlds, with 5 km ranges beside deep sea, they could not. The method stays switched off.
+
+- **Setting** (fixed before any seed): noise 0.3 tile, λ limit 4. Reviewed twice, all eight findings mended. Texture fitted once on Earth: 0.851 / 1.162, settled (`docs/tuning.md`).
+- **Met on all seeds:** the median land slope by the owner's rule (0.0070, 0.0053, 0.0059; today 0.0088, 0.0069, 0.0076; Earth 0.0022; the old rule, printed beside it, is missed), spectrum slope, spectrum at sea and at d/2, lowest 1 %, area means, the three stop conditions.
+- **Missed:** tile edges (land 1.14, 1.13, 1.09; sea 1.15, 1.18, 1.20; limit 1.10; today 1.88 to 2.11), own outlines on seeds 2 and 3 (1.15, 1.17), spectrum at d on land (+0.14, +0.09, +0.10; limit 0.08), 90 % land slope (−13, −16, −13 %; limit −10), highest 1 % on seeds 1 and 2 (−706, −816 m; limit 300),
+  false relief (2.5, 2.4, 2.5 % of the globe; limit 0.5; today 0.0).
+- **Largest remainder in the heights:** −3929 m, +3688 m, +3118 m; rms 199, 177, 177 m.
+- Table, causes, figures: `docs/plans/p10-g2-relief.md`, section 8f, "Round two, measured". No round three without a ruling.
