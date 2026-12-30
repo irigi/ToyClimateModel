@@ -14,6 +14,8 @@
       Record: the tile means of Earth's map through the new steps against ETOPO's.
   tools/g2_tiles_round.py pictures OUT.jpg EARTH SEED OLD NEW
       The seed's three fixed places, today and new, and Earth's three at the same scale.
+  tools/g2_tiles_round.py worst OUT.jpg SEED OLD NEW
+      Today and new where the largest remainder went into the heights.
 """
 import argparse
 import csv
@@ -376,6 +378,28 @@ def pictures(out, earth, seed, old, new):
     plt.savefig(out, dpi=58)
 
 
+def worst(out, seed, old, new):
+    """Today and new at the place of the largest remainder in the heights."""
+    import matplotlib
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+    a = json.loads((pathlib.Path(new) / "relief" / "remap.json").read_text())["a_raster"]["areas"]
+    lat, lon = a["remainder_at"]
+    at = int(np.clip(round(lat), -70, 70)), int(round(lon)) % 360
+    fig, ax = plt.subplots(2, 2, figsize=(18, 13))
+    for x, (name, world) in enumerate((("today", old), ("new", new))):
+        z, la = window(load(world, "relief"), *at)
+        ax[0, x].imshow(shade(z, la), cmap="gray", vmin=0, vmax=1.2)
+        ax[1, x].imshow(np.clip(z, -6000, 6000), cmap="terrain", vmin=-6000, vmax=6000)
+        for q, c in ((ax[0, x], "c"), (ax[1, x], "k")):
+            q.contour(z, [0], colors=c, linewidths=0.9)
+            q.plot(((lon - at[1] + 180) % 360 - 180 + 30) * 4 - 0.5, (at[0] + 20 - lat) * 4 - 0.5, "o", ms=26, mfc="none", mec="r", mew=2)
+            q.axis("off")
+        ax[0, x].set_title(f"seed {seed}, {name}: largest remainder {a['remainder_there']:+.0f} m at {lat:.1f}, {lon:.1f} (red)", fontsize=12)
+    plt.tight_layout()
+    plt.savefig(out, dpi=58)
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="what", required=True)
@@ -397,11 +421,18 @@ def main():
     p.add_argument("seed", type=int)
     p.add_argument("old")
     p.add_argument("new")
+    p = sub.add_parser("worst")
+    p.add_argument("out")
+    p.add_argument("seed", type=int)
+    p.add_argument("old")
+    p.add_argument("new")
     a = ap.parse_args()
     if a.what == "false":
         for f in a.worlds:
             new = (pathlib.Path(f) / "relief" / "shifted_cell.npy").exists()
             print(f, "above, below the tiles' range:", false_relief(f, "shifted_cell" if new else "cell"))
+    elif a.what == "worst":
+        worst(a.out, a.seed, a.old, a.new)
     elif a.what == "table":
         table(a.pair, a.earth, a.json)
     elif a.what == "fit":

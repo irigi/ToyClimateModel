@@ -31,6 +31,9 @@ pub struct AreaReport {
     /// The remainder put into the heights: its largest size and its root mean square over the globe \[m\].
     pub remainder_max: f64,
     pub remainder_rms: f64,
+    /// Where it is largest (latitude and longitude in degrees), and its value there with its sign \[m\].
+    pub remainder_at: [f64; 2],
+    pub remainder_there: f64,
 }
 
 impl Areas {
@@ -88,12 +91,22 @@ impl Areas {
         let keep = reg.keep_means(z, &self.mean, None);
         let added: Vec<f64> = z.iter().zip(&before).map(|(a, b)| a - b).collect();
         let sq: Vec<f64> = added.iter().map(|v| v * v).collect();
+        let worst = (0..added.len()).fold(0, |a, w| {
+            if added[w].abs() > added[a].abs() {
+                w
+            } else {
+                a
+            }
+        });
+        let (i, j) = (worst / fine.nlon(), worst % fine.nlon());
         AreaReport {
             areas: self.mean.len(),
             mean_before_max: keep.before_max,
             mean_after_max: keep.after_max,
-            remainder_max: added.iter().fold(0.0, |a: f64, v| a.max(v.abs())),
+            remainder_max: added[worst].abs(),
             remainder_rms: reg.global_mean(&sq).sqrt(),
+            remainder_at: [fine.lat(i).to_degrees(), fine.lon(j).to_degrees()],
+            remainder_there: added[worst],
         }
     }
 }
