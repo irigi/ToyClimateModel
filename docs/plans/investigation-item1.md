@@ -47,3 +47,15 @@ Known to me before writing: all numbers of section 1 and 2, the budget table of 
 
 Not on the list because they were tested or bounded before: exchange with the ground and gustiness (R3, small), depth of stirring (wrong way), smoothing (not shown), sunlight at the pole (same formula), the optical depth formula (checked to 1.7e-4).
 Time on the machine: minutes, one thread. Each test is read once. Tool: `tools/item1_search.py`, written after this list.
+
+## 4. Added after the tests of section 3 were read (30 Dec 2026, 23:00): the printed constant, and one more test by hand
+
+The tests of section 3 (results in section 5) said: not the pole, the whole night is too cold, and the paper's own night air does not give the paper's ground by the formulas we use. So I looked for the **published** paper.
+All our cases rest on the *submitted* version (arXiv:1001.5117v1, January 2010). The *final* version (J. Adv. Model. Earth Syst. 2, Art. 13, "in final form 14 June 2010"; Caltech repository, record vhdgr-khw60) prints on p. 3, below eq. 2.4:
+**p1 = 98 Pa, "to keep tau0 order one for conditions typical of Earth"**. The submitted version prints 980 Pa. **Our water vapour is ten times too transparent** (`tau_q` = g/p1: 0.0100, should be 0.100 per kg/m2).
+
+**Test (one more, by hand, limits fixed before its numbers):** the grey formulas with 98 Pa instead of 980 Pa for the paper's air over the slow night (Fig. 9a), our water column of 5.4 kg/m2.
+Paper: ground 250 K at the edge of the dark side (Fig. 1), outgoing longwave between 220 and 230 W/m2 (final version, Fig. 1, no line on the night side between the 230 line and the dark).
+- **"98 Pa fits the paper's figures, 980 does not"** if 98 Pa gives a ground of 247 to 253 K *and* 980 Pa gives one outside that range (it gave 237.0 K, known).
+- Else: "does not decide". The outgoing longwave is printed beside it, without a limit. Doubling and halving the water is printed as the error.
+- As information, for our own T42 state of the fast case with temperatures held: the extra downward longwave for the planet, the night side and the ring. No size in kelvin at the pole is read from it: how winds and temperature answer needs a run.
