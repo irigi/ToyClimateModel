@@ -1,4 +1,11 @@
-# The one Earth tuning: the plan (for the owner's approval as a whole, 2026-12-30)
+# The one Earth tuning: the plan (APPROVED by the owner on 2026-12-30; frozen)
+
+> **Approved on 30 December 2026, in the evening, as written in 1ecb97a. From here on this plan is frozen: no rule, limit, range or number in it is changed.** The owner's words, as recorded in the coordinator's `docs/progress.md` ("30 Dec 2026, evening"):
+> 1. "Yes, the Earth tuning may run as written in the plan, with the three repairs switched on."
+> 2. "Yes, the fine grid uses the weaker smoothing and the shorter time step on trial, by the limits in the plan."
+> 3. "Yes, the coarse grid uses the weaker smoothing on trial as well, by the frozen rule in the plan. No planet test counts with the new value until I have agreed."
+>
+> The two points left to the coordinator (where the start run starts, the second T21 run) and the limit 1.14 are confirmed; the rule for T21 is agreed by the advisor (420). Everything below this box is the text of 1ecb97a, unchanged.
 
 Paper only: no model run, nothing tuned, no default, SPEC.md or `docs/tuning.md` changed. **Nothing starts before the owner's word.** *Measured* = from saved runs; *estimated* = from saved offline work or simple sums; *guess* is marked. All fluxes in W/m²; "net" = heat the planet keeps at the top.
 
