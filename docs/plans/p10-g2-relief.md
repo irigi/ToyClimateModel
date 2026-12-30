@@ -638,6 +638,63 @@ the three stop conditions of round two are no rows any more, torn tiles are prin
 **Pictures.** The same three places a seed; a fourth where the finished map differs most from today's at T42 (over the globe; the window's centre is that place, latitude cut to ±70°). One picture side by side: today, round one, round three, Earth, at the first place of each seed.
 **Once.** Seeds 1 to 3 are computed once with the frozen program. No fourth round; what misses is recorded.
 
+### Round three, measured (seeds 1 to 3, after step c, one result; 2026-12-30)
+**Not passed.** Seeds 1, 2, 3 miss three, five and three judged rows. The world's totals are exact. Frozen program `toyclim9` (sha256 b99f2487…, commit fd3b9a8); texture fitted once on Earth, 0.912 and 1.165, settled (check 1.001 and 0.969; `docs/tuning.md`). No fourth round.
+
+| row | limit | seed 1: today, new | seed 2 | seed 3 |
+|---|---|---|---|---|
+| steep on tile edges, all, land | ≤ 1.10 | 1.99, 1.05 | 1.88, 1.04 | 1.92, 0.99 |
+| same, sea | ≤ 1.10 | 2.03, 1.04 | 2.11, 1.04 | 2.07, 1.05 |
+| own outlines, interior, land | ≤ 1.10 | **1.103 missed** | **1.21 missed** | **1.25 missed** |
+| same, sea | ≤ 1.10 | 0.66 | 0.67 | 0.54 |
+| spectrum at d, land | within 0.08 | −0.03, +0.03 | +0.14, **+0.10 missed** | +0.11, **+0.10 missed** |
+| spectrum at d, sea | within 0.08 | −0.08, +0.05 | −0.14, +0.05 | −0.14, +0.05 |
+| spectrum at d/2, land; sea | within 0.08 | −0.04; −0.02 | −0.01; 0.00 | −0.03; −0.01 |
+| land slope, 50 %, the owner's rule | ≥ Earth's 0.0022, no further from it than today | 0.0088, 0.0075 | 0.0069, 0.0058 | 0.0076, 0.0063 |
+| the old rule, printed only | ≥ 0.9 × today | missed (0.85) | missed (0.84) | missed (0.83) |
+| land slope, 90 % | ≥ 0.9 × today | 0.0241, 0.0220 | 0.0179, **0.0158 missed** | 0.0202, 0.0182 (just) |
+| slope of the spectrum, land; sea | ≥ 0.9 × today | 3.61, 3.76; 3.43, 3.60 | 3.38, 3.52; 3.51, 3.75 | 3.47, 3.59; 3.40, 3.68 |
+| lowest 1 % [m] | ≤ today + 300 | −6436, −6537 | −6319, −6388 | −6932, −7081 |
+| highest 1 % [m] | ≥ today − 300 | 4882, **4477 missed** (−405) | 3971, **3390 missed** (−581) | 5125, 5163 |
+| false relief [% of the globe] | ≤ 0.5 | 0, **1.28 missed** | 0, **0.72 missed** | 0, **1.09 missed** |
+| water volume, relative error | ≤ 10⁻⁶ | 0.0065, 9 · 10⁻¹¹ | 0.0065, 2 · 10⁻¹¹ | 0.0065, 5 · 10⁻¹¹ |
+| land volume, relative error | ≤ 10⁻⁶ | 0.047, 6 · 10⁻¹¹ | 0.053, 7 · 10⁻¹¹ | 0.046, 7 · 10⁻¹² |
+| continental area, relative error | ≤ 10⁻⁵ | 0, 1.6 · 10⁻⁶ | 0, 1.9 · 10⁻⁶ | 0, 1.2 · 10⁻⁷ |
+| mean height of the world, error [m] | ≤ 0.01 | < 10⁻⁶, < 10⁻⁶ | same | same |
+
+| printed | seed 1 | seed 2 | seed 3 |
+|---|---|---|---|
+| heights at T42 against today, finished maps: rms; largest [m] (lat, lon) | 365; +2649 (−63, 328) | 361; −2850 (−25, 242) | 388; +3094 (−19, 186) |
+| the same over today's land: rms; largest [m] | 424; +2649 | 371; −2850 | 414; +3080 |
+| ground (max(height, 0)) at T42 over land: rms; largest [m] | 259; −1483 | 213; −1873 | 266; −1917 |
+| land share: tiles, today, new | 0.277, 0.286, 0.278 | 0.319, 0.328, 0.315 | 0.308, 0.319, 0.307 |
+| T42 cells (of 8192) that change between mostly land and mostly sea (share of the globe) | 315 (3.8 %) | 272 (3.4 %) | 340 (3.4 %) |
+| means over 470 km against the tiles: rms; largest [m]; today's rms | 353; +2775; 98 | 356; +2810; 97 | 371; +3627; 100 |
+| highest 1 % [m]: tiles, today, new | 4607, 4882, 4477 | 3873, 3971, 3390 | 5061, 5125, 5163 |
+| the base before the totals: highest 1 % [m]; false relief | 4237; 0 | 3188; 0 | 4968; 0 |
+| factors on land heights and sea depths after a; after b; after c | 1.071, 1.010; 0.995, 0.999; 1.001, 1.000 | 1.071, 1.006; 0.994, 0.999; 1.000, 1.000 | 1.056, 1.007; 0.996, 0.999; 1.000, 1.000 |
+| largest lift of a height by the factor in a [m]; largest move of a 470 km mean by those in b [m] | 400; 31 | 411; 29 | 306; 23 |
+| level of the continental share | 0.530 | 0.460 | 0.475 |
+| one-tile lakes; islands of the history, still there | 13 of 19; 16 of 20 | 3 of 5; 20 of 28 | 7 of 8; 16 of 24 |
+| one-pixel islands / all land pieces: today, new | 168 / 423, 154 / 423 | 237 / 557, 216 / 547 | 207 / 510, 182 / 520 |
+| torn tiles (share of the globe in detached pieces); without a pixel | 2690 (1.15 %); 0 | 2515 (1.07 %); 0 | 2568 (1.08 %); 0 |
+| shift: rms, largest [tiles]; steepness | 0.35, 1.04; 0.88 | 0.35, 0.94; 0.80 | 0.35, 0.93; 0.82 |
+
+The tiles' sums over the pixels are within 0.013 % of those with the exact tile areas (volumes and continental area). Earth's tile means through the new steps against ETOPO (record): rms 402 m, median 170 m, 95 % 846 m, largest 3361 m; 420 of 10 242 tiles change sides of sea level; land 0.2865 in ETOPO, 0.2807 new.
+
+**Causes.**
+- *False relief* is wholly the land factor. The base before it has none on any seed; no sea bed is counted, only heights above the range. The blend between a land tile and a deep sea tile crosses sea level nearer to the land, so the base has 1.2 to 1.6 % less land than the tiles and its land is 4 to 5.5 % lower on average;
+  one factor of 1.056 to 1.071 on all land makes up for it, and lifts high plateaus by up to 300 to 410 m. The exact totals and the row of false relief pull against each other here.
+- *Highest 1 %:* without the area means nothing brings the ranges' height back but that factor. Against the tiles' own value seed 1 lies 130 m lower, seed 2 483 m lower, seed 3 103 m higher.
+- *Own outlines on land* are worse than in round one (1.04, 1.04, 1.09). Not traced.
+
+**Against rounds one and two.** Tile lines as faint as in round one (0.99 to 1.05); no false step in the open sea; false relief 0.7 to 1.3 % against 5.5 to 6.2 % and 2.4 to 2.5 %. The price is the one 418 foretold: heights at T42 differ from today's by 361 to 388 m rms (estimate there 365 to 389), about twice round one.
+
+**Figures**, all looked at. `docs/figures/P10/g2/tiles_round3_seed1.jpg`, `_seed2`, `_seed3` (three fixed places; today, new, Earth): the hexagon outlines are gone at all nine places; coasts and fronts look natural, islands irregular instead of round discs. Faults: some coasts are frayed into short teeth (seed 2, places 1 and 3);
+the great range of seed 3 has saw-toothed flanks; island arcs are thinner and more broken than today (seed 3, place 3); the texture's even dimples on the plains stay, far from Earth's smooth ones, and are stronger than in round one.
+`tiles_round3_worst_seed1.jpg`, `_seed2`, `_seed3` (where T42 differs most): each time a coast beside high ground has moved, nothing looks false. Seed 1: a bay in a high coast becomes high land. Seed 2: the land bridge with a white summit between two seas becomes a strait with small remains. Seed 3: a bay behind a coastal strip becomes land.
+`tiles_round3_side_by_side.jpg` (first place of each seed; today, round one, round three, Earth): round three has round one's outlines without the straight step on the left of seed 3, and rougher plains.
+
 **From Cortial et al. (2019), Procedural Tectonic Planets, Comput. Graph. Forum 38(2), doi:10.1111/cgf.13614 (method only).** (1) They have no such tiles because the crust is sampled by up to 500 000 points (about
 35 km) and read between the points with barycentric weights: positive weights that sum to one, as item 1 here. (2) Outlines of plates and rifts are made irregular by adding noise to the *distance*
 that decides which centre owns a point; that is another way to do item 2. (3) Texture is chosen by what made the land: young ranges, plateaus and old ranges each have their own, turned along the stored fold direction;

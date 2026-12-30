@@ -14707,3 +14707,14 @@ This is an estimate: the exact map was never saved, and nothing new was computed
 - **Heights at T42 against today, rms, seeds 1 / 2 / 3:** stand-in 369 / 365 / 389 m, round one 188 / 172 / 184 m, round two 144 / 139 / 138 m. Largest about 3 km (stand-in; a fifth too high on the test map), 1.3 km, 1.0 km.
 - **Cells that change between land and sea:** 342 / 281 / 341 of 8192; round one 287 / 271 / 351; round two 234 / 245 / 303.
 - Table and picture: `docs/plans/p10-g2-relief.md`, section 8f, "What the climate model would see". No verdict; the third round waits for the owner.
+
+## 2026-12-30 (world-tiles) — P10 G2: round three of the relief without the plate tiles, the last: not passed (owner's yes of 30 Dec, point 4; branch `world-tiles`)
+
+**In plain words:** the third and last round was run once on the three worlds, without putting area averages back. In the pictures the hexagons are gone and no false step is left. The world's water, total height and continental area are now exact. By the rule it still fails: to keep the land's volume exact, all land has to be raised by 6 to 7 %, and that lifts the high plateaus too far.
+The coarse map the climate model reads differs from today's by about 370 m, because coasts have moved. The method stays switched off; the owner decides on the pictures.
+
+- **Setting** (fixed before any number): round one's sizes and shift, no area means, gain, offsets or tilt; two amendments after the review and before any number (what the erosion holds, a third map in the fit). Texture fitted once on Earth: 0.912 / 1.165, settled (`docs/tuning.md`). Off by default; the maps without the key are byte-identical.
+- **Met on all seeds:** tile edges (land 1.05, 1.04, 0.99; sea 1.04, 1.04, 1.05; limit 1.10; today 1.88 to 2.11), the median land slope by the owner's rule, spectrum at sea and at d/2, spectrum slope, lowest 1 %, the four rows of the totals (water and land to 10⁻¹⁰, today 0.65 and 5 % off).
+- **Missed:** own outlines on land (1.103, 1.21, 1.25; limit 1.10), spectrum at d on land on seeds 2 and 3 (+0.096, +0.098; limit 0.08; today +0.14, +0.11), 90 % land slope on seed 2 (−12 %; limit −10), highest 1 % on seeds 1 and 2 (−405, −581 m; limit −300), false relief (1.28, 0.72, 1.09 % of the globe; limit 0.5; all of it from the factor on the land heights, 0 before it).
+- **What the climate model would see:** heights at T42 against today 365 / 361 / 388 m rms, largest +2649 / −2850 / +3094 m; 315 / 272 / 340 of 8192 cells change between land and sea; land share 0.278 / 0.315 / 0.307 (tiles 0.277 / 0.319 / 0.308, today 0.286 / 0.328 / 0.319).
+- Table, causes, figures: `docs/plans/p10-g2-relief.md`, section 8f, "Round three, measured"; for the owner `docs/figures/P10/g2/tiles_round3_side_by_side.jpg`. There is no fourth round.
