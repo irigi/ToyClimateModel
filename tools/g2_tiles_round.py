@@ -231,7 +231,16 @@ def compare(old, new, earth):
     u, v = sum(false_relief(old, "cell")), sum(false_relief(new, "shifted_cell"))
     row("false relief, share of the globe", v, "<= 0.005", v <= 0.005, u)
     remap = json.loads((pathlib.Path(new) / "relief" / "remap.json").read_text())["a_raster"]
+    o2, own2 = remap["centres"].get("offsets"), remap["centres"]["owned"]
+    if o2:  # what the plan of round two calls "areas reached"; if not, the round must not be judged
+        v = o2["cells_off_5"] / len(tile)
+        row("stop: tiles more than 5 % off their area", v, "<= 0.01", v <= 0.01)
+        v = own2["cells_without_pixels"] + o2["centres_lost"]
+        row("stop: tiles without a pixel or their centre", v, "0", v == 0)
+        v = own2["detached_share"]
+        row("stop: detached pieces, share of the globe", v, "<= 0.0115", v <= 0.0115)
     printed = dict(
+        bound_excess_max=remap["report"]["bound_excess_max"],
         highest=dict(tiles=quantile(tile[cell].ravel(), w.ravel(), 0.99), today=hi0, new=hi1,
                      today_base=quantile(load(old, "raster").ravel(), w.ravel(), 0.99),
                      new_base=quantile(load(new, "raster").ravel(), w.ravel(), 0.99)),

@@ -8,7 +8,8 @@
 //!   area's mean is off; a damped Newton step a round, |λ| × (standard deviation of the cells in reach) at most [`TILT_MAX`].
 //!
 //! Every height stays a mean of cell values with positive weights. At the place whose shifted position is the centre of
-//! cell k, cell k has the largest weight: b_k is raised where it has not, and λ halved there if that cannot be had.
+//! cell k, cell k has the largest weight: b_k is raised where it has not, and the limit of λ halved there if that cannot
+//! be had.
 //! All sums run over fixed bands of rows, so the number of threads does not matter.
 
 use super::areas::Areas;
@@ -29,6 +30,9 @@ const CENTRES_EVERY: usize = 10;
 const RAISING_PASSES: usize = 30;
 /// Cells raised by more than this part of the largest raise count as those raised most **[choice]**.
 const RAISED_MOST: f64 = 0.9;
+/// Largest change of b in a round, and the share of a corner below which it does not count **[choice]**.
+const RAISE_MAX: f64 = 2.0;
+const LEAST_SHARE: f32 = 0.02;
 /// By how much the own cell must win at its centre **[choice]**.
 const WIN: f64 = 1e-6;
 /// Rows of a band.
@@ -199,8 +203,8 @@ fn short(centres: &Reach, k: usize, z: &[f64], o: &Offsets) -> f64 {
     best + WIN - value(0)
 }
 
-/// Raise b until every cell wins at its centre; where that does not end, start again with λ halved around the cells raised
-/// most, and never let it grow above that there. Returns whether anything was changed.
+/// Raise b until every cell wins at its centre; where that does not end, start again with the limit of λ halved around the cells raised
+/// most. Returns whether anything was changed.
 fn keep_centres(
     centres: &Reach,
     z: &[f64],
@@ -231,15 +235,17 @@ fn keep_centres(
         let most = grown.iter().fold(0.0, |a: f64, &v| a.max(v));
         let mut around: Vec<u32> = (0..z.len())
             .filter(|&k| grown[k] > RAISED_MOST * most)
-            .flat_map(|k| centres.corners[k].map(|(a, _)| a))
+            .flat_map(|k| centres.corners[k])
+            .filter(|&(_, f)| f > LEAST_SHARE)
+            .map(|(a, _)| a)
             .collect();
         around.sort_unstable();
         around.dedup();
         rep.halved += around.len();
         for a in around {
-            let t = &mut o.tilt[a as usize];
-            *t *= 0.5;
-            limit[a as usize] = t.abs();
+            let (t, l) = (&mut o.tilt[a as usize], &mut limit[a as usize]);
+            *l *= 0.5;
+            *t = t.clamp(-*l, *l);
         }
         o.b.copy_from_slice(&start);
         raised.fill(false);
@@ -260,6 +266,19 @@ pub(super) fn solve(
 ) -> (Offsets, OffsetReport) {
     let size = areas.regions(fine).region_area;
     let spread = in_reach(fine, reach, areas, z, size.len());
+    // an area's λ reaches into its neighbours: the largest spread it meets counts
+    let spread = {
+        let mut met = spread.clone();
+        for (&c, corners) in areas.cell.iter().zip(&reach.corners) {
+            for &(k, f) in corners {
+                if f > LEAST_SHARE {
+                    let m = &mut met[k as usize];
+                    *m = m.max(spread[c as usize]);
+                }
+            }
+        }
+        met
+    };
     // where all cells in reach are alike to 1 m, there is nothing to tilt
     let mut limit: Vec<f64> = (spread.iter())
         .map(|&s| if s > 1.0 { TILT_MAX / s } else { 0.0 })
@@ -283,7 +302,8 @@ pub(super) fn solve(
             .collect();
         rep.cells_off_2 = off.iter().filter(|v| **v > AREA_TOLERANCE).count();
         rep.cells_off_5 = off.iter().filter(|v| **v > 0.05).count();
-        rep.worst_cell = off.iter().fold(0.0, |a: f64, &v| a.max(v));
+        rep.worst_cell =
+            (off.iter()).fold(0.0, |a: f64, &v| if v > a || v.is_nan() { v } else { a });
         rep.areas_off = miss.iter().filter(|v| **v > MEAN_TOLERANCE).count();
         rep.worst_mean = miss.iter().fold(0.0, |a: f64, &v| a.max(v));
         s
@@ -298,7 +318,10 @@ pub(super) fn solve(
         }
         rep.rounds += 1;
         for ((b, p), a) in o.b.iter_mut().zip(proper).zip(&s.owned) {
-            *b += (p / a).ln();
+            // bounded, so that a cell squeezed to nothing comes back in steps
+            *b += (p / a.max(f64::MIN_POSITIVE))
+                .ln()
+                .clamp(-RAISE_MAX, RAISE_MAX);
         }
         for (c, t) in o.tilt.iter_mut().enumerate() {
             let step = TILT_STEP * (areas.mean[c] - s.mean[c]) / s.variance[c].max(least[c]);
@@ -315,5 +338,9 @@ pub(super) fn solve(
     rep.centres_lost = (0..z.len())
         .filter(|&k| short(centres, k, z, &o) > WIN)
         .count();
+    assert!(
+        o.b.iter().chain(&o.tilt).all(|v| v.is_finite()) && rep.worst_cell.is_finite(),
+        "the offsets ran away: {rep:?}"
+    );
     (o, rep)
 }

@@ -33,6 +33,10 @@ pub const BOUND: f64 = 0.45;
 /// own fade): the centre's own cell is then the nearest there by a full spacing, and the offsets have room **[choice]**.
 pub const STILL: f64 = 0.3;
 
+/// Every weight falls to nothing between these distances from its centre, in cell spacings, before the two rings that are
+/// looked at end: else a cell would come and go on the straight lines between the nearest-cell regions **[choice]**.
+pub const REACH: [f64; 2] = [1.2, 1.6];
+
 /// Factors on Earth's amplitude table for continental and oceanic crust, for this base: fitted so that Earth's map
 /// after step b has ETOPO's power at 56 to 235 km (`docs/tuning.md`) **[earth]**.
 pub const TEXTURE: [f64; 2] = [0.528, 0.972];
@@ -375,13 +379,16 @@ pub(super) fn look_up(
         let own = g.nearest(p);
         let e = [0, 1, 2].map(|x| p[x] - g.pos[own][x]);
         let still = fade((dot(e, e).sqrt() / (STILL * d)).min(1.0));
+        let d0 = d;
         let mut v: Vec<(u32, f64)> = std::iter::once(own)
             .chain(near[own].iter().map(|&k| k as usize))
             .map(|k| {
                 let e = [0, 1, 2].map(|x| p[x] - g.pos[k][x]);
                 let n = still * bound * (scale * noise(k, p) / bound).tanh();
-                let d = (dot(e, e).sqrt() + n).max(0.0);
-                (k as u32, -d * d / (2.0 * sigma * sigma))
+                let far = dot(e, e).sqrt();
+                let d = (far + n).max(0.0);
+                let out = fade(((REACH[1] - far / d0) / (REACH[1] - REACH[0])).clamp(0.0, 1.0));
+                (k as u32, out.ln() - d * d / (2.0 * sigma * sigma))
             })
             .collect();
         v.resize(stride, (own as u32, f64::NEG_INFINITY));
@@ -565,6 +572,26 @@ mod tests {
         );
         let same = l.iter().filter(|x| x.cell == x.near).count();
         assert!(same as f64 > 0.95 * l.len() as f64, "{same}");
+    }
+
+    /// No cell outside the two rings is nearer than where the weights end.
+    #[test]
+    fn two_rings_hold_the_reach() {
+        for (level, nlat) in [(3, 90), (5, 180)] {
+            let g = Icosphere::new(level);
+            let near = crate::history_edges::neighbourhoods(&g, 2);
+            let end = REACH[1] * spacing(g.len());
+            let fine = FineGrid { nlat };
+            for w in (0..fine.len()).step_by(7) {
+                let p = fine.pos(w / fine.nlon(), w % fine.nlon());
+                let own = g.nearest(p);
+                for (k, x) in g.pos.iter().enumerate() {
+                    let e = [0, 1, 2].map(|i| p[i] - x[i]);
+                    let inside = k == own || near[own].iter().any(|&n| n as usize == k);
+                    assert!(inside || dot(e, e).sqrt() > end, "{level} {w} {k}");
+                }
+            }
+        }
     }
 
     #[test]

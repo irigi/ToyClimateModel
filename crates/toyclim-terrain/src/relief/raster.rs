@@ -262,6 +262,12 @@ pub fn rasterise(m: &Moment, fine: FineGrid, s: RasterSettings, threads: usize) 
         .collect();
     if let Some((look, centres, areas)) = shifted {
         let area_report = areas.put_back(&mut z, fine);
+        // outside the world's lowest and highest cell value (the remainder may leave it)
+        let (lo, hi) = (m.elevation.iter())
+            .fold((f64::INFINITY, f64::NEG_INFINITY), |(l, h), &v| {
+                (l.min(v), h.max(v))
+            });
+        let bound_excess_max = z.iter().fold(0.0f64, |a, &v| a.max(v - hi).max(lo - v));
         let sum: Vec<f64> = region_sums(&z, &cell, &area, nlon, g.len());
         let mean_error_max = (0..g.len())
             .filter(|&c| region[c] > 0.0)
@@ -281,7 +287,7 @@ pub fn rasterise(m: &Moment, fine: FineGrid, s: RasterSettings, threads: usize) 
                 last_change_max: 0.0,
                 last_change_rms: 0.0,
                 mean_error_max,
-                bound_excess_max: 0.0,
+                bound_excess_max,
             },
             centres: Some(centres),
             shifted_cell: look.iter().map(|l| l.cell as u32).collect(),

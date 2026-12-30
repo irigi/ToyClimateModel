@@ -496,6 +496,8 @@ Ruling: the gain is dropped. The coasts go back sideways, by an offset on each t
 - *Quiet centres:* within 0.3 tile of a centre the noise on the distances falls smoothly to nothing. So a centre has a full spacing of room before a neighbour can own it.
 - *λ is needed, as expected:* with right tile areas alone the means on the test world stay off by up to 1030 m and the remainder is 224 m rms; with λ (limit 8) 573 m and 58 m rms. The 1 m of the stopping rule was not reached there: a remainder in the heights must be expected, and with it possibly a miss of the new row.
 - *Solver:* a step of λ divides by at least 0.05 of the variance of the tiles in reach. The raising of b is given up after 30 passes, not 200; λ is then halved around the tiles raised most (above 0.9 of the largest raise), b starts again from where it was, and λ stays below that there.
+- *After the code review:* the limit of λ of an area counts the largest spread its λ meets, also in the areas around; b changes by at most 2 a round; every weight falls to nothing between 1.2 and 1.6 tiles from its centre, inside the two rings
+  looked at (else a tile could come and go on the old straight lines); the halving acts on the limit. The three stop conditions are rows of the tool.
 
 **Rows.** All rows and limits as before. Two changes:
 - *New:* false relief, at most 0.5 % of the globe more than 100 m outside the range of all tiles within two rings of the owner; base before texture. **Today's value, printed first: 0.0 % on seeds 1, 2 and 3** (today's raster is bounded by the neighbours' values). Round one: 5.5, 6.2, 5.8 %.
