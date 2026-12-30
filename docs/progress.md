@@ -14739,4 +14739,6 @@ Without `--fine` nothing changes. Worlds made before can be made again with one 
 - **Measured, seed 2, whole command:** without `--fine` the world folder is the one made before this work but for the run's own time and the folder's name in two text files. `--fine --fine-form cells`: `heightmap.npy`, `heightmap_cells.npy`, `moment.csv`, `plates.json` byte-identical to the fine world made on 29 December.
   `--fine`: all 14 maps byte-identical to round three's.
 - **Test:** a small world in both forms: only the heightmap changes, the form is named, the map is the remap's with the form's settings; made again without the flag the world has the cells' map again.
+- **Review of the whole branch, two findings, both mended:** a world of little land could be raised far, or lose all its land, without a word: a factor on the land heights beyond 15 % or a missed volume is now printed and stands in `world.json`; a history of 12 cells is refused with an error instead of a crash.
+  Seed 1 with `--land 0.1` (measured): factor 1.104, no warning. The mends were not reviewed again.
 - **Next:** the coast specks, then the plains; the lift of the land with the sea level (step d).

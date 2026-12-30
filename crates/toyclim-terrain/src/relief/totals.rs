@@ -33,6 +33,30 @@ pub struct TotalsReport {
     pub volumes: VolumeReport,
 }
 
+/// A factor on the land heights further from 1 than this is reported as a warning **[choice]**; 1.056 to 1.071 on
+/// seeds 1 to 3.
+pub const LAND_FACTOR_FAR: f64 = 0.15;
+
+impl TotalsReport {
+    /// What the holding could not do well: on a world of little land the blend with the deep sea may leave so little
+    /// of it that the rest is raised far, or nothing at all.
+    pub fn warning(&self) -> Option<String> {
+        let v = &self.volumes;
+        if v.land_error > 1e-9 || v.water_error > 1e-9 {
+            return Some(format!(
+                "the world's volumes could not be held: land off by {:.1e}, water by {:.1e} of themselves",
+                v.land_error, v.water_error
+            ));
+        }
+        ((v.land_factor - 1.0).abs() > LAND_FACTOR_FAR).then(|| {
+            format!(
+                "all land heights were multiplied by {:.2} to hold the land's volume",
+                v.land_factor
+            )
+        })
+    }
+}
+
 impl Totals {
     /// The totals of the moment `m`; `nearest` is the nearest cell of every pixel.
     pub fn of(m: &Moment, fine: FineGrid, nearest: &[u32]) -> Self {

@@ -103,6 +103,11 @@ pub fn refine_world(
     let measured = hypsometry(&fine);
     report.land_heightmap = measured.land_fraction;
     report.missing = MISSING.into();
+    // printed at the end of `world generate`
+    let warning = remap["a_raster"]["warning"].as_str();
+    if let Some(t) = warning {
+        report.missing += &format!(". WARNING, fine relief: {t}");
+    }
     json["report"] = serde_json::to_value(&*report).map_err(|e| e.to_string())?;
     json["shape"] = serde_json::json!([nlat, nlon]);
     json["hypsometry"] = serde_json::to_value(measured).map_err(|e| e.to_string())?;
@@ -122,6 +127,9 @@ pub fn refine_world(
             "not passed (2026-12-30): docs/plans/p10-g2-relief.md, section 8f, round three".into();
         json["fine"]["missing"] =
             "step d: the water keeps its volume by a factor on all depths, not by a new sea level; no shelves".into();
+    }
+    if let Some(t) = warning {
+        json["fine"]["warning"] = t.into();
     }
     let json = serde_json::to_string_pretty(&json).map_err(|e| e.to_string())? + "\n";
     // both new files whole on the disk first, then the names change

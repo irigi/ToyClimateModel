@@ -164,3 +164,57 @@ fn factors_scale_the_table() {
     assert_eq!(b.at(300.0, true), 0.5 * a.at(300.0, true));
     assert_eq!(b.at(-4000.0, false), 2.0 * a.at(-4000.0, false));
 }
+
+/// One high island in a deep sea: the blend leaves little of it, the factor is large and that is said; with no land left
+/// the missed volume is said. A usual world has no warning.
+#[test]
+fn little_land_is_reported() {
+    assert_eq!(base(&moment(), 2).totals.unwrap().warning(), None);
+    let mut m = moment();
+    let island = |m: &mut Moment, high: f64| {
+        for (k, z) in m.elevation.iter_mut().enumerate() {
+            *z = if k == 200 { high } else { -5000.0 };
+        }
+    };
+    island(&mut m, 1000.0);
+    let w = base(&m, 2).totals.unwrap();
+    assert!(w.volumes.land_factor > 1.5, "{w:?}");
+    assert!(w.warning().unwrap().contains("multiplied"));
+    island(&mut m, 1e-3);
+    let w = base(&m, 2).totals.unwrap();
+    assert!(w.volumes.land_error > 0.5, "{w:?}");
+    assert!(w.warning().unwrap().contains("could not be held"));
+}
+
+/// A history of twelve cells has no coarser areas: an error, not a panic.
+#[test]
+fn level_zero_is_refused() {
+    let dir = std::env::temp_dir().join(format!("toyclim_level0_{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let m = Moment {
+        level: 0,
+        elevation: vec![-4000.0; 12],
+        continental: vec![false; 12],
+        thickness: vec![7e3; 12],
+        age: vec![50.0; 12],
+        belt_since: vec![f64::NAN; 12],
+    };
+    std::fs::write(dir.join("moment.csv"), m.to_csv()).unwrap();
+    let s = RasterSettings {
+        centres: Some(CentreSettings::default()),
+        ..Default::default()
+    };
+    let e = super::remap_world(
+        &dir,
+        None,
+        FineGrid { nlat: 60 },
+        s,
+        super::Steps::A,
+        &Default::default(),
+        &ErosionSettings::default(),
+        1,
+    );
+    assert!(e.unwrap_err().contains("level"));
+    assert!(!dir.join("relief").exists());
+    std::fs::remove_dir_all(&dir).ok();
+}

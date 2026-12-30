@@ -236,6 +236,9 @@ pub fn remap_world(
     let path = dir.join(&name);
     let text = std::fs::read_to_string(&path).map_err(|e| format!("{}: {e}", path.display()))?;
     let m = Moment::from_csv(&text)?;
+    if s.centres.is_some() && m.level == 0 {
+        return Err("the form from the cell centres needs a level of 1 or more".into());
+    }
     let seed = std::fs::read_to_string(dir.join("world.json"))
         .ok()
         .and_then(|t| serde_json::from_str::<serde_json::Value>(&t).ok())
@@ -279,6 +282,9 @@ pub fn remap_world(
             "round three (questions 413 to 416; not passed): values at the cell centres, shifted, noise on the distances; the world's totals held, no means put back".into();
         json["a_raster"]["centres"] = serde_json::to_value(c).map_err(|e| e.to_string())?;
         json["a_raster"]["totals"] = serde_json::to_value(r.totals).map_err(|e| e.to_string())?;
+        if let Some(t) = r.totals.and_then(|t| t.warning()) {
+            json["a_raster"]["warning"] = t.into();
+        }
         // the base before the totals, and the crust type
         write("base.npy", &r.free)?;
         let c: Vec<f64> = (r.continental.iter())
