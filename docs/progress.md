@@ -14442,6 +14442,10 @@ What each letter means, as it was put to the owner:
 - **Fixed before any number:** the limit "halves of the last 500 days within 0.3 K" fails by weather alone in 7 (T42) to 15 % (T21) of old windows. If ONLY this limit fails at T42, the run goes on once by 500 days and the last 500 are read, the same limits; if it fails again, "not read". T21 is not extended; it decides nothing.
 - **All other planet cases against the published papers** (docs/papers/published-versions.md): **no other wrong constant**, item 2's MET not touched. Open remainders: item 7 only against the accepted manuscript; item 6's albedos at three sunlights stand only in the arXiv table; two errata of item 4's paper not read (our rule uses neither quantity).
 
+**30 Dec 23:37, merge order: #203, head e10159f** (`world-tiles`: `generate --fine` in round three's form, NOT PASSED with every miss named; `--fine` and the finer coasts stay off; old form by `--fine-form cells`). Decision of the owner through the advisor, 22:41. Checked: green, mergeable, no line of progress.md removed, worlds without `--fine` byte-identical (worker's measurement and test). Merge commit, keep the branch.
+
+**30 Dec 23:37, coast specks (piece a), form and limits approved by the coordinator** (`coast-specks` ddb9265, section 8g): counts per 1000 km of smoothed coast against Earth's; upper limits 1.25 times Earth's as in the plan of 29 December, lower ones half; texture near sea level gets the size measured on Earth away from steps (53 to 90 m instead of 159 to 215). **The limit for teeth stays at 1.25** though the base alone nearly fills it (2.32 of 2.382 on seed 3): a miss is then the base's and is recorded as such. No counts used for fitting, one form, one round on seeds 1 to 3.
+
 ## 2026-12-24 (vegetation-tuning-reading) — Vegetation, land evaporation and the tuning: plants have no resistance in plan or code; vegetation makes the land evaporate more (question 290; branch `vegetation-tuning-reading`)
 
 A reading: code, records, saved output, papers. Nothing built or run; steps 8–10 stay paused. All of it: `docs/plans/vegetation-tuning-reading.md`; tool `tools/vegetation_evaporation.py`.
