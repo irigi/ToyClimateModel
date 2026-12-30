@@ -14432,6 +14432,12 @@ What each letter means, as it was put to the owner:
 >
 > Until the owner has answered, nothing in the judged case or in the record of MET / NOT MET is changed.
 
+**30 Dec 23:05, vegetation side line, V1 to V3 read** (`vegetation-side-line` 9773ead, docs/plans/vegetation-fixed-climate.md; limits 0e9e09c pushed before the numbers; logs and figure opened by me; UNTUNED model, plants without effect on the climate):
+- **V1 "they return":** with rain form 3a (two years) desert 10.9 % of the land (reference 11.7; without it 1.6), 74.8 % of the reference's desert found, map score 68.2 % (61.0). Partly for a wrong reason: Sahara too dry (35 mm a year, observed 54), desert too far south, none in inner Asia. With 13 % more rain still 71 %.
+- **V2 "the rule can do it":** observed climate 74.1 %; the rain decides. The rule itself draws too much forest (61 % against 44).
+- **V3 "weather alone":** two-year means of unchanged plants differ by 0.056, the coupled jumps moved by 0.049 to 0.056: ratio 1.07. "Largest change < 0.01" can't practically be met (about 65 years for the land mean alone, estimated).
+- **Proposed only, the owner's:** a stopping rule on the mean of all years since the second jump (at least 8 years; last two years move the land mean by less than 0.015; halves differ by no more than weather), with a new key, off by default. Its numbers were chosen after the reading and must be fixed anew before the tuned run. Brought to the owner before the map run on the tuned Earth, not now. V4 and V5 go on.
+
 ## 2026-12-24 (vegetation-tuning-reading) — Vegetation, land evaporation and the tuning: plants have no resistance in plan or code; vegetation makes the land evaporate more (question 290; branch `vegetation-tuning-reading`)
 
 A reading: code, records, saved output, papers. Nothing built or run; steps 8–10 stay paused. All of it: `docs/plans/vegetation-tuning-reading.md`; tool `tools/vegetation_evaporation.py`.
