@@ -132,6 +132,6 @@ Gain of "found" 63.9 points; the weather's spread is 6.3. The other tree rule gi
 2. Stop when that mean holds at least eight years, the last two years moved the land mean by less than 0.015, **and** the first and the second half of those years differ by no more than weather does (0.040 for four-year means here; to be measured again for the tuned Earth).
 3. The map of the whole mean is the one that is scored, quoted with the spread of the halves.
 
-Cost: 3 + 4 + 8 = about 15 model years, close to the 14 of the December run. The limits 0.015 and eight years were chosen **after** seeing these numbers, so they must be fixed for the tuned Earth before its run. The code can't do step 1 today; it would be a key, off by default.
+Cost: 2 (bare start) + 4 (two jumps) + 8 = 14 model years, as many as the December run. The limits 0.015 and eight years were chosen **after** seeing these numbers, so they must be fixed for the tuned Earth before its run. The code can't do step 1 today; it would be a key, off by default.
 
 **Figure** `docs/figures/PV/fixed_climate_deserts.png` (opened): four maps. Control: the Sahara and Arabia are grass with a few red specks. With 3a: a closed red Sahara down to about 15° N and most of Arabia; small red patches in western Australia, south-west Africa and Tibet. Observed climate: a red Sahara and Arabia, thinner than the reference, and grass in inner Asia and on part of the Arctic coast. Reference: also red in Iran, the Gobi and Peru, and grass over the Arctic, the steppes and east Africa, where every model map has forest.
