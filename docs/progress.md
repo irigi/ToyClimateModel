@@ -14215,6 +14215,9 @@ What each letter means, as it was put to the owner:
 > 3. For Fable's question of this morning: yes to the principle that the plate history fixes the heights over areas of about 500 km and no longer tile by tile. The switch-over to the new method as the standard I decide later, on the pictures.
 > Please pass all three on to Fable.
 
+**30 Dec, tiles, round two STOPPED before its maps** (`world-tiles` 634149e): on Earth's moment the fixed settings (noise 0.4 tile) tear 2.8 % of the area into pieces, the coordinator's stop limit is 1.1 %. No generated world was computed; round two is not used. With noise 0.3 and tilt limit 4 all stop conditions hold on Earth, and the 1 m row and the false-relief row are both met there. Question **417** to the advisor: that pair for round two, no other size after it.
+- Correction: false relief of round one was 5.5, 6.2, 5.8 % of the globe (written above as 4.5 to 5.5); today's maps 0.0 %.
+
 ## 2026-12-24 (vegetation-tuning-reading) — Vegetation, land evaporation and the tuning: plants have no resistance in plan or code; vegetation makes the land evaporate more (question 290; branch `vegetation-tuning-reading`)
 
 A reading: code, records, saved output, papers. Nothing built or run; steps 8–10 stay paused. All of it: `docs/plans/vegetation-tuning-reading.md`; tool `tools/vegetation_evaporation.py`.
