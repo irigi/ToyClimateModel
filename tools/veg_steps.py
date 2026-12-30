@@ -13,7 +13,7 @@ JOB: map (step 7 again), score (step 8, after map), forest and desert (step 9), 
 the plan. A job runs in pieces of one year, each in its own folder yNNN; the vegetation's two-year climate goes through the restarts.
 
 The winner's settings are not here: the cases are made from the plan's base cases (T42, T21), and only what follows is changed:
-[vegetation], the output it needs, the windows of the output, for the worlds the map of heights and a 50 m slab with sea ice.
+[vegetation] (the model's own end of the iteration is put out of reach there), the output it needs, the windows of the output, for the worlds the map of heights and a 50 m slab with sea ice.
 
 Stopping rule (plan, "rule"; the choice is the owner's):
   {"name": "last", "jumps": N}   every jump goes to the plants of the last two years, as the model does it; ends after N jumps.
@@ -46,7 +46,9 @@ from veg_fixed_climate import change_of, equilibrium, mean_climate, restart_clim
 
 DAY, SPAN = 86400.0, 2  # orbits per climate of the plants (the model's default)
 MAPS, FIELDS = ["treefrac", "vegfrac", "mrsofc", "mrro"], ["treefrac", "vegfrac", "mrsofc", "land"]
+EARTH = ("map", "score", "forest", "desert")
 RULES = {"last": {"jumps"}, "mean": {"skip", "min_years", "last_change", "halves", "max_jumps"}}
+PATHS = ("base_t42", "base_t21", "state_t42", "binary", "out")
 KEYS = {"base_t42", "base_t21", "state_t42", "binary", "binary_sha256", "out", "tree_form_earth", "threads", "score_years", "worlds", "rule"}
 
 
@@ -57,30 +59,47 @@ class Stop(Exception):
 
 
 # ---- plan ------------------------------------------------------------------------------------------------------------
-def read_plan(path):
+def needs(p, job):
+    """The entries of the plan a job (None: all jobs) uses."""
+    if job is None:
+        return KEYS | {f"worlds.{k}" for k in p["worlds"]}
+    common = {"binary", "binary_sha256", "out", "threads", "rule"}
+    if job in EARTH:
+        return common | {"base_t42", "state_t42", "tree_form_earth"} | ({"score_years"} if job == "score" else set())
+    return common | {"base_t21", f"worlds.{job.rsplit('_', 1)[0]}"}
+
+
+def read_plan(path, job=None):
     p = json.loads(pathlib.Path(path).read_text())
     p.pop("comment", None)
     if set(p) != KEYS:
         raise Stop(7, f"plan: missing {sorted(KEYS - set(p))}, unknown {sorted(set(p) - KEYS)}")
     r = p["rule"] or {}
-    empty = [k for k, v in p.items() if v is None] + [f"worlds.{k}" for k, v in p["worlds"].items() if v is None] + \
-        [f"rule.{k}" for k, v in r.items() if v is None]
+    if job is not None and job not in jobs(p):
+        raise Stop(7, f"JOB: one of {' '.join(jobs(p))}")
+    need = needs(p, job)
+    empty = sorted([k for k in p if p[k] is None and k in need] + [f"worlds.{k}" for k, v in p["worlds"].items() if v is None and f"worlds.{k}" in need]
+                   + [f"rule.{k}" for k, v in r.items() if v is None])
     if empty:
         raise Stop(7, f"plan: still open: {', '.join(empty)}")
     if set(r) - {"name"} != RULES.get(r.get("name")):
         raise Stop(7, f"plan: rule {r}, expected one of {RULES}")
-    for k in ("base_t42", "base_t21", "state_t42", "binary", "out"):
-        p[k] = ROOT / p[k]
-    p["worlds"] = {k: ROOT / v for k, v in p["worlds"].items()}
+    if r["name"] == "mean" and (r["skip"] < 0 or r["min_years"] < 2 * SPAN or SPAN * (r["max_jumps"] - r["skip"]) < r["min_years"]):
+        raise Stop(7, f"plan: rule {r} can never end as done: max_jumps - skip climates of {SPAN} years must reach min_years, at least {2 * SPAN}")
+    if r["name"] == "last" and r["jumps"] < 1:
+        raise Stop(7, "plan: rule last needs at least one jump")
+    for k in PATHS:
+        p[k] = p[k] and ROOT / p[k]
+    p["worlds"] = {k: v and ROOT / v for k, v in p["worlds"].items()}
     return p
 
 
 def jobs(p):
-    return ["map", "score", "forest", "desert"] + [f"{w}_{s}" for w in p["worlds"] for s in ("forest", "desert")]
+    return list(EARTH) + [f"{w}_{s}" for w in p["worlds"] for s in ("forest", "desert")]
 
 
 def base_of(p, job):
-    return p["base_t42"] if job in ("map", "score", "forest", "desert") else p["base_t21"]
+    return p["base_t42"] if job in EARTH else p["base_t21"]
 
 
 def orbit_days(p, job):
@@ -105,8 +124,8 @@ def make_case(p, job, first_day, last_day):
     if "[vegetation]" in t:
         raise Stop(7, "the base case has a [vegetation] block")
     t = re.sub(r"(?m)^weather = .*\n", "", t)
-    t = one(r'(?m)^length = "[^"]*".*$', f'length = "{last_day:.6g}day"', t, "length")
-    t = one(r'(?ms)(?<=^\[climatology\]\n)start = "[^"]*"', f'start = "{first_day:.6g}day"', t, "[climatology] start")
+    t = one(r'(?m)^length = "[^"]*".*$', f'length = "{last_day:.10g}day"', t, "length")
+    t = one(r'(?ms)(?<=^\[climatology\]\n)start = "[^"]*"', f'start = "{first_day:.10g}day"', t, "[climatology] start")
     for key, more in (("output_fields", FIELDS), ("maps", MAPS)):
         old = re.search(rf"(?m)^{key} = (\[[^\]]*\])", t)
         if not old:
@@ -114,7 +133,9 @@ def make_case(p, job, first_day, last_day):
         have = json.loads(old[1])
         t = t.replace(old[0], f"{key} = {json.dumps(have + [m for m in more if m not in have])}", 1)
     start = "desert" if job.endswith("desert") else "forest"
-    v = {"mode": "prognostic", "coupling": "asynchronous", "tree_form": p["tree_form_earth"]}
+    # the end is the plan's rule alone: the model's own (20 jumps, largest change 0.01) must never come first
+    limit = p["rule"].get("jumps") or p["rule"]["max_jumps"]
+    v = {"mode": "prognostic", "coupling": "asynchronous", "tree_form": p["tree_form_earth"], "tolerance": 1e-12, "max_iterations": limit + 1}
     if job == "map":
         v |= {"init": "diagnosed", "init_at_restart": True}
     elif job == "score":  # the restart of `map` brings the cover, `init` is not used
@@ -136,8 +157,10 @@ def make_case(p, job, first_day, last_day):
 
 # ---- the stopping rule -----------------------------------------------------------------------------------------------
 def jumps_in(restart):
-    """Number of jumps the restart records (the diagnosed start is not one)."""
+    """Number of jumps the restart records (the diagnosed start is not one), and whether that start still waits."""
     ctl = np.load(restart / "veg_ctl.npy").ravel()
+    if ctl[1] != 0:
+        raise Stop(1, f"{restart}: the model has ended the iteration by itself")
     return int(np.load(restart / "veg_steps.npy").size // 7), ctl[0] != 0
 
 
@@ -159,7 +182,7 @@ def decide(p, pieces, form):
     if r["name"] == "last":
         return None, log, "done" if n >= r["jumps"] else None, own
     cs = [restart_climate(q, land.shape) for q in pieces[r["skip"]:]]
-    if not cs:
+    if not cs:  # read_plan has checked that skip < max_jumps
         return None, log, None, own
     maps = lambda c: equilibrium(mean_climate(c), form)
     new, k = maps(cs), len(cs)
@@ -234,6 +257,9 @@ class Runner:
             if not res.exists():
                 raise Stop(7, "score needs the finished job map")
             r = json.loads(res.read_text())
+            if r["end"] != "done" and not (res.parent / "owner_said_score_it").exists():
+                raise Stop(7, f"the map ended as {r['end']!r}: ask the owner, then touch {res.parent / 'owner_said_score_it'}")
+            self.say(f"cover of the map of year {r['year']}, {r['end']}")
             return pathlib.Path(r["restart"]), r["year"]
         if self.job not in ("map", "forest", "desert"):
             return None, 0
@@ -251,7 +277,12 @@ class Runner:
         if done.exists():
             if json.loads(done.read_text()):
                 raise Stop(1, f"{q.name}: the model stopped itself before; not tried again")
-            return q
+            try:  # a power cut can leave files empty behind the mark
+                self.whole(q, year * orbit)
+                return q
+            except (Stop, OSError, ValueError) as e:
+                self.say(f"{q.name} is marked as done but is not whole ({e}); made again")
+                done.unlink()
         self.check_time()
         self.check_free(12)
         if q.exists():
@@ -265,7 +296,7 @@ class Runner:
         if self.stopped:
             raise Stop(13, "stopped by a signal")
         with open(q.with_suffix(".log"), "w") as log:
-            self.child = subprocess.Popen(cmd, stdout=log, stderr=log, env={**os.environ, "RAYON_NUM_THREADS": str(self.p["threads"])})
+            self.child = subprocess.Popen(cmd, stdout=log, stderr=log, pass_fds=(self.lock.fileno(),), env={**os.environ, "RAYON_NUM_THREADS": str(self.p["threads"])})
         n, cut = 0.0, None
         while self.child.poll() is None:
             time.sleep(self.nap)
@@ -282,6 +313,7 @@ class Runner:
         note(sec, n)
         if rc == 0:
             self.whole(q, year * orbit)
+            subprocess.run(["sync", "-f", str(q)], check=True)
             note(done, 0)
             self.say(f"{q.name}: done, {n:.0f} s")
             return q
@@ -303,24 +335,33 @@ class Runner:
             except (OSError, ValueError, EOFError) as e:
                 raise Stop(1, f"{f}: {e}") from None
 
+    def freeze(self):
+        """What the job rests on, by content; the same as at its first start and as in every other job of this folder."""
+        need, h = needs(self.p, self.job), lambda f: hashlib.sha256(f.read_bytes()).hexdigest()
+        x = {k: self.p[k] for k in ("binary_sha256", "rule", "tree_form_earth", "score_years") if k in need}
+        x |= {k: h(self.p[k]) for k in ("base_t42", "base_t21") if k in need}
+        x |= {f"worlds.{k}": h(f) for k, f in self.p["worlds"].items() if f"worlds.{k}" in need}
+        if "state_t42" in need:
+            x["state_t42"] = hashlib.sha256("".join(h(f) for f in sorted(self.p["state_t42"].iterdir())).encode()).hexdigest()
+        for f in sorted(self.p["out"].glob("*/plan.json")):
+            old = json.loads(f.read_text())
+            bad = [k for k in x if k in old and old[k] != x[k]]
+            if bad:
+                raise Stop(7, f"not the plan of {f}: {', '.join(bad)}; take another \"out\"")
+        note(self.d / "plan.json", x)
+
     def go(self):
         sha = hashlib.sha256(self.p["binary"].read_bytes()).hexdigest()
         if sha != self.p["binary_sha256"]:
             raise Stop(7, f"binary has checksum {sha}")
-        frozen = {k: str(v) if isinstance(v, pathlib.Path) else v for k, v in self.p.items()}
-        frozen["worlds"] = {k: str(v) for k, v in self.p["worlds"].items()}
-        frozen["bases"] = {k: hashlib.sha256(self.p[k].read_bytes()).hexdigest() for k in ("base_t42", "base_t21")}
-        f = self.d / "plan.json"
-        if f.exists() and json.loads(f.read_text()) != frozen:
-            raise Stop(7, f"the plan or a base case is not that of the first start ({f})")
-        note(f, frozen)
+        self.freeze()
         before, year = self.start_state()
         if self.job == "score":
             for _ in range(self.p["score_years"]):
                 year += 1
                 before = self.piece(year, before) / "restart"
             return self.say("all years done; nothing is read yet")
-        form = "gdd_a11" if self.job not in ("map", "forest", "desert") else self.p["tree_form_earth"]
+        form = "gdd_a11" if self.job not in EARTH else self.p["tree_form_earth"]
         pieces, seen = [], 0
         while True:
             year += 1
@@ -343,17 +384,17 @@ class Runner:
             if end:
                 np.save(self.d / "cover.npy", np.array(result))
                 note(self.d / "result.json", {"end": end, "year": year, "restart": str(before), "jumps": n, **log})
-                return self.say(f"{end.upper()} after {n} jumps; cover in {self.d / 'cover.npy'}; nothing is read yet")
+                return self.say(f"{end.upper()} after {n} jumps; score with tools/veg_compare.py --cover {self.d / 'cover.npy'}; nothing is read yet")
 
     def run(self):
         self.d.mkdir(parents=True, exist_ok=True)
-        lock = open(self.d / "lock", "w")
+        lock = self.lock = open(self.d / "lock", "w")  # the model holds it too: no second one beside it if this program is killed
         try:
             fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
         except OSError:
             print(f"{self.job} is at work already")
             return 8
-        for s in (signal.SIGTERM, signal.SIGINT, signal.SIGHUP):
+        for s in (signal.SIGTERM, signal.SIGINT):
             signal.signal(s, self.signal)
         (self.d / "pid").write_text(str(os.getpid()))
         try:
@@ -371,7 +412,7 @@ def main(a):
         print(__doc__)
         return 7
     try:
-        p = read_plan(a[1])
+        p = read_plan(a[1], a[2] if a[0] in ("case", "run") and len(a) > 2 else None)
         if a[0] == "check":
             for j in jobs(p):
                 make_case(p, j, 0.0, 365.25)
@@ -381,8 +422,8 @@ def main(a):
                 f = p["out"] / j / "done.txt"
                 if f.exists():
                     print(f"{Runner(p, j).seconds() / 3600:.1f} h  {f.read_text().splitlines()[-1]}")
-        elif len(a) < 3 or a[2] not in jobs(p):
-            raise Stop(7, f"JOB: one of {' '.join(jobs(p))}")
+        elif len(a) != {"case": 5, "run": 3}[a[0]]:
+            raise Stop(7, "see the usage at the top of this file")
         elif a[0] == "case":
             y, o = int(a[3]), orbit_days(p, a[2])
             pathlib.Path(a[4]).write_text(make_case(p, a[2], (y - 1) * o, y * o))

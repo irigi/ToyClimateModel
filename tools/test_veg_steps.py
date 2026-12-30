@@ -89,6 +89,30 @@ def test_cases(d):
         if "_" in job:
             assert c["surface"]["ocean"]["model"] == "slab" and c["surface"]["land"] == b["surface"]["land"]
             assert c["vegetation"]["tree_form"] == "gdd_a11" and c["vegetation"]["init"] == job.split("_")[1]
+    # late years: the day is written in full (10592.25, not 10592.2)
+    assert tomllib.loads(vs.make_case(plan, "map", 10227.0, 10592.25))["length"] == "10592.25day"
+    v = tomllib.loads(vs.make_case(plan, "map", 0.0, 365.25))["vegetation"]
+    assert v["max_iterations"] == 3 and v["tolerance"] < 1e-9
+    # a rule that can never end as done
+    p = json.loads((d / "plan.json").read_text())
+    for rule in ({"skip": 6, "max_jumps": 6, "min_years": 8}, {"skip": 2, "max_jumps": 5, "min_years": 8}):
+        (d / "bad.json").write_text(json.dumps({**p, "rule": {"name": "mean", "last_change": 1, "halves": 1, **rule}}))
+        try:
+            vs.read_plan(d / "bad.json")
+        except vs.Stop as e:
+            assert "never end" in str(e)
+        else:
+            raise AssertionError(rule)
+    # an open world stops only its own jobs
+    (d / "open.json").write_text(json.dumps({**p, "worlds": {"w": None}, "base_t21": None}))
+    vs.read_plan(d / "open.json", "map")
+    for job in ("w_forest", None):
+        try:
+            vs.read_plan(d / "open.json", job)
+        except vs.Stop as e:
+            assert "worlds.w" in str(e)
+        else:
+            raise AssertionError(job)
     # the plan of the repository is open, and says so
     try:
         vs.read_plan(ROOT / "cases/bench/pv/steps8to10.plan.json")
@@ -114,9 +138,24 @@ def test_last(d):
     a, b = (np.load(p / "restart/grid_veg_vegetated.npy") for p in (o / "y022", d / "out/score/y025"))
     assert (a == b).all()  # held
     p = json.loads(plan.read_text())
-    p["threads"] = 2
+    plan.write_text(json.dumps({**p, "threads": 2}))
+    assert run(plan, "map")[0] == 0  # threads change nothing
+    plan.write_text(json.dumps({**p, "rule": {"name": "last", "jumps": 3}}))
+    for job in ("map", "testworld_forest"):  # not the plan of the first start, nor of the other jobs
+        rc, out = run(plan, job)
+        assert rc == 7 and "rule" in out, out
+    # a map that did not settle is scored only on the owner's word
     plan.write_text(json.dumps(p))
-    assert run(plan, "map")[0] == 7  # another plan than at the first start
+    r["end"] = "not settled"
+    (o / "result.json").write_text(json.dumps(r))
+    assert run(plan, "score")[0] == 7
+    (o / "owner_said_score_it").touch()
+    assert run(plan, "score")[0] == 0
+    # a finished year whose files are cut is made again
+    f = o / "y022/restart/other.npy"
+    f.write_bytes(b"")
+    rc, out = run(plan, "map")
+    assert rc == 0 and "y022 is marked as done but is not whole" in out and "y021: start" not in out and f.stat().st_size > 0, out
 
 
 def test_mean(d):
@@ -138,7 +177,7 @@ def test_mean(d):
     assert (np.load(o / "y009/restart/grid_veg_tree.npy") == np.load(o / "y008/restart_mean/grid_veg_tree.npy")).all()
     # a rule that can't be met ends as not settled
     p = json.loads(plan.read_text())
-    p["rule"]["last_change"], p["rule"]["max_jumps"], p["out"] = 0.0, 4, str(d / "out2")
+    p["rule"]["last_change"], p["rule"]["max_jumps"], p["out"] = 0.0, 5, str(d / "out2")
     plan.write_text(json.dumps(p))
     rc, out = run(plan, "testworld_desert")
     assert rc == 0 and json.loads((d / "out2/testworld_desert/result.json").read_text())["end"] == "not settled", out
@@ -160,6 +199,18 @@ def test_stops(d):
     (o / "y018").mkdir(exist_ok=True)
     rc, out = run(plan, "forest")
     assert rc == 0 and "y017: start" not in out and len(list(o.glob("y018.*.seconds"))) == 2 and list(o.glob("y018.unfinished_*")), out
+    # killed hard: the model at work keeps the lock, so no second one starts beside it
+    q = subprocess.Popen([sys.executable, ROOT / "tools/veg_steps.py", "run", plan, "testworld_desert"], stdout=subprocess.DEVNULL,
+                         env={**os.environ, "FAKE_SLEEP": "3"})
+    w = d / "out/testworld_desert"
+    while not list(w.glob("y001.log")):
+        time.sleep(0.05)
+    time.sleep(0.3)
+    q.kill()
+    q.wait()
+    assert run(plan, "testworld_desert")[0] == 8
+    time.sleep(3.5)
+    assert run(plan, "testworld_desert")[0] == 0
     # the model's own stop is a result and is not tried again
     rc, out = run(plan, "desert", FAKE_FAIL="y018")
     assert rc == 1 and "STOPPED ITSELF" in out, out
