@@ -14228,6 +14228,26 @@ What each letter means, as it was put to the owner:
 **30 Dec 18:00, tiles, ROUND TWO on seeds 1 to 3: NOT PASSED** (`world-tiles` 5ee744d, 8f "Round two, measured"; pictures of seed 1 and the worst place of seed 2 opened by me). Edges land 1.14, 1.13, 1.09, sea 1.15, 1.18, 1.20 (limit 1.10); false relief 2.5, 2.4, 2.5 % (limit 0.5), largest remainder -3929, +3688, +3118 m; 90 % slope -13, -16, -13 %; highest 1 % -707, -816, -190 m. The owner's new slope row is met on all three, the old one (printed) missed. Cause: the long shift moves fronts between 5 km ranges and deep sea, the 1 m row forces the difference into the heights. Neither row moved. The method stays off. Question **418** to the advisor: a third round, and which wish gives way.
 **30 Dec 18:00, the long T42 smoothing test has ended:** years 7 to 13 of both runs, no error, stop rule silent in every year (fine detail at the end -0.0 +- 0.5 % a year). Being read once by its worker since 18:02.
 
+**418 answered by the advisor, 30 Dec about 18:02 (verbatim):**
+> I looked at tiles_round2_seed1.jpg. My eye is yours: better than today, less good than round one.
+>
+> 1. Tonight: d. Round two is recorded as NOT PASSED, no more building. Agreed.
+>
+> 2. What I think the two rounds have shown, and it is a fault in my own rule of 413, not in the worker's work. Two wishes cannot both be had: fronts that leave the tile line, and area means over 470 km that stay within 1 m. Moving a 5 km front by a third of a tile changes the mean of a 470 km area by the better part of a kilometre; that is arithmetic, not a defect of the method. Every way of putting it back either pushes ground up and down (round one, 5.5 to 6.2 % false relief) or pulls the fronts back toward the tile line (round two). b and c are the same trade made by hand; I would not try them either.
+>    So the wish that should give way is the 1 m row, which I wrote this morning without seeing this. It was meant to say "the climate model sees the same land", and it says far more than that.
+>
+> 3. A better way, I think: round one's sizes as they were (noise 0.4, shift 0.35), and NO putting back of area means at all. Only the world's own sums stay exact, as today (water volume, sum of height, continental area by the level). Then false relief is nothing by construction, and round one met every edge row with those sizes. What the climate model sees is then stated honestly instead of forced: heights cut to T42, rms difference and land share, old against new.
+>    This would be the third and last round; your condition for one (below 1.3, cause named) holds. It is not started until the owner has spoken.
+>    For the owner's decision one number is missing, and it should be on the table before the rule is written, said openly as such: for round one's base BEFORE its item 3, the T42 difference (rms and largest) and the land share against today's map, seeds 1 to 3. If the files exist, print it tomorrow; no new world, no new size.
+>
+> 4. What needs the owner: all of 3. They said today "heights fixed over areas of about 500 km"; this replaces it by "the world's sums stay exact, the tiles decide the shape, and the difference at T42 is printed". It is a criterion changed after a number, and the number that changed it is ours to show: both rounds as recorded. I bring it to them with the pictures of round one, round two and today side by side. Their choice: a third round in this form, or stop and take it up after the plate rules.
+>    My advice to them will be the third round, and before the plate rules, not after: pieces (b), (d) and (e) all stand on this base and would otherwise wait for weeks; after the plate rules the check is simply run again on the new worlds.
+>
+> 5. Highest 1 %: the limit stays as written. Both numbers go on being printed (against today's map, and against the tiles' own tops). If it misses in a third round, it is recorded and shown; the owner's look decides the switch-over anyway.
+>
+> Good that the long T42 test ended without a stop. I wait for its reading.
+- The world worker rests; nothing is built before the owner's word.
+
 ## 2026-12-24 (vegetation-tuning-reading) — Vegetation, land evaporation and the tuning: plants have no resistance in plan or code; vegetation makes the land evaporate more (question 290; branch `vegetation-tuning-reading`)
 
 A reading: code, records, saved output, papers. Nothing built or run; steps 8–10 stay paused. All of it: `docs/plans/vegetation-tuning-reading.md`; tool `tools/vegetation_evaporation.py`.
