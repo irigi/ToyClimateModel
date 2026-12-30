@@ -3,6 +3,7 @@
 Exit code 3: a setting or stop rule is broken; any other code but 0: the check itself failed, nothing is said about the run.
 
   item1_p98_check.py case NEW.toml OLD.toml       the case files differ in tau_q and in output keys only
+  item1_p98_check.py steady DIR1 ... DIR5         the five blocks' two halves within 0.3 K in the planet's T_s; exit code 4 if not
   item1_p98_check.py run DIR CONTROL [short]      settings as the program read them, key by key against the control;
                                                   the constant in DIR's own restart; stop rules (not with `short`)
 """
@@ -54,6 +55,18 @@ def stop_rules(d):
     return x[0] <= 0.8 and x[1] <= 0.01 and x[2] <= 0.3 and x[3] <= 300
 
 
+def steady(dirs):
+    """True if T_s of the two halves of five blocks (500 daily rows, days from the folder names) differs by 0.3 K at most."""
+    end = int(dirs[-1].name[1:])
+    x = np.concatenate([np.atleast_1d(np.genfromtxt(d / "diagnostics.csv", delimiter=",", names=True)[["time_s", "ts"]]) for d in dirs])
+    day = x["time_s"] / 86400
+    if len(day) != 500 or np.abs(day - np.arange(end - 499, end + 1)).max() > 0.01:
+        raise ValueError(f"daily rows of days {end - 500}-{end}: {len(day)}, from {day[0]:.2f} to {day[-1]:.2f}")
+    d = x["ts"][250:].mean() - x["ts"][:250].mean()
+    print(f"days {end - 500}-{end}: T_s of the two halves differs by {d:+.2f} K (limit 0.3)")
+    return bool(abs(d) <= 0.3)
+
+
 def main(a):
     if a[:1] == ["case"] and len(a) == 3:
         report(*(tomllib.loads(Path(p).read_text()) for p in a[1:]), "case files")
@@ -64,6 +77,9 @@ def main(a):
         report(load(d / "restart/restart.json"), load(ctl / "restart/restart.json"), "restart written")
         if len(a) == 3 and not stop_rules(d):
             raise Broken("a stop rule is broken")
+    elif a[:1] == ["steady"] and len(a) == 6:
+        if not steady([Path(p) for p in a[1:]]):
+            raise SystemExit(4)
     else:
         raise SystemExit(__doc__)
 

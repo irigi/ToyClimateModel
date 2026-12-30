@@ -14678,6 +14678,7 @@ A calculation by hand brings the dark side of the slowly turning planet most of 
 - Stop, resume, a second start, an outside kill, a failing check, a program error and a broken rule were exercised on a stand-in program that copies saved output, not on the model.
 - `/code-review medium`: two findings, both fixed (a check that could not run marked a good block as broken; a program error was silently run again).
 - **Known before the start:** the limit "halves of the last 500 days within 0.3 K" is missed by chance: in the old runs 15 % (T21) and 7 % (T42) of all 500-day windows after day 500 differ by more (spread 0.20 and 0.18 K). The limit stays as written.
+- **Rule added at 23:32 by the coordinator, before the start:** if only that limit fails at T42, the run goes on once by 500 days and those are read; failing again means "not read"; T21 is not extended (section 6.1). Runner and reader do it, tried on the stand-in program (steady, extended, stopped and resumed, failed twice, stop rule broken in the extension); no model run.
 
 **B. The other planet cases (items 2 to 9, Ben 1, Hab 1, columns):** table in `docs/papers/published-versions.md`. No constant differs between the version we used and the published one, so **item 2's MET does not rest on a preprint's number.** Item 7 could only be compared with the accepted manuscript. Read only; no case changed.
 

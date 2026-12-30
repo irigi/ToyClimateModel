@@ -122,6 +122,7 @@ From the restart of day 4000 (`ms10_fast_paper_t21`, `ms10_fast_paper_t42`; the 
 - Beside it, no limit: night minimum ("not judged"), equatorial wind against -7.1 m/s, outgoing longwave against the final Fig. 1, planet's T_s. T21 is printed beside it and decides nothing.
 - *If the pole stays cold though the rest of the night fits*, the miss is truly polar, and the grid (C2) is the next candidate.
 - **Not read** if the largest Courant number passes 0.8 (a warmer planet has stronger winds), the closure passes 0.3 W/m2, the program ends non-zero, or T_s of the two halves of the last 500 days differs by more than 0.3 K. Stop if the planet's mean T_s passes 300 K (more vapour, more trapping: a runaway is possible with this formula; guess).
+- **Added 2026-12-30, 23:32, by the coordinator, before the start and before any number:** in old runs the 0.3 K limit fails by weather alone in 7 % (T42) and 15 % (T21) of the windows. If ONLY this limit fails at T42, the run goes on **once** by 500 days (days 5000-5500) and those 500 days are read, with the same limits. If it fails again: "not read". T21 is not extended. The runner does this by itself; the reader names the window it used.
 - Expected (guess): night warmer by about 10 K; the pole warmer, by how much I do not know.
 
 ### 6.2 If a verdict is wanted later

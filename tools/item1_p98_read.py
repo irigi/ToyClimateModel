@@ -3,7 +3,7 @@
 
   tools/item1_p98_read.py OUT/item1_p98 CONTROL_T42 CONTROL_T21 PAPER_ARXIV.pdf
 
-T42 counts: ring (80-90 degrees, both hemispheres) T_s of days 4500-5000 in five blocks less the control's five blocks (days 4000-4500),
+T42 counts: ring (80-90 degrees, both hemispheres) T_s of days 4500-5000 (or once 5000-5500, section 6.1) in five blocks less the control's five blocks (days 4000-4500),
 se in quadrature, significant beyond 2.8 se; and our T_s less the paper's along the lines of Fig. 1, night below 70 degrees, within
 5 K. T21 beside it, without a word. No verdict on item 1. A run is not read if a rule of section 6.1 is broken.
 """
@@ -14,9 +14,7 @@ from pathlib import Path
 import numpy as np
 
 from item1_fig1 import contours, sample, zones
-from item1_p98_check import Broken, compare, stop_rules
-
-DAYS = [4600, 4700, 4800, 4900, 5000]
+from item1_p98_check import Broken, compare, steady, stop_rules
 
 
 def word(d, se, night):
@@ -63,8 +61,8 @@ def se(x):
     return float(np.std(x, ddof=1) / np.sqrt(len(x))) if len(x) > 1 else float("nan")
 
 
-def usable(dirs, control):
-    """Every block finished, checked, with the one changed setting, and the last 500 days steady."""
+def finished(dirs, control):
+    """Every block finished and checked, with the one changed setting and no stop rule broken."""
     for d in dirs:
         if not (d / "OK").exists() or (d / "BROKEN").exists():
             raise Broken(f"{d}: not a finished, checked block; the run is not read")
@@ -73,14 +71,23 @@ def usable(dirs, control):
         compare(cfg(d, "restart/restart.json"), cfg(control, "restart/restart.json"))
         if not stop_rules(d):
             raise Broken(f"{d}: a stop rule is broken; the run is not read")
-    x = np.concatenate([np.genfromtxt(d / "diagnostics.csv", delimiter=",", names=True)[["time_s", "ts"]] for d in dirs[5:]])
-    day, ts = x["time_s"] / 86400, x["ts"]
-    if len(ts) != 500 or not (abs(day[0] - 4501) < 0.01 and abs(day[-1] - 5000) < 0.01):
-        raise Broken(f"daily rows of days 4500-5000: {len(ts)}, from {day[0]:.2f} to {day[-1]:.2f}")
-    drift = ts[250:].mean() - ts[:250].mean()
-    print(f"T_s of the two halves of the last 500 days differs by {drift:+.2f} K (limit 0.3)")
-    if abs(drift) > 0.3:
-        raise Broken("not steady; the run is not read")
+
+
+def window(root, control, longer):
+    """The five blocks to read: days 4500-5000, or once 5000-5500 (T42 only) if just the 0.3 K limit fails."""
+    dirs = [root / f"b{e}" for e in range(4100, 5501, 100)]
+    finished(dirs[:10], control)
+    if steady(dirs[5:10]):
+        return dirs[5:10]
+    if not longer:
+        raise Broken("not steady; T21 is not extended; the run is not read")
+    if not dirs[10].exists():
+        raise Broken("not steady; the 500 days more of section 6.1 are not run yet")
+    finished(dirs[10:], control)
+    if steady(dirs[10:]):
+        print("READ OVER DAYS 5000-5500, after the one extension of section 6.1")
+        return dirs[10:]
+    raise Broken("not steady after the extension either; the run is not read")
 
 
 def lines(r, pts):
@@ -96,14 +103,13 @@ def main(out, c42, c21, pdf):
     if [p.name for p in ctl42] != ["b4100", "b4200", "b4300", "b4400", "b4500"]:
         raise SystemExit(f"{c42}: not the control's five blocks")
     for g, control in (("t42", ctl42), ("t21", [Path(c21)])):
-        dirs = [Path(out) / f"ms10_fast_p98_{g}" / f"b{e}" for e in range(4100, 5001, 100)]
         print(f"\n== {g}" + (" (beside it, decides nothing)" if g == "t21" else ""))
         try:
-            usable(dirs, control[-1])
-        except (Broken, OSError) as e:
+            dirs = window(Path(out) / f"ms10_fast_p98_{g}", control[-1], g == "t42")
+        except (Broken, OSError, ValueError) as e:
             print(f"NOT READ: {e}")
             continue
-        new, old = Run(dirs[5:]), Run(control)
+        new, old = Run(dirs), Run(control)
         a, b = (r.ring(r.each("mean_ts")) for r in (new, old))
         d, s = a.mean() - b.mean(), float(np.hypot(se(a), se(b)))
         la, lb = lines(new, pts), lines(old, pts)
