@@ -14742,3 +14742,12 @@ Without `--fine` nothing changes. Worlds made before can be made again with one 
 - **Review of the whole branch, two findings, both mended:** a world of little land could be raised far, or lose all its land, without a word: a factor on the land heights beyond 15 % or a missed volume is now printed and stands in `world.json`; a history of 12 cells is refused with an error instead of a crash.
   Seed 1 with `--land 0.1` (measured): factor 1.104, no warning. The mends were not reviewed again.
 - **Next:** the coast specks, then the plains; the lift of the land with the sea level (step d).
+
+## 2026-12-30 (coast-specks) — P10 G2: coast specks and frayed teeth: count, cause, form and limits written; nothing built (branch `coast-specks`, on `world-tiles`)
+
+**In plain words:** we now have a count for small islands, ponds and frayed teeth along coasts, the same for Earth and for our worlds. Our coasts have 1.4 to 3.3 times too many. The cause is the fine bumpiness added everywhere: near sea level it is about three times stronger than on Earth, so it pushes land under water and sea floor above it. The plan is to use Earth's own measured strength there.
+
+- **Tool:** `tools/g2_coast_specks.py`, reviewed (medium): three findings in the count (teeth of one pixel missed, slanting inlets cut into ponds, small pieces borrowing "wide" from the other coast) and two in the text, all mended before any limit was handed over; eleven made shapes as wanted. The mends were not reviewed again.
+- **Per 1000 km of coast, seeds 1 / 2 / 3 against Earth:** islets 0.72 / 0.99 / 1.00 (0.45), teeth 3.16 / 4.31 / 3.59 (1.91), ponds 0.28 / 0.67 / 0.35 (0.20), notches 3.25 / 4.21 / 3.55 (1.89).
+- **Texture near sea level (Earth's map):** 159 to 215 m rms between −200 and +200 m; Earth away from steps 53 to 90 m.
+- **Waits:** form and limits, `docs/plans/p10-g2-relief.md`, section 8g, for the coordinator's yes.

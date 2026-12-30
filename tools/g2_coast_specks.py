@@ -6,18 +6,20 @@ worlds compare (docs/plans/p10-g2-relief.md, section 8g; the words below are fix
       MAP: heights [m] on an equirectangular grid, row 0 north (relief.npy, etopo_q.npy, ...). Sea level is 0.
   tools/g2_coast_specks.py --boxes [...]
       The same for the six boxes of 60 degrees of longitude each: the scatter within one world.
+  tools/g2_coast_specks.py --shapes
+      Made shapes with known counts (a test of this tool).
   tools/g2_coast_specks.py --amplitude EARTH CELLS NEW
       How rough Earth is by height near sea level: root mean square of ETOPO minus the raster of the cell means, on
       continental crust, everywhere and only away from steps (the cell and its neighbours differ by less than STEP m), and
       of the texture of NEW there. EARTH: folder of `world earth-moment`; CELLS and NEW: its remaps without and with
       --centres.
 
-Wide land: land pixels within R + REACH of a land pixel that is farther than R from any sea pixel (R half the width, 40 km;
-REACH 28 km, one pixel of 0.25 degrees at the equator, so that a straight coast and a square corner are wide). Thin land is
-the rest of the land. The same for the sea. All distances are great-circle ones between pixel centres.
-- islet: a piece of land (sides and corners) without wide land, at most NEAR km from wide land;
+Core land: farther than R from any sea pixel (R half the width, 40 km). Wide land: within R + REACH of core land of the same
+piece (REACH 10 km, so that a square corner is wide; a tooth one pixel long, 28 km, is not). Thin land is the rest. The same
+for the sea. All distances are great-circle ones between pixel centres; pixels join over sides and corners, land and sea.
+- islet: a piece of land without core land, at most NEAR km from wide land;
 - tooth: a piece of thin land that touches wide land;
-- pond: a piece of sea (sides only) without wide sea, at most NEAR km from wide sea;
+- pond: a piece of sea without core sea, at most NEAR km from wide sea;
 - notch: a piece of thin sea that touches wide sea.
 Farther pieces are counted apart ("far"). Everything between 60 S and 60 N; a piece is counted where its middle lies.
 Rates are per length of the SMOOTH coast: the pixel sides around the places where a Gaussian mean (SMOOTH km) of the land mask
@@ -35,7 +37,7 @@ from scipy.spatial import cKDTree
 KM = 6371.0
 STEP = 500.0
 HEIGHTS = [-2000, -1000, -500, -200, -100, -50, 0, 50, 100, 200, 300, 500, 750, 1000, 1500, 2000, 3000]
-WIDTH, REACH, NEAR, SMOOTH, LAT = 80.0, 28.0, 300.0, 100.0, 60.0
+WIDTH, REACH, NEAR, SMOOTH, LAT = 80.0, 10.0, 300.0, 100.0, 60.0
 
 
 def points(nlat):
@@ -53,14 +55,20 @@ def distance(p, of, to, most):
     return d
 
 
-def wide(p, side, half):
-    d = distance(p, side, ~side, half)
-    return side & np.isfinite(distance(p, side, side & ~np.isfinite(d), half + REACH))
+def wide(p, side, lab, half):
+    """The wide part of `side`, whose pieces are `lab`: near a core pixel of the same piece (one of the 16 nearest)."""
+    core = side & ~np.isfinite(distance(p, side, ~side, half))
+    out = np.zeros(side.shape, bool)
+    if core.any():
+        far, at = cKDTree(p[core]).query(p[side], 16, distance_upper_bound=2 * np.sin((half + REACH) / KM / 2))
+        mine = np.append(lab[core], -1)[at]  # -1: none that near
+        out[side] = (np.isfinite(far) & (mine == lab[side][:, None])).any(1)
+    return out
 
 
-def pieces(mask, corners):
-    """Labels of the connected pieces, joined round the globe."""
-    lab, n = ndimage.label(mask, np.ones((3, 3)) if corners else None)
+def pieces(mask):
+    """Labels of the pieces connected over sides and corners, joined round the globe."""
+    lab, n = ndimage.label(mask, np.ones((3, 3)))
     root = np.arange(n + 1)
 
     def find(a):
@@ -70,26 +78,18 @@ def pieces(mask, corners):
 
     rows = lab.shape[0]
     for i in range(rows):
-        for k in (-1, 0, 1) if corners else (0,):
+        for k in (-1, 0, 1):
             if 0 <= i + k < rows and lab[i, 0] and lab[i + k, -1]:
                 a, b = find(lab[i, 0]), find(lab[i + k, -1])
                 root[max(a, b)] = min(a, b)
     return np.array([find(a) for a in range(n + 1)])[lab], n
 
 
-def grown(mask):
-    m = np.pad(mask, ((0, 0), (1, 1)), mode="wrap")
-    return ndimage.binary_dilation(m, np.ones((3, 3)))[:, 1:-1]
-
-
-def features(p, side, broad, corners):
-    """The pieces without wide pixels, and the thin pieces that touch wide ones: lists of (mask labels, ids)."""
-    lab, n = pieces(side, corners)
+def features(side, lab, n, broad):
+    """The pieces without wide pixels, and the thin pieces of the others: two maps of labels."""
     has = np.zeros(n + 1, bool)
     has[np.unique(lab[broad])] = True
-    alone = np.where(side & ~has[lab], lab, 0)
-    thin, m = pieces(side & ~broad & has[lab], corners)
-    return alone, thin
+    return np.where(side & ~has[lab], lab, 0), pieces(side & ~broad & has[lab])[0]
 
 
 def middle(p, lab, area, extra=None):
@@ -135,10 +135,11 @@ def count(z, width=WIDTH):
     s = np.sin(np.radians(90 - np.arange(nlat + 1) * 180 / nlat))
     area = np.repeat(((s[:-1] - s[1:]) * np.pi / nlat * KM**2)[:, None], 2 * nlat, 1)
     out = {}
-    broad = {True: wide(p, land, width / 2), False: wide(p, ~land, width / 2)}
     for side, alone, thin in ((True, "islets", "teeth"), (False, "ponds", "notches")):
-        a, t = features(p, land == side, broad[side], corners=side)
-        d = distance(p, a > 0, broad[side], NEAR)
+        lab, n = pieces(land == side)
+        broad = wide(p, land == side, lab, width / 2)
+        a, t = features(land == side, lab, n, broad)
+        d = distance(p, a > 0, broad, NEAR)
         out[alone], out[thin] = middle(p, a, area, d), middle(p, t, area)
     return out, coast(smooth(land) > 0.5), coast(land)
 
@@ -157,6 +158,36 @@ def rates(found, length, own, west=0.0, east=360.0):
                          one_pixel=int((near & (pixels == 1)).sum()),
                          area_per_km=float(area[near].sum()) / max(km, 1.0), far=int((k & ~near).sum()))
     return out
+
+
+def shapes():
+    lat, lon = np.meshgrid(90 - (np.arange(720) + 0.5) / 4, (np.arange(1440) + 0.5) / 4, indexing="ij")
+    box = (abs(lat) < 20) & (lon > 40) & (lon < 120)
+    row, east = (lat > 5) & (lat < 5.25), lambda a, b: (lon > a) & (lon < b)
+    c = np.array([np.cos(np.radians(40)), 0.0, np.sin(np.radians(40))])
+    inlet = box.copy()
+    for k in range(12):
+        inlet[row_at(lat, 5 + k / 4) & east(119.75 - k / 4, 120 - k / 4)] = False
+    comb = east(120, 120.25) & (abs(lat) < 20)
+    # islets, teeth, ponds, notches
+    for name, land, want in (
+            ("box", box, (0, 0, 0, 0)), ("sea box", ~box, (0, 0, 0, 0)),
+            ("box over 0 E", (abs(lat) < 20) & ((lon > 320) | (lon < 40)), (0, 0, 0, 0)),
+            ("disc at 40 N", points(720) @ c > np.cos(np.radians(15)), (0, 0, 0, 0)),
+            ("20 teeth of one pixel", box | (comb & (np.floor(lat * 4) % 8 == 0)), (0, 20, 0, 0)),
+            ("comb of one pixel", box | (comb & (np.floor(lat * 4) % 2 == 0)), (0, 80, 0, 79)),
+            ("islet", box | (row & east(122, 122.5)), (1, 0, 0, 0)), ("far islet", box | (row & east(150, 150.5)), (0, 0, 0, 0)),
+            ("pond", box & ~(row & east(118, 118.5)), (0, 0, 1, 0)), ("notch", box & ~(row & east(119.75, 120)), (0, 0, 0, 1)),
+            ("diagonal inlet", inlet, (0, 1, 0, 1))):
+        found, length, own = count(np.where(land, 100.0, -100.0))
+        have = rates(found, length, own)
+        have = tuple(have[k]["number"] for k in ("islets", "teeth", "ponds", "notches"))
+        print(name, have, "as wanted" if have == want else f"WRONG, wanted {want}")
+        assert have == want
+
+
+def row_at(lat, south):
+    return (lat > south) & (lat < south + 0.25)
 
 
 def amplitude(earth, cells, new):
@@ -188,7 +219,10 @@ def main():
     ap.add_argument("--width", type=float, default=WIDTH)
     ap.add_argument("--boxes", action="store_true")
     ap.add_argument("--amplitude", nargs=3, metavar=("EARTH", "CELLS", "NEW"))
+    ap.add_argument("--shapes", action="store_true")
     a = ap.parse_args()
+    if a.shapes:
+        return shapes()
     if a.amplitude:
         return amplitude(*a.amplitude)
     if not a.maps:
@@ -204,7 +238,7 @@ def main():
         res[f] = parts
         for name, r in parts.items():
             print(f"{'/'.join(pathlib.Path(f).parts[-3:])} {name}: coast {r['coast_km']:.0f} km, winding {r['winding']:.2f}; " + "; ".join(
-                f"{k} {r[k]['number']} ({r[k]['per_1000_km']:.2f} per 1000 km, {r[k]['one_pixel']} of one pixel, "
+                f"{k} {r[k]['number']} ({r[k]['per_1000_km']:.3f} per 1000 km, {r[k]['one_pixel']} of one pixel, "
                 f"{r[k]['area_per_km']:.2f} km2 per km, far {r[k]['far']})" for k in ("islets", "teeth", "ponds", "notches")))
     if a.json:
         pathlib.Path(a.json).write_text(json.dumps(res, indent=1) + "\n")
