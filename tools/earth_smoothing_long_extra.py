@@ -71,7 +71,11 @@ def targets(what):
     for q in (a, b):
         one.append([])
         for p in q:
-            s = ps.score(p)
+            save, np.save = np.save, lambda *a, **k: None  # the scorecard would write its class map into the run
+            try:
+                s = ps.score(p)
+            finally:
+                np.save = save
             m = json.loads((p / "meta.json").read_text())["config"]
             t1 = lo.health(p)["model_day"]
             d = cw.read(p, t1 - 365.25, t1, masks)
@@ -87,10 +91,10 @@ def targets(what):
     print()
     table([(k, w, 2, 0.0) for k, w in words.items()] + [("trop", "net cloud effect 20S-20N, W m-2", 1, None), ("low N", "winter low cloud, sea 40-60N", 3, 0.497), ("low S", "the same, 40-60S", 3, 0.584),
           ("rh N", "winter humidity, sea 40-60N", 3, 0.802), ("rh S", "the same, 40-60S", 3, 0.819), ("had N", "Hadley cell, north, 1e10 kg/s", 2, 6.236), ("had S", "Hadley cell, south", 2, 8.158),
-          ("map", "rain map, correlation", 3, 1.0), ("zonal", "rain by latitude, correlation", 3, 1.0),
-          ("e4n", "E4n liquid water, corrected comparison, largest of five", 2, 0.0), *((r, f"   E4n, {r}", 2, 0.0) for r in cw.REG)], *one, names)
+          ("map", "rain map, correlation", 3, 1.0), ("zonal", "rain by latitude, correlation", 3, 1.0)], *one, names)
     for n, q in zip(names, one):
-        print(f"\nE4n verdicts, {n}: {', '.join(v['verdict'] for v in q)} (limit 1); rows of P5 passed: {', '.join(str(v['p5']) for v in q)}")
+        print(f"\n{n}: rows of P5 passed: {', '.join(str(v['p5']) for v in q)}\n  E4n, limit 1, by year; each run by itself, runs are not ranked (cloud-water-limit.md, section 8): " + "; ".join(f"{v['e4n']:.2f} {v['verdict']}" for v in q))
+        print("  mean by region: " + "; ".join(f"{r} {np.mean([v[r] for v in q]):.2f}" for r in cw.REG))
 
 
 def sheet(what):
@@ -103,21 +107,37 @@ def sheet(what):
     table([(k, k, digits(k), seen(k)) for k in keys], *r, names)
 
 
+def at(x, ps, sig, level):
+    """[month, level of the model, lat, lon] -> [month, lat, lon] on a pressure [Pa], linear in ln p."""
+    lp, p = np.log(sig[None, :, None, None] * ps[:, None]), np.log(level)
+    k = np.clip((lp < p).sum(1, keepdims=True), 1, len(sig) - 1)
+    f = lambda z, q: np.take_along_axis(z, q, 1)[:, 0]  # noqa: E731
+    w = (p - f(lp, k - 1)) / (f(lp, k) - f(lp, k - 1))
+    return f(x, k - 1) * (1 - w) + f(x, k) * w
+
+
 def polar(what):
-    """Zonal and seasonal means of the monthly maps; no reference beside it."""
+    """Seasonal means on pressure levels, over the cells whose lowest level lies below that pressure in every month of every run; no reference beside it."""
     a, b, names = years(what)
     ls, sc = lo.ls, lo.ls.sc
     season = {"DJF": list(sc.DJF), "JJA": list(sc.JJA)}
     box = {"70-90N": ls.LAT >= 70, "70-90S": ls.LAT <= -70, "50-70N": (ls.LAT >= 50) & (ls.LAT < 70), "50-70S": (ls.LAT <= -50) & (ls.LAT > -70), "20S-20N": abs(ls.LAT) <= 20}
-    levels = {"near 100 hPa": 0.1, "near 250 hPa": 0.25, "near 500 hPa": 0.5}
+    get = lambda p, n: np.load(p / f"climatology/monthly_{n}.npy").astype(float)  # noqa: E731
+    sig = np.array(json.loads((a[0] / "meta.json").read_text())["sigma"])
+    ps = {p: get(p, "ps") for p in (*a, *b)}
+    low = np.min([x.min(0) for x in ps.values()], 0) * sig[-1]
     out = []
     for q in (a, b):
         out.append([])
         for p in q:
-            m = {n: np.load(p / f"climatology/monthly_{n}.npy").astype(float) for n in ("t", "tas", "t850")}
-            sig = np.array(json.loads((p / "meta.json").read_text())["sigma"])
-            f = {n: m["t"][:, abs(sig - s).argmin()] for n, s in levels.items()} | {"850 hPa": m["t850"], "2 m": m["tas"]}
-            out[-1].append({f"{n}, {z}, {s}": ls.gm(x[ms], np.broadcast_to(k[:, None], x[ms].shape).astype(float)) for n, x in f.items() for z, k in box.items() for s, ms in season.items()})
+            t, d = get(p, "t"), {}
+            for n, x, good in [(f"{h} hPa", at(t, ps[p], sig, 100.0 * h), low > 100.0 * h) for h in (100, 250, 500, 850)] + [("2 m", get(p, "tas"), low > 0)]:
+                for z, k in box.items():
+                    m = k[:, None] & good
+                    if (ls.W * m).sum() < 0.8 * (ls.W * k[:, None] * np.ones(m.shape)).sum():  # 850 hPa lies inside Antarctica
+                        continue
+                    d |= {f"{n}, {z}, {s}": ls.gm(x[ms], np.broadcast_to(m, x[ms].shape).astype(float)) for s, ms in season.items()}
+            out[-1].append(d)
     table([(k, k, 2, None) for k in out[0][0]], *out, names)
 
 
