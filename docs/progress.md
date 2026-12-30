@@ -13314,6 +13314,19 @@ Only the text of item 4 in SPEC.md changed; no other criterion, no code, no run,
 
 **In plain words.** We compare how the wind blows on three planets that always show the same side to their star. The scientific papers disagree on the details, so the rule asks only for what they share: the wind blows eastward over the equator, it gets stronger the faster the planet turns, and on the middle planet it is not stronger than 59 m/s. For the fastest planet no paper gives an upper number, so there is none here either.
 
+### 2026-12-30 — Vegetation against a fixed climate, V1 to V3: the deserts return with evaporating rain, the rule can do it, the map only trembles with the weather (branch `vegetation-side-line`)
+
+Allowed by the owner on 30 December. Text with limits committed before the first number (0e9e09c), results there: `docs/plans/vegetation-fixed-climate.md`. Tool `tools/veg_fixed_climate.py`. No model run, no default, criterion or verdict changed. **All model numbers: untuned Earth, plants without effect on the climate.**
+
+- **Test of the tool passed:** the six saved maps of the coupled runs repeat to 2e-16; by monthly means 99.2 % of the land in the same class.
+- **V1, limits met ("they return"):** desert found 10.9 → **74.8 %** of the reference's, 81 % of the model's in the right place, desert share 1.6 → 10.9 % (reference 11.7), score 61.0 → 68.2 %. Carries: smooth sea surface and 3a. The 12 h and 2.4 h years without 3a have no deserts (2 to 3 % found). The Sahara is too dry now (35 mm a year, observed 54); inner Asia stays without desert.
+- **V2 ("the rule can do it"):** with the observed climate 74.1 % score, 58.3 % found. The rain decides, not the temperature. Too much forest is mostly the rule's (61 % against 44 with the real climate).
+- **V3 ("weather alone"):** two-year means of unchanged plants differ by 0.056 of the land mean, the coupled jumps by 0.049 to 0.056; ratio 1.07. It falls with the root of the years. The rule "largest change < 0.01" can't be met. A stopping rule is proposed in the plan; the owner's.
+- **Figure** `docs/figures/PV/fixed_climate_deserts.png`, opened, described in the plan.
+- **Not done:** V4 and V5.
+
+**In plain words.** The missing deserts of December came from too much rain. With the repaired rain the Sahara is a desert again. The plant rule is good enough for a fair map, with too much forest. And the December map had settled as far as two-year means allow; the rest was weather.
+
 ## Open questions for the owner
 
 294. **What is "the strength of the trigger as in the source" inside our convection, and is it still wanted?** (`docs/plans/convection-trigger.md`; entries "2026-12-25 (convection-trigger)".) **Decided 2026-12-25 by the advisor in the owner's place: the repair is NOT built, no form R1 to R3, no rule.** Reason: in the cloudy column the upper layer closes the trigger, and for that layer the source has an on/off too. **Read since (section 7, no switch proposed):** with the trigger off the cloudy column loses 105 W/m² of sunlight, and the convective cloud carries all of it; without that cloud nothing is lost (+9). Two published candidates are listed with their risks: a cover linear in the strength of convection (GA8), a slower boundary layer in convection (Betts & Miller 1993). **Decided 2026-12-25 (advisor in the owner's place): no repair now, neither of the two; "showers and convective cloud" goes to the owner with the tuning decision.** **Size on the globe (section 8, 60 days without the trigger):** convective cloud takes −14 W/m² of sunlight, the other clouds give +14 to +16 back; net −0.9 ± 1.4 and −0.5 ± 0.8 at 15 and 7.5 min, within chance. Convective rain 0.5 → 2.1 mm/day. Showers become hours long but still shorten with the time step.

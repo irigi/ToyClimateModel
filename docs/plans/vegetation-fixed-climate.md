@@ -68,3 +68,70 @@ Then, for a proposal only:
 *Weak points, known beforehand:* the fixed-cover years have bare land and other repairs than the coupled run; the monthly rain is a mean of six-hourly values, which adds noise of its own (measured by test 2 and printed beside the weather); six pairs of two runs are few.
 
 **A new stopping rule is only proposed. It is the owner's.**
+
+---
+
+# Results (30 December, each part read once, limits above unchanged)
+
+**In plain words.** The deserts come back. With rain that dries on its way down, the model's plant rule paints the Sahara and most of Arabia as desert; without it both were grass. The rule itself is good enough: with the real climate it agrees with the map of natural vegetation on 74 % of the land. It draws too much forest even then. And the map of 22 December did not "fail to settle": it had arrived and only trembled with the weather, because two years are too short a mean. All model numbers are from the untuned Earth, and the plants could not act back on the climate.
+
+**Test: passed.** The six saved maps repeat to 2e-16. By monthly means, jump 4: land mean of the difference 0.007 (limit 0.02), 99.2 % same class (96), score 60.5 against 60.7, desert 1.9 against 2.0 %. Sahara with observed climate 30.0 %.
+
+## V1: they return
+| climate (untuned) | score | forest / grass / desert, % | desert found | right |
+|---|---|---|---|---|
+| control, years 8–9 | 61.0 | 69.2 / 29.2 / 1.6 | 10.9 | 82 |
+| **3a, years 8–9** | **68.2** | 64.7 / 24.4 / **10.9** | **74.8** | **81** |
+| 3b, years 8–9, beside | 66.1 | 63.7 / 27.0 / 9.3 | 56.4 | 71 |
+| 12 h years 7–13, no 3a | 58.8 | 71.0 / 28.4 / 0.6 | 2.8 | 52 |
+| 2.4 h years 7–13, no 3a | 58.3 | 71.9 / 27.4 / 0.7 | 2.3 | 39 |
+| reference | | 44.2 / 44.1 / 11.7 | | |
+
+Gain of "found" 63.9 points; the weather's spread is 6.3. The other tree rule gives the same deserts and a score of 70.0.
+
+- Desert share with 3a (control; reference): Sahara 100 (11; 100), Arabia 73 (10; 82), central Asia **0** (0; 10), southern Africa 26 (12; 5).
+- *Partly for a wrong reason:* the Sahara now gets 35 mm a year where 54 are observed. "Found" is higher than with the observed climate (58), so the deserts are somewhat too dry and reach too far south.
+- *Missing:* 2.9 % of the land, four fifths of it in Asia, where 327 mm fall against 161 observed.
+- *Added after the reading, no limit:* the plants' own rain is not in this. With 3a's rain times 1.13 (land rain of the coupled run) found is 71 %, times 1.5 66 %, times 2 58 %. The Sahara does not hang on a hair.
+- The 12 h and 2.4 h years, whose energy repair is new, have no more desert than the control. The rain does it, not the other repairs. No saved set has all of them together.
+
+## V2: the rule can do it
+| climate | score | forest / grass / desert, % | found | right |
+|---|---|---|---|---|
+| **observed** | **74.1** | 61.0 / 31.9 / 7.1 | **58.3** | 96 |
+| control with observed rain | 74.9 | 60.8 / 31.5 / 7.7 | 61.9 | 94 |
+| control with observed temperature | 60.9 | 69.0 / 29.9 / 1.1 | 7.1 | 75 |
+| 3a with observed rain | 74.9 | 60.7 / 31.2 / 8.1 | 63.7 | 92 |
+| 3a with observed temperature | 68.5 | 64.4 / 25.3 / 10.3 | 71.9 | 82 |
+
+- **The rain decides, the temperature hardly matters.**
+- **Too much forest is mostly the rule's:** 61 % with the real climate against 44 in the reference; 19 % of the land is forest by the rule and grass (tundra, steppe, savanna) by the reference. The model's climate adds 8 points, with 3a 4.
+- **So about 74 to 76 % is the ceiling.** 3a closes half of the way from 61 to 74.
+- Inner Asia's desert is missing with the real climate too: there the rule is the limit.
+- `gdd_a11` is a little better with the observed climate (76.0 against 74.1; 57.8 % forest).
+
+## V3: weather alone
+| means of | land mean of the change | 95th percentile | largest | land that changes class, % | |
+|---|---|---|---|---|---|
+| 1 year | 0.078 | 0.32 | 1.0 | 7.6 | 42 pairs |
+| **2 years** | **0.056** | 0.23 | 1.0 | 5.1 | 6 pairs (0.052 to 0.061) |
+| 3 years | 0.046 | 0.19 | 1.0 | 3.4 | 2 pairs |
+| 5 years | 0.036 | 0.15 | | 2.4 | estimated |
+| 10 years | 0.025 | 0.11 | | 1.5 | estimated |
+
+- **Ratio 1.07.** The coupled run moved by 0.049, 0.052, 0.056 and 5.0 to 6.1 % of the land: the same as weather does where the plants never change. (Recomputed here, jumps 5 and 6 give 0.054 and 0.059, because the climate of jump 5 comes from a difference.)
+- **No drift in the coupled run:** the maps of jumps 3 and 6 differ by 0.053, no more than neighbours. Its separate four-year means differ by 0.040, as the power law says for weather (0.040).
+- The change falls with the root of the number of years (power −0.49). **"Largest change below 0.01" can't be met:** the *land mean* alone would need means of about 65 years (estimated), and the largest is 1 even with three.
+- The noise of the monthly way (0.007) is small against all this.
+- *Weak:* six pairs from two runs; bare plants' climate against a coupled one.
+
+**Averaging the climate of all jumps so far** (coupled jumps 3 to 6), instead of starting anew each time: when two more years are added the map moves by 0.024, 0.016, 0.012 (4, 6, 8 years), the largest change is 0.34, 0.19, 0.23, and the score stays at 59.7 to 60.1 %.
+
+## Proposal for a stopping rule (the owner decides; nothing is changed)
+1. After the start and two jumps, each further jump uses the **mean climate of all years since then**, not only the last two.
+2. Stop when that mean holds at least eight years, the last two years moved the land mean by less than 0.015, **and** the first and the second half of those years differ by no more than weather does (0.040 for four-year means here; to be measured again for the tuned Earth).
+3. The map of the whole mean is the one that is scored, quoted with the spread of the halves.
+
+Cost: 3 + 4 + 8 = about 15 model years, close to the 14 of the December run. The limits 0.015 and eight years were chosen **after** seeing these numbers, so they must be fixed for the tuned Earth before its run. The code can't do step 1 today; it would be a key, off by default.
+
+**Figure** `docs/figures/PV/fixed_climate_deserts.png` (opened): four maps. Control: the Sahara and Arabia are grass with a few red specks. With 3a: a closed red Sahara down to about 15° N and most of Arabia; small red patches in western Australia, south-west Africa and Tibet. Observed climate: a red Sahara and Arabia, thinner than the reference, and grass in inner Asia and on part of the Arctic coast. Reference: also red in Iran, the Gobi and Peru, and grass over the Arctic, the steppes and east Africa, where every model map has forest.

@@ -143,7 +143,7 @@ class Grid:
                "found": float(100 * both / w[rd].sum()), "right": float(100 * both / max(w[md].sum(), 1e-30)), "boxes": {}}
         for name, *b in BOXES:
             q = self.box(*b) & cmp
-            out["boxes"][name] = [float(100 * w[q & (x == 3)].sum() / w[q].sum()) for x in (c, self.ref)]
+            out["boxes"][name] = [float(100 * w[q & (x == 3)].sum() / max(w[q].sum(), 1e-30)) for x in (c, self.ref)]
         return out
 
     def change(self, a, b):
