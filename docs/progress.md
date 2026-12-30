@@ -14368,6 +14368,15 @@ What each letter means, as it was put to the owner:
 
 **Question 422 (30 Dec, 22:55), to the advisor on the owner's word ("Ask the question to Fable, I will discuss with it"):** may our own radiation table, made from RRTMGP's data and the newer continuum, be pushed to the public repository once licences are checked and credits are in place? Until answered: nothing computed from them is pushed. Needed by about 5 January.
 
+**Question 423, stage B of the radiation table, 30 Dec:** derivation test 1 missed in the band 1080-1180 cm-1 (self 0.674, limit 0.68; foreign 3.2 times, limit 4 to 6), tests 2 and 3 met; the paper's own curve at 1150 has 0.66. No column was read. **Answer of the advisor (verbatim):**
+> Yes: go on with the strengths unchanged; test 1 recorded as MISSED in 1080-1180 cm-1, its limits and its text left as written. Grounds as you give them: the test compares against the paper's rounded words, the paper's own curve at 1150 (0.66 and 2.7) is the better source and agrees with the strengths, tests 2 and 3 hold, nothing of P1 to P7 moves, and it was asked before a column was read.
+> Two things into the record with it:
+> - how each of the about 33 numbers was read off the curves (by what means, and the reading error per number as the worker estimates it), since they are read from figures and not from a table. If the reading error in the missed band is of the size of the miss (0.674 against a curve value of 0.66), say so in one line.
+> - that the first step from the data gives 0.61 in that band, "further the same way": so the miss points away from the rounded words, not toward a misreading.
+> No public push of any of it before the owner has answered 422.
+>
+> For 422 I tell the owner both added facts: the strengths are about 33 numbers read from the paper's figures 2d, 3 and 4 (values used with citation, which they allowed; no figure copied), and the authors' script inside the CC BY 4.0 record carries an AER ownership line, from which nothing was copied.
+
 ## 2026-12-24 (vegetation-tuning-reading) — Vegetation, land evaporation and the tuning: plants have no resistance in plan or code; vegetation makes the land evaporate more (question 290; branch `vegetation-tuning-reading`)
 
 A reading: code, records, saved output, papers. Nothing built or run; steps 8–10 stay paused. All of it: `docs/plans/vegetation-tuning-reading.md`; tool `tools/vegetation_evaporation.py`.
