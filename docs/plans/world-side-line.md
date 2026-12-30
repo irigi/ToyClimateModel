@@ -175,7 +175,7 @@ From the saved histories of seeds 1–3 (201 moments each; cells counted equally
 | 0 / 50 / 100 | 0.52 / 0.27 / 0.10 | 0.50 / 0.24 / 0.17 | 0.38 / 0.18 / 0.17 |
 | 250 / 500 | 0.03 / 0.05 | 0.19 / 0.19 | 0.15 / 0.11 |
 
-**The land does not rise; the sea falls.** Against a fixed level the median height of the continents rises by only 17 to 153 m; the sea level drops by 0.3 to 1.0 km within 250 Myr:
+**The land does not rise; the sea falls.** Against a fixed level the median height of the continents rises by only 17 to 153 m; the sea level drops by 0.55 to 1.0 km within 250 Myr:
 
 | from 0 to 250 Myr | seed 1 | seed 2 | seed 3 |
 |---|---|---|---|

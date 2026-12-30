@@ -327,6 +327,7 @@ What is steep stays steep: if the picture looks like soft blobs, the weights are
 | row | limit |
 |---|---|
 | steep pixels on tile edges against chance (`tools/g2_grid_test.py`), all edges, land and sea | at most 1.10 |
+| **added 2026-12-30 by the advisor (414):** the same count on the outlines the method itself draws, interior part (both sides the same crust type), land and sea | at most 1.10 |
 | spectrum at the tile wavelength d and at d/2 | within 0.08 decades of its fit |
 | land slope at 50 % and 90 %; slope of the spectrum over 56 to 470 km | not below today's value of the same seed by more than 10 % |
 | highest and lowest 1 % of the heights | not pulled in by more than 300 m |
@@ -370,6 +371,18 @@ steeper than 0.9, reach 0.39 rms; none can fold, so neither can all together. Th
 - Key off: all 11 output files of `world remap` are byte-identical to those made before.
 - Figures `docs/figures/P10/g2/tiles_trial_seed1.jpg` (today and trial) and `tiles_trial_variants_seed1.jpg`, looked at: the hexagons are gone from ranges, margins and the plateau, and fronts stay sharp.
   New faults: the base looks crumpled in places, with crease-like spurs beside ranges; single tiles remain as blobs of tile size; the dimples of the texture are as before. σ 0.50 is soft blobs.
+
+### Second form of the trial: noise on the distance (414), fixed before its first number (2026-12-30)
+**Rows.** The row added above was set after the first trial and before this one; known when it was set: the picked variant (σ 0.25, 12 shifts) has 1.18 on land and 0.73 at sea. Margins are left out of it on purpose: a margin is a real step (Earth's own margins count
+4.3 in this statistic). The limits of 300 m and 0.08 decades do not move; the picked variant misses both.
+
+**Form.** Tile k is as far from a point p as d'_k(p) = |p − x_k| + b tanh(a n_k(p) / b), n_k gradient noise of its own for every tile, rms 1, taken at p; the tile with the smallest d' owns p. Cortial et al. (2019, section 3)
+"warp the geodetic distances to the centroids using a simple noise function", without a formula or numbers; the form is mine. b = 0.45 of the smallest spacing of two centres, so that every tile keeps its own centre and none can
+vanish. Heights and crust type from the same weights w_k ∝ exp(−d'_k² / 2σ²), Σ w = 1, σ = 0.25 tile as in the narrow variant. Noise: lattice 1.5 tiles (wavelengths up to three tiles) and three halvings, amplitudes falling by g each.
+
+**Variants, no others will be computed:** A: a = 0.2 tile, g = 0.5. B: a = 0.3, g = 0.5. C: a = 0.4, g = 0.5. D: a = 0.3, g = 0.7 (more of the short waves).
+**Which one is shown beside the twelve shifts:** the one with the smallest a (B before D) whose count of all edges is at most 1.10 on land and sea; if none, the one whose larger value is lowest. All four are reported.
+**Also counted:** tiles whose owned area falls into several pieces, the area in the detached pieces, tiles without a pixel, the smallest owned area.
 
 **From Cortial et al. (2019), Procedural Tectonic Planets, Comput. Graph. Forum 38(2), doi:10.1111/cgf.13614 (method only).** (1) They have no such tiles because the crust is sampled by up to 500 000 points (about
 35 km) and read between the points with barycentric weights: positive weights that sum to one, as item 1 here. (2) Outlines of plates and rifts are made irregular by adding noise to the *distance*
