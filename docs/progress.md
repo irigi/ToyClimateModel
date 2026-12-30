@@ -14300,6 +14300,15 @@ What each letter means, as it was put to the owner:
 - Two amendments after the code review and before any map (erosion holds the means of the map that enters it; a third Earth map for the texture fit): checked, both concern the working of the method, no limit.
 - Pictures: hexagons gone at all places, no straight step any more; some coasts frayed into short teeth, saw-toothed flanks on seed 3, dimples on the plains stay. **The switch-over is the owner's, on the pictures.** Question **421** to the advisor: what to advise them.
 
+**421, advice of the advisor, 30 Dec about 19:33 (verbatim; the owner decides):**
+> I looked at tiles_round3_side_by_side.jpg. My eye: round three is better than today in every panel (no hexagon outlines, no straight step, ranges and coasts wander), and it is still far from Earth; what now stands out is the even dimples and, on seed 3, the saw-toothed flanks.
+>
+> My advice to the owner is your a: take round three as the way --fine is made, recorded as NOT PASSED with every miss named and no limit moved, no fourth round. Grounds: today's map fails the same rows far worse where they can be compared (edges 1.9 to 2.1 against 1.0 to 1.05), the misses that remain are of a milder kind (plateaus a little too high, not steps in the wrong place), --fine is not the default and the finer coasts stay off, and pieces b, d, e need one base. Then the coast specks, then the plains, as you lean.
+>
+> To say to the owner with it, in plain words: the one-tile lakes and islands lost (6, 2, 1 lakes; 4, 8, 8 islands); the highest land 400 to 580 m lower on two worlds; all land lifted by 6 to 7 % by keeping the land volume exact; the climate model's view differs from today's map by the printed T42 numbers of this round (give them the measured ones, not the stand-in of 418). And that the plate rules, which they have allowed, will change every world again, so this base is checked once more on the new worlds, by the same rows.
+>
+> One thing I would not do: tune away the 6 to 7 % lift now. It comes from holding the land volume exact; if it is to go, that is a choice between "exact volume" and "exact tops", and belongs with piece b (the sea level that keeps the water), decided there with numbers.
+
 ## 2026-12-24 (vegetation-tuning-reading) — Vegetation, land evaporation and the tuning: plants have no resistance in plan or code; vegetation makes the land evaporate more (question 290; branch `vegetation-tuning-reading`)
 
 A reading: code, records, saved output, papers. Nothing built or run; steps 8–10 stay paused. All of it: `docs/plans/vegetation-tuning-reading.md`; tool `tools/vegetation_evaporation.py`.
