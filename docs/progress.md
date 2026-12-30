@@ -14379,6 +14379,16 @@ What each letter means, as it was put to the owner:
 
 **30 Dec, 23:00, prices to 16 January read** (`prices-to-16-jan` d85a73d, estimates from measured speeds): planet round at T21 on 5 to 7 Jan 25 to 31 h, fits; the gate on 14 to 15 Jan 56 to 71 h of 48, **does not fit**; with the table in, not in any form. Item 2 at rotation x4 27 h (owner's word). 6 to 8 h of preparing work are missing (item 5's ice key, cases of 2 and 9, rule texts). Vegetation side line V1 to V5: 6 to 9 h of work, 1 to 2 thread-hours. **Question 424** to the advisor: items 1, 2, 9 judged early (untouched by tuning and table), the owner asked on 5 January. Vegetation: asked of the owner.
 
+### 30 Dec 2026, about 22:55: the owner answers 422, publishing the radiation table: way a (letter of the advisor verbatim)
+> The owner (verbatim, 30 Dec late evening): "Let's go with a, as you recommend"
+>
+> Way a: once the licence texts are checked and the credits are in place, the table may be pushed to a branch of the public repository when it is built, and to main if it passes on 8 January.
+>
+> What the owner heard before answering: the facts of your 422; that the strengths are about 33 numbers read from the paper's figures 2d, 3 and 4, used with citation, no figure copied; that the authors' script inside the CC BY 4.0 record carries an AER ownership line and nothing was copied from it; that nobody of us is a lawyer.
+>
+> What the yes rests on, so these are conditions of every push: your four checks (licence lines quoted from the files, the notice file with the credits and "changed by us", the source of every strength recorded, no text or figure of the paper), and nothing from the script with the ownership line in what is pushed. If a check fails or a file asks for more than attribution, no push, and back to the owner.
+> Unchanged: switching the table on by default is the owner's; the old AER/HITRAN tables stay on their branches, nothing to main; the merge to main goes through the merger as always.
+
 ## 2026-12-24 (vegetation-tuning-reading) — Vegetation, land evaporation and the tuning: plants have no resistance in plan or code; vegetation makes the land evaporate more (question 290; branch `vegetation-tuning-reading`)
 
 A reading: code, records, saved output, papers. Nothing built or run; steps 8–10 stay paused. All of it: `docs/plans/vegetation-tuning-reading.md`; tool `tools/vegetation_evaporation.py`.
