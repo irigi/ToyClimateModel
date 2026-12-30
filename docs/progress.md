@@ -14438,6 +14438,10 @@ What each letter means, as it was put to the owner:
 - **V3 "weather alone":** two-year means of unchanged plants differ by 0.056, the coupled jumps moved by 0.049 to 0.056: ratio 1.07. "Largest change < 0.01" can't practically be met (about 65 years for the land mean alone, estimated).
 - **Proposed only, the owner's:** a stopping rule on the mean of all years since the second jump (at least 8 years; last two years move the land mean by less than 0.015; halves differ by no more than weather), with a new key, off by default. Its numbers were chosen after the reading and must be fixed anew before the tuned run. Brought to the owner before the map run on the tuned Earth, not now. V4 and V5 go on.
 
+**30 Dec 23:32, item 1: the information run with 98 Pa is prepared, not started** (`item1-search` e7820b2). Checked by me: against the old cases only `tau_q`, length, start of the means, output and texts differ. Starts when the tuning's start run has ended (6 threads; T21 0.7 h, T42 3.6 to 5.5 h).
+- **Fixed before any number:** the limit "halves of the last 500 days within 0.3 K" fails by weather alone in 7 (T42) to 15 % (T21) of old windows. If ONLY this limit fails at T42, the run goes on once by 500 days and the last 500 are read, the same limits; if it fails again, "not read". T21 is not extended; it decides nothing.
+- **All other planet cases against the published papers** (docs/papers/published-versions.md): **no other wrong constant**, item 2's MET not touched. Open remainders: item 7 only against the accepted manuscript; item 6's albedos at three sunlights stand only in the arXiv table; two errata of item 4's paper not read (our rule uses neither quantity).
+
 ## 2026-12-24 (vegetation-tuning-reading) — Vegetation, land evaporation and the tuning: plants have no resistance in plan or code; vegetation makes the land evaporate more (question 290; branch `vegetation-tuning-reading`)
 
 A reading: code, records, saved output, papers. Nothing built or run; steps 8–10 stay paused. All of it: `docs/plans/vegetation-tuning-reading.md`; tool `tools/vegetation_evaporation.py`.
