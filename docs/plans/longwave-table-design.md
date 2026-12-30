@@ -118,7 +118,7 @@ The unseen ones are drawn, computed and sealed before the first merging. The 400
 - *Partly independent:* our line-by-line program is our own; its lines and its continuum are newer editions. Stage A found the continuum difference exactly this way.
 - *Truly independent, to be added as information:* 5 clear columns with ExoMol's calculated water and CO2 lines; and the measured skies behind the newer continuum (Mlawer et al. 2024, two field sites).
 
-**Pass rule (draft; frozen before stage C).** Unseen columns, once, all rows counted. Limits are existing ones, none new and none wider.
+**Pass rule: FROZEN on 30 Dec in `longwave-table-rule.md`, with stops and calendar; that text holds. Below the draft it came from.** Unseen columns, once, all rows counted. Limits are existing ones, none new and none wider.
 
 | row | what | limit from | today's form, tried once on the seen columns [m] |
 |---|---|---|---|
