@@ -14474,6 +14474,8 @@ What each letter means, as it was put to the owner:
 > One addition: the training columns must span what the table claims to serve (CO2 from zero to 1 %, dry to very moist, 0.3 to 3 bar), since the choice between adding and pairing depends on which gas dominates a band. Say in one line how they were drawn.
 > Correction to 426 noted: 10 bands, not 11; I tell the owner.
 
+**30 Dec, #203 merged: main 3d342a4, its own check passed.** It also adds three TEXTURE rows to docs/tuning.md (relief texture fitted on Earth, one per round): part of the form, seen by me before the order. No merge order open.
+
 ## 2026-12-24 (vegetation-tuning-reading) — Vegetation, land evaporation and the tuning: plants have no resistance in plan or code; vegetation makes the land evaporate more (question 290; branch `vegetation-tuning-reading`)
 
 A reading: code, records, saved output, papers. Nothing built or run; steps 8–10 stay paused. All of it: `docs/plans/vegetation-tuning-reading.md`; tool `tools/vegetation_evaporation.py`.
