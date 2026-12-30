@@ -14405,6 +14405,8 @@ What each letter means, as it was put to the owner:
 >
 > To the owner now I say: the gate as a whole cannot be judged by 16 January; three items can be judged early, three wait for the table's verdict, and two are held; and that you will ask them the three questions on 5 January.
 
+**30 Dec 22:52, THE TUNING'S START RUN HAS STARTED** (three lanes, 6 threads; seen computing at 22:55; folder tcm-wt-screen, `out/tuning/start/start.log`). Expected end 31 Dec about 07:00 to 09:00.
+
 ## 2026-12-24 (vegetation-tuning-reading) — Vegetation, land evaporation and the tuning: plants have no resistance in plan or code; vegetation makes the land evaporate more (question 290; branch `vegetation-tuning-reading`)
 
 A reading: code, records, saved output, papers. Nothing built or run; steps 8–10 stay paused. All of it: `docs/plans/vegetation-tuning-reading.md`; tool `tools/vegetation_evaporation.py`.
