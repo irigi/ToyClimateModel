@@ -16477,3 +16477,5 @@ Item 1, which rows count (SPEC.md P7 item 1; for the owner's question of 5 Janua
 **Question 445: answer of the advisor, 31 Dec (verbatim):**
 > 1. YES. A set already run is not run again; its result from round 1 stands; no other set is put in its place; if no pick is left, stop and ask. It chooses nothing by hand and is fixed before any result exists. Print in the round's report which picks were left out for this reason.
 > 2. YES. All 12 threads for about 10 h, the other lines rest; the tuning goes first by the owner's rule. The 30 h coupled run is in the plan the owner approved on 30 December, so it needs no new word; tell the owner the evening before it starts all the same, since the machine is then full for ten hours.
+
+**31 Dec, 10:57, merge order: #206, head 39c7aa6** (documents only, one commit from main; replaces #205). Checks green, all changed lines read by the coordinator. Merge commit, keep the branch.
