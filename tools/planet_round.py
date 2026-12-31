@@ -257,11 +257,11 @@ class Joined:
     def closures(self):
         """Largest closure errors: energy of every piece; water of every piece, or, where the start is excused, of all that follows day FIRST."""
         c = [h["closure"] for h in self.health]
-        e, w = max(abs(x["energy_atm_W_m2"]) for x in c), [abs(x.get("water_system_mm_day", 0.0)) for x in c]
+        e, w = float(np.max([abs(x["energy_atm_W_m2"]) for x in c])), [abs(x.get("water_system_mm_day", 0.0)) for x in c]
         if self.exempt():
             end = float(self.day[-1]) if len(self.pieces) < 3 else self.begin(self.pieces[2])
             w = [abs(self.missed(FIRST, end)) / (end - FIRST)] + w[2:]
-        return e, max(w)
+        return e, float(np.max(w))  # np.max: a NaN stays a NaN, and the run is not sound
 
     def mean(self, p, name):
         f = np.load(p / "climatology" / f"mean_{name}.npy").reshape(len(self.w), -1)
