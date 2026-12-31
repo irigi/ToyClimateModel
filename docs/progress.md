@@ -14702,6 +14702,12 @@ What each letter means, as it was put to the owner:
 
 **31 Dec 07:16, the tuning's start run has ended by itself, code 0** (T42 12 h y14 to y16; T21 12 h and 2.4 h y13 to y18; `tcm-wt-screen/out/tuning/start`). Closure of the years looked at: water at most 5e-5 mm/day, energy about -0.04 W/m2 at 12 h, under 0.01 at 2.4 h. The one reading ordered. Item 1's information run with 98 Pa started at 07:18 (6 threads).
 
+**31 Dec 07:25, the start run is read once: 12 h does NOT hold, at T42 or at T21** (`tuning-reading-start` 39bc9fe, `docs/plans/earth-tuning-start-reading.md`; rain map opened by me).
+- T42, 12 h with 10 min: all limits met (200 hPa 1.070 of 1.14; closure; Courant 0.525; 17 of 19 P4/P5 rows, none lost) except the driest land: rain 232 mm/yr (years 203, 261; allowed 210; 3a at 2.4 h: 166) and humidity on rainless days 0.349 (allowed 0.347). Extra rain mostly from Arabia and Iran to central Asia. Cause not known: smoothing time, step and energy repair changed together against 3a.
+- T21, 12 h against 2.4 h: rain map error 0.183 -> 0.235, 3.3 allowances (rule 2). December's two harms are inside their limits now. By single years +0.030 +- 0.019, not beyond chance; the frozen rule decides all the same.
+- Score of the start state J = 15.63 (years 15.07, 16.26; 3a 16.98). Heaviest parts: humidity over the winter sea 31 %, clouds' net effect in the tropics 24 %, cloud water 21 %.
+- The plan's next step: the same start run with 2.4 h and 15 min, and the owner is asked. Nothing of the search started. **Question 441 (DECISION):** may the fallback RUN start before the owner has spoken?
+
 ## 2026-12-24 (vegetation-tuning-reading) — Vegetation, land evaporation and the tuning: plants have no resistance in plan or code; vegetation makes the land evaporate more (question 290; branch `vegetation-tuning-reading`)
 
 A reading: code, records, saved output, papers. Nothing built or run; steps 8–10 stay paused. All of it: `docs/plans/vegetation-tuning-reading.md`; tool `tools/vegetation_evaporation.py`.
