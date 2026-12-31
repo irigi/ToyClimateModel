@@ -27,6 +27,8 @@ struct Cli {
 }
 
 #[derive(Subcommand)]
+// made once, from the command line
+#[allow(clippy::large_enum_variant)]
 enum Cmd {
     /// Run a case and write output.
     Run {
@@ -239,20 +241,16 @@ enum WorldCmd {
         /// plate-history mode (2.5 is one plate cell of the fastest plate; 66 MB for 500 Myr).
         #[arg(long, value_name = "MYR")]
         history: Option<f64>,
-        /// Fine relief as the world's heightmap: 0.25° with detail and erosion (as `world remap --centres`), in
-        /// place of the map of the history's 235 km cells, which stays as heightmap_cells.npy (about 40 s more).
-        /// Known to be wrong: on two of three test worlds the highest land is 400 to 580 m too low, and plateaus are
-        /// raised by 6 to 7 % so that the volume of the land stays exact. Some lakes and islands of one cell are lost.
+        /// Fine relief as the world's heightmap: 0.25° with detail and erosion (as `world remap --centres --plains
+        /// --height --below-tops`), in place of the map of the history's 235 km cells, which stays as
+        /// heightmap_cells.npy (about 40 s more). It did not pass its rule. Known to be wrong: on six of nine test worlds
+        /// the highest land is lower than the rule allows, by up to 7 %, on four of them it was not before; high plateaus
+        /// are too smooth, coasts a little too toothed and steeper to deep water than before, there are no shelves. Some lakes and islands of one cell are lost.
         #[arg(long)]
         fine: bool,
-        /// How --fine is made: "centres" (the plate cells' outlines do not show), or "cells", the form used until
-        /// 2026-12-30, to make a world of that time again.
-        #[arg(
-            long,
-            value_name = "FORM",
-            requires = "fine",
-            default_value = "centres"
-        )]
+        /// How --fine is made: "plains" (the plate cells' outlines do not show, plains and ranges as rough as Earth's), or
+        /// to make an older world again "centres" (the form of 2026-12-30, evenly rough) or "cells" (the one before).
+        #[arg(long, value_name = "FORM", requires = "fine", default_value = "plains")]
         fine_form: toyclim_terrain::fine::Form,
     },
     /// Remap a saved moment to fine relief (G2). Built: step a, the raster that keeps the area
@@ -310,12 +308,36 @@ enum WorldCmd {
         /// factors (default: the global factors).
         #[arg(long)]
         coast_hold_width: Option<f64>,
-        /// The form `world generate --fine` uses (questions 413 to 416, round three; not passed), off by default here: the cell values at the cell centres, looked up at shifted
+        /// The base of the form `world generate --fine` uses (questions 413 to 416, round three; not passed; that form is
+        /// this with --plains --height --below-tops), off by default here: the cell values at the cell centres, looked up at shifted
         /// positions with noise on the distances, in place of the raster that keeps every cell's mean; only the
         /// world's totals are held. Optional, for the fit on Earth: factors on the texture's amplitude,
         /// continental and oceanic crust ("1,1").
         #[arg(long, value_name = "TEXTURE", num_args = 0..=1, default_missing_value = "")]
         centres: Option<String>,
+        /// Trial, off by default: near sea level the texture gets the size measured on Earth there (design of the
+        /// coast specks, docs/plans/p10-g2-relief.md, section 8g).
+        #[arg(long, requires = "centres")]
+        near_sea: bool,
+        /// Off by default here, used by `world generate --fine`: the texture supplies what the base lacks of the roughness Earth has where neighbouring
+        /// tiles differ as much in height, in patches, in place of a size by height (docs/plans/p10-g2-relief.md, section
+        /// 8h). Optional, for the check on Earth: the share of the texture that a circle of 120 km sees
+        /// (0: the measured one).
+        #[arg(long, requires = "centres", conflicts_with = "near_sea", value_name = "SHARE", num_args = 0..=1,
+              default_missing_value = "0")]
+        plains: Option<f64>,
+        /// Off by default here, used by `world generate --fine`: the law of --plains also knows the height above the world's own sea level, and the lows
+        /// of the texture on land are held up (docs/plans/p10-g2-relief.md, section 8i). A world without sea gets the
+        /// law without height; relief/remap.json says which form was used. Optional, for the check on Earth: how much
+        /// the lows are held up (0: the measured value).
+        #[arg(long, requires = "plains", value_name = "LOWS", num_args = 0..=1, default_missing_value = "0")]
+        height: Option<f64>,
+        /// Off by default here, used by `world generate --fine`: the world's land and water volumes are held without raising any ground above the
+        /// highest tile beside it (nor lowering the sea floor below the deepest), in place of one factor on all heights;
+        /// with --height the lows are held up after the areas' means are put back (docs/plans/p10-g2-relief.md, section
+        /// 8j). A world without sea keeps the sum of its heights.
+        #[arg(long, requires = "centres")]
+        below_tops: bool,
         /// Diagnostic: do not restore the cell means during step c.
         #[arg(long)]
         no_restore_means: bool,
@@ -344,6 +366,40 @@ enum WorldCmd {
         #[arg(long, default_value_t = 2)]
         threads: usize,
     },
+}
+
+/// The settings that `world remap`'s --centres, --near-sea, --plains, --height and --below-tops ask for.
+fn centre_settings(
+    centres: Option<String>,
+    near_sea: bool,
+    plains: Option<f64>,
+    height: Option<f64>,
+    below_tops: bool,
+) -> Result<Option<toyclim_terrain::relief::centres::CentreSettings>> {
+    use toyclim_terrain::relief::{
+        centres::CentreSettings,
+        plains::{Height, HEIGHT, SEEN},
+    };
+    anyhow::ensure!(
+        plains.is_none_or(|v| (0.0..=1.0).contains(&v)),
+        "--plains: a share from 0 to 1"
+    );
+    anyhow::ensure!(
+        height.is_none_or(|v| (0.0..=1.0).contains(&v)),
+        "--height: a number from 0 to 1"
+    );
+    let Some(t) = centres else { return Ok(None) };
+    let c: CentreSettings = t.parse().map_err(|e| anyhow::anyhow!("--centres: {e}"))?;
+    Ok(Some(CentreSettings {
+        near_sea,
+        plains: plains.map(|v| if v > 0.0 { v } else { SEEN }),
+        height: height.map(|v| Height {
+            lows: if v > 0.0 { v } else { HEIGHT.lows },
+            ..HEIGHT
+        }),
+        below_tops,
+        ..c
+    }))
 }
 
 /// `toyclim lapse`: see [`Cmd::Lapse`].
@@ -502,12 +558,16 @@ fn main() -> Result<()> {
                     coast_sigma,
                     coast_hold_width,
                     centres,
+                    near_sea,
+                    plains,
+                    height,
+                    below_tops,
                     threads,
                 },
         } => {
             use toyclim_terrain::relief::{
-                centres::CentreSettings, coasts::CoastSettings, erosion::ErosionSettings,
-                raster::RasterSettings, remap_world, FineGrid, Steps,
+                coasts::CoastSettings, erosion::ErosionSettings, raster::RasterSettings,
+                remap_world, FineGrid, Steps,
             };
             let mut cs = CoastSettings {
                 on: coasts,
@@ -554,10 +614,7 @@ fn main() -> Result<()> {
                 anyhow::ensure!(v.len() == 2, "--keep-basin lat,lon");
                 es.keep_basins.push([v[0], v[1]]);
             }
-            let centres = centres
-                .map(|t| t.parse::<CentreSettings>())
-                .transpose()
-                .map_err(|e| anyhow::anyhow!("--centres: {e}"))?;
+            let centres = centre_settings(centres, near_sea, plains, height, below_tops)?;
             let r = remap_world(
                 &world,
                 moment.as_deref(),
@@ -1652,6 +1709,63 @@ length = "1day"
 output_every = "1day"
 forcing = { type = "held_suarez" }
 "#;
+
+    /// `world generate --fine` without further keys is `world remap --centres --plains --height --below-tops`, and
+    /// `--fine-form centres` is `--centres` alone; without --fine there is no fine relief. (That the same settings give
+    /// the same map is a test of `toyclim_terrain::fine`.)
+    #[test]
+    fn fine_is_the_remap_with_its_keys() {
+        use toyclim_terrain::fine::{Form, NLAT};
+        let parsed = |line: &str| {
+            let Cmd::World { cmd } = Cli::try_parse_from(line.split_whitespace()).unwrap().cmd
+            else {
+                panic!("{line}")
+            };
+            cmd
+        };
+        let form = |line: &str| match parsed(line) {
+            WorldCmd::Generate {
+                fine, fine_form, ..
+            } => fine.then_some(fine_form),
+            _ => panic!("{line}"),
+        };
+        // everything else of the remap stays at what `--fine` uses
+        let remap = |line: &str| match parsed(line) {
+            WorldCmd::Remap {
+                nlat,
+                steps,
+                k: None,
+                dt: None,
+                length: None,
+                diffusion: None,
+                coasts: false,
+                no_restore_means: false,
+                centres,
+                near_sea,
+                plains,
+                height,
+                below_tops,
+                ..
+            } if nlat == NLAT && steps == "abc" => {
+                centre_settings(centres, near_sea, plains, height, below_tops).unwrap()
+            }
+            _ => panic!("{line}"),
+        };
+        let g = "toyclim world generate --seed 1";
+        assert_eq!(form(g), None);
+        assert_eq!(form(&format!("{g} --fine")), Some(Form::Plains));
+        let all = remap("toyclim world remap W --centres --plains --height --below-tops");
+        assert!(all.is_some());
+        assert_eq!(Form::Plains.raster().centres, all);
+        let old = form(&format!("{g} --fine --fine-form centres")).unwrap();
+        assert_eq!(
+            old.raster().centres,
+            remap("toyclim world remap W --centres")
+        );
+        assert!(old.raster().centres.is_some_and(|c| Some(c) != all));
+        assert_eq!(Form::Cells.raster().centres, remap("toyclim world remap W"));
+        assert!(Cli::try_parse_from(format!("{g} --fine-form centres").split(' ')).is_err());
+    }
 
     /// Same numerics pass; another dt, transport or fixer is refused; an echo from before the
     /// defaults changed (no `[dynamics]`, σ diffusion) matches only the pinned earlier values.

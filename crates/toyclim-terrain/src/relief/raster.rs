@@ -21,7 +21,7 @@
 
 use super::areas::Areas;
 use super::centres::{look_up, CentreReport, CentreSettings};
-use super::totals::{Totals, TotalsReport};
+use super::totals::{Beside, Totals, TotalsReport};
 use super::{par_rows, FineGrid, Moment};
 use crate::grid::{cross, dot, Icosphere};
 
@@ -104,6 +104,8 @@ pub struct Raster {
     /// means the later steps hold, what was done for the world's totals, and the base before that.
     pub centres: Option<CentreReport>,
     pub shifted_cell: Vec<u32>,
+    /// ... and the position it looks up.
+    pub shifted_at: Vec<[f64; 3]>,
     pub areas: Option<Areas>,
     pub totals: Option<TotalsReport>,
     pub free: Vec<f64>,
@@ -255,8 +257,20 @@ pub fn rasterise(m: &Moment, fine: FineGrid, s: RasterSettings, threads: usize) 
     if let Some((look, centres)) = shifted {
         let free = z.clone();
         let share: Vec<f64> = look.iter().map(|l| l.continental).collect();
-        let (continental, totals) =
-            Totals::of(m, fine, &cell).hold_base(m, &g, fine, &mut z, &share);
+        let mut wanted = Totals::of(m, fine, &cell);
+        let beside = s.centres.filter(|c| c.below_tops).map(|_| {
+            // no tile below the level the heights count from: a world without sea
+            wanted.by_sum = wanted.water == 0.0;
+            let at: Vec<[f64; 3]> = look.iter().map(|l| l.at).collect();
+            Beside::new(m, &g, fine, &at, threads)
+        });
+        let (continental, mut totals) =
+            wanted.hold_base(m, &g, fine, &mut z, &share, beside.as_ref());
+        // a world without sea: no ground below 0, where the steps after this one see sea
+        let raised = totals.wanted.raise_dry(&mut z);
+        if let Some(b) = &mut totals.beside {
+            b.dry_raised_m = raised;
+        }
         let areas = Areas::new(fine, m.level, &z, threads);
         // outside the world's lowest and highest cell value (the totals' factors may lead there)
         let (lo, hi) = (m.elevation.iter())
@@ -287,6 +301,7 @@ pub fn rasterise(m: &Moment, fine: FineGrid, s: RasterSettings, threads: usize) 
             },
             centres: Some(centres),
             shifted_cell: look.iter().map(|l| l.cell as u32).collect(),
+            shifted_at: look.iter().map(|l| l.at).collect(),
             areas: Some(areas),
             totals: Some(totals),
             free,
@@ -401,6 +416,7 @@ pub fn rasterise(m: &Moment, fine: FineGrid, s: RasterSettings, threads: usize) 
         },
         centres: None,
         shifted_cell: Vec::new(),
+        shifted_at: Vec::new(),
         areas: None,
         totals: None,
         free: Vec::new(),

@@ -150,7 +150,7 @@ A new question or entry gets its line here when it is moved to the archive.
 | 199 | closed | log label "max Courant" | closed-questions.md:1761 |
 | 200 | closed | P10 G2: the grid is the continental margins | closed-questions.md:1544 |
 | 201 | closed | P10 G2: coasts finer than the cells | closed-questions.md:1332 |
-| 202 | open | P10 G2: speckle where the coasts' warp folds; to be checked with the new `--fine` | progress.md |
+| 202 | closed | P10 G2: speckle where the coasts' warp folds; to be checked with the new `--fine` | progress.md |
 | 203 | closed | P10 G2: volume hold lowers the land | closed-questions.md:1321 |
 | 204 | closed | P10 G2: wider weight for the volume hold, off | closed-questions.md:1308 |
 | 230 | closed | a key without the ice phase: built | closed-questions.md:1260 |

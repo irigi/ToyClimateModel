@@ -68,7 +68,6 @@ Full texts:
 | 182 | open | PV: glacier criterion never fires on a cold start |
 | 192 | open | P8: station rain is a sampled rate, for information |
 | 198 | open | temperature below ground and near-surface lapse rate, for information |
-| 202 | open | P10 G2: speckle where the coasts' warp folds; to be checked with the new `--fine` |
 | 235 | open | item 7: clouds' longwave contrast, cause or consequence; neither step started |
 | 248 | open | least roughness for the wind's push is an Earth length; for the owner, later |
 | 249 | open | too little heat from the sea in light wind |
@@ -1402,6 +1401,7 @@ Latest ruling each; history in [open-questions.md](progress/open-questions.md), 
     pixel, by clipping the noise's finest octaves where the cap is large), which may change the fitted level, refitted
     once; **(b)** leave it to steps b and c (erosion smooths part of it); **(c)** smooth the displaced heights by one
     pixel. My recommendation: (a).
+    **Closed on 2026-12-31 (question 447):** obsolete for the new `--fine`, whose shift cannot fold (steepness at most 0.88 on nine seeds); it remains for `world remap --coasts` on the older form.
 182. **PV: the glacier criterion never fires on a cold start** (entry "2026-12-20 — PV in 3-D", R8 correction of
     2026-12-21). The snow cap of 5000 kg/m² is not reached in decades (Antarctica 454 kg/m² at day 1440); a remedy would be
     general physics from a sourced paper, never an observed map. Recorded, not fixed. Open.
@@ -1873,3 +1873,168 @@ Item 1, which rows count (SPEC.md P7 item 1; for the owner's question of 5 Janua
 > Laptop sleep noted (11:41 to 17:33); I tell the owner the times moved by about six hours.
 
 **31 Dec, 18:15, the coordinator's word: the baseline of the land-height rule may start** (seeds 411 to 450, 2 threads, nice 19), once the order of the verdicts stands in the rule's text and is committed. No plate rule is touched.
+
+## 2026-12-30 (coast-specks) — P10 G2: coast specks and frayed teeth: count, cause, form and limits written; nothing built (branch `coast-specks`, on `world-tiles`)
+
+**In plain words:** we now have a count for small islands, ponds and frayed teeth along coasts, the same for Earth and for our worlds. Our coasts have 1.4 to 3.3 times too many. The cause is the fine bumpiness added everywhere: near sea level it is about three times stronger than on Earth, so it pushes land under water and sea floor above it. The plan is to use Earth's own measured strength there.
+
+- **Tool:** `tools/g2_coast_specks.py`, reviewed (medium): three findings in the count (teeth of one pixel missed, slanting inlets cut into ponds, small pieces borrowing "wide" from the other coast) and two in the text, all mended before any limit was handed over; eleven made shapes as wanted. The mends were not reviewed again.
+- **Per 1000 km of coast, seeds 1 / 2 / 3 against Earth:** islets 0.72 / 0.99 / 1.00 (0.45), teeth 3.16 / 4.31 / 3.59 (1.91), ponds 0.28 / 0.67 / 0.35 (0.20), notches 3.25 / 4.21 / 3.55 (1.89).
+- **Texture near sea level (Earth's map):** 159 to 215 m rms between −200 and +200 m; Earth away from steps 53 to 90 m.
+- **Waits:** form and limits, `docs/plans/p10-g2-relief.md`, section 8g, for the coordinator's yes.
+
+## 2026-12-31 (coast-specks) — P10 G2: coast specks, the one round: not passed (branch `coast-specks`)
+
+**In plain words:** near sea level the bumpiness now has the strength measured on Earth. Low flat coasts became calm, ponds became fewer by 29 to 42 %. But small islands did not become fewer: most of them are tops of the bumpiness on sea floor deeper than 500 m, which this change does not touch. By the limits it fails. It stays switched off.
+
+- **Form and limits** approved by the coordinator before the round (30 Dec, 23:37). Texture fitted once on Earth, 0.970 / 1.162, settled. Seeds 1 to 3 once.
+- **Per 1000 km, new, seeds 1 / 2 / 3 (limit; today):** islets 0.82 / 0.99 / 1.09 (0.562; 0.72 / 0.99 / 1.00) missed; teeth 2.85 / 3.35 / 3.36 (2.382; 3.16 / 4.31 / 3.59) missed; ponds 0.20 / 0.39 / 0.24 (0.253; 0.28 / 0.67 / 0.35) missed on seed 2; notches 3.14 / 3.57 / 3.51 (2.356; 3.25 / 4.21 / 3.55) missed; winding 2.11 / 2.42 / 2.28 (at most 2.216) missed on seeds 2 and 3.
+- **The base without texture meets every one of these rows on every seed,** so all misses are the texture's.
+- **Rows of round three:** none worse; land slopes 1 to 5 % steeper than today.
+- **Cause of the islands left:** 59, 70, 65 % of them stand on a base deeper than 500 m, where the texture's table still holds the steps between continent and deep sea.
+- Table, causes, pictures: `docs/plans/p10-g2-relief.md`, section 8g, "Coast specks, measured". Next: a text for the plains.
+
+## 2026-12-31 (plains-text) — P10 G2: the plains: what is wrong, one form, limits written; nothing built (branch `coast-specks`)
+
+**In plain words:** Earth has calm regions and rough regions. Ours are bumpy everywhere by the same amount, because the fine texture is spread evenly. On Earth, the difference in height between a tile and its neighbours tells best how rough the ground inside is; age and distance to a range tell almost nothing more. The plan is to add only as much bumpiness as Earth has at such a place, in patches, and none where the ground is already rough enough.
+
+- **Tool:** `tools/g2_plains.py`, twelve checks on made maps; reviewed (medium): nine findings on the estimate and the options, all mended, none on the counts; the mends were not reviewed again.
+- **Land, Earth against today's seeds 1 / 2 / 3:** roughness of the calmest tenth 18 m against 143 / 103 / 123; rough over calm places 16.4 against 2.6 / 2.8 / 2.7; land flatter than 1 in 1000: 28 % against 1.4 / 2.4 / 1.9 %. The base without texture: 51 / 63 / 64 %.
+- **What explains Earth's roughness:** height differences to neighbour tiles of the same crust 0.58 (land and shelves), 0.36 (ocean floor); height 0.39 and 0.02; distance to a range 0.32 and 0.01; age of the ocean floor 0.05.
+- **Expected (estimated):** flat land 34 / 47 / 47 %; the median slope on seeds 2 and 3 about 0.0012, below the owner's floor of 0.0022, so a miss there is expected beforehand.
+- **Waits:** form, limits and two questions, `docs/plans/p10-g2-relief.md`, section 8h, for the coordinator. Picture: `docs/figures/P10/g2/plains_roughness.jpg`.
+
+## 2026-12-31 (plains) — P10 G2: the plains, the one round: not passed, but the even bumps are gone (branch `coast-specks`)
+
+**In plain words:** the fine bumpiness now goes where Earth has it. Plains are plains, rough regions are rough, on land and at sea, and small islands became as rare as on Earth. Three things fail: rough patches punch lakes into land a few hundred metres high, coasts still have too many teeth, and the plains of two worlds are flatter than Earth's, because their plate history made them so. By the limits it fails. It stays switched off.
+
+- **Form and limits** as approved (`docs/plans/p10-g2-relief.md`, section 8h); expected miss written before any map. Law fitted on Earth, share of the texture corrected once there (0.63 to 0.5965, then settled, 0.992). Earth's own map in this form: flat land 29 % (28), median slope 0.0021 (0.0022).
+- **Seeds 1 / 2 / 3, today → new:** land flatter than 1 in 1000: 1.4 / 2.4 / 1.9 → 26 / 40 / 41 %; calmest tenth of the land 143 / 103 / 123 → 15 / 12 / 11 m (Earth 18); islets 0.72 / 0.99 / 1.00 → 0.31 / 0.43 / 0.54 (limit 0.562). All seven new rows met on all seeds.
+- **Missed:** teeth 2.99 / 3.23 / 3.48 (2.382), notches 2.90 / 2.96 / 3.34 (2.356), ponds 0.63 / 0.55 / 0.54 (0.253; worse than today on seeds 1 and 3); winding on seeds 2 and 3; median land slope on seeds 2 and 3, 0.0014 and 0.0015 (0.0022), as expected, about nine tenths of it the base's; on seed 3 also the spectrum at the tile's width (+0.141) and the lowest 1 %.
+- **Cause of the ponds:** the law knows how much neighbouring tiles differ, but not how high the land stands.
+- **Review (medium) before the seeds:** five findings in the table and in what is refused, all mended, not reviewed again. Without `--plains` nothing changes (seed 2 byte-identical).
+- Next, not begun: the coordinator's reading. Table, causes, pictures: section 8h, "The plains, measured".
+
+## 2026-12-31 (height-text) — P10 G2: height in the law of the plains (question 430): text only, nothing built (branch `coast-specks`)
+
+**In plain words:** the plains form makes lakes in land a few hundred metres high, because it doesn't know how high the land stands. On Earth, land near the sea is calmer, high land rougher, and the lows of rough coastal land rarely reach below the water. The text adds both, measured on Earth and compared with the world's own sea level. The lakes should fall to about half or less. Whether that beats today's map on world 1 is a toss-up, and that decides the piece.
+
+- **Form:** size times (height / relief / 2.302)^0.551, kept to 0.653 to 5.214; a 72.7 m, b 1.075, s 0.858; a low must be 1.8 times as deep as the land is high to be flooded (L 0.556). Continental crust only. Fitted once on Earth; the misfit over classes of relief and height falls from 0.30 to 0.21. A world without sea gets the law without height.
+- **Earth's own map, 8h → proposed (ETOPO), per 1000 km:** ponds 1.17 → 0.42 (0.20), teeth 4.49 → 2.97 (1.91), notches 4.54 → 2.80 (1.89).
+- **Expected, seeds 1 / 2 / 3 (estimated):** ponds 0.30 / 0.24 / 0.27 (limit 0.253; today 0.280 / 0.668 / 0.347); teeth 2.5 / 2.7 / 2.8, missed; notches 2.4 / 2.3 / 2.6; median slope missed on seeds 2 and 3.
+- **Not meant to mend:** knobs without direction, too smooth high plateaus.
+- **New seeds 401, 402, 403,** no use found in the record; printed beside 1 to 3, not judged, not made before the program is frozen.
+- **Waits** for the coordinator: `docs/plans/p10-g2-relief.md`, section 8i. The trial scripts were not reviewed.
+
+## 2026-12-31 (height) — P10 G2: height in the law, the one round: not passed, the ponds decide against it by seed 1 (branch `coast-specks`)
+
+**In plain words:** the lakes that the plains form punched into the land fell to about half or less. On two of the three test worlds there are now fewer than on today's map, on the first one still more. The rule asked for all three, so the piece has not done its job. Plains stay plains, and coasts are calmer than in any form before. It stays switched off. Three worlds never seen before show the same as the old three.
+
+- **No row is met on seeds 1 to 3 and missed on two of 401 to 403.**
+- **Ponds per 1000 km, today → 8h → new** (limit 0.253): seeds 1 / 2 / 3: 0.280 → 0.628 → 0.333; 0.668 → 0.550 → 0.214; 0.347 → 0.544 → 0.256. New seeds 401 / 402 / 403: 0.261 → 0.463 → 0.259; 0.221 → 0.504 → 0.183; 0.317 → 0.481 → 0.258.
+- **Still missed, seeds 1 / 2 / 3:** teeth 2.47 / 2.66 / 2.77 (2.382), notches 2.42 / 2.43 / 2.72 (2.356), median slope on 2 and 3 (0.0017, 0.0018; 0.0022), spectrum at the tile's width on land on 2 and 3 (0.113, 0.144; 0.08), lowest 1 % on 3. All plains rows and winding met on all six.
+- **Cause on seed 1:** today's form makes 17 ponds of its own there, the new one 44 (8h 105), in the roughest patches.
+- **Earth's check** 0.979 (within 5 %), nothing corrected; constants in `docs/tuning.md`. A world without sea gets the law without height (known limit); `relief/remap.json` says which form was used.
+- **Review (medium)** before the seeds: four findings, three mended (not reviewed again), one left as approved. Without the key nothing changes.
+- **Next, not begun:** the coordinator's reading, then the owner on the switch-over. Page: `docs/figures/P10/g2/height_owner_seeds2_3.jpg`; table and causes: `docs/plans/p10-g2-relief.md`, section 8i, "measured".
+
+## 2026-12-31 (sea-level-text) — P10 G2, piece b: the water is exact already; the lift of the land could go below the summits (text only, branch `coast-specks`)
+
+**In plain words:** when tiles become smooth land, every coast turns into a slope, and the slope eats 5 to 7 % of the land's volume. Today all land is stretched upwards to make up for it, summits too. The proposal fills in the ground between the summits instead. Water, land volume and coastline stay exact, and no summit gets higher than the plate history made it.
+
+- **Today:** land before the holding 6.6 / 6.7 / 5.3 % short, water 1.0 / 0.6 / 0.7 %; all of the land's loss at the coast. The sea level is never moved.
+- **Ways, base alone, seeds 1 / 2 / 3:** exact tops with the sea level solved: land volume −9.4 / −8.7 / −7.5 %, sea +41 / +32 / +34 m. Back at the coast alone: cliffs. Up to the highest tile beside it: everything exact, false relief 1.3 / 0.7 / 1.1 % → 0; highest 1 % 4537 / 3415 / 5247 → 4293 / 3466 / 5002 m.
+- **Lows and means:** putting the means back after the lows adds 22 ponds on seed 1, −3 and 0 on 2 and 3. Right order: means first, then lows.
+- **Expected (estimated):** ponds 0.23 / 0.16 / 0.23 (limit 0.253), false relief met for the first time; missed: highest 1 % on 1 (worse) and 2, teeth, steep land on seed 2. Holds from a tenth of the water to 1.5 times; with land under 5 % of the globe today's factor comes back.
+- **Open faults named:** calmest tenth of high ground 66 m on seed 3 (Earth 189); the land spectrum at the tile's width on seed 403 isn't explained by the base.
+- **Waits** for the coordinator: `docs/plans/p10-g2-relief.md`, section 8j. The trial scripts were not reviewed.
+
+## 2026-12-31 (sea-level) — P10 G2, piece b: false relief gone, water exact; the piece has done its job, the form as a whole is not passed (branch `coast-specks`)
+
+**In plain words:** no summit is stretched above what the plate history made any more, and the world keeps its water, its land volume and its coastline exactly. The small lakes are now as rare as asked on all nine test worlds, for the first time. The price: the highest ranges are lower. On six of nine worlds they are now lower than asked, on four of those today's map is high enough. The reason is that ranges at a coast are blended with the sea beside them; the old stretching hid it. High plateaus still look too smooth. Everything stays switched off.
+
+- **No row is met on seeds 1 to 3 and missed on two of 404 to 406,** nor on two of 401 to 403.
+- **Deciding row, seeds 1 / 2 / 3:** false relief 0.0128 / 0.0072 / 0.0109 → 0 (limit 0.005); water and land volume exact to 1e-10, continental area to 2e-6. It is met almost by construction.
+- **Missed rows of 27, today → 8i → new:** 14 → 5 → 4, 17 → 7 → 5, 15 → 8 → 6; 401 to 403: 13 → 4 → 2, 13 → 3 → 1, 14 → 7 → 4; 404 to 406: 14 → 3 → 2, 15 → 5 → 4, 13 → 6 → 3.
+- **Ponds** (limit 0.253) 0.246 / 0.179 / 0.243; met on all nine.
+- **Highest 1 %, today → new [m]** (limit 4582 / 3671 / 4825): 4477 → 4274, 3390 → 3474, 5163 → 4966. Missed on 1, 2, 401, 403, 404, 406.
+- **Other misses on seeds 1 to 3:** teeth 2.40 / 2.45 / 2.66 (2.382); notches on 1 and 3; median slope and the land spectrum at the tile's width on 2 and 3; lowest 1 % on 1 (by 10 m, met in 8i) and 3.
+- **With today's texture** the piece works too, but steep land is then missed on seeds 1 and 3.
+- **Review (medium)** before the freeze: three findings, all mended, not reviewed again. Without the key everything byte-identical (seed 2).
+- **Next, not begun:** the coordinator's reading. Page: `docs/figures/P10/g2/tops_owner_seeds2_3.jpg`; tables and causes: `docs/plans/p10-g2-relief.md`, section 8j, "measured".
+
+## 2026-12-31 (coast-text) — P10 G2, piece e: the coast's cross-section: the shelf can be mended, the ranges hardly (text only, branch `coast-specks`)
+
+**In plain words:** our worlds have hardly any shallow sea along their coasts. The crust for it is there, but it lies several hundred metres too deep, because the sediment that covers it on Earth is missing. Filled up, our shelves get nearly as large as Earth's, and coasts stop plunging into the deep so abruptly. The price: the shelf pushes water away, and because the amount of water stays exact, the mid-ocean ridges sink by 220 to 340 m. The high ranges at the coast hardly gain. Even a cliff at every coast would not bring them back to the height asked for, because on our worlds many of the highest places touch the sea, on Earth almost none.
+
+- **Shallow sea (0 to −200 m), % of the globe:** Earth 5.4, today 0.9 to 1.4, 8j 0.5 to 0.9, trial 3.8 to 5.3. Continental crust under water: 4.3 to 7.3 % of the globe, 255 to 783 m deep.
+- **Drop at the coast, middle:** Earth 87 m per 28 km, today 425 to 654, 8j 819 to 1011, trial 362 to 429.
+- **Highest 1 %, taken apart:** the blend with the sea takes 43 to 529 m, that with lower land 23 to 247 m. The sentence in 8j that the coast alone is the cause was too simple. 28 to 73 % of the highest tiles touch the sea, on Earth 1 %.
+- **The advisor's deciding row (435) is expected to fail** on 401, 403, 404, 406 (short by 26, 110, 7, 79 m); a cliff at every coast leaves the three of them that were tried (401, 403, 406) short too. Nowhere lower than 8j: met, by 3 to 68 m.
+- **Old rows get worse on the whole:** 31 → 42 missed of 243 on nine seeds, mostly notches, teeth and the tiles' own outlines. Expected verdict: not passed.
+- **403's spectrum:** cause not found.
+- **Waits** for the coordinator: `docs/plans/p10-g2-relief.md`, section 8k, three questions. Trial scripts not reviewed; new seeds 407 to 409 not made. Harris et al. (2014) not read in the original.
+
+## 2026-12-31 (coast-specks) — P10: the pass rule for the land's height, text before any plate rule is touched (branch `coast-specks`)
+
+**In plain words:** the owner wants a rule for how high the land may stand before the plate history is changed. It is written: three numbers decide, three must not get worse, two are only shown. The limits come from how much Earth's own continents differ from each other and from past sea levels.
+Even if both agreed changes worked perfectly, the first number would probably be missed by a little. That is written down now, so that no limit moves later.
+
+- **Text:** `docs/plans/p10-land-height-rule.md`, with a page for the owner at the top. Nothing built, no history run, no rule changed. Read from saved histories (nine worlds, by area) with unreviewed scripts; a reviewed tool comes before the first judged number.
+- **Today, middle of nine worlds against Earth:** land below 500 m 8.8 % (54.9), above 1000 m 61.7 % (25.1), highest 1 % from 4815 m (3261), 50 % of it at the sea (3.7), at T42 22.2 % below 500 m (52.4). The low land is lost in the first 100 Myr. Ranges are not clearly too narrow (277 km; Earth without ice sheets 328).
+- **Deciding limits:** ≥ 46 %, ≤ 28 %, T42 ≥ 42 % (Earth's worst reading among its ice-free continents and sea levels from −120 to +220 m).
+- **Estimate, both causes taken away completely:** 41.5 %, 27.5 %, highest 1 % from 4219 m; one alone 13.0 or 16.6 % below 500 m.
+- **Correction:** the sea floor to aim at is 3.04 km²/a (Bird 2003, ridges and ocean transforms); the 3.41 used on 30 December contains the continental rifts.
+- **Machine:** 3 seeds 7 min, ten unseen seeds (411 to 420) 19 min, both at 2 threads, from saved times; the older acceptance 20 to 35 min at 3 threads from the test's note, not measured.
+- **Sediment on thinned crust** is a third change and needs the owner's own yes: estimated shallow sea 4.4 to 7.5 % of the globe, sea level +11 to +50 m, high land not cured. The rule does not depend on it.
+
+## 2026-12-31 (coast-specks) — P10: the height rule's tool, the guard on the land's share, the baseline prepared and not started (question 438; branch `coast-specks`)
+
+**In plain words:** the rule had a hole: a sea that drowns the land would also have made it "low". A fourth guard now closes it. The tool that reads all the numbers exists and is reviewed. The run that measures today's worlds on the ten test seeds is ready, but it waits for the owner's yes.
+
+- **Tool:** `tools/p10_land_height.py` (`table`, `earth`, `selftest`, `baseline`); limits, seeds and status only in `docs/plans/p10-land-height-limits.json`. The selftest repeats Earth's and the nine known worlds' numbers. `/code-review` medium: six findings, all mended (among them: a verdict or baseline before the owner's yes is now refused, and a verdict reads nothing unless all ten worlds are complete).
+- **Land, share of the globe:** Earth 28.9 % (31.7 with the sea 120 m lower, 21.0 with it 220 m higher), the nine worlds 30.0 % (27.7 to 33.8).
+- **Why the guard:** raising the sea alone by 575 to 1625 m gives 46 % low land on all nine, with only 24 % of the globe left as land (middle; 13 to 26). Earth's 21 % would let that pass; today's limit (about 29 % on the nine) does not.
+- **Guards** (rows 4, 5, 6, 9) get their limits from today's rules on seeds 411 to 420, run once: 12 min at 2 threads (estimated from saved times). The script prints only the guards and shuts the folder. **Not started.**
+- **Found on the way, for the advisor:** by chance alone a harmless change breaks at least one of the four guards in 46 % of the cases (12 to 14 % each), because the changed worlds scatter as well. And the wanted change itself lowers the land's share to about 28.4 to 29.4 % (estimate), near the limit.
+- No history run, no plate rule touched, seeds 411 to 420 not made.
+
+## 2026-12-31 (coast-specks) — P10: the height rule's guards widened so that chance does not break them; what they can see (question 439; branch `coast-specks`)
+
+**In plain words:** the four "must not get worse" numbers would have failed every second time by pure chance. Now all four together fail by chance about once in twenty. The price: they only see a large worsening. The highest ground would have to rise by about 1500 metres before the rule surely notices.
+
+- **Allowance** for the difference of two middles of ten, all four guards together, computed from the baseline's ten worlds (random seed 1, 200 000 draws). Tried on the nine known worlds: a harmless change breaks a guard in 4.9 to 5.6 % (before: 46 %), the fixed limits of the land's share included. Changed before any world of 411 to 420 existed.
+- **Sizes on the nine:** highest 1 % +1159 m, its share at the sea +31 points, continental crust −2.8 points, land's share ±2.6 points. **Seen in 80 % of cases:** 1.5 km, 43 points, 3.7 points, 3.3 down / 2.4 up.
+- **Land's share** never below 25.5 %; if today's middle lies outside 25.5 to 31.7 %, it must come between 28.9 % and the limit on that side.
+- **Same seed, changed rule:** not comparable one by one at 500 Myr. One row of random numbers serves all events; in the saved trials of 17 December (12 variants, 3 seeds) the likeness is 0.11 for the continental area, 0.55 for the land's share, 0.45 for the middle height. Rows 4 and 5 were never saved in pairs.
+- **Tool:** `chance` added, selftest passes, `/code-review` medium of the difference: two findings, mended (the chance now counts the fixed limits; an untried chance is refused). Baseline **not started**; it refuses until the rows are marked decided.
+
+## 2026-12-31 (coast-specks) — P10: `generate --fine` made the new way, not passed; the height rule decided, its guards on forty worlds (questions 435, 438 to 440; branch `coast-specks`)
+
+**In plain words:** the owner said yes to both. With `--fine`, generated worlds now get plains that are smooth and ranges that are rough, as on Earth, and water, land and continents keep their exact amounts. The form did not pass its rule, and every miss is written down. The rule for the land's height is in force; its four "must not get worse" numbers are read on forty worlds, so they notice a worsening half as large as before. Today's worlds are not measured yet; that waits for the machine.
+
+- **`--fine`** (still off by default) is `remap --centres --plains --height --below-tops`; round three stays as `--fine-form centres`, the older one as `--fine-form cells`. Recorded **not passed**: 4 / 5 / 6 of 27 rows missed on seeds 1 to 3, 1 to 4 on 401 to 406; the highest 1 % on six of nine, on four of them (401, 403, 404, 406) round three met it. All misses: `docs/plans/p10-g2-relief.md`, section 8j, "Decided".
+- **New limit of use:** the form is for histories of level 5 and the 0.25° map. `--fine` with another `--level` now refuses before the history starts and names `--fine-form centres`; before today it worked.
+- **Checked on seed 404** (four whole runs, 2 threads, history 57 to 82 s): the map of `--fine` is byte-identical to the round's, `--fine-form centres` and `cells` to theirs; without `--fine` heightmap and `plates.json` are byte-identical to the ones made before. Tests: the keys and the form give the same settings; `plains` in full by `cargo test --release -p toyclim-terrain fine -- --ignored` (90 s, passed).
+- **`/code-review` medium** of both parts: three findings, all mended (the records `world.json` and `relief/remap.json` still described the old way; row 8 of the height rule compared with the old form). Found with the third: the new way makes the coast fall off about twice as steeply as round three (middle drop 819 to 1011 m against 425 to 654; Earth 87). It is no row of the rule; written into the decision and into what `--fine` says of itself.
+- **`scripts/check` passed** (2 threads, 11 min), and the long test of `plains` after the review's mends (88 s).
+- **Not built:** the shelf (8k) comes with the plate rules; sediment is a third plate-rule change and not allowed yet.
+- **Height rule:** rows 1 to 3 on 411 to 420 as written; guards on 411 to 450, all forty closed until the verdict. Allowances computed by `tools/p10_land_height.py`. Tried on the nine known worlds: asked for one in 40, a harmless change breaks a guard in 4.0 to 5.6 % of cases.
+- **Sizes on the nine (estimate; ten worlds in brackets):** highest 1 % 534 m (1159), its share at the sea 23 points (31), continental crust 1.7 (2.8), land's share 1.25 (2.6 down). Seen in 80 % of cases: 0.7 km (1.5), 31 points, 2.3, 1.8.
+- **Open before the baseline is read:** the sharper guard on the land's share would sit at about 28.75 %. The sea-floor change alone is estimated to bring 28.4 %, so it could break that guard by doing what it should. No limit moved.
+- **Machine for the baseline:** about 48 min at 2 threads (1.6 thread-hours), a third more on a loaded machine; estimated from nine saved histories (72 s on average). A verdict with the older acceptance 90 to 105 min. **Baseline not started;** 411 to 450 not made; no plate rule touched.
+
+## 2026-12-31 (coast-specks) — P10: the height rule's guard on the land's share counts from what the tried change should bring (question 446; branch `coast-specks`)
+
+**In plain words:** one of the two agreed changes is meant to raise the sea, so there will be a little less land. The guard against drowned worlds would have punished exactly that. Now it counts from the amount of land the change should bring, and still stops a drowned world. Which change is tried must be written down before its worlds are made. Today's worlds are still not measured.
+
+- **Lower limit of row 9** = the smaller of today's middle and the middle expected from the tried change, less the allowance, never below 25.5 %; upper side unchanged (owner, 31 December). The expected middles (sea floor alone, continental area alone, both) are computed on all forty baseline worlds, each from its own start, and go into the limits file with the baseline.
+- **The baseline now runs with `--history 500`** (start and end kept, 0.7 MB a world). Proof on seed 404, one program, with and without: `moment.csv`, `plates.json` and `heightmap.npy` byte-identical. `world.json` differs in the record `history_every_myr` and the wall time; the case file in the run's own folder path only.
+- **On the nine known worlds** (estimate): expected 28.4 / 32.5 / 29.4 % (as in section 2), row 9 then 27.2 / 28.75 / 28.1 to 31.3 %. A made-up sea-floor change passes, a drowned world (24 %) fails in all three (selftest).
+- **A harmless change breaks a guard** in 3.7 to 4.5 % of cases (sea floor or both named), 4.6 to 5.6 % (area named).
+- **Open:** the continental area alone, given back completely, would bring 32.5 % land, above the upper limit; that change alone would break guard 9 from above. No limit moved.
+- **`tried_change`** in the limits file names the change; without it no trial and no verdict once the baseline exists, and neither on worlds begun before the commit that names it (by file times: a tripwire, not a proof). Only middles, worst worlds, limits and expected middles leave the closed folder.
+- The coast's steeper drop and the smaller shallow sea of the new `--fine` stand now in the list of recorded misses (8j, "Decided"), marked as no row of the rule; the owner's yes stands after hearing of both.
+- **`/code-review` medium:** four findings, all mended (the check of the name now also for trials, by the start of the history, and safe against a rebase; the selftest also runs with a name set).
+- **Baseline not started;** 411 to 450 not made; no plate rule touched.
+- **Question 202 (speckle where the coasts' warp folds), read only:** obsolete for `--fine`, which doesn't run the coasts step (`--coasts` is refused together with `--centres`); its own shift can't fold (steepness at most 0.77 to 0.88 on nine seeds in `relief/remap.json`, below 1; test `shift_does_not_fold`). It stays only for `world remap --coasts` on the older form.

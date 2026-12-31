@@ -46,6 +46,17 @@ pub struct CentreSettings {
     pub gain: f64,
     /// Factors on the texture's amplitude, continental and oceanic crust.
     pub texture: [f64; 2],
+    /// Near sea level the texture has the size measured on Earth there ([`super::detail::NEAR_SEA`]); a trial, off.
+    pub near_sea: bool,
+    /// The size of the texture by place ([`super::plains`]) in place of the table, `texture` and `near_sea`: the share
+    /// [`super::plains::SEEN`]; None: off. `generate --fine` uses it, and the next two.
+    pub plains: Option<f64>,
+    /// With `plains`: its law also knows the height above the world's sea level ([`super::plains::HEIGHT`]).
+    pub height: Option<super::plains::Height>,
+    /// The volumes held without raising ground above the highest tile beside it ([`super::totals::Beside`]), and the
+    /// areas' means put back before the texture's lows are held up (design, section 8j).
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub below_tops: bool,
     pub seed: u64,
 }
 
@@ -60,6 +71,10 @@ impl Default for CentreSettings {
             octaves: 4,
             gain: 0.5,
             texture: TEXTURE,
+            near_sea: false,
+            plains: None,
+            height: None,
+            below_tops: false,
             seed: 0,
         }
     }
