@@ -2035,3 +2035,17 @@ Even if both agreed changes worked perfectly, the first number would probably be
 - **`/code-review` medium:** four findings, all mended (the check of the name now also for trials, by the start of the history, and safe against a rebase; the selftest also runs with a name set).
 - **Baseline not started;** 411 to 450 not made; no plate rule touched.
 - **Question 202 (speckle where the coasts' warp folds), read only:** obsolete for `--fine`, which doesn't run the coasts step (`--coasts` is refused together with `--centres`); its own shift can't fold (steepness at most 0.77 to 0.88 on nine seeds in `relief/remap.json`, below 1; test `shift_does_not_fold`). It stays only for `world remap --coasts` on the older form.
+
+## 2026-12-31 (land-height-baseline) — P10: the height rule before its baseline: no verdict on the continental area alone (question 448; branch `land-height-baseline`)
+
+- **Row 9's upper side stays.** The continental area alone, given back completely, would leave 32.5 % land (estimate on nine worlds), more than the limit allows; so that change alone is information, and the tool refuses a verdict on it (selftest). Order of the verdicts: first the sea floor, then both together; if both together come out above the limit, the guard decides as written and that goes to the owner.
+
+## 2026-12-31 (land-height-baseline) — P10: the height rule's baseline: today's plate rules on the forty worlds 411 to 450 (branch `land-height-baseline`)
+
+**In plain words:** today's worlds are measured, once, on forty new worlds nobody has looked at. From this come the limits of the four numbers that must not get worse. They are written down before anything in the plate rules is changed. Today's highest ground is a little higher than on the nine worlds known before, and less of it stands at the sea.
+
+- **Run:** 18:18 to 19:11 (word of the coordinator, "31 Dec 18:25"), 2 threads, nice 19, 40 of 40 worlds, return code 0. Paused 18:37 to 18:50 (and about 80 s before) because the tuning's fallback run had fallen from 5.3 to about 4 steps a second; paused it made 4.3, so most of that came from other programs. So about 39 min of computing.
+- **Limits** (nine-world estimate in brackets): highest 1 % ≤ 5841 m (5349), of it at the sea ≤ 54.0 % (72.6), continental crust ≥ 32.75 % (33.10), land ≤ 31.0 % (31.3) and ≥ 25.8 % with the sea floor tried (27.2), ≥ 27.2 % with both (28.1).
+- **Today's middles:** 5121 m, 44.2 %, 34.3 %, land 29.3 %. **Expected land:** sea floor 27.5 %, area 31.6 %, both 28.9 %. The special case (land outside 25.5 to 31.7 %) does not apply.
+- **Not opened:** rows 1 to 3, any single world, the programs' words. The folder `out/worldtiles/baseline_411_450` is shut. The limits file was committed before any other step. No plate rule touched.
+- **`/code-review` medium** of the changes since the last review: one finding, mended. The verdict's table would have shown the nine known worlds' middles in its column "today" beside limits that start from the baseline: 50.1 % at the sea instead of 44.2, so a worsening could have read as an improvement. The guards now show the baseline's middles; rows 1 to 3 and 7 keep the nine worlds'. No limit and no judgment changed; the selftest checks the column.
