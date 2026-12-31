@@ -1874,6 +1874,10 @@ Item 1, which rows count (SPEC.md P7 item 1; for the owner's question of 5 Janua
 
 **31 Dec, 18:15, the coordinator's word: the baseline of the land-height rule may start** (seeds 411 to 450, 2 threads, nice 19), once the order of the verdicts stands in the rule's text and is committed. No plate rule is touched.
 
+**31 Dec, 18:55, the page on the ended radiation table is read and accepted** (`docs/plans/longwave-table-result.md`; its entry stands at the end of this file). A few single values of the water continuum stand in the archived text of question 423. They stay: values from the paper may be used with citation (owner, 30 December). They are Mlawer et al. 2024, doi:10.1029/2024JD041366.
+
+**31 Dec, 18:49, the tuning's fallback run (2.4 h, 15 min step) has ended with code 0,** three whole years; it is being read once by the plan's limits.
+
 ## 2026-12-30 (coast-specks) — P10 G2: coast specks and frayed teeth: count, cause, form and limits written; nothing built (branch `coast-specks`, on `world-tiles`)
 
 **In plain words:** we now have a count for small islands, ponds and frayed teeth along coasts, the same for Earth and for our worlds. Our coasts have 1.4 to 3.3 times too many. The cause is the fine bumpiness added everywhere: near sea level it is about three times stronger than on Earth, so it pushes land under water and sea floor above it. The plan is to use Earth's own measured strength there.
@@ -2058,3 +2062,13 @@ The carried vapour above 7.3 hPa is not the cause; what remains is the adding of
 > 3. YES, the question to the owner on 5 January loses that condition.
 > 
 > For the hand-over of 16 January: the longwave stays the model's largest known fault (no ozone, faulty below 348 ppm, weak in hot moist air), with two ended attempts and what each showed. I tell the owner now in my window as well.
+
+## 2026-12-31 (longwave-table-record) — Our own longwave table: read once, ended; the page for whoever comes next (question 449; branch `longwave-table-record`)
+
+**In plain words:** we tried to make one radiation table for all planets out of a published one. It cured planets with a wet upper air and empty air, but over the moist Earth it sent slightly too much heat to the ground. By the rule fixed beforehand it is out, and today's formula stays.
+
+- **Page:** `docs/plans/longwave-table-result.md` (words and errors only; no table, no strengths). The working branch and its raw output are kept locally.
+- **Missed, 4 of 736 numbers:** heat at the ground in moist Earth air +1.55 W/m2 at 20-40 kg/m2 (limit 1.51) and +2.31 above 40 (limit 2.08); dry air's largest error grown by 1.99 of 1.14 allowed; 82 % of the redraws with a broken row (limit 15 %).
+- **Held:** all 42 rows at each of seven CO2 amounts from 0 to 348 ppm, all outgoing heat, air without absorbers, ozone, the planets of P4 to P6. On seen columns only; the unseen ones stay sealed.
+- **Cause:** by exclusion, the adding of the gases one by one. Which band isn't known.
+- **Open:** a new try needs a new plan, its own rule and the owner's word. No code changed.
