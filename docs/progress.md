@@ -14648,6 +14648,8 @@ What each letter means, as it was put to the owner:
 > Noted and good: heat is not booked twice, the energy closure is asked of every piece; the exemption is for water only; first piece 350 days; factor 1.42.
 > One question for the owner's text, not for me to rule: 350 days is nearly a year for a fault that happens in step 2. Say in one sentence why the piece is that long (I suppose pieces are fixed lengths and cannot be cut shorter), or the owner will ask.
 
+**31 Dec, planet round READY, waits for the tuning's winner** (`planet-tests-january` c79ef49; worker's report, two review rounds at medium, six findings mended, the last mends checked by self-test only). The water exemption is now **one day** (daily rows give the water from day 1 on), not 350; the 350 days are only days no result may read. The exact sum fits all 17 fresh cases within 0.0001 mm, allowance 0.01 mm for all. Accepted: stricter than 433 and 436. Steps to the start: winner pushed; `winner.toml.txt`; `planet_cases.py write`; build and copy the program; star spectra; commit; `states`, `freeze`; commit and push; `planet_round.py first`; the coordinator's word; `start`.
+
 ## 2026-12-24 (vegetation-tuning-reading) — Vegetation, land evaporation and the tuning: plants have no resistance in plan or code; vegetation makes the land evaporate more (question 290; branch `vegetation-tuning-reading`)
 
 A reading: code, records, saved output, papers. Nothing built or run; steps 8–10 stay paused. All of it: `docs/plans/vegetation-tuning-reading.md`; tool `tools/vegetation_evaporation.py`.
