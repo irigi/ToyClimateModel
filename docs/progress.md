@@ -14770,3 +14770,14 @@ Without `--fine` nothing changes. Worlds made before can be made again with one 
 - **Review of the whole branch, two findings, both mended:** a world of little land could be raised far, or lose all its land, without a word: a factor on the land heights beyond 15 % or a missed volume is now printed and stands in `world.json`; a history of 12 cells is refused with an error instead of a crash.
   Seed 1 with `--land 0.1` (measured): factor 1.104, no warning. The mends were not reviewed again.
 - **Next:** the coast specks, then the plains; the lift of the land with the sea level (step d).
+
+## 2026-12-31 (earth-tuning) — The tuning's start run read once: 12 h holds on neither grid (branch `tuning-reading-start`)
+
+**In plain words:** the longer smoothing time of 12 h was on trial with all three repairs. On the fine grid it leaves too much rain in the deserts, on the coarse grid it makes the rain map clearly worse by the rule fixed before. So the plan sends both back to 2.4 h, and the owner is asked first. The tuning's search has not begun; no constant was changed.
+
+- **T42 (12 h, 10 min; years 15, 16):** driest land 232 mm/yr (limit 210; years 203, 261) and humidity 0.349 (limit 0.347): broken. All others met: 200 hPa 1.070 (limit 1.14), Courant 0.525 and 0.396, temperatures, P4/P5 rows 17 of 19 as before, made energy −0.043 W/m².
+- **T21 (12 h against 2.4 h, years 14 to 18):** rain map 0.183 → 0.235, 3.3 allowances (limit 2): clear harm. Land evaporation +1.1 W/m² (limit 1.7), rain of all land +0.023 (limit 0.042). Year by year the rain map's change is +0.030 ± 0.019, not beyond chance; the frozen rule decides.
+- **Score of the start state, T42:** J 15.63, without cloud water 12.39 (3a with 2.4 h: 16.98, 13.90). Heaviest: winter sea humidity 31 %, tropical clouds 24 %, cloud water 21 %. E4n 3.85, three regions at the cap. Net exact +2.78 W/m²; split: clear-sky sunlight +2.29, clouds' sunlight −4.08, clear-sky heat +4.29, clouds' heat −0.53.
+- **Not known:** whether smoothing, step or energy repair makes the deserts wetter; they changed together.
+- **For the owner:** the fallback start run with 2.4 h and 15 min at T42 (*estimated* 5 to 5.5 h, plan 8 h), and T21 back to 2.4 h. If the fallback breaks a limit too, there is no tuning.
+- Tables, maps and their description: `docs/plans/earth-tuning-start-reading.md`. New tool, pictures only: `tools/tuning_start_maps.py`.
