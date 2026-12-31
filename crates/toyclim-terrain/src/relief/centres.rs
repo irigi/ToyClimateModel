@@ -53,6 +53,10 @@ pub struct CentreSettings {
     pub plains: Option<f64>,
     /// With `plains`: its law also knows the height above the world's sea level ([`super::plains::HEIGHT`]); a trial, off.
     pub height: Option<super::plains::Height>,
+    /// The volumes held without raising ground above the highest tile beside it ([`super::totals::Beside`]), and the
+    /// areas' means put back before the texture's lows are held up (design, section 8j); a trial, off.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub below_tops: bool,
     pub seed: u64,
 }
 
@@ -70,6 +74,7 @@ impl Default for CentreSettings {
             near_sea: false,
             plains: None,
             height: None,
+            below_tops: false,
             seed: 0,
         }
     }

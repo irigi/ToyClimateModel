@@ -16,15 +16,16 @@
       Earth's map with `world remap --centres --plains`: does the texture give what the law asks for? (one number, section 8h)
   tools/g2_plains.py --flooded EARTH MAP.npy [MAP.npy ...]
       Share of rough low land that lies under water, on ETOPO and on each map of Earth (section 8i: how far lows are held up).
-  tools/g2_plains.py --rows OUT.json EARTH OLD,TODAY,PLAINS,NEW [...]
-      Every row of the pass rule for base, today, --plains and new side by side. OLD: the older form of the world (the rows of
-      round three compare with it), TODAY: `generate --fine`, PLAINS: with --plains (section 8h), NEW: with --height too (8i).
-  tools/g2_plains.py --verdict JUDGED.json INFORMATION.json
-      Two files of --rows, three worlds each: did the ponds get better than today on every judged world, and which rows are met
-      on all judged ones and missed on two of the others?
-  tools/g2_plains.py --page OUT.jpg EARTH EARTH_REMAP TODAY PLAINS NEW
-      Four places (a plain, a rough coast, a mountain region, sea floor), each found by a rule on the base alone, that of Earth
-      likewise: today, --plains, new and Earth, one scale in each row.
+  tools/g2_plains.py --rows OUT.json EARTH OLD,TODAY,BEFORE,NEW [...]
+      Every row of the pass rule for the new base, today, the form before and the new one side by side. OLD: the older form of
+      the world (the rows of round three compare with it), TODAY: `generate --fine`. BEFORE and NEW: --plains and --height
+      (section 8i), --height and --height --below-tops (8j), or TODAY again and --below-tops alone (8j with today's texture).
+  tools/g2_plains.py --verdict JUDGED.json INFORMATION.json [...]
+      Files of --rows, three worlds each: did the piece do its job on every judged world (8i: fewer ponds than today; 8j: false
+      relief met, the world's totals exact), and which rows are met on all judged ones and missed on two of another group?
+  tools/g2_plains.py --page OUT.jpg EARTH EARTH_REMAP TODAY BEFORE NEW
+      Four places (a plain, a coast range, a high plateau, sea floor), each found by a rule on the base of BEFORE alone, that of
+      Earth (EARTH_REMAP, with --plains) likewise: today, before, new and Earth, one scale in each row.
   tools/g2_plains.py --pictures OUT.jpg EARTH TODAY NEW LAT LON EARTH_LAT EARTH_LON
       20 by 30 degrees of a plain: base, today, new and Earth at the same scales.
 
@@ -406,32 +407,42 @@ def estimate(world, tiles, laws, top, q, circles):
 
 # ---- the round ----
 
+def remap_of(world):
+    return json.loads((pathlib.Path(world) / "relief" / "remap.json").read_text())
+
+
 def form(world):
-    """What the last remap of the world was made with: "today", "plains" or "height"."""
-    p = json.loads((pathlib.Path(world) / "relief" / "remap.json").read_text()).get("b_detail", {}).get("plains")
-    return "today" if p is None else "height" if "height" in p else "plains"
+    """What the last remap of the world was made with: "today", "plains" or "height", with " below tops" (section 8j)."""
+    j = remap_of(world)
+    p = j.get("b_detail", {}).get("plains")
+    name = "today" if p is None else "height" if "height" in p else "plains"
+    tops = j["a_raster"].get("centres", {}).get("settings", {}).get("below_tops", False)
+    return name + (" below tops" if tops else "")
 
 
 FROZEN = dict(law=dict(at_300=72.7, power=1.075, spread=0.858), power=0.551, middle=2.302, range=[0.653, 5.214], lows=0.556)
+TRIPLES = [("today", "plains", "height"), ("today", "height", "height below tops"), ("today", "today", "today below tops")]
+SHORT = {"plains": "8h", "height": "8i", "today": "today", "height below tops": "8j", "today below tops": "8j, today's texture"}
 
 
-def same_world(today, plains, new):
+def same_world(today, before, new):
     """Refuses maps of different worlds or bases, in another order, or made with trial constants."""
-    if [form(w) for w in (today, plains, new)] != ["today", "plains", "height"]:
-        raise SystemExit(f"{today}, {plains}, {new}: only the second has to be made with --plains, only the third with --height")
-    p = json.loads((pathlib.Path(new) / "relief" / "remap.json").read_text())["b_detail"]["plains"]
-    if p["height"] != FROZEN or p["seen"] != 0.5965 or not p["form"].startswith("relief and height"):
-        raise SystemExit(f"{new}: not made with the constants of section 8i, or a world without sea")
-    for w in (today, plains):
+    if tuple(form(w) for w in (today, before, new)) not in TRIPLES:
+        raise SystemExit(f"{today}, {before}, {new}: made with {[form(w) for w in (today, before, new)]}, not one of {TRIPLES}")
+    for w in (before, new):
+        p = remap_of(w).get("b_detail", {}).get("plains")
+        if p and "height" in p and (p["height"] != FROZEN or p["seen"] != 0.5965 or not p["form"].startswith("relief and height")):
+            raise SystemExit(f"{w}: not made with the constants of section 8i, or a world without sea")
+    for w in (today, before):
         if (pathlib.Path(w) / "moment.csv").read_bytes() != (pathlib.Path(new) / "moment.csv").read_bytes():
             raise SystemExit(f"{w} and {new}: not the same world")
-        if not (g.load(w, "raster") == g.load(new, "raster")).all():
-            raise SystemExit(f"{w} and {new} have different bases")
+        if not (g.load(w, "base") == g.load(new, "base")).all():
+            raise SystemExit(f"{w} and {new} have different bases before their volumes were held")
 
 
 def check(earth, new):
     """The one number of section 8h: roughness after step b over what the law and the base make expected."""
-    if form(new) == "today":
+    if form(new).startswith("today"):
         raise SystemExit(f"{new}: its last remap was not made with --plains")
     z, x, near, crust = moment(earth)
     q = places()
@@ -545,48 +556,62 @@ def rows(out, earth, worlds):
     circles = Circles(q, len(truth))
     e = count(truth, circles, q, near)
     for t in worlds:
-        old, today, plains, new = t.split(",")
+        old, today, before, new = t.split(",")
         cell, crust = g.load(old, "cell").astype(np.int64), g.continental(old)
-        same_world(today, plains, new)
-        if (pathlib.Path(old) / "moment.csv").read_bytes() != (pathlib.Path(new) / "moment.csv").read_bytes() or form(old) != "today":
+        same_world(today, before, new)
+        if (pathlib.Path(old) / "moment.csv").read_bytes() != (pathlib.Path(new) / "moment.csv").read_bytes() or "centres" in remap_of(old)["a_raster"]:
             raise SystemExit(f"{old} is not the older form of {new}")
         limits = judge(e, g.numbers(g.load(old, "relief"), cell, crust, g.areas(len(cell))))
         base = values(g.load(new, "raster"), new, circles, q, near)
-        a, p, b = (values(g.load(w, "relief"), w, circles, q, near) for w in (today, plains, new))
+        a, p, b = (values(g.load(w, "relief"), w, circles, q, near) for w in (today, before, new))
+        name = SHORT[form(before)]
         table = [dict(row=k, limit=v[0], base=base[k], base_met=bool(v[1](base[k])), today=a[k], today_met=bool(v[1](a[k])),
-                      plains=p[k], plains_met=bool(v[1](p[k])), new=b[k], new_met=bool(v[1](b[k])),
-                      verdict=verdict(k, v, a[k], b[k]) + (", met in 8h" if v[1](p[k]) and not v[1](b[k]) else ""))
+                      before=p[k], before_met=bool(v[1](p[k])), new=b[k], new_met=bool(v[1](b[k])),
+                      verdict=verdict(k, v, a[k], b[k]) + (f", met in {name}" if v[1](p[k]) and not v[1](b[k]) else ""))
                  for k, v in limits.items()]
-        table += [dict(row=k, limit="printed", base=base[k], today=a[k], plains=p[k], new=b[k]) for k in base if k not in limits]
+        table += [dict(row=k, limit="printed", base=base[k], today=a[k], before=p[k], new=b[k]) for k in base if k not in limits]
         w, y = g.areas(len(cell)), g.load(new, "relief")
-        t42 = {k: g.differences(g.load(x, "relief"), y, w, np.ones(y.shape, bool)) for k, x in (("today", today), ("plains", plains))}
-        res[new] = dict(rows=table, t42=t42)
-        print(f"\n| {new}: row | limit | base | today | plains | new | |\n|---|---|---|---|---|---|---|")
+        t42 = {k: g.differences(g.load(x, "relief"), y, w, np.ones(y.shape, bool)) for k, x in (("today", today), ("before", before))}
+        res[new] = dict(rows=table, t42=t42, forms=[form(w) for w in (today, before, new)])
+        print(f"\n| {new}: row | limit | base | today | {name} | {SHORT[form(new)]} | |\n|---|---|---|---|---|---|---|")
         f = lambda v: f"{v:.1e}" if 0 < abs(v) < 1e-4 else f"{v:.5f}" if abs(v) < 0.1 else f"{v:.3f}" if abs(v) < 20 else f"{v:.0f}"
         for v in table:
-            cells = " | ".join(f(v[k]) + ("" if v.get(k + "_met", True) else " x") for k in ("base", "today", "plains", "new"))
+            cells = " | ".join(f(v[k]) + ("" if v.get(k + "_met", True) else " x") for k in ("base", "today", "before", "new"))
             print(f"| {v['row']} | {v['limit']} | {cells} | {v.get('verdict', '')} |")
         for k, v in t42.items():
             print(f"T42 heights against {k}: rms {v['rms']:.1f} m, largest {v['largest']:.0f} m")
         pathlib.Path(out).write_text(json.dumps(res, indent=1) + "\n")
 
 
-def overall(judged, others):
-    """Section 8i: do the ponds decide for the piece, and which rows hold only on the worlds that are judged?"""
-    old, new = ([{v["row"]: v for v in w["rows"]} for w in json.loads(pathlib.Path(p).read_text()).values()] for p in (judged, others))
-    if len(old) != 3 or len(new) != 3:
-        raise SystemExit("three worlds in each file expected")
-    better = [w["ponds"]["new"] < w["ponds"]["today"] for w in old]
-    print("ponds below today on the judged worlds:", better, "->", "has done its job" if all(better) else "HAS NOT DONE ITS JOB")
-    only = [k for k, v in old[0].items() if "new_met" in v and all(w[k]["new_met"] for w in old)
-            and sum(not w[k]["new_met"] for w in new) >= 2]
-    print("met on all judged worlds and missed on at least two of the others:", "; ".join(only) or "none")
+def overall(judged, *others):
+    """Did the piece do its job, and which rows hold only on the worlds that are judged?"""
+    groups = []
+    for p in (judged, *others):
+        d = json.loads(pathlib.Path(p).read_text())
+        if len(d) != 3:
+            raise SystemExit(f"{p}: three worlds expected")
+        groups.append((list(d), [w["forms"][2] for w in d.values()], [{v["row"]: v for v in w["rows"]} for w in d.values()]))
+    if len({f for g_ in groups for f in g_[1]}) != 1:
+        raise SystemExit("the files hold different forms")
+    old = groups[0][2]
+    if groups[0][1][0] == "height":
+        done = [w["ponds"]["new"] < w["ponds"]["today"] for w in old]
+        print("ponds below today on the judged worlds:", done)
+    else:
+        needed = ("false relief, share of the globe", *TOTALS)
+        done = [all(w[k]["new_met"] for k in needed) for w in old]
+        print("false relief met and the world's totals exact on the judged worlds:", done)
+    print("->", "has done its job" if all(done) else "HAS NOT DONE ITS JOB")
+    for names, _, new in groups[1:]:
+        only = [k for k, v in old[0].items() if "new_met" in v and all(w[k]["new_met"] for w in old)
+                and sum(not w[k]["new_met"] for w in new) >= 2]
+        print("met on all judged worlds and missed on at least two of", *names, ":", "; ".join(only) or "none")
 
 
 def spots(world):
     """Middles of four windows of 20 by 30 degrees within 60 degrees of the equator, by the base alone: a plain (land, the
-    most ground flatter than 1 in 1000), a rough coast (35 to 65 % land, the roughest), a mountain region (land, the highest) and
-    sea floor (no land, the one of middle roughness)."""
+    most ground flatter than 1 in 1000), a coast range (35 to 75 % land, the most ground above 3000 m), a high plateau (75 % land
+    or more, the most ground above 3000 m with a roughness below 200 m) and sea floor (no land, the one of middle roughness)."""
     z, rough = g.load(world, "raster"), g.load(world, "rough_base")
     flat, w, per = slope(z)[0] < 1e-3, g.areas(len(z)), len(z) // 180
     found = []
@@ -595,25 +620,25 @@ def spots(world):
         for lon in range(0, 360, 10):
             j = np.arange((lon - 15) * per, (lon + 15) * per) % (360 * per)
             mean = lambda v: float((v[rows_][:, j] * w[rows_][:, j]).sum() / w[rows_][:, j].sum())
-            found.append((mean(z > 0), mean(flat), mean(rough), mean(z), (lat, lon)))
+            found.append((mean(z > 0), mean(flat), mean(rough), mean(z > 3000), mean((z > 3000) & (rough < 200)), (lat, lon)))
     land = [v for v in found if v[0] >= 0.95]
     sea = sorted((v for v in found if v[0] == 0), key=lambda v: v[2])
-    coast = [v for v in found if 0.35 <= v[0] <= 0.65]
+    coast, high = [v for v in found if 0.35 <= v[0] <= 0.75], [v for v in found if v[0] >= 0.75]
     if not (land and sea and coast):
         raise SystemExit(f"{world}: no window that is all land, all sea or half and half")
-    return [max(land, key=lambda v: v[1])[4], max(coast, key=lambda v: v[2])[4], max(land, key=lambda v: v[3])[4], sea[len(sea) // 2][4]]
+    return [max(land, key=lambda v: v[1])[5], max(coast, key=lambda v: v[3])[5], max(high, key=lambda v: v[4])[5], sea[len(sea) // 2][5]]
 
 
-def page(out, earth, remap, today, plains, new):
+def page(out, earth, remap, today, before, new):
     import matplotlib
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
-    same_world(today, plains, new)
-    maps = [("today", g.load(today, "relief")), ("plains (8h)", g.load(plains, "relief")), ("new, with height (8i)", g.load(new, "relief")),
+    same_world(today, before, new)
+    maps = [("today", g.load(today, "relief")), (SHORT[form(before)], g.load(before, "relief")), (f"new ({SHORT[form(new)]})", g.load(new, "relief")),
             ("Earth", np.load(pathlib.Path(earth) / "etopo_q.npy").astype(float))]
-    here, there = spots(new), spots(remap)
+    here, there = spots(before), spots(remap)
     # height range of the colours; the plain and the sea floor count from the middle height of their window
-    kinds = [("plain", -600, 600, True), ("rough coast", 0, 3000, False), ("mountains", 0, 6000, False), ("sea floor", -1500, 1500, True)]
+    kinds = [("plain", -600, 600, True), ("coast range", 0, 6000, False), ("high plateau", 0, 6000, False), ("sea floor", -1500, 1500, True)]
     land = matplotlib.colors.LinearSegmentedColormap.from_list("land", plt.get_cmap("terrain")(np.linspace(0.27, 0.98, 256)))
     sea = matplotlib.colors.LinearSegmentedColormap.from_list("sea", plt.get_cmap("Blues_r")(np.linspace(0.0, 0.8, 256)))
     fig, ax = plt.subplots(4, 4, figsize=(27, 19), layout="constrained")
@@ -713,10 +738,10 @@ def main():
     a.add_argument("--thirds", action="store_true")
     a.add_argument("--shapes", action="store_true")
     a.add_argument("--check", nargs=2, metavar=("EARTH", "NEW"))
-    a.add_argument("--rows", nargs="+", metavar="OUT.json EARTH OLD,TODAY,PLAINS,NEW")
+    a.add_argument("--rows", nargs="+", metavar="OUT.json EARTH OLD,TODAY,BEFORE,NEW")
     a.add_argument("--flooded", nargs="+", metavar="EARTH MAP")
-    a.add_argument("--verdict", nargs=2, metavar=("JUDGED", "INFORMATION"))
-    a.add_argument("--page", nargs=6, metavar=("OUT", "EARTH", "EARTH_REMAP", "TODAY", "PLAINS", "NEW"))
+    a.add_argument("--verdict", nargs="+", metavar="JUDGED INFORMATION")
+    a.add_argument("--page", nargs=6, metavar=("OUT", "EARTH", "EARTH_REMAP", "TODAY", "BEFORE", "NEW"))
     a.add_argument("--pictures", nargs=8, metavar=("OUT", "EARTH", "TODAY", "NEW", "LAT", "LON", "EARTH_LAT", "EARTH_LON"))
     a.add_argument("--earth", nargs=2, metavar=("EARTH", "NEW"))
     a.add_argument("--ages")

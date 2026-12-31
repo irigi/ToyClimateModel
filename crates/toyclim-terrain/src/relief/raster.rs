@@ -21,7 +21,7 @@
 
 use super::areas::Areas;
 use super::centres::{look_up, CentreReport, CentreSettings};
-use super::totals::{Totals, TotalsReport};
+use super::totals::{Beside, Totals, TotalsReport};
 use super::{par_rows, FineGrid, Moment};
 use crate::grid::{cross, dot, Icosphere};
 
@@ -257,8 +257,14 @@ pub fn rasterise(m: &Moment, fine: FineGrid, s: RasterSettings, threads: usize) 
     if let Some((look, centres)) = shifted {
         let free = z.clone();
         let share: Vec<f64> = look.iter().map(|l| l.continental).collect();
-        let (continental, totals) =
-            Totals::of(m, fine, &cell).hold_base(m, &g, fine, &mut z, &share);
+        let mut wanted = Totals::of(m, fine, &cell);
+        let beside = s.centres.filter(|c| c.below_tops).map(|_| {
+            // no tile below the level the heights count from: a world without sea
+            wanted.by_sum = wanted.water == 0.0;
+            let at: Vec<[f64; 3]> = look.iter().map(|l| l.at).collect();
+            Beside::new(m, &g, fine, &at, threads)
+        });
+        let (continental, totals) = wanted.hold_base(m, &g, fine, &mut z, &share, beside.as_ref());
         let areas = Areas::new(fine, m.level, &z, threads);
         // outside the world's lowest and highest cell value (the totals' factors may lead there)
         let (lo, hi) = (m.elevation.iter())

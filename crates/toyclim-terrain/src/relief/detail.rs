@@ -155,6 +155,8 @@ pub struct DetailSettings {
     /// The texture's lows on land of continental crust are held up above the sea level
     /// ([`super::plains::hold_up`]).
     pub lows: Option<f64>,
+    /// Put the areas' means back before the lows are held up, not after (section 8j).
+    pub lows_last: bool,
     /// Lattice of the first octave in the cells' largest spacings: 2 where the cells' means are held.
     pub first: f64,
 }
@@ -321,11 +323,21 @@ pub fn add_detail(
         };
         let d = size * noise[w] / noise_rms;
         *v = match s.lows {
-            Some(l) if r.continental[w] && *v > 0.0 => super::plains::hold_up(*v, d, l),
+            Some(l) if !s.lows_last && r.continental[w] && *v > 0.0 => {
+                super::plains::hold_up(*v, d, l)
+            }
             _ => *v + d,
         };
     }
     let keep = reg.keep_means(&mut z, target, None);
+    if let Some(l) = s.lows.filter(|_| s.lows_last) {
+        for (w, v) in z.iter_mut().enumerate() {
+            let base = r.z[w];
+            if r.continental[w] && base > 0.0 {
+                *v = super::plains::hold_up(base, *v - base, l);
+            }
+        }
+    }
     (
         z,
         DetailReport {

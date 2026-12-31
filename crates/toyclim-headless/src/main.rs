@@ -335,6 +335,12 @@ enum WorldCmd {
         /// the lows are held up (0: the measured value).
         #[arg(long, requires = "plains", value_name = "LOWS", num_args = 0..=1, default_missing_value = "0")]
         height: Option<f64>,
+        /// Trial, off by default: the world's land and water volumes are held without raising any ground above the
+        /// highest tile beside it (nor lowering the sea floor below the deepest), in place of one factor on all heights;
+        /// with --height the lows are held up after the areas' means are put back (docs/plans/p10-g2-relief.md, section
+        /// 8j). A world without sea keeps the sum of its heights.
+        #[arg(long, requires = "centres")]
+        below_tops: bool,
         /// Diagnostic: do not restore the cell means during step c.
         #[arg(long)]
         no_restore_means: bool,
@@ -524,6 +530,7 @@ fn main() -> Result<()> {
                     near_sea,
                     plains,
                     height,
+                    below_tops,
                     threads,
                 },
         } => {
@@ -601,6 +608,7 @@ fn main() -> Result<()> {
             let centres = centres.map(|c| CentreSettings {
                 plains,
                 height,
+                below_tops,
                 ..c
             });
             let r = remap_world(

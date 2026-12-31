@@ -17,6 +17,7 @@ fn settings(seed: u64) -> DetailSettings {
         first: 2.0,
         size: None,
         lows: None,
+        lows_last: false,
     }
 }
 

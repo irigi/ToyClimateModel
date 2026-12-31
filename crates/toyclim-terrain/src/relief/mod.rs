@@ -293,6 +293,14 @@ pub fn remap_world(
             "round three (questions 413 to 416; not passed): values at the cell centres, shifted, noise on the distances; the world's totals held, no means put back".into();
         json["a_raster"]["centres"] = serde_json::to_value(c).map_err(|e| e.to_string())?;
         json["a_raster"]["totals"] = serde_json::to_value(r.totals).map_err(|e| e.to_string())?;
+        if let Some(b) = r.totals.and_then(|t| t.beside) {
+            json["a_raster"]["volumes_form"] = if b.sea {
+                "held below the highest and above the deepest tile beside (trial, section 8j)"
+            } else {
+                "a world without sea: only the sum of the heights is held (trial, section 8j)"
+            }
+            .into();
+        }
         if let Some(t) = r.totals.and_then(|t| t.warning()) {
             json["a_raster"]["warning"] = t.into();
         }
@@ -348,6 +356,7 @@ pub fn remap_world(
             first: if s.centres.is_some() { 1.0 } else { 2.0 },
             size: None,
             lows: None,
+            lows_last: s.centres.is_some_and(|c| c.below_tops),
         };
         // the trial of section 8h: the size by place in place of the table; with the height that of section 8i
         let height = s.centres.and_then(|c| c.height);
@@ -363,8 +372,10 @@ pub fn remap_world(
         let (mut z, rep) = detail::add_detail(&held, &r, &ds, threads);
         // the world's totals again after the step. The erosion holds the means this leaves, not the base's: it moves
         // land only, and a sliver of land would have to make up for the sea of its whole area
-        let totals = r.totals.map(|t| t.wanted);
+        let mut totals = r.totals.map(|t| t.wanted);
         let b_volumes = totals.map(|t| t.hold(&mut z, fine));
+        // without sea no ground may lie below the level the heights count from, where readers and the erosion see sea
+        let raised = totals.as_mut().and_then(|t| t.raise_dry(&mut z));
         let b_means_moved = r.areas.as_mut().map(|a| a.take(&z, fine));
         write("detail.npy", &z)?;
         let wall_b = t1.elapsed().as_secs_f64();
@@ -438,6 +449,10 @@ pub fn remap_world(
             json["b_detail"]["volumes"] = serde_json::to_value(v).map_err(|e| e.to_string())?;
             // the largest change of an area's mean by these factors [m]
             json["b_detail"]["area_means_moved_max"] = b_means_moved.into();
+        }
+        if let Some(up) = raised {
+            // the whole world without sea by one number [m]: its lowest ground is 0 then
+            json["b_detail"]["dry_world_raised_m"] = up.into();
         }
     }
     std::fs::write(

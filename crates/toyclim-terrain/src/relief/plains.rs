@@ -147,14 +147,14 @@ pub fn regional_relief(m: &Moment, g: &Icosphere) -> Vec<f64> {
 
 /// The tiles around a point: weight ((reach − d) / d)², which goes to zero smoothly, so a tile that comes near or
 /// leaves makes no step.
-struct Near<'a> {
+pub(super) struct Near<'a> {
     g: &'a Icosphere,
     rings: Vec<Vec<u32>>,
     reach: f64,
 }
 
 impl<'a> Near<'a> {
-    fn new(g: &'a Icosphere) -> Self {
+    pub(super) fn new(g: &'a Icosphere) -> Self {
         Near {
             g,
             rings: crate::history_edges::neighbourhoods(g, 2),
@@ -163,7 +163,7 @@ impl<'a> Near<'a> {
     }
 
     /// (tile, weight), the weights not normalised.
-    fn at(&self, p: [f64; 3]) -> Vec<(usize, f64)> {
+    pub(super) fn at(&self, p: [f64; 3]) -> Vec<(usize, f64)> {
         let own = self.g.nearest(p);
         std::iter::once(own)
             .chain(self.rings[own].iter().map(|&k| k as usize))

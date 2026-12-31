@@ -117,6 +117,7 @@ fn texture_and_erosion_keep_the_areas() {
         first: 1.0,
         size: None,
         lows: None,
+        lows_last: false,
     };
     let (mut z, _) = add_detail(&m, &r, &s, 1);
     let (reg, target) = Regions::held(&r, &m);
@@ -256,4 +257,127 @@ fn texture_near_sea_level() {
             assert!((x - y).abs() < 5.0, "{k}: {x} {y}");
         }
     }
+}
+
+/// Section 8j, with less water, the world's own, more, and none: the totals exact on the base and after the texture, the
+/// coast where it was, and no ground above the tiles around it while the powers suffice.
+#[test]
+fn volumes_below_the_tops() {
+    for (up, dry) in [
+        (3000.0, false),
+        (0.0, false),
+        (-250.0, false),
+        (9000.0, true),
+    ] {
+        let mut m = moment();
+        m.elevation.iter_mut().for_each(|z| *z += up);
+        let s = RasterSettings {
+            centres: Some(CentreSettings {
+                below_tops: true,
+                ..Default::default()
+            }),
+            ..Default::default()
+        };
+        let r = rasterise(&m, FINE, s, 2);
+        let (t, want) = (r.totals.unwrap(), wanted(&m, &r));
+        let b = t.beside.unwrap();
+        assert_eq!(b.sea, !dry, "{up}");
+        let exact = |z: &[f64], what: &str| {
+            let have = sums(z, &r.continental);
+            assert!(
+                near(have[0], want[0], 1e-10),
+                "{up} {what}: {have:?} {want:?}"
+            );
+            if dry {
+                assert_eq!((have[1], want[1]), (0.0, 0.0));
+            } else {
+                assert!(
+                    near(have[1], want[1], 1e-10),
+                    "{up} {what}: {have:?} {want:?}"
+                );
+            }
+        };
+        exact(&r.z, "base");
+        let one = rasterise(&m, FINE, s, 1);
+        assert!(one.z == r.z);
+        if dry {
+            let up: Vec<f64> = r.z.iter().zip(&r.free).map(|(a, b)| a - b).collect();
+            assert!(up.iter().all(|v| (v - up[0]).abs() < 1e-9));
+        } else {
+            assert!(r
+                .z
+                .iter()
+                .zip(&r.free)
+                .all(|(a, b)| (*a > 0.0) == (*b > 0.0)));
+            assert!(b.land_power >= 0.5 && b.sea_power >= 0.5, "{b:?}");
+            if (t.volumes.land_factor - 1.0).abs() < 1e-9 {
+                let top = m.elevation.iter().fold(f64::MIN, |a, &v| a.max(v));
+                assert!(r.z.iter().all(|&z| z < top + 1e-6));
+            }
+        }
+        // the texture, its lows held up last, and the totals again
+        let ds = DetailSettings {
+            seed: 7,
+            beta_land: 3.26,
+            beta_sea: 3.17,
+            amplitude: earth_amplitude(),
+            first: 1.0,
+            size: Some(vec![300.0; FINE.len()]),
+            lows: (!dry).then_some(0.556),
+            lows_last: true,
+        };
+        let (mut z, _) = add_detail(&m, &r, &ds, 2);
+        t.wanted.hold(&mut z, FINE);
+        exact(&z, "texture");
+        // ground of a dry world dug below 0: all raised by one number, the sum with it
+        let mut total = t.wanted;
+        if dry {
+            z[0] = -500.0;
+            total.hold(&mut z, FINE);
+            let low = z.iter().fold(0.0, |a: f64, &v| a.min(v));
+            assert!(low < 0.0 && total.raise_dry(&mut z) == Some(-low));
+            assert!(z.iter().all(|&v| v >= 0.0));
+            let have = sums(&z, &r.continental);
+            assert!(near(
+                have[0],
+                want[0] - low * 4.0 * std::f64::consts::PI,
+                1e-10
+            ));
+            assert!(near(have[0], total.land, 1e-10) && total.raise_dry(&mut z).is_none());
+        } else {
+            assert!(total.raise_dry(&mut z).is_none());
+        }
+    }
+}
+
+/// Held up last, no land of the base is flooded that the rule leaves dry; held up before, the means press some under.
+#[test]
+fn lows_last() {
+    let m = moment();
+    let r = base(&m, 2);
+    let mut ds = DetailSettings {
+        seed: 7,
+        beta_land: 3.26,
+        beta_sea: 3.17,
+        amplitude: earth_amplitude(),
+        first: 1.0,
+        size: Some(vec![300.0; FINE.len()]),
+        lows: None,
+        lows_last: true,
+    };
+    let (free, _) = add_detail(&m, &r, &ds, 2);
+    ds.lows = Some(0.556);
+    let (last, _) = add_detail(&m, &r, &ds, 2);
+    ds.lows_last = false;
+    let (first, _) = add_detail(&m, &r, &ds, 2);
+    let flooded = |z: &[f64]| {
+        (0..z.len())
+            .filter(|&w| r.continental[w] && r.z[w] > 0.0 && z[w] <= 0.0)
+            .count()
+    };
+    let deep = (0..free.len())
+        .filter(|&w| r.continental[w] && r.z[w] > 0.0 && 0.556 * (r.z[w] - free[w]) >= r.z[w])
+        .count();
+    assert_eq!(flooded(&last), deep);
+    assert!(flooded(&last) < flooded(&first) && flooded(&first) < flooded(&free));
 }
