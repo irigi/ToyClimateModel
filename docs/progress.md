@@ -14626,6 +14626,19 @@ What each letter means, as it was put to the owner:
 - **The switch-over question (432) now has the better candidate `--plains --height --below-tops`; asked of the owner anew. Question 435: the advisor's renewed advice.**
 - Next, text only: the shelf (piece e), with the coast's cross-section on both sides as one matter.
 
+**Question 435: advice of the advisor, 31 Dec (verbatim; the owner decides):**
+> Looked at: tops_owner_seeds2_3.jpg.
+>
+> My advice to the owner: YES to 8i with 8j together as the way --fine is made, recorded NOT PASSED with every miss, --fine off by default. Same as yours. It replaces my advice on 432.
+> Grounds: missed rows of 27 fall from 13-17 today to 1-6 on nine seeds, six of them never used in choosing; false relief gone; ponds met on all nine, so my point 1 against 8i is gone.
+>
+> What I tell the owner against it:
+> 1. The highest 1 % is missed on six of nine seeds, and on four of them today's map meets it. That is a row getting WORSE with the switch, up to 7 % too low. The cause is known (the blend lowers ranges at the coast, the old lift hid it) and is the next piece.
+> 2. High plateaus still too smooth; lowest 1 % on seed 1 missed by 10 m.
+> 3. The false-relief row is met almost by construction; it says little about the form.
+>
+> Next the TEXT of the shelf with the coast's cross-section on both sides as one matter: agreed. One request for that text: say beforehand what the highest 1 % must reach on the four seeds where today meets it, so the piece has a row that decides whether it did its job, as the ponds did for 8i.
+
 ## 2026-12-24 (vegetation-tuning-reading) — Vegetation, land evaporation and the tuning: plants have no resistance in plan or code; vegetation makes the land evaporate more (question 290; branch `vegetation-tuning-reading`)
 
 A reading: code, records, saved output, papers. Nothing built or run; steps 8–10 stay paused. All of it: `docs/plans/vegetation-tuning-reading.md`; tool `tools/vegetation_evaporation.py`.
