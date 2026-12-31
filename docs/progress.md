@@ -14639,6 +14639,8 @@ What each letter means, as it was put to the owner:
 >
 > Next the TEXT of the shelf with the coast's cross-section on both sides as one matter: agreed. One request for that text: say beforehand what the highest 1 % must reach on the four seeds where today meets it, so the piece has a row that decides whether it did its job, as the ponds did for 8i.
 
+**31 Dec, planet round, rules finished** (`planet-tests-january` fd9781d, worker's report). Heat is not booked twice (0.00 J/m2 in step 2; 0.0004 W/m2 over the first piece): the energy closure is asked of every piece, the exemption is for water only. No case starts fresh with land or snow under oversaturated air. First piece 350 days for all; excused only items 1, 2, 9, fresh, T21; never T42, restarts, items 3 and 5. Error factor of items 2 and 9: 1.42. Regress identical on six cases, Earth T42 skipped for want of input files. Code review of the changed reading tool ordered before the start. **Question 436 (DECISION):** the exact sum (rain 1 - rain 2) + (evaporation 2 - evaporation 1) in place of "half of step 1's rain"; "at the start or after step 2" for snow and ice.
+
 ## 2026-12-24 (vegetation-tuning-reading) — Vegetation, land evaporation and the tuning: plants have no resistance in plan or code; vegetation makes the land evaporate more (question 290; branch `vegetation-tuning-reading`)
 
 A reading: code, records, saved output, papers. Nothing built or run; steps 8–10 stay paused. All of it: `docs/plans/vegetation-tuning-reading.md`; tool `tools/vegetation_evaporation.py`.
