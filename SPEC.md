@@ -2002,10 +2002,11 @@ work, write the evidence in "Open questions for the owner", and continue elsewhe
 10. **`docs/progress.md` entry per session:** date, milestone, what was done, measured
     numbers (with T, levels, Δt, run length), scorecard file names, figures with one
     sentence each, tuning changes, open questions, next step. Update the status table.
-    New entries go into `docs/progress.md`; when a milestone closes, its older entries move
-    unchanged to `docs/progress/<milestone>.md`, and `docs/progress.md` keeps a summary of at
-    most 15 lines (numbers copied from the archive) with a link to it. Closed owner questions
-    move to `docs/progress/closed-questions.md`, leaving a one-line index entry.
+    New entries go into `docs/progress.md`; finished entries may move unchanged at any time to
+    `docs/progress/<milestone or line of work>.md`, listed by title in `docs/progress/index.md`.
+    When a milestone closes, `docs/progress.md` keeps a summary of at most 15 lines (numbers
+    copied from the archive) with a link to it. Closed owner questions move to
+    `docs/progress/closed-questions.md`, leaving a one-line entry in the index.
 11. When a milestone is accepted, run `scripts/regress` (P-7) and record its result.
 12. Review triggers: §9.9.
 
