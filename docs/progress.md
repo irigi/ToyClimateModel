@@ -1918,6 +1918,8 @@ Named late by the worker: earlier T42 years with 2.4 h and 15 min had already re
 8. Planet tests start as soon as the winner is known, beside the coupled run; the owner's list of 5 January comes before anything of them is read.
 9. Radiation, on paper only: what running the unshrunk table in the model would cost and need. Nothing is built or judged; a new attempt would be a new line with its own rule and the owner's word.
 
+**31 Dec, 19:22, land-height rule: the baseline on seeds 411 to 450 has run once, 40 of 40 worlds** (`land-height-baseline` df29206; the limits committed first, f3eb7d3; no single world opened, no plate rule touched). Middle today and limit: highest 1 % from 5121 m, at most 5841; of it at the sea 44.2 %, at most 54.0; continental crust 34.3 %, at least 32.75; land 29.3 %, at most 31.0, at least 25.8 (sea floor tried; expected 27.5) or 27.2 (both; expected 28.9). Coarser than estimated for the highest ground and the land's share, sharper for the ground at the sea. Next: the plan of the first change (sea floor) on paper; no plate rule is touched while the tuning needs the machine.
+
 ## 2026-12-30 (coast-specks) — P10 G2: coast specks and frayed teeth: count, cause, form and limits written; nothing built (branch `coast-specks`, on `world-tiles`)
 
 **In plain words:** we now have a count for small islands, ponds and frayed teeth along coasts, the same for Earth and for our worlds. Our coasts have 1.4 to 3.3 times too many. The cause is the fine bumpiness added everywhere: near sea level it is about three times stronger than on Earth, so it pushes land under water and sea floor above it. The plan is to use Earth's own measured strength there.
