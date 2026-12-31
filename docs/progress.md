@@ -2038,3 +2038,14 @@ Even if both agreed changes worked perfectly, the first number would probably be
 - **`/code-review` medium:** four findings, all mended (the check of the name now also for trials, by the start of the history, and safe against a rebase; the selftest also runs with a name set).
 - **Baseline not started;** 411 to 450 not made; no plate rule touched.
 - **Question 202 (speckle where the coasts' warp folds), read only:** obsolete for `--fine`, which doesn't run the coasts step (`--coasts` is refused together with `--centres`); its own shift can't fold (steepness at most 0.77 to 0.88 on nine seeds in `relief/remap.json`, below 1; test `shift_does_not_fold`). It stays only for `world remap --coasts` on the older form.
+
+**31 Dec, 18:46, OUR OWN RADIATION TABLE HAS FAILED: stage C1 read once, its frozen stop is reached, the line ends** (tcm-wt-lwtable, local 5eb8cd4; form of 6adca5b, tools committed before in ff5a295; the coordinator recomputed the misses from the raw numbers). Four of 736 numbers grow by more than allowed:
+
+| row | at B | now | limit |
+|---|---|---|---|
+| heat to the ground, moist Earth air, vapour 20 to 40 kg/m2, mean | 0.01 | 1.55 | 1.51 W/m2 |
+| the same, above 40 kg/m2 | 1.36 | 2.31 | 2.08 W/m2 |
+| heat to the ground, dry air, largest error (grew 2.0, allowed 1.1) | 9.72 | 11.71 | 12 W/m2 |
+| redraws of the columns with any row broken | 6.4 | 82.0 | 15 % |
+
+The carried vapour above 7.3 hPa is not the cause; what remains is the adding of the gases itself. Better than before: every row at low CO2 is within its limits now, also the three that stage B missed (outgoing heat at 348 ppm, `adiabat` rms 9.27 -> 2.68 W/m2). The vapour law above 7.3 hPa is not shown by this. Consequences fixed on 30 December: the table is out, today's formula stays, no second tuning; the unseen columns stay sealed; C2 isn't started. Branch and raw numbers are kept, local only. **Question 449 (to the advisor):** what follows for the calendar and the record.
