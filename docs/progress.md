@@ -13201,6 +13201,17 @@ Paper: Shields et al. (2013), Fig. 8, p. 51, read from the drawing (about 1 K, 1
 
 **In plain words.** We checked whether our planet at the red star is too warm because our model handles light and heat rays wrongly. It is not: against a much finer program the error is only a tenth of what would be needed, and it is the same at the Sun. Two errors of about three watts each cancel almost completely. So the cause lies elsewhere: in the clouds our model makes, in the winds, or in the study itself. There is a hint for the last: the older radiation program behind the study is known to be too cold at red stars.
 
+## 2027-01-01 (planet-item-rules, 6) — Hab 1's columns line by line: a check missed in moist air, no reading
+
+**Information; no flux of Hab 1 against a reference printed or saved, no run, no verdict.** Plan, limits and outcome text were pushed first (a07f3f3); a code review found two faults, mended before any flux (1fb11a9). Everything: `docs/plans/hab1-columns.md`. Tools `tools/hab1_columns.py`, `tools/lbl_moist.py` (now with gray clouds), output `out/hab1col/`.
+
+- **Held:** our radiation repeats the run's last row within 0.14 W/m²; RRTMG's light tables reach far enough (effect on the day half 0.02 W/m² at most); the added cloud is exact at its two ends.
+- **Missed:** line by line against RRTMG on 12 warm Earth columns: heat lost 3.9 (limit 2), heat down 6.1 (limit 5) W/m². As ordered, the reading stops.
+- **Why:** the gap grows with vapour, from 0.5 and 1.8 W/m² in the driest to 4.5 and 8.9 in the moistest class of December's 80 columns. Suspected: the code leaves out that vapour broadens its own lines; not proven. The night half has 0.4 to 7 kg/m², where the two codes agree within the limits; the day half up to 38.
+- **Two ways on, for the coordinator:** night row alone with a check at its own vapour; or repair the line-by-line code first and repeat the same check.
+
+**In plain words.** The exact program and the well-known one do not agree well enough in warm, moist air, so we did not use the exact one yet. In cold, dry air, like that of this planet's night side, they agree. It has to be decided whether to test it only there or to mend it first.
+
 ## 2027-01-01 (planet-item-rules, 5) — Hab 1's columns through RRTMG: stopped, its tables do not reach the night half's cold air
 
 **Information; no flux computed, no run, no verdict.** Everything: `docs/plans/hab1-columns.md`.

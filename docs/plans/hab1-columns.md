@@ -94,3 +94,38 @@ The limits above are confirmed for both rows. Tool `tools/hab1_columns.py`; code
 | | night larger by 5 or more | they can add to the too small contrast between day and night |
 
 **After the code review, before any flux of this planet:** two faults mended. (1) In the line-by-line code the ground's heat beyond 2200 cm⁻¹ passed straight through clouds; now the cloud stops it (up to about 1 W/m² over warm, thickly covered ground). (2) Saved fluxes of an older code could have been mixed with new ones; now refused. Also check D now uses a middling cold night column. On a made-up column a black cloud gives exactly the full radiation of its layer, and a cloud without water changes nothing.
+
+## Checks (1 Jan 2027, run once): one group missed, so there is no reading
+**No flux of Hab 1 against a reference was printed or saved.** The limits stand.
+
+| check | result | limit | |
+|---|---|---|---|
+| A. our radiation against the run's last row, six numbers | at most 0.14 | 0.5 / 1.5 | held |
+| B. RRTMG's light: factors 1; light arriving | 0.000; 0.002 | 0.01; 0.1 | held |
+| C. **reach of the light tables:** effect on the day half, top / ground | 0.007 / 0.015 | 1.0 | held |
+| D. added cloud: without water; black | 0.000; 0.000 | 0; 0.5 | held |
+| E. line by line against RRTMG, 12 warm Earth columns, heat lost, clear / clouds | **3.9 / 4.2** | 2 | **missed** |
+| heat down, clear / clouds | **6.1** / 4.6 | 5 | **missed** / held |
+
+**So the light of the day half can be read with RRTMG; the heat stops here.**
+
+**Why it missed [from the December numbers of the same two codes, 80 Earth columns, saved].** The changed code still gives December's fluxes exactly in the columns tried, so the change did not cause it. The gap grows with the vapour:
+
+| vapour, kg/m² | line by line less RRTMG, heat lost: mean size | heat down: mean size | share of the air inside RRTMG's table |
+|---|---|---|---|
+| below 0.5 | 0.5 | 1.8 | 0.55 |
+| 0.5 to 1 | 0.7 | 2.4 | 0.61 |
+| 1 to 2 | 0.9 | 2.5 | 0.57 |
+| 2 to 5 | 1.0 | 2.7 | 0.80 |
+| 5 to 10 | 1.5 | 2.2 | 0.98 |
+| 10 to 20 | 2.1 | 3.8 | 1.00 |
+| 20 to 40 | 3.3 | 6.7 | 1.00 |
+| above 40 | 4.5 | 8.9 | 0.99 |
+
+- The line-by-line code leaves out that vapour molecules broaden each other's lines. That weakens moist air's absorption in the direction seen. The entry of 23 December names it, untested; **the cause is still not proven.**
+- **My plan was at fault:** this weakness was on record, and the errors I took from Ben 1 (2 and 5) are those of a *dry* planet. Warm Earth columns hold 9 to 67 kg/m².
+- Hab 1's night half holds 0.4 to 7.0 kg/m², 2.8 on average; its day half 0.4 to 38, 10.9 on average, with 43 % of its area above 10.
+
+**What could be done (needs a decision; nothing begun).** The December numbers above are known, so a new check on them is not blind; that would have to be said with any result.
+1. *Night row only:* replace check E by Earth columns with the night half's vapour, 0.4 to 7 kg/m². By December's numbers they lie within 2 and 5. In the driest of them RRTMG itself is partly outside its table, so the class 5 to 10 is the cleanest evidence. The globe row is not read.
+2. *Both rows:* first add the self-broadening of the vapour lines (the line files hold the numbers), compute new vapour tables, and repeat check E unchanged. If it holds, read both rows. This repairs the reference and leaves limits and check as they are.
