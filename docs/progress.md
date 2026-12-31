@@ -14831,3 +14831,15 @@ Without `--fine` nothing changes. Worlds made before can be made again with one 
 - **With today's texture** the piece works too, but steep land is then missed on seeds 1 and 3.
 - **Review (medium)** before the freeze: three findings, all mended, not reviewed again. Without the key everything byte-identical (seed 2).
 - **Next, not begun:** the coordinator's reading. Page: `docs/figures/P10/g2/tops_owner_seeds2_3.jpg`; tables and causes: `docs/plans/p10-g2-relief.md`, section 8j, "measured".
+
+## 2026-12-31 (coast-text) — P10 G2, piece e: the coast's cross-section: the shelf can be mended, the ranges hardly (text only, branch `coast-specks`)
+
+**In plain words:** our worlds have hardly any shallow sea along their coasts. The crust for it is there, but it lies several hundred metres too deep, because the sediment that covers it on Earth is missing. Filled up, our shelves get nearly as large as Earth's, and coasts stop plunging into the deep so abruptly. The price: the shelf pushes water away, and because the amount of water stays exact, the mid-ocean ridges sink by 220 to 340 m. The high ranges at the coast hardly gain. Even a cliff at every coast would not bring them back to the height asked for, because on our worlds many of the highest places touch the sea, on Earth almost none.
+
+- **Shallow sea (0 to −200 m), % of the globe:** Earth 5.4, today 0.9 to 1.4, 8j 0.5 to 0.9, trial 3.8 to 5.3. Continental crust under water: 4.3 to 7.3 % of the globe, 255 to 783 m deep.
+- **Drop at the coast, middle:** Earth 87 m per 28 km, today 425 to 654, 8j 819 to 1011, trial 362 to 429.
+- **Highest 1 %, taken apart:** the blend with the sea takes 43 to 529 m, that with lower land 23 to 247 m. The sentence in 8j that the coast alone is the cause was too simple. 28 to 73 % of the highest tiles touch the sea, on Earth 1 %.
+- **The advisor's deciding row (435) is expected to fail** on 401, 403, 404, 406 (short by 26, 110, 7, 79 m); a cliff at every coast leaves the three of them that were tried (401, 403, 406) short too. Nowhere lower than 8j: met, by 3 to 68 m.
+- **Old rows get worse on the whole:** 31 → 42 missed of 243 on nine seeds, mostly notches, teeth and the tiles' own outlines. Expected verdict: not passed.
+- **403's spectrum:** cause not found.
+- **Waits** for the coordinator: `docs/plans/p10-g2-relief.md`, section 8k, three questions. Trial scripts not reviewed; new seeds 407 to 409 not made. Harris et al. (2014) not read in the original.

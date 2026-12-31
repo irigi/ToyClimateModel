@@ -1437,6 +1437,129 @@ Seeds 1 to 3 with today's texture, information ("8i" stands for nothing here, to
 | land share | printed | 0.273; 0.278 → 0.278 → 0.278 | 0.313; 0.315 → 0.315 → 0.315 | 0.303; 0.307 → 0.307 → 0.307 |
 | one-pixel islands | printed | 28.0; 154 → 154 → 153 | 38.0; 216 → 216 → 212 | 33.0; 182 → 182 → 178 |
 
+## 8k. Piece e: the coast's cross-section, both sides: text for the checkpoint, nothing built (2026-12-31)
+Measured unless marked **[e]** estimated, **[g]** guessed or **[p]** published. Seeds 1 to 3 and 401 to 406; 407 to 409 not made. The numbers of the new form come from trial scripts and a trial build that were not reviewed and are not in the repository; the trial went through all steps (texture, erosion) on nine seeds and on Earth's map. Its emulation of 8j's base agrees with the saved maps to 5 m in the highest 1 %. **All nine seeds were seen while the form was chosen,** so only 407 to 409 can surprise.
+
+**In one paragraph.** At sea the piece works: our worlds have the crust of a shelf, but it lies 250 to 800 m deep; filled up to Earth's depth, the shelf goes from 1 % of the globe to about 4 (Earth 5.4), and the drop at the coast gets mostly a quarter to a third smaller than today (seed 2: a tenth). On land it hardly helps: the highest 1 % rises by 3 to 68 m against 8j. **The advisor's deciding row can't be reached, not even with a cliff at every coast.** The price at sea: the shelf pushes water away, and holding the water exactly makes the mid-ocean ridges 220 to 340 m deeper.
+
+**1. The sea side today.**
+
+| | Earth (ETOPO) | today | 8j |
+|---|---|---|---|
+| 0 to −200 m, % of the globe | **5.4** | 0.9 to 1.4 | 0.5 to 0.9 |
+| −200 to −1000 m | 3.2 | 2.5 to 3.8 | 2.6 to 4.4 |
+| distance from the coast to −200 m: quarter / middle / three quarters [km] | 28 / 77 / 216 | 0 / 0 to 19 / 26 to 28 | 0 / 0 / 16 to 26 |
+| drop across the coast, per 28 km: middle / 90 % [m] | 87 / 625 | 425 to 654 / 2160 to 3149 | 819 to 1011 / 2931 to 3627 |
+
+*0 km* means that the first sea pixel is already below −200 m. The break on Earth's wide shelves (over 75 km): middle −156 m, a quarter each beyond −92 and −270 (the knee of the profile; high latitudes, once under ice, included).
+
+*Which margins are wide.* Published: passive 88 km, active 31 km (Harris et al. 2014, Marine Geology 352, 4, **[p]**; **not read in the original, quoted by others**); the continental slope is about 41 km wide, 46 passive and 36 active (same source, read on the page of its data set, bluehabitats.org). A negative correlation of width with active margins: Harris & Macmillan-Lawler (2016, abstract). Along the Americas tectonics decides first, by sediment thickness and earthquakes in the hinterland (Geomorphology 2023, doi:10.1016/j.geomorph.2023.108729, abstract). Break at 120 to 140 m in textbooks. My own count on ETOPO with Bird's (2003) boundaries: within 300 km of a convergent one the middle width is 36 km, farther than 500 km from any boundary 120 km. With the age of the sea floor beside it the width of quiet margins doesn't grow (98 / 56 / 77 / 99 km for 40 to 80 / to 120 / to 160 / older).
+
+*What the plate history knows.* Crust type, piece, height, age.
+- 4.3 to 7.3 % of the globe is **continental crust under water**, in the middle 255 to 783 m deep: thinned crust of 29 to 33 km without the sediment that fills it on Earth. That is our shelf.
+- It lies at the right margins already: 40 to 51 % of all coast edges have it on the same piece (quiet), 2 to 4 % on another. So **no rule by kind of margin is needed**, and none by age.
+- **About half of the coast (47 to 58 %) has no such crust:** land stands directly beside sea floor 5 to 6 km deep. On Earth a wedge of sediment lies there; the history doesn't know one. In the trial the middle width is 28 to 56 km on quiet and 28 to 39 km on other margins; Earth's 120 is out of reach without new crust.
+
+**2. The land side, taken apart** (highest 1 %, m):
+
+| seed | tiles | blended among land alone | with the sea too (before any holding) | 8j base | 8j final | limit |
+|---|---|---|---|---|---|---|
+| 1 | 4607 | 4360 | 4237 | 4294 | 4274 | 4582 |
+| 2 | 3873 | 3717 | 3188 | 3465 | 3474 | 3671 |
+| 3 | 5060 | 5011 | 4968 | 5002 | 4966 | 4825 |
+| 401 | 5635 | 5530 | 5439 | 5504 | 5358 | 5408 |
+| 402 | 3656 | 3607 | 3540 | 3560 | 3721 | 3701 |
+| 403 | 4815 | 4740 | 4292 | 4489 | 4393 | 4571 |
+| 404 | 4281 | 4258 | 4115 | 4239 | 4294 | 4314 |
+| 405 | 5004 | 4911 | 4725 | 4817 | 4774 | 4734 |
+| 406 | 5338 | 5159 | 4832 | 4867 | 4952 | 5059 |
+
+- **The sea is only part of it:** it takes 43 to 529 m, neighbouring lower land 23 to 247 m; the holding gives back 20 to 277 m. **My sentence in 8j, "the cause is the blend at the coast", was too simple.**
+- *Why it hurts us and not Earth:* 28 to 73 % of our highest tiles touch the sea, on Earth 1 %. That comes from the plate rules, not from this step.
+- *Making the change at the coast steeper* (the simplest way) is the wrong one: it gains 9 to 121 m in the base (seeds 1, 403) and makes the drop at the coast 20 to 36 % larger (969 and 1073 m → 1176 to 1421).
+
+**3. The form (one, for both sides).** Today a coast is a mean of land and deep sea. The new one looks up how far a pixel is from the edge between them (from the same weights, in km) and follows a profile:
+1. *Shelf.* Continental crust under water with land beside it is raised to −63 m (mean of Earth's 0 to −200 m) where it lies deeper. Farther out it stays.
+2. *Sea.* From the coast down to the shelf's depth over 20 km; then the slope, 41 km wide **[p]**. At a coast on the deep sea the shelf is a bench of these 20 km (published 31 for active margins; 20 because of the water, **[choice]**).
+3. *Land.* From 0 at the coast to the full height of the land tiles within 30 km **[choice]**: 60 km cost seed 403 168 m in the base; 20 gain at most 23 and make the drop a third larger or more. The coast lies on the tile's edge and no longer inside the land.
+4. *Volumes.* On land as 8j. At sea the same power, but only below −130 m, so that the shelf isn't pushed down again.
+5. *Texture on the shelf.* Relief from the raised tiles, and the highs on the shelf held down as the lows on land are (L 0.556, **not measured at sea [assumption]**; to be measured on Earth before the freeze, as in 8i). Without this teeth and notches were 2.4 to 2.9.
+6. *No sea:* the profile falls away and the blend of today is left (tried, equal to 1e-11 m).
+
+**Why one piece and not two.** The two sides share the strip and the two volumes. The land side alone makes higher cliffs; the sea side alone leaves the land lowered. One form, one round, **but two deciding rows, read separately,** so that one can't hide the other.
+
+**4. Limits (from Earth, fixed now) and expected numbers [e]** (= the trial). All rows of 8j stay, none wider.
+
+*Deciding, land* (advisor, question 435, as written): highest 1 % at its limit on 3 and 401 to 406; nowhere lower than 8j; false relief ≤ 0.005.
+
+| | 1 | 2 | 3 | 401 | 402 | 403 | 404 | 405 | 406 |
+|---|---|---|---|---|---|---|---|---|---|
+| limit | (4582) | (3671) | 4825 | 5408 | 3701 | 4571 | 4314 | 4734 | 5059 |
+| 8j | 4274 | 3474 | 4966 | 5358 | 3721 | 4393 | 4294 | 4774 | 4952 |
+| expected | 4311 | 3495 | 4980 | **5382** | 3724 | **4461** | **4307** | 4809 | **4980** |
+| a cliff at every coast (trials with a bench of 30 km) | | | | 5373 | | 4536 | | | 4996 |
+| narrower blend everywhere (σ 0.20 for 0.25) | | | | 5435 | | 4501 | | | 5024 |
+| both | | | | | | 4607 | | | 5047 |
+
+- **Expected: not met,** short by 26, 110, 7 and 79 m. The second half (nowhere lower) and the false relief (at most 1.3e-5) are met on all nine, but by as little as 3 m on 402.
+- **Even cliffs don't reach it** (drop at the coast, middle: 710 to 823 m instead of 373 to 429). With both means together 406 still misses by 12 m, and the narrower blend brings the tiles' own outlines back (401: 1.19 → 1.33, seed 1: 1.06 → 1.14, limit 1.10, against 8i). (401 with σ 0.20 is from a trial without point 5.)
+- I propose to leave the row as it is and to expect the miss.
+
+*Deciding, sea* (proposed): **0 to −200 m between half and twice Earth's share, 2.7 to 10.8 % of the globe, on every judged seed.** Expected 4.1 / 3.9 / 4.5 on seeds 1 to 3, 3.8 to 5.3 on the others: met; today and 8j missed. Like the row of 8j it is nearly met by construction; what is open is whether texture and erosion leave the shelf under water.
+
+| new rows | Earth | limit | today, 1 / 2 / 3 | expected, 1 / 2 / 3 | other six |
+|---|---|---|---|---|---|
+| middle distance to −200 m [km] | 77 | ≥ 38 | 0 / 19 / 0 | 28 / 39 / 53: 1 **missed**, 2 open | 28 to 47, five missed |
+| drop at the coast, middle [m per 28 km] | 87 | ≤ 174 | 654 / 425 / 534 | 421 / 389 / 372 **missed**, better | 362 to 429 |
+| the same, 90 % | 625 | ≤ 1250 | 3149 / 2160 / 2707 | 2520 / 1903 / 2045 **missed**, better | 1916 to 2271 |
+
+*Old rows,* 8j → expected, seeds 1 / 2 / 3:
+
+| row | limit | 8j | expected |
+|---|---|---|---|
+| ponds | ≤ 0.253 | 0.246 / 0.179 / 0.243 | 0.21 / 0.14 / 0.20 met, on all nine |
+| islets | ≤ 0.562 | 0.26 / 0.30 / 0.45 | 0.37 / 0.41 / 0.42 met, more than in 8j |
+| teeth | ≤ 2.382 | 2.40 / 2.45 / 2.66 | 2.49 / 2.52 / 2.44 missed |
+| notches | ≤ 2.356 | 2.36 / 2.27 / 2.50 | 2.50 / **2.37** / 2.33: 1 missed, **2 missed, was met**, 3 met |
+| land slope 50 % | ≥ 0.00219 | 0.0038 / 0.0017 / 0.0018 | 0.0034 / 0.0017 / 0.0017, 2 and 3 missed |
+| land slope 90 % | ≥ 0.0217 / 0.01615 / 0.0182 | 0.0244 / 0.0163 / 0.0202 | 0.0237 / **0.0161** / 0.0195: 2 **missed by a hair, was met** |
+| lowest 1 % [m] | ≤ −6136 / −6019 / −6632 | −6126 / −6151 / −6351 | −6201 / −6204 / −6426: **1 met again**, 3 missed |
+
+**Missed old rows of 27, 8j → expected:** 4 → 3, 5 → 7, 6 → 5; 401 to 403: 2 → 2, 1 → 3, 4 → 7; 404 to 406: 2 → 6, 4 → 4, 3 → 5. **All in all more misses than 8j (31 → 42 of 243).** New ones are mostly notches, teeth and the tiles' own outlines, just beyond their limits. Expected verdict: **not passed.**
+
+*Earth's own map in this form* (8j → new; ETOPO): shelf 3.1 → 6.0 % (5.4), middle width 28 → 97 km (77), drop at the coast 209 → 114 m (87), ponds 0.42 → 0.31 (0.20), teeth 2.89 → 2.80 (1.91), notches 2.59 → **2.82** (1.89), highest 1 % 3239 → 3240 m (3322).
+
+**5. What fights.**
+1. *Shelf against exact water.* Shelf, bench and slope take the place of deep water. The rest of the sea has to hold it: the power at sea goes from 0.89 to 0.96 down to **0.53 to 0.70**, the ridges get 216 to 337 m deeper (8j 36 to 58), the deep floor 32 to 97 m. The share between −1000 and −3000 m falls (seed 1: today 6.3, new 3.6; tiles 4.3; Earth 9.1). By a plain factor it would be about 4 %, some 200 m on the deepest floor **[e]**.
+2. *Shelf against ranges.* Moving the coast 10 km inland would halve little of this and costs seed 2 58 m in the base: it would then be lower than 8j.
+3. *Shallow sea against islets and notches.* Texture lifts 0.5 to 0.7 % of the globe out of the shelf (8j 0.2). The land grows by 0.6 to 1.1 % of the globe against 8j (seeds 1 to 3: 28.4 / 32.2 / 31.2; tiles 27.7 / 31.9 / 30.8). On seed 1 the erosion filled part of a shallow inland sea and made it land; that must be understood in the building.
+4. *Ranges against slopes:* a full height within 30 km leaves the steepest land as steep as today.
+
+**6. Little water, and none** (bases of seeds 1 to 3, level solved on the tiles, volumes exact in every case):
+
+| water | 0 to −200 m, tiles → new [%] | power land / sea | left over at sea | false relief, land / sea [%] |
+|---|---|---|---|---|
+| 0.1 × | 2.6 to 4.7 → 6.2 to 7.0 | 0.80 to 0.84 / 0.50 | **1.11 to 1.15** | 0 / **6.9 to 13.8** |
+| 0.5 × | 0.4 to 1.1 → 3.1 to 3.8 | 0.77 to 0.82 / 0.50 | 1.02 | 0 / 0 |
+| 1.2 × | 1.4 to 3.6 → 7.8 to 9.3 | 0.70 to 0.77 / 0.50 to 0.60 | 1.00 to 1.01 | 0 / 0 |
+| 1.5 × | 1.6 to 2.1 → 5.7 to 6.8 | 0.50 / 0.74 to 0.83 | none | 0.1 to **1.2** / 0 |
+| 2 × | 0.1 → 1.8 to 3.1 | 0.50 / 0.82 to 0.90 | none | 0.2 to 0.5 / 0 |
+
+These were made with a bench of 30 km and the slope wholly outside the shelf, which push away more water than the form above. For the form I add **one rule, not tried:** where more than 2 % would be left over at sea, the shelf's filling and the bench are made smaller by one number until 2 % are left; `remap.json` gives it. Without sea nothing changes. *Known limit:* with land under 5 % of the globe today's factor comes back, as in 8j.
+
+**7. Seed 403, land spectrum at the tile's width:** the cause did not show. The new base has 0.05, with texture 0.17 (8j 0.13), with every variant between 0.17 and 0.18. So it stays with the texture, and gets worse. No search was made.
+
+**8. Seeds.** Judged 1 to 3; 401 to 406 beside them; new **407, 408, 409** (no use found in the work folders' documents, tools, cases and outputs), made only after the freeze. The first-line rule as before, and in addition: a row that today's map meets and the new one misses on two of the new three goes into the first line too (8j showed the gap).
+
+**Price [g]:** 1 to 1.5 h at 2 threads, nice 19, with tests, L at sea measured on Earth, and the review (medium). Machine time in it about 15 minutes, no run above 5. Trial key, off; `generate --fine` unchanged.
+
+**Picture:** `docs/figures/P10/g2/coast_section_trial.jpg`. Rows: seeds 3, 404 and 1, today, 8j, trial, and a coast of Earth. The trial has a pale shelf along many coasts, but patchy and as wide as one tile; Earth's is a joined band. The ranges look the same as in 8j. Below, the middle height by the distance from the coast: at sea the trial stays near Earth for about 50 km and then drops far more steeply and deeply; on land all three rise to 1000 m within 60 km, Earth to 200.
+
+**For the coordinator:**
+1. *Is the shelf worth ridges 220 to 340 m deeper?* The other ways: a narrower bench and slope (15 and 30 km, coast 5 km inland: ridges 149 to 200 m deeper, the 90 % drop a quarter larger); no bench at coasts on the deep sea; or the sea level rises with the filling, which breaks "water exact with this coastline".
+2. *Is it right to build although the deciding row for the land is expected to fail?* My advice: yes for the sea side, with the land row kept and its miss written beforehand. If the highest 1 % is what the piece is for, then no: its cause lies in where the plate rules put the high tiles.
+3. *Are the sea's deciding row and the three new rows right,* with the misses on two of them expected?
+
 ## 9. Questions for the owner (at this checkpoint; question 120 in `docs/progress.md`)
 
 1. The raster's bounds (section 2): f = 0 (no invented extremes; hexagonal plateaus at local peaks until steps b–c), free
