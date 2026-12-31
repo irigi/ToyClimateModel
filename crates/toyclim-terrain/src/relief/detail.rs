@@ -30,10 +30,45 @@ pub const BETA_SEA: f64 = 3.17;
 pub struct Amplitude {
     pub continental: Vec<(f64, f64)>,
     pub oceanic: Vec<(f64, f64)>,
+    /// Near sea level in place of the two above, for both kinds of crust ([`NEAR_SEA`]); empty: none.
+    #[serde(default)]
+    pub near_sea: Vec<(f64, f64)>,
+}
+
+/// Heights \[m\] up to which [`Amplitude::near_sea`] holds alone, and from which on it has no part (between them linear).
+pub const NEAR_SEA_RANGE: (f64, f64) = (200.0, 500.0);
+
+/// (raster height \[m\], RMS of relief \[m\]) of Earth's continental crust near sea level, away from steps: only cells that
+/// differ from their neighbours, and these among each other, by less than 500 m (`tools/g2_coast_specks.py --amplitude`,
+/// 2026-12-30; design `docs/plans/p10-g2-relief.md`, section 8g) **[earth]**; for oceanic crust an **[assumption]**.
+pub const NEAR_SEA: &[(f64, f64)] = &[
+    (-150.0, 90.0),
+    (-75.0, 56.0),
+    (-25.0, 53.0),
+    (25.0, 61.0),
+    (75.0, 59.0),
+    (150.0, 64.0),
+];
+
+/// Linear between the points of `t`, constant beyond its ends, 0 without points.
+fn along(t: &[(f64, f64)], z: f64) -> f64 {
+    let (Some(first), Some(last)) = (t.first(), t.last()) else {
+        return 0.0;
+    };
+    if z <= first.0 {
+        return first.1;
+    }
+    for w in t.windows(2) {
+        if z <= w[1].0 {
+            let f = (z - w[0].0) / (w[1].0 - w[0].0);
+            return w[0].1 + f * (w[1].1 - w[0].1);
+        }
+    }
+    last.1
 }
 
 impl Amplitude {
-    /// All values times a factor for continental and one for oceanic crust.
+    /// All values times a factor for continental and one for oceanic crust; those near sea level stay.
     pub fn times(mut self, [land, sea]: [f64; 2]) -> Self {
         self.continental.iter_mut().for_each(|x| x.1 *= land);
         self.oceanic.iter_mut().for_each(|x| x.1 *= sea);
@@ -41,24 +76,17 @@ impl Amplitude {
     }
 
     pub fn at(&self, z: f64, continental: bool) -> f64 {
-        let t = if continental {
-            &self.continental
+        let table = if continental {
+            along(&self.continental, z)
         } else {
-            &self.oceanic
+            along(&self.oceanic, z)
         };
-        if t.is_empty() {
-            return 0.0;
+        let (inner, outer) = NEAR_SEA_RANGE;
+        if self.near_sea.is_empty() || z.abs() >= outer {
+            return table;
         }
-        if z <= t[0].0 {
-            return t[0].1;
-        }
-        for w in t.windows(2) {
-            if z <= w[1].0 {
-                let f = (z - w[0].0) / (w[1].0 - w[0].0);
-                return w[0].1 + f * (w[1].1 - w[0].1);
-            }
-        }
-        t[t.len() - 1].1
+        let f = ((z.abs() - inner) / (outer - inner)).max(0.0);
+        (1.0 - f) * along(&self.near_sea, z) + f * table
     }
 }
 
@@ -67,6 +95,7 @@ pub fn earth_amplitude() -> Amplitude {
     Amplitude {
         continental: EARTH_CONTINENTAL.to_vec(),
         oceanic: EARTH_OCEANIC.to_vec(),
+        near_sea: Vec::new(),
     }
 }
 
@@ -121,6 +150,13 @@ pub struct DetailSettings {
     pub beta_land: f64,
     pub beta_sea: f64,
     pub amplitude: Amplitude,
+    /// Size by pixel \[m\] in place of the amplitude table ([`super::plains`]).
+    pub size: Option<Vec<f64>>,
+    /// The texture's lows on land of continental crust are held up above the sea level
+    /// ([`super::plains::hold_up`]).
+    pub lows: Option<f64>,
+    /// Put the areas' means back before the lows are held up, not after (section 8j).
+    pub lows_last: bool,
     /// Lattice of the first octave in the cells' largest spacings: 2 where the cells' means are held.
     pub first: f64,
 }
@@ -281,9 +317,27 @@ pub fn add_detail(
     let noise_rms = reg.global_mean(&sq).sqrt();
     let mut z = r.z.clone();
     for (w, v) in z.iter_mut().enumerate() {
-        *v += s.amplitude.at(r.z[w], r.continental[w]) * noise[w] / noise_rms;
+        let size = match &s.size {
+            Some(by_place) => by_place[w],
+            None => s.amplitude.at(r.z[w], r.continental[w]),
+        };
+        let d = size * noise[w] / noise_rms;
+        *v = match s.lows {
+            Some(l) if !s.lows_last && r.continental[w] && *v > 0.0 => {
+                super::plains::hold_up(*v, d, l)
+            }
+            _ => *v + d,
+        };
     }
     let keep = reg.keep_means(&mut z, target, None);
+    if let Some(l) = s.lows.filter(|_| s.lows_last) {
+        for (w, v) in z.iter_mut().enumerate() {
+            let base = r.z[w];
+            if r.continental[w] && base > 0.0 {
+                *v = super::plains::hold_up(base, *v - base, l);
+            }
+        }
+    }
     (
         z,
         DetailReport {

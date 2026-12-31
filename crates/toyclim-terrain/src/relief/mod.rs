@@ -27,6 +27,7 @@ pub mod erosion;
 #[cfg(test)]
 mod erosion_tests;
 pub mod means;
+pub mod plains;
 pub mod raster;
 #[cfg(test)]
 mod raster_tests;
@@ -213,6 +214,17 @@ pub enum Steps {
     Abc,
 }
 
+/// The name of a form from the cell centres for `remap.json`, and where its verdict stands (`docs/plans/p10-g2-relief.md`).
+fn form_said(c: &centres::CentreSettings) -> &'static str {
+    match (c.plains.is_some(), c.height.is_some(), c.below_tops) {
+        (true, true, true) => "sections 8i and 8j together (question 435; not passed: section 8j)",
+        (false, false, false) if !c.near_sea => {
+            "round three (questions 413 to 416; not passed: section 8f)"
+        }
+        _ => "a trial from the cell centres (sections 8g to 8j; the settings say which)",
+    }
+}
+
 /// The remap on a world folder: read `<dir>/moment.csv` (or `moment_<t>.csv` with `moment`), run the
 /// steps, write `<dir>/relief/raster.npy`, `cell.npy` (the history's cell of each pixel) and, with step b, `<dir>/relief/detail.npy` (float32, row 0
 /// north, column 0 at 0° E, metres above the moment's sea level), and `<dir>/relief/remap.json` (the
@@ -236,6 +248,16 @@ pub fn remap_world(
     let path = dir.join(&name);
     let text = std::fs::read_to_string(&path).map_err(|e| format!("{}: {e}", path.display()))?;
     let m = Moment::from_csv(&text)?;
+    if s.centres.is_some_and(|c| c.plains.is_some()) && m.level != plains::LEVEL {
+        return Err(format!(
+            "--plains: its law is measured on tiles of level {}, not {}",
+            plains::LEVEL,
+            m.level
+        ));
+    }
+    if s.centres.is_some_and(|c| c.plains.is_some()) && fine != FineGrid::DEFAULT {
+        return Err("--plains: its law is measured on the grid of 0.25 degrees (720 rows)".into());
+    }
     if s.centres.is_some() && m.level == 0 {
         return Err("the form from the cell centres needs a level of 1 or more".into());
     }
@@ -278,10 +300,21 @@ pub fn remap_world(
                      "wall_s": wall_a, "report": r.report},
     });
     if let Some(c) = &r.centres {
-        json["a_raster"]["what"] =
-            "round three (questions 413 to 416; not passed): values at the cell centres, shifted, noise on the distances; the world's totals held, no means put back".into();
+        json["a_raster"]["what"] = format!(
+            "{}: values at the cell centres, shifted, noise on the distances; the world's totals held, no means put back",
+            form_said(&c.settings)
+        )
+        .into();
         json["a_raster"]["centres"] = serde_json::to_value(c).map_err(|e| e.to_string())?;
         json["a_raster"]["totals"] = serde_json::to_value(r.totals).map_err(|e| e.to_string())?;
+        if let Some(b) = r.totals.and_then(|t| t.beside) {
+            json["a_raster"]["volumes_form"] = if b.sea {
+                "held below the highest and above the deepest tile beside (section 8j)"
+            } else {
+                "a world without sea: only the sum of the heights is held (section 8j)"
+            }
+            .into();
+        }
         if let Some(t) = r.totals.and_then(|t| t.warning()) {
             json["a_raster"]["warning"] = t.into();
         }
@@ -320,21 +353,43 @@ pub fn remap_world(
     };
     if steps != Steps::A {
         let t1 = std::time::Instant::now();
-        let ds = detail::DetailSettings {
+        let mut ds = detail::DetailSettings {
             seed,
             beta_land: detail::BETA_LAND,
             beta_sea: detail::BETA_SEA,
             amplitude: match &s.centres {
-                Some(c) => detail::earth_amplitude().times(c.texture),
+                Some(c) => {
+                    let mut a = detail::earth_amplitude().times(c.texture);
+                    if c.near_sea {
+                        a.near_sea = detail::NEAR_SEA.to_vec();
+                    }
+                    a
+                }
                 None => detail::earth_amplitude(),
             },
             first: if s.centres.is_some() { 1.0 } else { 2.0 },
+            size: None,
+            lows: None,
+            lows_last: s.centres.is_some_and(|c| c.below_tops),
         };
+        // the trial of section 8h: the size by place in place of the table; with the height that of section 8i
+        let height = s.centres.and_then(|c| c.height);
+        let sizes = (s.centres.and_then(|c| c.plains))
+            .map(|seen| plains::sizes(&m, &r, seed, seen, height, threads));
+        let sea = sizes.as_ref().and_then(|p| p.sea);
+        if let Some(p) = sizes {
+            write("wanted.npy", &p.wanted)?;
+            write("rough_base.npy", &p.base)?;
+            ds.size = Some(p.texture);
+            ds.lows = height.filter(|_| p.sea == Some(true)).map(|h| h.lows);
+        }
         let (mut z, rep) = detail::add_detail(&held, &r, &ds, threads);
         // the world's totals again after the step. The erosion holds the means this leaves, not the base's: it moves
         // land only, and a sliver of land would have to make up for the sea of its whole area
-        let totals = r.totals.map(|t| t.wanted);
+        let mut totals = r.totals.map(|t| t.wanted);
         let b_volumes = totals.map(|t| t.hold(&mut z, fine));
+        // without sea no ground may lie below the level the heights count from, where readers and the erosion see sea
+        let mut raised = totals.as_mut().and_then(|t| t.raise_dry(&mut z));
         let b_means_moved = r.areas.as_mut().map(|a| a.take(&z, fine));
         write("detail.npy", &z)?;
         let wall_b = t1.elapsed().as_secs_f64();
@@ -343,6 +398,9 @@ pub fn remap_world(
             let (reg, target) = means::Regions::held(&r, &held);
             let mut e = erosion::erode(&z, fine, &reg, target, erosion, None);
             let c_volumes = totals.map(|t| t.hold_eroded(&mut e, fine, erosion.radius));
+            if let Some(up) = totals.as_mut().and_then(|t| t.raise_dry(&mut e.z)) {
+                raised = Some(raised.unwrap_or(0.0) + up);
+            }
             write("relief.npy", &e.z)?;
             let km2: Vec<f64> = e.drainage.area.iter().map(|a| a * 1e-6).collect();
             write("area.npy", &km2)?;
@@ -388,10 +446,30 @@ pub fn remap_world(
             "seed": seed, "wall_s": wall_b, "report": rep,
             "rms_inside_cells": {"columns": ["raster_m", "rms_m", "area_share"],
                 "continental": rows(&amp.continental), "oceanic": rows(&amp.oceanic)}});
+        if ds.size.is_some() {
+            json["b_detail"]["plains"] = serde_json::json!({"what": "trial (section 8h): size of the texture by place, in place of the table by height",
+                "continental": plains::CONTINENTAL, "oceanic": plains::OCEANIC, "seen": s.centres.and_then(|c| c.plains), "radius_rad": plains::RADIUS,
+                "form": match sea {
+                    None => "relief only (section 8h)",
+                    Some(true) => "relief and height above the world's sea level, lows held up (section 8i)",
+                    Some(false) => "without height: the world has no sea (section 8i, known limit)",
+                },
+                "files": {"wanted.npy": "roughness wanted m", "rough_base.npy": "roughness of the base m"}});
+            if let Some(h) = height {
+                json["b_detail"]["plains"]["height"] =
+                    serde_json::to_value(h).map_err(|e| e.to_string())?;
+                json["b_detail"]["plains"]["continental"] =
+                    serde_json::to_value(h.law).map_err(|e| e.to_string())?;
+            }
+        }
         if let Some(v) = b_volumes {
             json["b_detail"]["volumes"] = serde_json::to_value(v).map_err(|e| e.to_string())?;
             // the largest change of an area's mean by these factors [m]
             json["b_detail"]["area_means_moved_max"] = b_means_moved.into();
+        }
+        if let Some(up) = raised {
+            // the whole world without sea raised by one number [m] in steps b and c: no ground lies below 0
+            json["b_detail"]["dry_world_raised_m"] = up.into();
         }
     }
     std::fs::write(
