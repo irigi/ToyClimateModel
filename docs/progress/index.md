@@ -335,6 +335,11 @@ A new question or entry gets its line here when it is moved to the archive.
 | 445 | closed | tuning, round 2: no set is run twice; short planet runs on all 12 threads | progress.md |
 | 446 | closed | land-height rule: lower limit of the land's share (owner, 31 Dec); yes to the new `--fine` stands with steeper coasts | progress.md |
 | 447 | closed | state of fifteen old questions | progress.md |
+| 448 | closed | land-height rule: order of the verdicts (changed by 451) | progress.md |
+| 449 | closed | radiation table out by its own rule; what follows | progress.md |
+| 450 | closed | tuning goes on; two limits corrected after the result (owner, 31 Dec) | progress.md |
+| 451 | closed | first plate change: fourteen plates; the forty worlds judge both changes together | progress.md |
+| 452 | closed | tuning, round 1: third lane x787 instead of x104 | progress.md |
 
 Numbers without a question found in the notes of main: 57–79, 93–100, 136–139, 152–159, 171–179, 184–189, 205–229, 258, 267–269, 276, 298–304, 308–309, 319, 333–339, 346–349, 354, 357–364, 382–384. Blocks were handed out to sessions and not all used up.
 

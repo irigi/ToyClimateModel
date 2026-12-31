@@ -1,7 +1,7 @@
 # P10: the pass rule for the land's height, written before any plate rule is touched (2026-12-31)
 
 **Decided by the owner on 31 December 2026, 10:29 (questions 438, 439 and 440): yes to the rule as written here.** The three deciding numbers are read on the ten unseen worlds 411 to 420, the guards on forty, 411 to 450.
-No plate rule is changed yet and none of these worlds exists. The run that measures today's rules waits for the coordinator's word. The owner asked for this text on 30 December as a condition for changing the plate rules.
+No plate rule is changed yet. Today's rules were measured once on the forty worlds on 31 December, 18:18 to 19:11 (section 3, "The baseline"); their folder is closed. The owner asked for this text on 30 December as a condition for changing the plate rules.
 
 ## For the owner: one page in plain words
 
@@ -20,7 +20,16 @@ The worlds do not start that way. In the first 100 million years the sea falls, 
 The limits are looser than Earth's own numbers on purpose. Africa is a normal continent and has only 46 % low land. A generated world may be as different from Earth as Earth's own continents are from each other, but not more.
 Four more numbers must not get worse than today: the height of the highest ground, how much of it stands directly at the sea, the area of the continents, and how much of the globe is land. The last one stops a false success: if the sea simply drowned the land, what is left would also be low. The first change is meant to raise the sea a little, so for the land's share we count from what the change should bring, and never let it fall below 25.5 % of the globe (today 30, a drowned world 24).
 The three deciding numbers are read on ten new worlds. For the four guards ten are too few, because worlds differ so much from each other by chance; they are read on forty, the same ten and thirty more. "Today" is measured on these forty worlds, once, before anything is changed. Beside every middle number we show the worst of the worlds. Two numbers are only shown.
-**The guards are still coarse.** With forty worlds the highest ground must rise by about 700 metres, or the continents lose a sixteenth of their area, before the rule surely sees it (with ten worlds it was 1500 metres and a tenth). These sizes are tried out on the nine worlds we know; the real ones are written here as soon as today's rules have been measured.
+**Today, measured on the forty worlds** (31 December; middle and worst):
+
+| must not get worse | Earth | today | worst world | limit |
+|---|---|---|---|---|
+| highest 1 % of the globe starts at | 3260 m | 5120 m | 5810 m | at most 5840 m |
+| of that ground, directly at the sea | 4 % | 44 % | 78 % | at most 54 % |
+| continents, share of the globe | 38 % | 34.3 % | 31.7 % | at least 32.8 % |
+| land, share of the globe | 29 % | 29.3 % | 26.2 and 33.8 % | at most 31.0 %; at least 25.8 % when only the sea floor is changed, 27.2 % when both are |
+
+**The guards are still coarse.** The highest ground must rise by about 900 metres, or the continents lose a sixteenth of their area, before the rule surely sees it. The land must shrink from 29.3 to about 25 % of the globe when only the sea floor is changed, to about 26.6 % when both are.
 A smaller worsening passes the rule. If it can be seen in the printed numbers, it is told to you in words all the same.
 
 **What I expect.** Much better, but probably not a full pass. If both causes were removed completely, the low land would come to about 41 %, and the limit is 46. The real changes will remove less than everything. I say so now so that nobody moves the limit later.
@@ -137,11 +146,24 @@ This is the most the two could give: no real rule takes a cause away completely.
 - **Beside the rule:** And for each change its own check against its own paper: sea floor made (3.04 km²/a) with the share older than 200 Myr; crust lost and given back.
 - **No tuning on these rows.** The size of a change comes from its paper. It is not chosen so that a row is met.
 - **The older acceptance stays as it is** (seeds 301 to 310: cover, budget, water, restart, pits; plus the record over 1 Gyr). It must pass too.
+- **The baseline** (today's rules, forty worlds 411 to 450, run once on 31 December 2026 at the coordinator's word; 40 of 40 worlds made; beside it what the nine known worlds had let expect). The numbers in the table above in brackets were that estimate; **these count:**
+
+| row | today's middle (nine) | worst | allowance (nine) | **limit** (nine) | seen in 80 % of cases from (nine) |
+|---|---|---|---|---|---|
+| 4 highest 1 % starts at [m] | 5121 (4815) | 5805 | 720 (534) | **≤ 5841** (5349) | +908 (722) |
+| 5 of it at the sea [%] | 44.2 (50.1) | 77.7 | 9.8 (22.5) | **≤ 54.0** (72.6) | +13.6 (30.9) |
+| 6 continental crust [%] | 34.3 (34.8) | 31.7 | 1.6 (1.7) | **≥ 32.75** (33.10) | −2.1 (2.3) |
+| 9 land [%], above | 29.3 (30.0) | 33.8 | 1.7 (1.25) | **≤ 31.0** (31.3) | +2.3 (1.8) |
+| 9 below, sea floor tried | expected 27.5 (28.4) | 26.2 | 1.7 (1.25) | **≥ 25.8** (27.2) | −4.1 (3.4) |
+| 9 below, both tried | expected 28.9 (29.4) | 26.2 | 1.7 (1.25) | **≥ 27.2** (28.1) | −2.7 (2.4) |
+| 9 below, area (information) | expected 31.6 (32.5) | 26.2 | 1.7 (1.25) | ≥ 27.6 (28.75) | −2.3 (1.8) |
+
+  The land's middle lies inside 25.5 to 31.7 %, so the special case does not apply. The drowned world of the nine (24 %) fails in every case, for the sea floor alone by 1.8 points (3.2 on the nine). The guard on the ground at the sea is more than twice as sharp as expected, the others are somewhat coarser.
 - **For which worlds:** Earth's size, the default water (land 30 % at the start) and 500 Myr. On other worlds these numbers are printed and not judged; a world with less water shall be allowed to have high land.
 
 **Why row 9 is needed, and why Earth's limits alone would not do.** If on today's nine worlds the sea alone is raised until 46 % of the land that is left lies below 500 m, 24 % of the globe stays land (middle; 13 to 26, by 575 to 1625 m of water). Eight of the nine then also meet the 28 % of row 2, some with a little more water. So drowning would pass rows 1 and 2, and it would pass Earth's limit too: Earth with its sea 220 m higher has 21 % land. The floor of 25.5 % stops it for the middle; single worlds came as high as 26 %.
 
-**What the guards can see** (`tools/p10_land_height.py chance`, the nine known worlds as if they were the baseline; **an estimate**, the real numbers come with the baseline and go onto the owner's page):
+**What the guards can see** (`tools/p10_land_height.py chance`, the nine known worlds as if they were the baseline; **an estimate made before the baseline**; the real numbers are in "The baseline" above):
 
 | | allowance, forty worlds (ten) | seen in 80 % of cases only when it gets worse by (ten) | the same, forty worlds from a smooth spread like the nine's |
 |---|---|---|---|
@@ -166,7 +188,8 @@ Half as coarse as with ten, as expected, but a small worsening still passes. The
 
 - The drowned world (24 %) fails in all three. A change that brings the expected land falls below the lower limit in 0 to 0.3 % of the cases.
 - **Chance of a false break,** all guards together, by a harmless change: 3.7 to 4.5 % when the sea floor or both are named, 4.6 to 5.6 % for the continental area (as before).
-- **Open: the upper side.** The continental area alone, given back completely, would bring 32.5 % land. That is above the guard's upper limit and above the fixed 31.7 %, so this change alone would break guard 9 if it worked fully. No limit is moved here; for the sea floor alone and for both the upper side is no trouble.
+- **The upper side stays, and the continental area alone gets no verdict** (decided, question 448, 31 December, before the baseline). Given back completely, the area alone would bring 32.5 % land, above the guard's upper limit and above the fixed 31.7 %. So a run with that change alone is information only; the tool refuses a verdict on it.
+- **Order of the verdicts: first the sea floor, then both together.** If "both together" comes out above the upper limit after all, the guard decides as written and that goes to the owner; nothing is adjusted then.
 
 **Why worlds of the same seed are not compared one by one.** At 500 Myr they are no longer the same world. In the code one row of random numbers serves all events, and what is drawn depends on what happened before (`motion.rs`, `rift.rs`); after the first changed event every later draw is another one.
 - Saved trials of 17 December (twelve variants of the plate rules, seeds 1, 3 and 303) show it. The likeness of worlds of one seed (0 none, 1 the same) falls for the continental area from 0.67 at 250 Myr to **0.11 at 500 Myr**; for the land's share it is 0.55 and for the middle land height 0.45. Three seeds only, so these are rough.

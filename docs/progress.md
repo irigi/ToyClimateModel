@@ -19,11 +19,11 @@ repository's folders, not in git.
 
 | line of work | state | branch |
 |---|---|---|
-| Tuning of the Earth | the 12 h smoothing failed its rule on both grids; a run with 2.4 h is computing; if it holds its limits the tuning goes on with 2.4 h on both grids, if not it stops (441) | `tuning-start`, `tuning-reading-start`, `tuning-rounds` |
+| Tuning of the Earth | both start runs (12 h, and 2.4 h) missed limits as written on 30 December; on 31 December, after the result, the owner corrected the wording of two limits, and under it the 2.4 h run holds (450). It goes on with 2.4 h on both grids; round 1 with three sets of constants (x706, x596, x787; 452) | `tuning-rounds` |
 | P7 item 1 | our case had a constant ten times too large; it is corrected, both cases are to be judged with it (425). Read once with the right one, as information: it was the main cause; the night minimum stays too cold (234 K; the criterion needs 237, the paper has about 240). Judged between 8 and 13 January (443) | `item1-search` |
 | Planet tests at T21, 5 to 7 January | 34 cases and their reading ready, not started; they wait for the tuning's winner | `planet-tests-january` |
-| Our own radiation table | missed its own test twice; both checks are done, the seen columns are being read once, any miss ends the line (429, 442, 444); in or out is decided on 8 January | `longwave-table-design` |
-| World generator (P10) | `--fine` gets the new plains and coasts, recorded as not passed, off by default (435); the owner's yes stands with steeper coasts and less shallow sea (446); the pass rule for the land's height is accepted, its first run waits (438, 440, lower limit of the land's share by 446); the shelf comes with the plate rules (437) | `coast-specks` |
+| Our own radiation table | ended on 31 December by its own rule: over the moist Earth a little too much heat at the ground (449). [Result](plans/longwave-table-result.md); what the unshrunk table would cost: [paper](plans/longwave-unshrunk-cost.md). A new try needs the owner's word | `longwave-table-design` |
+| World generator (P10) | `--fine` has the new plains and coasts, recorded as not passed, off by default (435, 446). The pass rule for the land's height is in force, its limits measured on forty worlds (#209). First plate change planned: fourteen plates instead of seven; the forty worlds judge both changes together (451); the shelf comes with the plate rules (437) | `plate-sea-floor-plan` |
 | Plants (PV) | a given plant cover can be held; steps 8 to 10 wait for the tuning | in main |
 
 **The owner's to decide (31 Dec):** the reading rule in SPEC.md §10 item 1; sediment as a third change of the plate rules (437);
@@ -2144,3 +2144,17 @@ The carried vapour above 7.3 hPa is not the cause; what remains is the adding of
 - **Measured** (one thread, busy machine, made-up numbers, 26 layers, three passes): 283 µs a column for 128 terms, 308 with vapour aloft, 923 for 826 terms.
 - **Estimated, hours per model year on 4 threads:** T42 7.3 to 10.1, 7.8 to 10.8, 20 to 29 (today 1.8 measured); T21 1.4 to 1.9, 1.5 to 2.1, 3.8 to 5.5 (today 0.4 measured). The ended line's limit was 2.3 times today's step.
 - **Stage B on the rows already read:** moist Earth air met; "nothing baked in" and 3 of 42 rows at each CO2 amount missed. Stage B with the vapour carried on aloft has never been computed.
+
+## 2026-12-31 (land-height-baseline) — P10: the height rule before its baseline: no verdict on the continental area alone (question 448; branch `land-height-baseline`)
+
+- **Row 9's upper side stays.** The continental area alone, given back completely, would leave 32.5 % land (estimate on nine worlds), more than the limit allows; so that change alone is information, and the tool refuses a verdict on it (selftest). Order of the verdicts: first the sea floor, then both together; if both together come out above the limit, the guard decides as written and that goes to the owner.
+
+## 2026-12-31 (land-height-baseline) — P10: the height rule's baseline: today's plate rules on the forty worlds 411 to 450 (branch `land-height-baseline`)
+
+**In plain words:** today's worlds are measured, once, on forty new worlds nobody has looked at. From this come the limits of the four numbers that must not get worse. They are written down before anything in the plate rules is changed. Today's highest ground is a little higher than on the nine worlds known before, and less of it stands at the sea.
+
+- **Run:** 18:18 to 19:11 (word of the coordinator, "31 Dec 18:25"), 2 threads, nice 19, 40 of 40 worlds, return code 0. Paused 18:37 to 18:50 (and about 80 s before) because the tuning's fallback run had fallen from 5.3 to about 4 steps a second; paused it made 4.3, so most of that came from other programs. So about 39 min of computing.
+- **Limits** (nine-world estimate in brackets): highest 1 % ≤ 5841 m (5349), of it at the sea ≤ 54.0 % (72.6), continental crust ≥ 32.75 % (33.10), land ≤ 31.0 % (31.3) and ≥ 25.8 % with the sea floor tried (27.2), ≥ 27.2 % with both (28.1).
+- **Today's middles:** 5121 m, 44.2 %, 34.3 %, land 29.3 %. **Expected land:** sea floor 27.5 %, area 31.6 %, both 28.9 %. The special case (land outside 25.5 to 31.7 %) does not apply.
+- **Not opened:** rows 1 to 3, any single world, the programs' words. The folder `out/worldtiles/baseline_411_450` is shut. The limits file was committed before any other step. No plate rule touched.
+- **`/code-review` medium** of the changes since the last review: one finding, mended. The verdict's table would have shown the nine known worlds' middles in its column "today" beside limits that start from the baseline: 50.1 % at the sea instead of 44.2, so a worsening could have read as an improvement. The guards now show the baseline's middles; rows 1 to 3 and 7 keep the nine worlds'. No limit and no judgment changed; the selftest checks the column.
