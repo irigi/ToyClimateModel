@@ -2183,3 +2183,12 @@ The carried vapour above 7.3 hPa is not the cause; what remains is the adding of
   Today, seeds 1 / 2 / 3 at 500 Myr: young belts 28 / 20 / 38 thousand km; land above 2000 m 53 / 34 / 44 thousand km long, Earth 20.
 - **`/code-review` medium:** four findings, all mended (an aborted verdict left no record; the record would have hidden when the change was named; the selftest would have stopped working after the verdict; the own check judged any difference of settings, now only 8 to 14 plates at the start and 7 to 14 kept). The mends were not reviewed again; all three selftests pass.
 - No rule touched, no world made, `tried_change` not set.
+
+## 2026-12-31 (longwave-side-piece) — The full heat-radiation table with vapour put back high up: tried on invented air, missed, ended (questions 453, 454; branch `longwave-side-piece`)
+
+**In plain words:** the published table forgets most vapour high up. Put back by a simple law it gave far too much in very warm, thin air. The piece ended there; no known column was read, nothing went into the model.
+
+- **Met 46 of 50 numbers and all exact tests; missed 4.** Largest heating error high up in warm air 58.9 K/day (limit 10.8, stage B 13.1); effect of the vapour aloft on outgoing heat there 1.51 W/m² rms (limits 1.21 and 0.21, stage B 0.42); in hot wet air 0.559 (limit 0.556, stage B 1.11).
+- **Cause shown in part:** a constant slope with height is wrong above about 7 hPa. The excess above 1080 cm⁻¹ is not explained. The repair allowed was not used.
+- **One limit was almost out of reach** (half of stage B's error), seen only afterwards and not changed; two of the misses have other limits.
+- **Pages:** [longwave-table-result.md](plans/longwave-table-result.md), section 9; how to work with a slow, accurate radiation: [longwave-unshrunk-cost.md](plans/longwave-unshrunk-cost.md), section 9.
