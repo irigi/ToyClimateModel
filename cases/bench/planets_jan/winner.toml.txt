@@ -5,6 +5,11 @@ source = "none yet: today's values stand in"   # where the values come from: fil
 smoothing = "2.4h"             # one value for all: 12h if it passes its T21 trial, else 2.4h
 smoothing_other = "12h"        # the two twins
 
+[repairs]                      # what the tuned Earth keeps; a planet's case gets a repair only if it stands in the plan's table and is true here
+smooth_sea = true              # 1
+drying_rain = true             # 2
+energy_smoothing = true        # 3
+
 [clouds]                       # today's constants (x81, the defaults)
 rh_crit_surface = 0.9473738955755964
 rh_crit_upper = 0.8761819654197203

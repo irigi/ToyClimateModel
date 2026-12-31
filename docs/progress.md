@@ -13353,6 +13353,20 @@ Text: [planet-tests-january.md](plans/planet-tests-january.md). No run, no build
 
 **In plain words.** Before the planet tests run once for information, we wrote down what runs, for how long and how it is read, so that nothing can be bent afterwards. The simple tests keep to their papers; the others get everything the tuned Earth has. One passed test (item 2) had better be left alone: a short run can't renew its pass, a full one costs days.
 
+## 2026-12-31 (planet-tests-january, 2) — The planet round is built: key, 34 cases, joined reading, queue; nothing started (branch `planet-tests-january`)
+
+Order after the text (424 d, 431). No run of the round, no verdict, no changed default or criterion. Plan: [planet-tests-january.md](plans/planet-tests-january.md), sections 6 and 7.
+- **Key** `[surface] ice_albedo`, `snow_albedo` (cold values, visible and near-infrared), off by default. For item 5: 0.67 / 0.30 and 0.80 / 0.68 (Shields et al. 2013, p. 719). Column tests under the Sun and a 3400 K star, bare and snowy ice: energy within 1e-6 W/m², water within 1e-9 kg/m²/s for every scheme and the chain; today's values written out give today's bits. REGRESS
+- **Cases:** `tools/planet_cases.py` writes 22 cases at T21 and 12 at T42 from the papers' cases. The winner's values sit in one file; the queue refuses to start while it is open.
+- **Reading,** tried on saved runs, repeats the recorded numbers [measured]: item 1 213.6 and 238.4 K at T21; item 2 at T42 41.6 / 48.1 / 59.6 K, Hadley edge 25.2 / 17.9 / 14.9°, jets 1, 1, 2; item 7 −61.5 / −25.2 / +16.2 / +32.1 K, change of sign at 42.1°; Ben 1 228.3 K, 0.264, 166.2 W/m²; Hab 1 248.6 / 267.1 / 230.1 K.
+- **Items 3 and 5 stay closed** until the coordinator's file opens them (431 C).
+- **Ben 1's star:** no ruling chose the blackbody knowingly. With BT-Settl our air takes up 2.1 W/m² less and the planet 0.5 less [measured, one day on the final state]: T_s 0.7 to 1.4 K colder [estimated], still outside; the outgoing longwave (166.2, limit 166) could turn.
+- **Item 7:** the paper ran 0, 60 and 90°; 23.5 and 54° are ours.
+- **Queue** `tools/planet_round.sh`, tried with a stand-in for the model (stop, going on, the model's own stop, wrong record, 12 threads at most) TRIAL; its name is in `pause.sh`.
+- REVIEW
+
+**In plain words.** Everything for the planet tests is ready except the values the tuning will give. The tools show the old numbers again when fed with the old runs, so they read rightly. Two of the tests stay in a closed envelope until the owner has said whether they count.
+
 ## Open questions for the owner
 
 294. **What is "the strength of the trigger as in the source" inside our convection, and is it still wanted?** (`docs/plans/convection-trigger.md`; entries "2026-12-25 (convection-trigger)".) **Decided 2026-12-25 by the advisor in the owner's place: the repair is NOT built, no form R1 to R3, no rule.** Reason: in the cloudy column the upper layer closes the trigger, and for that layer the source has an on/off too. **Read since (section 7, no switch proposed):** with the trigger off the cloudy column loses 105 W/m² of sunlight, and the convective cloud carries all of it; without that cloud nothing is lost (+9). Two published candidates are listed with their risks: a cover linear in the strength of convection (GA8), a slower boundary layer in convection (Betts & Miller 1993). **Decided 2026-12-25 (advisor in the owner's place): no repair now, neither of the two; "showers and convective cloud" goes to the owner with the tuning decision.** **Size on the globe (section 8, 60 days without the trigger):** convective cloud takes −14 W/m² of sunlight, the other clouds give +14 to +16 back; net −0.9 ± 1.4 and −0.5 ± 0.8 at 15 and 7.5 min, within chance. Convective rain 0.5 → 2.1 mm/day. Showers become hours long but still shorten with the time step.

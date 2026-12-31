@@ -72,7 +72,7 @@ def wanted_record(name, win):
         raise SystemExit(f"{src} is of day {n * c['dt'] / DAY}, not {first}")
     dt = steps[21] * 60.0
     changed = {"dt": [c["dt"], dt], "tau": [c["diffusion"]["tau"], seconds(win["smoothing_other" if other else "smoothing"])],
-               "conserve_energy": [bool(c["diffusion"].get("conserve_energy")), True], "steps": [n, first * DAY / dt]}
+               "conserve_energy": [bool(c["diffusion"].get("conserve_energy")), win["repairs"]["energy_smoothing"]], "steps": [n, first * DAY / dt]}
     c["dt"], c["diffusion"]["tau"], c["diffusion"]["conserve_energy"], j["scalars"]["steps"] = (v[1] for v in changed.values())
     return src, j, {"what": "labelled copy of an old end state: its record alone is changed, no array", "from": str(src), "program": json.loads((src.parent / "meta.json").read_text())["git_hash"],
                     "day": first, "changed [old, new]": {k: v for k, v in changed.items() if v[0] != v[1]}}
@@ -164,7 +164,7 @@ def queue():
 
 def piece(name, n):
     """A finished piece: day, step, smoothing, repairs as in the case, and every file whole?"""
-    _, days, first, _, steps, changes, _, other = pc.CASES[name]
+    _, days, first, _, steps, _, _, other = pc.CASES[name]
     d, win = OUT / name / f"y{int(n):02d}", pc.winner()
     try:
         c, h = json.loads((d / "meta.json").read_text())["config"], json.loads((d / "run_health.json").read_text())
@@ -174,10 +174,10 @@ def piece(name, n):
         np.genfromtxt(d / "diagnostics.csv", delimiter=",", names=True)["ts"]
     except (OSError, ValueError, EOFError, IndexError) as e:
         raise SystemExit(f"{d}: not whole: {e}") from None
-    keys = {(s, k) for s, k, _ in changes}
-    is_ = {"day": h["model_day"], "step": c["dt"], "smoothing": c["diffusion"]["tau"], "energy repair": c["diffusion"].get("conserve_energy"),
+    keys = {(s, k) for s, k, _ in pc.repairs(name, win)}
+    is_ = {"day": h["model_day"], "step": c["dt"], "smoothing": c["diffusion"]["tau"], "energy repair": bool(c["diffusion"].get("conserve_energy")),
            "rain": bool((c["physics"].get("condensation") or {}).get("reevaporation")), "sea": c["physics"]["boundary_layer"].get("ocean_scalar_roughness") == "smooth"}
-    want = {"day": float(first + int(n) * days), "step": steps[21] * 60.0, "smoothing": seconds(win["smoothing_other" if other else "smoothing"]), "energy repair": True,
+    want = {"day": float(first + int(n) * days), "step": steps[21] * 60.0, "smoothing": seconds(win["smoothing_other" if other else "smoothing"]), "energy repair": win["repairs"]["energy_smoothing"],
             "rain": ("condensation", "reevaporation") in keys, "sea": ("boundary_layer", "ocean_scalar_roughness") in keys}
     bad = [f"{k} {is_[k]} in place of {v}" for k, v in want.items() if is_[k] != v]
     if bad:
@@ -268,6 +268,15 @@ class Joined:
         sound = e <= 0.5 and w <= 1e-3
         print(f"    {'sound' if sound else 'NOT SOUND: the rows are not read'}: largest closure error of a piece {e:.3f} W/m2 (0.5), {w:.1e} mm/day (1e-3); largest spectral Courant number {top:.2f}"
               + (" ABOVE 0.8: a judged run needs a shorter step" if top > 0.8 else ""))
+        x = {n: self.per(n) for n in ("ts", "asr", "olr") if (self.read[-1] / f"climatology/mean_{n}.npy").exists()}
+        if "asr" in x:  # without a map of the incoming light: the case's own, S/4 (the gray cases; no eccentric orbit among them)
+            sun = self.per("rsdt") if (self.read[-1] / "climatology/mean_rsdt.npy").exists() else c["orbit"]["instellation"] / 4
+            x["albedo"] = 1 - x.pop("asr") / sun
+        if len(self.read) > 1:
+            print("    global means: " + ", ".join("%s %.3f +/- %.3f" % (n, *err_of_mean(v)) for n, v in x.items()))
+        else:
+            print("    global means of the last piece: " + ", ".join(f"{n} {v[0]:.3f}" for n, v in x.items()))
+        self.tag = ""
         if self.name.startswith("i5"):
             return sound
         # sea ice: the state at the start of the ten years is the restart of the piece before them (item 1 has no ice)
@@ -277,8 +286,9 @@ class Joined:
         except SystemExit as e:
             self.settled, lines = None, [str(e)]
         print("\n".join("    " + x.replace("_joined", self.name) for x in lines))
-        if not self.settled:
-            print("    NOT SETTLED: the rows below are printed with this word in front" if self.settled is False else "    NOT JUDGED for settling")
+        self.tag = {True: "", False: "NOT SETTLED ", None: "SETTLING NOT JUDGED "}[self.settled]
+        if self.tag:
+            print(f"    {self.tag}: these words stand in front of its rows")
         return sound
 
 
@@ -293,10 +303,12 @@ def err_of_one(x):
     return t975(len(x) - 1) * x.std(ddof=1) * widen(x - x.mean())
 
 
-def row(label, m, h, lo, hi, old="", paper=""):
-    word = "printed only" if lo is None and hi is None else place(m, h, -math.inf if lo is None else lo, math.inf if hi is None else hi)
+def row(label, m, h, lo, hi, old="", paper="", of=(), by_mean=False):
+    """One row; `of`: the runs it rests on, for the words on settling; `by_mean`: inside or outside by the mean, the error only printed."""
+    label = max((r.tag for r in of), key=len, default="") + label
+    word = "printed only" if lo is None and hi is None else place(m, 0.0 if by_mean else h, -math.inf if lo is None else lo, math.inf if hi is None else hi)
     lim = "" if word == "printed only" else f"[{'' if lo is None else f'{lo:g}'} .. {'' if hi is None else f'{hi:g}'}]"
-    print(f"    {label:46} {m:9.3f} +/- {h:6.3f} {lim:18} {word:12} | old {old} | paper {paper}")
+    print(f"    {label:66} {m:9.3f} +/- {h:6.3f} {lim:18} {word:12} | old {old} | paper {paper}")
     return word
 
 
@@ -319,16 +331,16 @@ def item1(runs):
             n = u.shape[1] // 2
             return float(planet_items.layer(u, half, 0.3, 0.7)[n - 1:n + 1].mean())
 
-        print(f"    {'980 Pa: the old case' if name.endswith('_980') else '98 Pa: the published paper'} (question 425)")
-        row("lowest night T_s [K]", *one(lambda q: q["night_min_ts"][0]), 237, None, "213.6 at T21, 227.8 at T42" if fast else "238.5 at T42", ">= 240, 3 K allowed")
+        print(f"    {name}{' (the twin with the other smoothing)' if name.endswith('_other') else ''}, {'980 Pa: the old case' if name.endswith('_980') else '98 Pa: the published paper'} (question 425)")
+        row("lowest night T_s [K]", *one(lambda q: q["night_min_ts"][0]), 237, None, "213.6 at T21, 227.8 at T42" if fast else "238.5 at T42", ">= 240, 3 K allowed", (r,))
         if fast:
             x = [mid(p) for p in ps]
-            row("wind over the equator, sigma 0.3 to 0.7 [m/s]", x[-1], err_of_one(x), 0, None, "largest 32.7 at T42", "westerly")
-            row("latitude of the largest rain [deg]", *one(lambda q: abs(q["precip_max"][1])), None, None, "3 at T21, 15 at T42", "near 15")
+            row("wind over the equator, sigma 0.3 to 0.7 [m/s]", x[-1], err_of_one(x), 0, None, "largest 32.7 at T42", "westerly", (r,))
+            row("latitude of the largest rain [deg]", *one(lambda q: abs(q["precip_max"][1])), None, None, "3 at T21, 15 at T42", "near 15", (r,))
         else:
-            row("largest rain on the map [mm/day]", *one(lambda q: q["precip_max"][0]), 40, None, "71.4 at T42", ">= 40 by the substellar point")
+            row("largest rain on the map [mm/day]", *one(lambda q: q["precip_max"][0]), 40, None, "71.4 at T42", ">= 40 by the substellar point", (r,))
             print(f"      it lies at latitude {s[-1]['precip_max'][1]:.1f}, longitude {s[-1]['precip_max'][2]:.1f} (substellar point: 0, 270)")
-            row("scatter of T at 500 hPa [K]", *one(lambda q: q["t500_std"]), None, None, "0.42 at T42", "weak")
+            row("scatter of T at 500 hPa [K]", *one(lambda q: q["t500_std"]), None, None, "0.42 at T42", "weak", (r,))
 
 
 def gray(r):
@@ -345,33 +357,33 @@ def steps(runs, names, key, sign, label, old, paper, v):
     for a, b, o, p in zip(names, names[1:], old, paper):
         if a in runs and b in runs:
             d, h = differ(v[a][0][key], v[b][0][key])
-            row(f"{label}, {a[3:]} to {b[3:]}", d, h, 0 if sign > 0 else None, None if sign > 0 else 0, o, p)
+            row(f"{label}, {a[3:]} to {b[3:]}", d, h, 0 if sign > 0 else None, None if sign > 0 else 0, o, p, (runs[a], runs[b]))
 
 
 def item2(runs):
     v = {}
     print("\nItems 2 and 9: evaporation of falling rain is off; not stated in the paper.")
     for name, r in runs.items():
-        print(f"    {name}{'' if r.settled else ' (NOT SETTLED)'}")
+        print(f"    {name}{' (' + r.tag.strip() + ')' if r.tag else ''}")
         v[name] = gray(r)
     rot = ["i2_rot1", "i2_rot2", "i2_rot4"]
     steps(runs, rot, "eq_pole_rows", +1, "equator less pole [K]", ["+6.5", "+11.5"], ["+7", "+12"], v)
     steps(runs, rot, "hadley_edge", -1, "Hadley edge [deg]", ["-7.3", "-3.0"], ["-7", "-5"], v)
     if all(n in runs for n in rot):
         j = [v[n][1] for n in rot]
-        print(f"    jets {j}: {'inside' if j == sorted(j) and j[-1] > j[0] else 'outside'} (never fewer, more at the end) | old [1, 1, 2] | paper [1, 2, 3]")
+        print(f"    {max((runs[n].tag for n in rot), key=len)}jets {j}: {'inside' if j == sorted(j) and j[-1] > j[0] else 'outside'} (never fewer, more at the end) | old [1, 1, 2] | paper [1, 2, 3]")
     if "i2_rot1" in runs:
-        row("equator less pole, Earth's rotation [K]", *v["i2_rot1"][0]["eq_pole_rows"], 37, 43, "41.6", "40")
-        row("Hadley edge, Earth's rotation [deg]", *v["i2_rot1"][0]["hadley_edge"], 22, 28, "25.2", "25")
-        print(f"    jets at Earth's rotation: {v['i2_rot1'][1]} ({'inside' if v['i2_rot1'][1] == 1 else 'outside'}: 1)")
+        row("equator less pole, Earth's rotation [K]", *v["i2_rot1"][0]["eq_pole_rows"], 37, 43, "41.6", "40", (runs["i2_rot1"],), by_mean=True)
+        row("Hadley edge, Earth's rotation [deg]", *v["i2_rot1"][0]["hadley_edge"], 22, 28, "25.2", "25", (runs["i2_rot1"],), by_mean=True)
+        print(f"    {runs['i2_rot1'].tag}jets at Earth's rotation: {v['i2_rot1'][1]} ({'inside' if v['i2_rot1'][1] == 1 else 'outside'}: 1)")
     steps(runs, ["i2_rot1", "i2_g16"], "eq_pole_rows", +1, "equator less pole, gravity 9.8 to 16 [K]", ["+5.7 at T21"], ["+7"], v)
     steps(runs, ["i2_s1000", "i2_rot1"], "eq_pole_rows", -1, "equator less pole, sunlight 1000 to 1360 [K]", ["-6.7 at T21"], ["falls"], v)
     if "i2_s600" in runs and "i2_s1000" in runs:
-        row("equator less pole, sunlight 600 to 1000 [K]", *differ(v["i2_s600"][0]["eq_pole_rows"], v["i2_s1000"][0]["eq_pole_rows"]), None, None, "-4.8 at T21", "+1, below its reading error")
+        row("equator less pole, sunlight 600 to 1000 [K]", *differ(v["i2_s600"][0]["eq_pole_rows"], v["i2_s1000"][0]["eq_pole_rows"]), None, None, "-4.8 at T21", "+1, below its reading error", (runs["i2_s600"], runs["i2_s1000"]))
 
 
 def item9(runs):
-    v = {n: gray(r) for n, r in runs.items() if not print(f"    {n}{'' if r.settled else ' (NOT SETTLED)'}")}
+    v = {n: gray(r) for n, r in runs.items() if not print(f"    {n}{' (' + r.tag.strip() + ')' if r.tag else ''}")}
     pair = ["i9_1bar", "i9_3bar"]
     steps(runs, pair, "global_ts", +1, "global T_s, 1 to 3 bar [K]", ["+6.0 at T21"], ["rises"], v)
     steps(runs, pair, "eq_pole_rows", -1, "equator less pole, 1 to 3 bar [K]", ["-0.1 at T21, -2.6 at T42"], ["-5 +/- 2"], v)
@@ -382,9 +394,9 @@ def item3(runs):
         r = runs["i3_ben1"]
         print("    Ben 1, BLACKBODY STAR of 2600 K; the protocol's is BT-Settl (question 431 D)")
         asr, rsdt = r.per("asr"), r.per("rsdt")
-        row("T_s [K]", *err_of_mean(r.per("ts")), 209.5, 223.5, "228.3", "four models")
-        row("albedo", *err_of_mean(1 - asr / rsdt), 0.255, 0.315, "0.2635", "four models")
-        row("outgoing longwave [W/m2]", *err_of_mean(r.per("olr")), 158, 166, "166.2", "four models")
+        row("T_s [K]", *err_of_mean(r.per("ts")), 209.5, 223.5, "228.3", "four models", (r,))
+        row("albedo", *err_of_mean(1 - asr / rsdt), 0.255, 0.315, "0.2635", "four models", (r,))
+        row("outgoing longwave [W/m2]", *err_of_mean(r.per("olr")), 158, 166, "166.2", "four models", (r,))
     if "i3_hab1" in runs:
         print("    Hab 1, the paper's BT-Settl star; old run: 248.6, 267.1, 230.1 K, 0.528, 0.231", flush=True)
         subprocess.run([sys.executable, str(HERE / "thai_hab1.py"), str(runs["i3_hab1"].view), "--info"], check=True)
@@ -399,6 +411,10 @@ def item5(folders):
         sfc = r.meta["config"]["surface"]
         ours = "OUR ice and snow" if not sfc.get("ice_albedo") else f"the paper's ice {sfc['ice_albedo']} and snow {sfc['snow_albedo']}"
         print(f"    {name}, 1122 W/m2, {ours}: {word} ({why})")
+        if word == "neither" and len(r.years) < pc.CASES[name][3]:
+            print(f"      NOT FINISHED: {len(r.years)} of at most {pc.CASES[name][3]} pieces; this is not the rule's \"undecided\"")
+        if len(r.years) > 10:  # question 381 c: the first pass counts, the trends of all years stand beside it
+            print("      ten-year trends from year 11 on [K/yr]: " + " ".join(f"{summary(ts[e - 10:e])[2] * 365.25 / r.block:+.3f}" for e in range(11, len(ts) + 1)))
         for i in range(len(r.years)):
             print(f"      year {i + 1:2d}: ice {ice[i]:.3f}  T_s {ts[i]:.2f} K  albedo {alb[i]:.3f}")
     print("    expected sign: Sun frozen, AD Leo open. Rule of question 381: undecided, no next pair, ask.")
@@ -430,13 +446,13 @@ def item7(runs):
         old, paper = {0: ("-61.5", "-90"), 23.5: ("-25.2", ""), 54: ("+16.2", ""), 90: ("+32.1", "+21")}[eps]
         x = err_of_mean([gap(p) for p in r.read])
         lo, hi = (None, 0) if eps < 30 else (0, None) if eps == 90 else (None, None)
-        row(f"pole less equator at {eps:g} deg [K]", *x, lo, hi, old, paper)
-        row(f"global T_s at {eps:g} deg [K]", *err_of_mean(r.per("ts")), None, None, {0: "286.4", 23.5: "293.1", 54: "293.3", 90: "291.2"}[eps], "")
+        row(f"pole less equator at {eps:g} deg [K]", *x, lo, hi, old, paper, (r,))
+        row(f"global T_s at {eps:g} deg [K]", *err_of_mean(r.per("ts")), None, None, {0: "286.4", 23.5: "293.1", 54: "293.3", 90: "291.2"}[eps], "", (r,))
         ice = r.per("sic")
-        row(f"mean ice cover at {eps:g} deg", *err_of_mean(ice), None, None, "0.160" if eps == 0 else "0.000", "")
+        row(f"mean ice cover at {eps:g} deg", *err_of_mean(ice), None, None, "0.160" if eps == 0 else "0.000", "", (r,))
         if ice.max() > 0.01:
             lat = np.degrees(np.array(r.meta["grid"]["lat"]))
-            row(f"ice edge at {eps:g} deg [deg latitude]", *err_of_mean([ice_edge(np.load(p / "climatology/mean_sic.npy").reshape(len(r.w), -1).mean(1), lat) for p in r.read]), None, None, "57.3" if eps == 0 else "", "")
+            row(f"ice edge at {eps:g} deg [deg latitude]", *err_of_mean([ice_edge(np.load(p / "climatology/mean_sic.npy").reshape(len(r.w), -1).mean(1), lat) for p in r.read]), None, None, "57.3" if eps == 0 else "", "", (r,))
         if eps == 90:
             lat, _, _, mon, _ = obliquity_item7.load(r.view)
             print(f"      yearly range on the outermost rows: {np.ptp(mon[:, lat.argmax()]):.1f} / {np.ptp(mon[:, lat.argmin()]):.1f} K | old 18.7 / 19.2 | paper about 15 (recorded)")
@@ -447,7 +463,7 @@ def item7(runs):
         c = [obliquity_item7.crossing(e, [d[k][0] + s * d[k][1] for k in e]) for s in (0, 1, -1)]
         if all(len(x) == 1 for x in c):
             m, a, b = (x[0] for x in c)
-            row("tilt where the sign changes [deg]", m, max(abs(a - m), abs(b - m)), 48, 60, "42.1", "54")
+            row("tilt where the sign changes [deg]", m, max(abs(a - m), abs(b - m)), 48, 60, "42.1", "54", [r for n, r in runs.items() if not n.endswith("_other")])
         else:
             print(f"    tilt where the sign changes: none or several ({c[0]})")
     print("    60 deg was not run: its sign row is not read. The paper itself ran 0, 60 and 90 deg.")

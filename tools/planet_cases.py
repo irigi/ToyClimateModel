@@ -47,6 +47,12 @@ PAPER = {"i1": "Merlis & Schneider (2010)", "i2": "Kaspi & Showman (2015)", "i9"
          "i5": "Shields et al. (2013)", "i7": "Linsenmeier et al. (2015)"}
 
 
+def repairs(name, win):
+    """The changes of a case that the tuning's winner has kept."""
+    keep = {SEA: win["repairs"]["smooth_sea"], RAIN: win["repairs"]["drying_rain"]}
+    return [c for c in CASES[name][5] if keep.get(c, True)]
+
+
 def winner():
     return tomllib.loads((ROOT / HERE / "winner.toml.txt").read_text())
 
@@ -66,7 +72,8 @@ def put(text, section, key, value):
 
 
 def make(name, grid, win):
-    old, days, first, pieces, steps, changes, clouds, other = CASES[name]
+    old, days, first, pieces, steps, _, clouds, other = CASES[name]
+    changes = repairs(name, win)
     # the old case without its remarks on lines of their own; its header stays the place for the paper's constants
     t = "\n".join(x for x in (ROOT / f"{old}.toml").read_text().splitlines() if not x.startswith("#")) + "\n"
     what = f"Planet tests of January 2027, {name}: {PAPER[name[:2]]}, T{grid} L26, {pieces} pieces of {days} d from day {first}"
@@ -80,7 +87,7 @@ def make(name, grid, win):
     if clouds:
         for k, v in win["clouds"].items():
             t = put(t, "clouds", k, repr(v))
-    for k, v in (("order", "4"), ("tau", f'"{win["smoothing_other" if other else "smoothing"]}"'), ("conserve_energy", "true  # repair 3")):
+    for k, v in (("order", "4"), ("tau", f'"{win["smoothing_other" if other else "smoothing"]}"'), ("conserve_energy", "true  # repair 3" if win["repairs"]["energy_smoothing"] else "false")):
         t = put(t, "diffusion", k, v)
     t = put(t, "climatology", "start", '"0day"')
     done = sorted({f"{s}.{k}" for s, k, _ in changes})

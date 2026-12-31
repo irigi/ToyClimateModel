@@ -24,11 +24,13 @@ free() { df --output=avail -BG "$O" | tail -1 | tr -dc 0-9; }
 note() { printf "%s\n" "$1" >"$2.new" && sync "$2.new" && mv "$2.new" "$2"; }  # whole or not at all
 computed() { local f s=0; for f in "$1"/y??.seconds "$1"/y??.cut_*.seconds; do [ -s "$f" ] && s=$((s + $(cat "$f"))); done; echo $s; }  # all attempts
 
+closed() { case $name in i3_* | i5_*) true ;; *) false ;; esac; }  # items 3 and 5: how a run ended is not said (question 431 C)
+
 run_one() {  # NAME THREADS DAYS FIRST PIECES
   name=$1; local threads=$2 days=$3 first=$4 pieces=$5 r=$O/$1
   mkdir -p "$r"; exec 9>"$r/lock"
   flock -n 9 || { say "is at work already"; exit 8; }
-  [ ! -e "$r/failed" ] || { say "has failed before, not tried again"; exit 1; }
+  [ ! -e "$r/failed" ] || { closed && { say "has ended"; exit 0; }; say "has failed before, not tried again"; exit 1; }
   before=() p= stopped=
   trap 'stopped=13; [ -z "$p" ] || kill "$p" 2>/dev/null' TERM INT HUP
   if [ "$first" -gt 0 ]; then
@@ -72,7 +74,7 @@ run_one() {  # NAME THREADS DAYS FIRST PIECES
         [ -z "$cut" ] || { say "piece $y: cut ($cut: 10 disk, 14 the 24 h); \`start\` makes it again"; exit "$cut"; }
         if [ $rc -lt 128 ] && grep -qE 'step [0-9]+ \(t = ' "$d.log"; then
           note "piece $y, code $rc: $(grep -m1 -oE 'step [0-9]+ \(t = .*' "$d.log")" "$r/failed"
-          case $name in i3_* | i5_*) say "piece $y: the model stopped itself, code $rc" ;; *) say "piece $y: THE MODEL STOPPED ITSELF, code $rc, a result: $(cat "$r/failed")" ;; esac
+          case $name in i3_* | i5_*) say "has ended"; exit 0 ;; *) say "piece $y: THE MODEL STOPPED ITSELF, code $rc, a result: $(cat "$r/failed")" ;; esac
           exit 1
         fi
         say "piece $y: failed with code $rc, not by the model's own stop; see its log"
@@ -85,11 +87,11 @@ run_one() {  # NAME THREADS DAYS FIRST PIECES
     before=(--restart "$d/restart")
     case $name in i5_*)
       $PY tools/planet_round.py ended "$name" >>"$r/checks.txt" 2>&1; rc=$?
-      [ $rc != 10 ] || { say "has ended by its own rule"; exit 0; }
+      [ $rc != 10 ] || { say "has ended"; exit 0; }
       [ $rc = 0 ] || { say "the test for the end failed, code $rc: see checks.txt"; exit 1; } ;;
     esac
   done
-  say "all pieces done"
+  closed && say "has ended" || say "all pieces done"
 }
 
 start_all() {
@@ -147,7 +149,7 @@ stop)
   if [ -n "$p" ] && ! flock -n "$O/lock" true && tr '\0' ' ' <"/proc/$p/cmdline" 2>/dev/null | grep -q "planet_round.sh start"; then kill "$p" && echo "stopping $p; wait for \"ended\" in $O/done.txt"; else echo "not at work"; fi ;;
 status)
   $PY tools/planet_round.py queue | while read -r n _ _ _ pieces; do
-    [ -d "$O/$n" ] && echo "$n: $(find "$O/$n" -maxdepth 2 -name finished | wc -l) pieces of at most $pieces, $(computed "$O/$n") s$([ -e "$O/$n/failed" ] && echo ', failed')"
+    [ -d "$O/$n" ] && echo "$n: $(find "$O/$n" -maxdepth 2 -name finished | wc -l) pieces of at most $pieces, $(computed "$O/$n") s$([ -e "$O/$n/failed" ] && ! name=$n closed && echo ', failed')"
   done
   tail -3 "$O/done.txt" 2>/dev/null
   echo "$(free) GB free" ;;
