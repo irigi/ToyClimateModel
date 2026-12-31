@@ -1964,6 +1964,8 @@ Addition of the advisor for the page of 3 January, if the reading is met: settle
 **Question 454, decided by the advisor, 31 Dec:** the radiation side piece ends now; no repair, no fresh draw, the practice columns stay unread. Two misses are far off and don't depend on the doubtful limit; that limit isn't changed after the fact. The result goes into main in words; the working branch stays local (449). For the hand-over: on practice columns the full table is good for the moist Earth; planets with much vapour high up need vapour data above about 100 hPa that the published table lacks; part of the cause isn't shown.
 **On question 453 and owner rule 4** (a criterion's status is the owner's): decided by the advisor, owner informed on 31 December, not confirmed by the owner; without effect, nothing was read.
 
+**31 Dec, 22:18:** the page on the side piece is read and accepted (section 9 of `longwave-table-result.md` and of `longwave-unshrunk-cost.md`). Taken into this branch; goes into main with the next pull request.
+
 ## 2026-12-30 (coast-specks) — P10 G2: coast specks and frayed teeth: count, cause, form and limits written; nothing built (branch `coast-specks`, on `world-tiles`)
 
 **In plain words:** we now have a count for small islands, ponds and frayed teeth along coasts, the same for Earth and for our worlds. Our coasts have 1.4 to 3.3 times too many. The cause is the fine bumpiness added everywhere: near sea level it is about three times stronger than on Earth, so it pushes land under water and sea floor above it. The plan is to use Earth's own measured strength there.
