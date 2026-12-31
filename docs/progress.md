@@ -2060,3 +2060,17 @@ Even if both agreed changes worked perfectly, the first number would probably be
 - **Expected (estimate):** 2.6 to 3.0 km²/a; rows 1 to 3 still missed; guard 6 (continental crust) in danger. Machine 2.4 to 3.7 h, 6 to 9 thread-hours, with the older acceptance and the forty worlds.
 - **Correction:** 3.04 is Earth's with all 52 plates. Our cells cannot show the smallest ones, so fourteen plates should be compared with 2.67; 3.04 stays beside it.
 - **Open:** fourteen or not; which number is the change's own check; what follows if guard 6 breaks; which worlds judge "both together". No rule touched, no world made, `tried_change` not set.
+
+## 2026-12-31 (plate-sea-floor-plan) — P10: more sea floor: the plan decided, one verdict only, tools for the trials (question 451; branch `plate-sea-floor-plan`)
+
+**In plain words:** fourteen plates it is. The change is first tried on worlds we already know, and that is no verdict. The forty new worlds stay closed for one single verdict, on both agreed changes together. If that fails, they are not opened again. A new printout shows, today beside tried, whether more plates also raise more mountains. Nothing is built yet.
+
+- **Rule and plan:** no verdict on the sea floor alone; the lower limit for the land that judges is the one for both together (27.2 %). A break of the crust guard by the sea floor alone is recorded, the owner is told first, and "both together" follows. What a failed "both together" leads to is written down.
+- **Own check, fixed before any trial:** middle of seeds 1 to 3 at least 2.4 km²/a and less floor older than 200 Myr than today, at 250 and at 500 Myr. Today: 2.08 km²/a, 30.2 and 29.2 %.
+- **`tools/p10_land_height.py`:** refuses a verdict on the sea floor alone, trials on other seeds than 1 to 3 and 401 to 406, and a second verdict. The opening is written into the limits' file before the first closed world is read.
+- **`tools/p10_bird_plates.py`** (new, cleaned from two scripts): its selftest gives back Bird's Table 3 (3.041 km²/a at sea) and areas of his Table 1. The joined Earths repeat: 2.13 / 2.61 / 2.67 / 2.72 / 3.11 km²/a for 7 / 10 / 14 / 20 / 52 plates.
+- **One estimate changed:** random plates, now 300 draws each: fourteen make 1.36 to 1.38 times what seven make (before 1.30 to 1.44), so about 2.9 km²/a (before 2.75 to 3.05). The expectation of 2.6 to 3.0 stays.
+- **`tools/p10_sea_floor_trial.py`** (new): today beside tried: floor made, old floor, length of young mountain belts and of the land above 2000 m, land above 1000 m, highest 1 % and its share at the sea, continental crust. Tried on the saved histories of seeds 1 to 3 against themselves, and on altered copies for the judging path.
+  Today, seeds 1 / 2 / 3 at 500 Myr: young belts 28 / 20 / 38 thousand km; land above 2000 m 53 / 34 / 44 thousand km long, Earth 20.
+- **`/code-review` medium:** four findings, all mended (an aborted verdict left no record; the record would have hidden when the change was named; the selftest would have stopped working after the verdict; the own check judged any difference of settings, now only 8 to 14 plates at the start and 7 to 14 kept). The mends were not reviewed again; all three selftests pass.
+- No rule touched, no world made, `tried_change` not set.

@@ -27,10 +27,13 @@ The three deciding numbers are read on ten new worlds. For the four guards ten a
 | highest 1 % of the globe starts at | 3260 m | 5120 m | 5810 m | at most 5840 m |
 | of that ground, directly at the sea | 4 % | 44 % | 78 % | at most 54 % |
 | continents, share of the globe | 38 % | 34.3 % | 31.7 % | at least 32.8 % |
-| land, share of the globe | 29 % | 29.3 % | 26.2 and 33.8 % | at most 31.0 %; at least 25.8 % when only the sea floor is changed, 27.2 % when both are |
+| land, share of the globe | 29 % | 29.3 % | 26.2 and 33.8 % | at most 31.0 %, at least 27.2 % |
 
-**The guards are still coarse.** The highest ground must rise by about 900 metres, or the continents lose a sixteenth of their area, before the rule surely sees it. The land must shrink from 29.3 to about 25 % of the globe when only the sea floor is changed, to about 26.6 % when both are.
+**The guards are still coarse.** The highest ground must rise by about 900 metres, or the continents lose a sixteenth of their area, before the rule surely sees it. The land must shrink from 29.3 to about 26.6 % of the globe.
 A smaller worsening passes the rule. If it can be seen in the printed numbers, it is told to you in words all the same.
+
+**One verdict, on both changes together** (question 451, 31 December). The forty worlds are opened once. Each change alone is first tried on worlds we already know (seeds 1 to 3 and 401 to 406). That tells us what it does, but it is no verdict.
+If both together do not pass, the forty are not opened a second time. What we then know about which half is to blame comes only from the trials on the known worlds, and we say so.
 
 **What I expect.** Much better, but probably not a full pass. If both causes were removed completely, the low land would come to about 41 %, and the limit is 46. The real changes will remove less than everything. I say so now so that nobody moves the limit later.
 Two faults will stay whatever we do here: the highest ground is too high, and too much of it stands at the coast. Neither of the two changes is aimed at that.
@@ -87,7 +90,7 @@ From saved histories, 500 million years, nine worlds (seeds 1 to 3 and 401 to 40
 | what it should do | younger, higher sea floor; the sea rises | the continents keep more than the 80 to 90 % of their area they keep now; the sea has less room and rises |
 
 **Two notes for whoever builds it.**
-- For change 1 the number to aim at is **3.04 km²/a, not 3.41**: the larger one contains the continental rifts. Earlier texts of mine used 3.41 for the sea floor alone.
+- For change 1 Bird's number is **3.04 km²/a, not 3.41**: the larger one contains the continental rifts. Earlier texts of mine used 3.41 for the sea floor alone. 3.04 needs Earth's smallest plates, which tiles of 235 km cannot show; with Earth's fourteen largest it is 2.67 (`p10-sea-floor-change.md`, section 3).
 - Plate speeds and the number of large plates (seven) are already Bird's. What the model lacks is the rest of Bird's 52 plates, and his total is above older ones "because of the incorporation of back-arc spreading". So change 1 means more and smaller plates, not faster ones.
   And the arcs' yield is per area of floor subducted, so change 1 also raises the arcs and helps change 2.
 
@@ -143,7 +146,7 @@ This is the most the two could give: no real rule takes a cause away completely.
 - **The land's share has a floor of 25.5 %,** whatever the draw gives: above the 24 % that drowning leaves, below the 28.4 % that the wanted change may bring (question 439).
 - **If today's middle land share itself lies outside 25.5 to 31.7 %,** today's limits fall away for row 9, and the share must come to lie between Earth's own 28.9 % and the fixed limit on that side. The baseline writes the limits that then hold into the file (`limits_now`), and that file is committed before the deciding rows of any trial are opened.
 - **Beside every middle the worst of the worlds,** without a limit.
-- **Beside the rule:** And for each change its own check against its own paper: sea floor made (3.04 km²/a) with the share older than 200 Myr; crust lost and given back.
+- **Beside the rule:** And for each change its own check against its own paper: sea floor made with the share older than 200 Myr (at least 2.4 km²/a in the middle of seeds 1 to 3 and less old floor than today; Bird's 3.04 always printed, see `p10-sea-floor-change.md`, section 5); crust lost and given back.
 - **No tuning on these rows.** The size of a change comes from its paper. It is not chosen so that a row is met.
 - **The older acceptance stays as it is** (seeds 301 to 310: cover, budget, water, restart, pits; plus the record over 1 Gyr). It must pass too.
 - **The baseline** (today's rules, forty worlds 411 to 450, run once on 31 December 2026 at the coordinator's word; 40 of 40 worlds made; beside it what the nine known worlds had let expect). The numbers in the table above in brackets were that estimate; **these count:**
@@ -189,7 +192,11 @@ Half as coarse as with ten, as expected, but a small worsening still passes. The
 - The drowned world (24 %) fails in all three. A change that brings the expected land falls below the lower limit in 0 to 0.3 % of the cases.
 - **Chance of a false break,** all guards together, by a harmless change: 3.7 to 4.5 % when the sea floor or both are named, 4.6 to 5.6 % for the continental area (as before).
 - **The upper side stays, and the continental area alone gets no verdict** (decided, question 448, 31 December, before the baseline). Given back completely, the area alone would bring 32.5 % land, above the guard's upper limit and above the fixed 31.7 %. So a run with that change alone is information only; the tool refuses a verdict on it.
-- **Order of the verdicts: first the sea floor, then both together.** If "both together" comes out above the upper limit after all, the guard decides as written and that goes to the owner; nothing is adjusted then.
+- **One verdict, on both together** (question 451, 31 December; it replaces the order "first the sea floor, then both" of question 448). The sea floor alone, like the area alone, gets trials on known seeds only (1 to 3, 401 to 406) and no verdict; the tool refuses one, and it refuses a second verdict on the forty.
+  So the lower limit that judges is the one for both together: expected 28.9 %, **limit 27.2 %**. The 25.8 % for the sea floor alone is printed in its trials as information.
+- **If the sea floor alone breaks the guard on the continental crust** in its trial: that is recorded, the owner is told first, and "both together" follows, since the second change is meant to mend just that.
+- **If "both together" fails:** it is recorded as missed, with its cause. The trials on the known seeds are then **the only evidence on which half did it, and are named as such**: seen seeds, few worlds, no limits of their own. The forty are not opened a second time, neither for one half nor for a mended form; another try needs new unseen seeds and the coordinator's word, as before.
+- **The upper limit:** if "both together" comes out above the upper limit after all, the guard decides as written and that goes to the owner; nothing is adjusted then.
 
 **Why worlds of the same seed are not compared one by one.** At 500 Myr they are no longer the same world. In the code one row of random numbers serves all events, and what is drawn depends on what happened before (`motion.rs`, `rift.rs`); after the first changed event every later draw is another one.
 - Saved trials of 17 December (twelve variants of the plate rules, seeds 1, 3 and 303) show it. The likeness of worlds of one seed (0 none, 1 the same) falls for the continental area from 0.67 at 250 Myr to **0.11 at 500 Myr**; for the land's share it is 0.55 and for the middle land height 0.45. Three seeds only, so these are rough.
@@ -203,10 +210,10 @@ Row 4 stays a guard (advisor, question 438): neither agreed change aims at the h
 
 ## 4. Seeds and machine time
 
-- **To try:** seeds 1 to 3. They are known, so they give no verdict.
+- **To try:** seeds 1 to 3, and 401 to 406 if more are wanted. They are known, so they give no verdict; the tool takes no others in a trial.
 - **For the verdict:** ten unseen seeds for rows 1 to 3, **411 to 420**, and thirty more for the guards, **421 to 450**. No plan, tool or test names them. 407 to 409 stay reserved for section 8k of `p10-g2-relief.md`; 401 to 406 are seen; 301 to 310 are known from the older acceptance.
 - **All forty stay closed until the verdict,** 421 to 450 as strictly as 411 to 420. The baseline prints and stores only the middles and worst worlds of rows 4, 5, 6 and 9, their limits and the three expected middles of the land's share; rows 1 to 3, the maps and the program's own words go into a folder that is shut. The tool refuses these seeds in a trial, and refuses a verdict on any other set. In a verdict rows 1 to 3 are read on 411 to 420 only, though all forty are given.
-- One verdict for each final form. A second try after a miss needs new seeds and the coordinator's word.
+- One verdict, on both changes together (question 451). A second try after a miss needs new seeds and the coordinator's word.
 
 | | from | wall time | thread-hours |
 |---|---|---|---|
@@ -223,7 +230,8 @@ On the loaded machine the same history of seed 1 once took 154 s in place of 118
 
 **The tool:** `tools/p10_land_height.py` reads rows 1 to 7 and 9. All limits, seeds and their status stand in `docs/plans/p10-land-height-limits.json`, so the owner's answer changed that file; the code changed only for the second set of seeds.
 - `selftest`: made-up worlds with known answers, the verdict's cases, the baseline with a stand-in for the program; Earth and the nine known worlds against the numbers of section 1. All repeat.
-- `table`: seeds 1 to 3 for trying; with `--verdict` the forty.
+- `table`: known seeds for trying; with `--verdict` the forty, once, with `tried_change` `both`; it writes into the limits' file that they are opened, before the first is read, and refuses a second time.
+- `tools/p10_sea_floor_trial.py compare`: today beside tried on known seeds, with the sea floor's own check.
 - `baseline --word TEXT`: **not to be started** before the tuning's fallback run has ended and the coordinator has given the word (kept in the record); the owner's yes is there. It refuses while a judging row is not marked `decided` in the limits' file, or if a plate rule differs from today's, and it runs once. A verdict has the same first condition, and it reads nothing unless the ten worlds 411 to 420 have their moment at 250 Myr and all forty the rule's size and water.
 - Row 8 is read by the scripts of section 8k (not in git yet); a verdict prints it apart.
 

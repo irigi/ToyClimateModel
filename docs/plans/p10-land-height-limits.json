@@ -1,5 +1,5 @@
 {
- "what": "The pass rule for the land's height (docs/plans/p10-land-height-rule.md, section 3), read and judged by tools/p10_land_height.py: the middle of the worlds at each moment. The deciding and the printed rows are read on 'verdict_seeds', the guards on 'guard_seeds' (question 440), which hold the others; all of them are closed until the verdict. 'low' and 'high' are fixed limits, from Earth (row 9 low: the floor of question 439). 'from_today' names the sides that also get a limit from today's rules on the guards' seeds; the 'baseline' command of the tool writes them here as 'baseline'. 'low_from_expected' (question 446): that limit starts from the smaller of today's middle and the middle expected from the change that is tried, 'expected_land' in the baseline. 'tried_change' names it: sea_floor, continental_area or both; written here and committed before any world of a trial is made, never at the verdict; continental_area alone gets no verdict, only information (question 448). 'today' is the middle of the nine known worlds (seeds 1 to 3, 401 to 406; at 250 Myr seeds 1 to 3 only, the others kept no history). 'allowance': the guards together shall break by chance in one case in 'one_in'; the draw is asked for the number that 'drawn_one_in_for' gives for it, tried out with the tool's 'chance'; another 'one_in' needs its own number there. A row counts as settled when its status is 'decided'; before that neither the baseline nor a verdict runs. Decided by the owner on 2026-12-31 (questions 438 to 440). The baseline still needs the coordinator's word.",
+ "what": "The pass rule for the land's height (docs/plans/p10-land-height-rule.md, section 3), read and judged by tools/p10_land_height.py: the middle of the worlds at each moment. The deciding and the printed rows are read on 'verdict_seeds', the guards on 'guard_seeds' (question 440), which hold the others; all of them are closed until the verdict. 'low' and 'high' are fixed limits, from Earth (row 9 low: the floor of question 439). 'from_today' names the sides that also get a limit from today's rules on the guards' seeds; the 'baseline' command of the tool writes them here as 'baseline'. 'low_from_expected' (question 446): that limit starts from the smaller of today's middle and the middle expected from the change that is tried, 'expected_land' in the baseline. 'tried_change' names it: sea_floor, continental_area or both; written here and committed before any world of a trial is made, never at the verdict; only 'both' gets a verdict, once, on the closed seeds; sea_floor and continental_area alone are trials on known seeds, information (questions 448 and 451). 'trial': the seeds a trial may use, and the sea floor's own check (docs/plans/p10-sea-floor-change.md, section 5), read by tools/p10_sea_floor_trial.py. 'today' is the middle of the nine known worlds (seeds 1 to 3, 401 to 406; at 250 Myr seeds 1 to 3 only, the others kept no history). 'allowance': the guards together shall break by chance in one case in 'one_in'; the draw is asked for the number that 'drawn_one_in_for' gives for it, tried out with the tool's 'chance'; another 'one_in' needs its own number there. A row counts as settled when its status is 'decided'; before that neither the baseline nor a verdict runs. Decided by the owner on 2026-12-31 (questions 438 to 440). The baseline still needs the coordinator's word.",
  "verdict_seeds": [
   411,
   412,
@@ -71,6 +71,41 @@
   }
  },
  "tried_change": null,
+ "trial": {
+  "seeds": [
+   1,
+   2,
+   3,
+   401,
+   402,
+   403,
+   404,
+   405,
+   406
+  ],
+  "check_seeds": [
+   1,
+   2,
+   3
+  ],
+  "moments_myr": [
+   250,
+   500
+  ],
+  "made_at_least": 2.4,
+  "earth_made": 3.04,
+  "why_not_earth": "needs Earth's smallest plates too, mostly behind island arcs; tiles of 235 km cannot show them. Earth with its 14 largest plates makes 2.67 (tools/p10_bird_plates.py).",
+  "settings": {
+   "plates": [
+    8,
+    14
+   ],
+   "rift.min_plates": [
+    7,
+    14
+   ]
+  }
+ },
  "todays_rules": {
   "crates/toyclim-terrain/src/plates": "a3ee57dd59dd03fd9ed2ee58c38e73c39940c447",
   "crates/toyclim-terrain/src/generate.rs": "1cf88ddc8d887b74af0156feadda405cb31c01ae",
