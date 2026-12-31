@@ -14565,6 +14565,8 @@ What each letter means, as it was put to the owner:
 >
 > The owner's list of 5 January now has, beside the three of 424: B, C, item 2's name, five or four tilts, and (if not answered before) the 98 Pa of item 1. Please put them to the owner as one short list, not five messages.
 
+**31 Dec, merge order: #204, head 1239c13** (`vegetation-side-line`: fixed cover, off by default; tools and texts of V1 to V5). Model difference read by me, both checks green. Coordinator's decision under the owner's yes to the side line. Merge commit, keep the branch.
+
 ## 2026-12-24 (vegetation-tuning-reading) — Vegetation, land evaporation and the tuning: plants have no resistance in plan or code; vegetation makes the land evaporate more (question 290; branch `vegetation-tuning-reading`)
 
 A reading: code, records, saved output, papers. Nothing built or run; steps 8–10 stay paused. All of it: `docs/plans/vegetation-tuning-reading.md`; tool `tools/vegetation_evaporation.py`.
