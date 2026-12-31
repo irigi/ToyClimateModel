@@ -11,6 +11,9 @@
       Once, before any plate rule is touched: builds the program, makes the verdict's seeds with today's rules, prints
       ONLY the guards' numbers, writes their limits into the limits' file and closes the folder. The program's own
       words go into log files in that folder, which are closed with it.
+  tools/p10_land_height.py chance WORLD [WORLD ...]
+      The guards tried out on known worlds: allowances, how often a harmless change breaks a guard, and how much worse
+      a guard must get before it is seen in 80 % of cases.
   tools/p10_land_height.py earth EARTH
       The same numbers for Earth's moment (moment.csv of `toyclim world earth-moment`), and with its sea moved.
   tools/p10_land_height.py selftest [--earth EARTH] [--today WORLD ...]
@@ -28,10 +31,13 @@ On the tiles, by area (areas and common edges of the Voronoi cells of the tiles'
 - t42_below_500: the map of the nearest tile on 0.25 degrees, cut to spherical harmonics up to degree 42; share of the
   land of the uncut map whose cut height is below 500 m [%].
 
-Limits from today's rules (guards): the middles of ten worlds drawn again and again, with repeats, from the ten of the
-baseline; the limit is passed by one of twenty such middles on that side. Where a row has a limit from Earth too, the
-stricter one holds. If today's middle itself lies outside Earth's limits, today's limits fall away for that row, and it
-must come to lie between Earth's own number and Earth's limit on that side.
+Limits from today's rules (guards; question 439): the middle of the baseline's ten worlds plus an allowance for the
+DIFFERENCE of two middles of ten. Two sets of ten whole worlds are drawn, with repeats, from the baseline's ten, again
+and again; the allowances of all guarded sides have the same rank among their differences, and one draw in
+`drawn_one_in` breaks any of them. That number is smaller than the wanted chance (`one_in`) because ten worlds drawn from
+ten scatter less than the ten that will come: `chance` tries it out, with baselines that are drawn themselves.
+Where a row has a fixed limit too, the stricter one holds. If today's middle itself lies outside the fixed limits,
+today's limits fall away for that row, and it must come to lie between Earth's own number and the fixed limit there.
 """
 import argparse
 import csv
@@ -174,17 +180,49 @@ def read(world, times, last):
     return out
 
 
-def drawn(values, side, allowance):
-    """The limit on one side from the baseline's worlds."""
-    v = np.array(values)
-    r = np.random.default_rng(allowance["random_seed"])
-    m = np.median(v[r.integers(0, len(v), (allowance["draws"], len(v)))], axis=1)
-    p = 1 / allowance["one_in"]
-    return float(np.quantile(m, p if side == "low" else 1 - p))
+def guarded(limits):
+    """The sides with a limit from today, [(key, +1 bad above or -1 bad below)]."""
+    return [(r["key"], 1 if s == "high" else -1) for r in limits["rows"] for s in r.get("from_today", [])]
+
+
+def allowances(values, sides, a, seen=0.8):
+    """[(allowance, extra worsening seen in `seen` of cases)] per side, from the worlds' numbers {key: [per world]}."""
+    keys = sorted({k for k, _ in sides})
+    v = np.array([values[k] for k in keys]).T
+    r = np.random.default_rng(a["random_seed"])
+
+    def middles():  # whole worlds are drawn, so that what goes together in a world stays together
+        return np.median(v[r.integers(0, len(v), (a["draws"], a["worlds"]))], axis=1)
+
+    d = middles() - middles()
+    d = np.array([d[:, keys.index(k)] * g for k, g in sides]).T
+    s = np.sort(d, axis=0)
+    lo, hi = 0, len(d) - 1
+    while lo < hi:  # the lowest common rank at which the sides together are broken no more often than asked
+        m = (lo + hi) // 2
+        if (d > s[m]).any(axis=1).mean() <= 1 / a["drawn_one_in"]:
+            hi = m
+        else:
+            lo = m + 1
+    return [(float(s[lo, k]), float(s[lo, k] - np.quantile(d[:, k], 1 - seen))) for k in range(len(sides))]
+
+
+def made_baseline(values, limits):
+    """The baseline's block for the limits' file: per key and side the allowance; with it the limits as they now hold."""
+    sides = guarded(limits)
+    a = allowances(values, sides, limits["allowance"])
+    b = {"values": values, "allowance": {k: {} for k, _ in sides}, "limits_now": {}}
+    for (k, g), (x, _) in zip(sides, a):
+        b["allowance"][k]["high" if g > 0 else "low"] = x
+    for r in limits["rows"]:
+        if "from_today" in r:
+            lo, hi, _ = bounds(r, {"baseline": b})
+            b["limits_now"][r["key"]] = {s: x for s, x in (("low", lo), ("high", hi)) if np.isfinite(x)}
+    return b
 
 
 def bounds(row, limits):
-    """(low, high, why it waits) of a row: from Earth and, for guards, from the baseline."""
+    """(low, high, why it waits) of a row: the fixed limits and, for guards, those from the baseline."""
     lo, hi = row.get("low", -np.inf), row.get("high", np.inf)
     if "from_today" not in row:
         return lo, hi, None
@@ -197,9 +235,9 @@ def bounds(row, limits):
     if today < lo:
         return lo, row["earth"], None
     if "low" in row["from_today"]:
-        lo = max(lo, b["limits"][row["key"]]["low"])
+        lo = max(lo, today - b["allowance"][row["key"]]["low"])
     if "high" in row["from_today"]:
-        hi = min(hi, b["limits"][row["key"]]["high"])
+        hi = min(hi, today + b["allowance"][row["key"]]["high"])
     return lo, hi, None
 
 
@@ -319,6 +357,64 @@ def table(limits, names, verdict_run):
             "middles": {f"{k} {q:g}": v for (k, q), v in middles.items()}}
 
 
+def guards_said(limits):
+    """The guards' middles, worst worlds, limits, and what they can see; nothing else of the baseline."""
+    b = limits["baseline"]
+    sides = guarded(limits)
+    seen = dict(zip(sides, allowances(b["values"], sides, limits["allowance"])))
+    for r in limits["rows"]:
+        if "from_today" not in r:
+            continue
+        k, v = r["key"], b["values"][r["key"]]
+        lo, hi, _ = bounds(r, limits)
+        mid = float(np.median(v))
+        lim = " ".join(f"{s} {shown(k, x)}" for s, x in ((">=", lo), ("<=", hi)) if np.isfinite(x))
+        print(f"{r['row']:3s} {KEYS[k][0]:27s} middle {shown(k, mid)}, worst {worst(r, v)}; limit {lim}")
+        if not r.get("low", -np.inf) <= mid <= r.get("high", np.inf):
+            print("    today's middle lies OUTSIDE the fixed limits: today's allowance does not count here")
+            continue
+        for g, x, name in ((-1, lo, "fall"), (1, hi, "rise")):
+            if (k, g) in seen:
+                # allowance and scatter from the draw; the limit in force may be nearer
+                more = seen[k, g][1] - seen[k, g][0] + abs(x - mid)
+                print(f"    allowance {shown(k, seen[k, g][0])}; must {name} by {shown(k, more)} to be seen in 80 % of cases")
+
+
+def chance(limits, names):
+    if set(limits["verdict_seeds"]) & {report(n)["seed"] for n in names}:
+        sys.exit("the verdict's seeds are closed")
+    last = limits["history_myr"]
+    for n in names:
+        right_kind(n, limits)
+    w = [read(n, [], last)[last] for n in names]
+    sides = guarded(limits)
+    keys = sorted({k for k, _ in sides})
+    d = {**limits, "baseline": made_baseline({k: [x[k] for x in w] for k in keys}, limits)}
+    print(f"the guards, if these {len(w)} worlds were the baseline")
+    guards_said(d)
+    print(f"a harmless change: baseline and new worlds both drawn, 1500 times; wanted {100 / limits['allowance']['one_in']:g} %")
+    v = np.array([[x[k] for k in keys] for x in w])
+    r = np.random.default_rng(limits["allowance"]["random_seed"])
+    n = limits["allowance"]["worlds"]
+    draws = {"these worlds": lambda: v[r.integers(0, len(v), n)],
+             "a smooth spread like theirs": lambda: r.multivariate_normal(v.mean(0), np.cov(v.T), n)}
+    rows = {q["key"]: q for q in limits["rows"]}
+    out = {}
+    for name, draw in draws.items():
+        own, fixed = [], []
+        for t in range(1500):
+            a = dict(zip(keys, draw().T))
+            few = {**limits["allowance"], "draws": 2000, "random_seed": t}
+            m = dict(zip(keys, np.median(draw(), axis=0)))
+            own.append([g * (m[k] - np.median(a[k])) > x for (k, g), (x, _) in zip(sides, allowances(a, sides, few))])
+            fixed.append(any(not rows[k].get("low", -np.inf) <= m[k] <= rows[k].get("high", np.inf) for k in keys))
+        own, fixed = np.array(own), np.array(fixed)
+        each = ", ".join(f"{k} {'above' if g > 0 else 'below'} {100 * x:.1f}" for (k, g), x in zip(sides, own.mean(0)))
+        out[name] = own.any(axis=1).mean()
+        print(f"  drawn from {name}: any guard broken in {100 * out[name]:.1f} % ({each}); with the fixed limits {100 * (own.any(axis=1) | fixed).mean():.1f} %")
+    return out
+
+
 def git(*a):
     return subprocess.run(["git", "-C", str(ROOT), *a], check=True, capture_output=True, text=True).stdout.strip()
 
@@ -385,21 +481,13 @@ def baseline(path, word, out, threads, program=None):
         n = read(w, [], limits["history_myr"])[limits["history_myr"]]
         for k in keys:
             values[k].append(n[k])
-    limits["baseline"] = {**json.loads(record.read_text()), "seeds": limits["verdict_seeds"], "values": values,
-                          "limits": {k: {s: drawn(values[k], s, limits["allowance"]) for s in sides} for k, sides in keys.items()}}
+    limits["baseline"] = {**json.loads(record.read_text()), "seeds": limits["verdict_seeds"], **made_baseline(values, limits)}
     path = pathlib.Path(path)
     new = path.with_suffix(".new")
     new.write_text(json.dumps(limits, indent=1) + "\n")
     new.replace(path)
     print("today's rules on the verdict's seeds, ONLY the guards")
-    for r in limits["rows"]:
-        if "from_today" in r:
-            lo, hi, _ = bounds(r, limits)
-            v = values[r["key"]]
-            lim = " ".join(f"{s} {shown(r['key'], x)}" for s, x in ((">=", lo), ("<=", hi)) if np.isfinite(x))
-            e = [r[s] for s in ("low", "high") if s in r]
-            note = "   today's middle lies OUTSIDE Earth's limits" if e and not e[0] <= np.median(v) <= e[-1] else ""
-            print(f"{r['row']:3s} {KEYS[r['key']][0]:27s} middle {shown(r['key'], float(np.median(v)))}, worst {worst(r, v)}; the limit is now {lim}{note}")
+    guards_said(limits)
     out.chmod(0)
     print(f"{path} has the limits: commit it before any plate rule is touched. {out} is closed; nothing in it is deleted.")
 
@@ -480,20 +568,24 @@ def selftest(limits, earth, today):
     near("of the highest 1 % at the sea", n["top_1_at_sea"], 100, 5)
     near("below 500 m", n["below_500"], 100 * 490 / 1990, 1)
 
-    print("the limits: stricter of Earth and today; today outside Earth")
-    row = {"key": "land", "low": 21.0, "high": 31.7, "earth": 28.9, "from_today": ["low", "high"]}
-    for v, lim, want in ((30, (29, 31), (29, 31)), (31, (30, 32), (30, 31.7)), (33, (32, 34), (28.9, 31.7)), (20, (19, 21), (21.0, 28.9))):
-        got = bounds(row, {"baseline": {"values": {"land": [v]}, "limits": {"land": dict(zip(("low", "high"), lim))}}})[:2]
-        print(f"  today {v}, its limits {lim}: {got}")
+    print("the limits: stricter of the fixed ones and today's; today outside the fixed ones")
+    row = {"key": "land", "low": 25.5, "high": 31.7, "earth": 28.9, "from_today": ["low", "high"]}
+    for v, lim, want in ((30, (1, 1), (29, 31)), (31, (1, 1), (30, 31.7)), (27, (2, 1), (25.5, 28)), (33, (1, 1), (28.9, 31.7)), (25, (1, 1), (25.5, 28.9))):
+        got = bounds(row, {"baseline": {"values": {"land": [v]}, "allowance": {"land": dict(zip(("low", "high"), lim))}}})[:2]
+        print(f"  today {v}, allowance {lim}: {got}")
         assert got == want
-    v = np.arange(10.0)
-    al = {"draws": 20000, "random_seed": 1, "one_in": 20}
-    lo, hi = drawn(v, "low", al), drawn(v, "high", al)
-    print(f"  drawn from 0 to 9: {lo} and {hi}")
-    assert 1.5 <= lo <= 2.5 and abs(lo + hi - 9) <= 0.5
+    al = {"draws": 100000, "worlds": 10, "random_seed": 1, "drawn_one_in": 20}
+    v = {"a": np.random.default_rng(5).normal(0, 1, 4000).tolist()}
+    one, more = allowances(v, [("a", 1)], al)[0]
+    # middles of ten from a normal spread have the deviation 0.372; their difference 0.526
+    near("allowance for one side, one in twenty", one, 1.645 * 0.526, 0.05)
+    near("... and seen in 80 %", more, (1.645 + 0.842) * 0.526, 0.07)
+    two = allowances({**v, "b": v["a"]}, [("a", 1), ("b", 1)], al)
+    near("a second row that says the same costs nothing", two[1][0], one, 0.03)
+    near("both sides of one row, one in twenty together", allowances(v, [("a", 1), ("a", -1)], al)[1][0], 1.96 * 0.526, 0.06)
 
     print("the verdict, on made-up middles")
-    base = {"values": {"land": [30]}, "limits": {"land": {"low": 29, "high": 31}}}
+    base = {"values": {"land": [30]}, "allowance": {"land": {"low": 1, "high": 1}}}
     L = {"baseline": base, "rows": [
         {"row": "a", "key": "below_500", "moments_myr": [250, 500], "kind": "decides", "low": 46, "earth": 55, "today": {"250": 15, "500": 9}, "status": "decided"},
         {**row, "row": "b", "moments_myr": [500], "kind": "guard", "today": {}, "status": "decided"}]}
@@ -540,6 +632,7 @@ def selftest(limits, earth, today):
             made = limits_of(lf)
             want = np.median([28 + 0.4 * k for k in range(len(s))])
             near("land of the ten, middle", float(np.median(made["baseline"]["values"]["land"])), want, 0.3)
+            assert made["baseline"]["limits_now"].keys() == made["baseline"]["values"].keys()
             assert set(made["baseline"]["values"]) == {r["key"] for r in limits["rows"] if "from_today" in r}
             refused("a second baseline", baseline, lf, "selftest", d / "c", 1, d / "program")
         finally:
@@ -585,12 +678,14 @@ def main():
     e.add_argument("--word", required=True)
     e.add_argument("--threads", type=int, default=2)
     e.add_argument("--out", default=BASELINE)
+    g = s.add_parser("chance")
+    g.add_argument("worlds", nargs="+")
     b = s.add_parser("earth")
     b.add_argument("folder")
     c = s.add_parser("selftest")
     c.add_argument("--earth")
     c.add_argument("--today", nargs="+")
-    for q in (a, c, e):
+    for q in (a, c, e, g):
         q.add_argument("--limits", default=LIMITS)
     o = p.parse_args()
     if o.what == "table":
@@ -600,6 +695,8 @@ def main():
     elif o.what == "baseline":
         os.umask(0o077)
         baseline(o.limits, o.word, o.out, o.threads)
+    elif o.what == "chance":
+        chance(limits_of(o.limits), o.worlds)
     elif o.what == "selftest":
         selftest(limits_of(o.limits), o.earth, o.today)
     else:
