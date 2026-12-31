@@ -14708,6 +14708,16 @@ What each letter means, as it was put to the owner:
 - Score of the start state J = 15.63 (years 15.07, 16.26; 3a 16.98). Heaviest parts: humidity over the winter sea 31 %, clouds' net effect in the tropics 24 %, cloud water 21 %.
 - The plan's next step: the same start run with 2.4 h and 15 min, and the owner is asked. Nothing of the search started. **Question 441 (DECISION):** may the fallback RUN start before the owner has spoken?
 
+**Question 441: answer of the advisor, 31 Dec (verbatim):**
+> 1. YES, start the fallback run now. I read the plan as you do: the run is named in the approved plan as the next step, it uses today's standard values, switches nothing, costs five hours and can be thrown away. What the owner keeps is the decision on what goes on from it, and on both grids. Conditions: nothing is built on it, no screening and no candidate, before the owner has spoken; its limits are the plan's as written, read once; if it breaks a limit too, the plan says stop, no tuning, and that stands until the owner speaks.
+> 2. Agreed. 12 h is out at both grids for this tuning by the frozen rules. No longer run to see whether it was chance; the plan foresaw the T21 weakness and chose the rule anyway. Record both the verdict and the by-years number (+0.030 +- 0.019) side by side.
+> 3. Agreed as advice for 5 January: 2.4 h counts for the planets, 12 h printed beside it. The item 7 lead (the real one from the smoothing) is then information only.
+>
+> One thing for the owner's text: the two T42 misses are of very different size (rain on the driest land 10 % over; humidity 0.349 against 0.347). Say which one alone would have decided, so they see it was not a hair.
+> I tell the owner now in my window; the question to them is what goes on after the fallback is read.
+
+**31 Dec 07:24: the fallback run started** (T42, 2.4 h, 15 min, y12 to y14, 4 threads, `run.sh start t42_2p4h`). One reading by the plan's limits; nothing built on it before the owner has spoken.
+
 ## 2026-12-24 (vegetation-tuning-reading) — Vegetation, land evaporation and the tuning: plants have no resistance in plan or code; vegetation makes the land evaporate more (question 290; branch `vegetation-tuning-reading`)
 
 A reading: code, records, saved output, papers. Nothing built or run; steps 8–10 stay paused. All of it: `docs/plans/vegetation-tuning-reading.md`; tool `tools/vegetation_evaporation.py`.
