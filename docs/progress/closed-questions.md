@@ -1938,3 +1938,58 @@ trigger — replaced (2026-11-18). 6 APE westerlies — known limitation (2026-1
 (2026-11-23). 11 CO₂ term — forcing error accepted, band off (2026-11-22). 12 Equilibrium test —
 10-year version, ±0.3 W m⁻² (2026-11-21). 14 Decisions of 2026-11-23 — record, history file. 15 T21 shape row — option (a) with a
 control gate (2026-12-04); both gates pass (2026-12-05). 16 P7 numerical safety — adopted as the first item of P7 (2026-12-05). 18 P5 NH snow row — recorded limitation, record complete (2026-12-05). 17 P2 slab50 equilibrium — closed as recorded, rows pass (2026-12-06). 19–22, 24–31 P6a and the energy balance — closed with P6a (2026-12-12) and P6 (2026-12-15). 33–35, 37, 38 P6b runs, friction and Munk — answered (2026-12-13/14). 40 P6b close — (a), closed with four rows not met (2026-12-15). 39 red-star suspects — closed as sized, the gap is cloud (2026-12-15). 42 Linsenmeier obliquity 90° — recorded NOT MET, stays on the P7 list, envelope unchanged (2026-12-15). 48–50 NCAR note, 2600 K, the Sun's spectrum — closed (2026-12-16). 52–55 G1a row 11, the Sun's surface row, the cover rules, cost — recorded NOT MET or accepted (2026-12-16). 92 zigzag aloft at 0.3 bar — (a) leave it, a known limitation (2026-12-18). 114 invented storms — go, built (2026-12-18). 111 the tested range — told, not refused; 0.5–3 bar (0.3–3 with the release as default), global-mean T_s 285–302 K, widened only by full-physics runs recorded inside the published spread (gray runs and failed benchmarks listed, not widening; owner correction the same day), no per-cell limit, no start-time estimate; one table `docs/tested-range.md` (2026-12-18).
+
+## Closed on 2026-12-31 by question 447
+
+Moved unchanged from `docs/progress.md`, each with its closing line; the answer in full stands in `docs/progress.md` under "Question 447".
+Links count from the folder `docs/`, as in the file the text comes from.
+
+292. **Would a resistance of plants lower the year's evaporation of land?** (coordinator; entry "2026-12-24 (plant-resistance-year)".) Offline: by 5 to 14 of the 24 W m⁻² excess at 67 s/m; "undecided" by the rule fixed before. *Open:* whether it becomes a repair of its own.
+    **Closed (question 447, 31 December 2026):** built since; on Earth years NOT PASSED, off (question 321).
+
+290. **What does the vegetation plan do about land evaporation, and could the tuning use a held vegetation map?** (for the owner, through the coordinator; entry "2026-12-24 (vegetation-tuning-reading)".) Read: no plant resistance planned or built; vegetation raises land evaporation, away from the reference; four ways set side by side in `docs/plans/vegetation-tuning-reading.md`, section 4, without a recommendation. *Open:* which way.
+    **Closed (question 447, 31 December 2026):** closed together with 292 and 321 (plants' resistance on Earth years: NOT PASSED, off).
+
+**Decided by the owner on 2026-12-24 (entry "2026-12-24 (24)"): option (a); 237, 238, 239 yes; 149 a better limit yes. Closed the same day: 241, 251, 254c, 262 (entry (34)). Open: 253 (lysimeter authors), 264 (E4n in the tuning's score), 265 and 275 (roughness of bare ground and of snow), 249 (heat from the sea in light wind), and later the switching on and the tuning.** The list as it was put to the owner:
+- **Order of work (questions 146, 237).** (a) *Recommended by coordinator and advisor:* repair first, one change at a time, the tuning afterwards as a decision of its own; weeks. Stage 1, offline and single-column: longwave of dry air and doubled CO₂ (four-part pass rule fixed before the fit), and what is chosen under 238 and 239. Stage 2: gate years, one change per step, the two rain forms last, each judged again by the unchanged rule. (b) Tune now with the present physics; a second tuning after the repair. (c) Leave Earth frozen and work on the planets only.
+- **238:** separate roughness for heat over the sea (changes SPEC.md §9.4.2). **239:** resistance of drying soil, judged on bare and sparse land only; the plants' part waits for the vegetation milestone.
+- **149, not urgent:** a better definition of the cloud-water limit E4, and whether #65 may then be judged once more on its saved year (not blind).
+- **234:** the exchange of heat with the ground at night: no repair proposed; it is not the main lever of item 1.
+- Planets: Ben 1 has a measured cause (longwave). Items 1 and 9: cause in the air aloft, not found. Item 7: open. P8 stays blocked.
+
+    **Closed (question 447, 31 December 2026):** a known fault, not repaired; it stands on the front page of `docs/progress.md` and goes into the list of known faults of the hand-over of 16 January. 149 and 238 were closed before.
+
+234. **For the owner, with the tuning decision of 26 December: is anything to be repaired in how heat reaches the ground at night?** (entry "2026-12-23 (14)", table "Possible repairs".) Measured: no single exchange law can repair both the locked planet and Earth's nights; for items 1 and 9 the larger fault is in the air, not at the ground.
+     No recommendation, as ordered.
+    **Closed (question 447, 31 December 2026):** a known fault, not repaired; it stands on the front page of `docs/progress.md` and goes into the list of known faults of the hand-over of 16 January.
+
+289. **Two switches stop the convection. Do the showers, the missing shallow cumulus and the BOMEX column share an origin in them?** (for the coordinator; entry "2026-12-24 (convection-switch)"; reading `docs/plans/convection-switch.md`, accepted by the coordinator.) **Column test done 2026-12-24** (`docs/plans/convection-switch-test.md`, 5b): **common origin refuted by the rule.** Trigger off ends the showers, not BOMEX; the mixing lifts vapour in BOMEX, leaves the showers. But the mixing alone comes in one-step pulses too, because the trigger blocks it in between. *Open:* is anything to follow? No repair is proposed.
+     *Note beside it, size not estimated:* CAPE and the level where the parcel stops are taken from plain temperatures. Frierson (2007, sect. 2d) counts the vapour in the buoyancy. So moist air near the ground counts as less buoyant here than in the paper. The test does not touch this.
+    **Closed (question 447, 31 December 2026):** a known property, nothing follows; it stands on the front page of `docs/progress.md` and goes into the list of known faults of the hand-over of 16 January.
+
+278. **Convective rain comes in bursts whose period follows the time step. What next?** (for the coordinator, then the owner; entry "2026-12-24 (rain-bursts)".) The longer pair is done: mean rain undecided, final; recorded as limitation 8. No repair of the trigger is proposed. *Open:* the outgoing longwave over the tropical sea depends on the step (+3.9 ± 1.8 W m⁻² at 7.5 min).
+     The frozen Earth's radiation balance was tuned at 15 min and may hold only at that step. Is a reading of the balance at the top ordered (both radiations, clear and cloudy sky, cloud water, at both steps)? *Proposed:* yes, before the next Earth tuning.
+     **Coordinator, 2026-12-24: yes, before any tuning; time and form to be fixed, no run ordered.** Reason: the longwave repair replaces the radiation that would be read, so a reading now might have to be repeated.
+     **Coordinator, 2026-12-24: whether the two forms of rain evaporation (ladder step 3) are read again at 7.5 min stays open** until the series of the step in the column is in (question 285, branch `time-step-convergence`). A ruling of the same evening, "not read again", is taken back.
+     **Coordinator, 2026-12-24, after question 285: they are not read again at 7.5 min.** Reason: at half the step each shower keeps its rate and only lasts half as long (`docs/plans/time-step-convergence.md`, 8b), and the evaporation law works on the rate.
+    **Closed (question 447, 31 December 2026):** closed for the readings made. Condition: every candidate, the start run and the winner's years of the tuning run at one step (15 min at T42 with 2.4 h), printed in the tuning's report; a run with another step is reported before it is read.
+
+254b. **Is a key wanted that applies the soil factor to the potential evaporation (Milly 1992)?** (for the owner; entry "2026-12-24 (land-soil-resistance, 2)".) Measured: large at a given wetness (13 W m⁻²), 1 W m⁻² over the year. **My recommendation: not now.** It is not the cause of the wet land. The runoff, which comes only from a full bucket and is 0.28 of the rain against 0.39, is the larger candidate and could be looked at together with the vegetation work.
+    **Closed (question 447, 31 December 2026):** not now. Nobody has decided against it; it may come back with any repair of land evaporation.
+
+141. **Dry-land rain: which experiment for the next Earth tuning?** (entry "2026-12-22 — Why the model Earth rains too much over dry land"). Measured: the excess is large-scale rain formed
+    aloft in imported air; the column is near saturation about three times as often as in ERA5. Not decided: air too humid and cold in general, or rain that never evaporates as it falls.
+    Options: **(a)** write rain evaporation from a published scheme (key off, column tests first), then a pair of one-year T42 runs with and without it, the water budget by process saved for the land
+    classes (about 2.8 h a run on 4 threads); **(b)** only the budget run with the present physics: shows what keeps the air humid, does not test the evaporation; **(c)** nothing until a new Earth tuning
+    is ordered. My recommendation: (a), since it separates the two and the scheme is general physics; it should be judged together with the humidity, which it may make worse. **Open.**
+    **Closed (question 447, 31 December 2026):** both parts were ruled and run under question 142.
+
+4. **Earth-gate thresholds of P5/P6** (2026-11-12). Owner (2026-11-23): unchanged until a P5
+   scorecard exists with the final physics.
+    **Closed (question 447, 31 December 2026):** the thresholds stay as they are.
+
+296. **THAI Ben 1 with the 54-term longwave.** (Subject only.) The text stands only on the branch `investigation-dry-planet` (not in main), `docs/plans/investigation-dry-planet.md`.
+    **Closed (question 447, 31 December 2026):** read once, undecided (question 322); the form is put aside.
+
+297. **Do the tilted planets settle, and where does the sign change.** (Subject only.) The text stands only on the branch `investigation-dry-planet` (not in main), `docs/plans/investigation-dry-planet.md`.
+    **Closed (question 447, 31 December 2026):** what is left of it stands under P7 item 7 (question 168).

@@ -10,7 +10,7 @@ A new question or entry gets its line here when it is moved to the archive.
 | 1 | closed | licence of the repository | closed-questions.md:5 |
 | 2 | open | station time series and a procedural-terrain milestone (owner 2026-11-23: no decision now) | progress.md |
 | 3 | closed | hemispheric asymmetry of the 32-bit Held–Suarez run | closed-questions.md:6 |
-| 4 | state unclear | thresholds of the P5 and P6 Earth gates; the condition "until a P5 scorecard exists" has been met since | progress.md |
+| 4 | closed | thresholds of the P5 and P6 Earth gates: they stay as they are | closed-questions.md:1987 |
 | 5 | closed | Courant trigger of SPEC.md §9.8 | closed-questions.md:27 |
 | 6 | closed | APE control: easterlies poleward of 49°, a known limitation | closed-questions.md:37 |
 | 7 | closed | P2 bistability | closed-questions.md:307 |
@@ -29,7 +29,7 @@ A new question or entry gets its line here when it is moved to the archive.
 | 20 | closed | Earth slab 2.9 K above its range | closed-questions.md:461 |
 | 21 | closed | energy balance depends on the resolution | closed-questions.md:476 |
 | 22 | closed | longwave reference | closed-questions.md:483 |
-| 23 | state unclear | two unfetched definitions: P/PET has been built since, the monsoon mark has not | progress.md |
+| 23 | open | P9: the monsoon mark waits for its paper (Wang & Ding 2008); P/PET is built | progress.md |
 | 24 | closed | longwave base terms after the ozone term | closed-questions.md:486 |
 | 25 | closed | stratosphere's answer to the longwave ozone term | closed-questions.md:521 |
 | 26 | closed | stratospheric longwave before the ozone term | closed-questions.md:544 |
@@ -93,15 +93,15 @@ A new question or entry gets its line here when it is moved to the archive.
 | 115 | closed | P10: how old sea floor sinks (goes on in 170) | closed-questions.md:1836 |
 | 116 | closed | invented storms: outer size | closed-questions.md:1079 |
 | 117 | closed | invented storms: tracks cut short | closed-questions.md:1062 |
-| 118 | state unclear | P8: which temperature mean the downscaling keeps; proposed, no answer found | progress.md |
+| 118 | open | P8: which temperature mean the downscaling keeps; ruled when P8 is taken up | progress.md |
 | 119 | closed | P8: station fields of the final Earth run | closed-questions.md:1799 |
 | 120 | closed | P10 G2: design at its checkpoint | closed-questions.md:1649 |
 | 121 | closed | P8: source of the river ranking | closed-questions.md:1666 |
 | 122 | closed | P8: Smith & Barstad supplied, term built (result: 129) | closed-questions.md:1791 |
 | 123 | closed | P10 G2: cell grid visible in the relief (ruled under 200) | closed-questions.md:1610 |
 | 124 | open | P8: the Holdridge chart's numbers, paper needed | progress.md |
-| 125 | state unclear | P8: Whittaker polygons from a second-hand digitisation; asked, no answer found | progress.md |
-| 126 | state unclear | P8: tolerance of "at the cap" for `glacier`; asked, no answer found | progress.md |
+| 125 | open | P8: Whittaker polygons from a second-hand digitisation; ruled when P8 is taken up | progress.md |
+| 126 | open | P8: tolerance of "at the cap" for `glacier`; ruled when P8 is taken up | progress.md |
 | 127 | open | P8 rivers: routing misses Congo and Lena; needs the owner | progress.md |
 | 128 | closed | P8 lakes: which filled depressions evaporate | closed-questions.md:1769 |
 | 129 | closed | P8: orographic term, correlation NOT MET, stays off | closed-questions.md:1677 |
@@ -112,7 +112,7 @@ A new question or entry gets its line here when it is moved to the archive.
 | 134 | closed | invented storms: how strong a storm gets | closed-questions.md:1106 |
 | 135 | closed | P10: held crust pools per piece | closed-questions.md:1054 |
 | 140 | closed | is the trend gate 0.02 K/yr tight enough for coupled products | closed-questions.md:1264 |
-| 141 | state unclear | dry-land rain, which experiment; its two parts were ruled and run (142), the item still says open | progress.md |
+| 141 | closed | dry-land rain, which experiment: ruled and run under 142 | closed-questions.md:1980 |
 | 142 | closed | budget year and the rule of the rain-evaporation pair | closed-questions.md:1217 |
 | 143 | closed | should convective rain evaporate: no | closed-questions.md:1212 |
 | 144 | closed | second rain form: printed equations integrated in place of eq. 7.76 | coordinator-2026-12.md:496 |
@@ -120,7 +120,7 @@ A new question or entry gets its line here when it is moved to the archive.
 | 146 | closed | a new Earth tuning and its physics (goes on in 397 to 402) | closed-questions.md:1231 |
 | 147 | closed | cloud water: pass rule | coordinator-2026-12.md:518 |
 | 148 | closed | cloud water: two model years | coordinator-2026-12.md:526 |
-| 149 | closed | a better limit for the cloud water (E4n, question 259) | progress.md, coordinator-2026-12.md:708 |
+| 149 | closed | a better limit for the cloud water (E4n, question 259) | closed-questions.md:1953, coordinator-2026-12.md:708 |
 | 150 | closed | invented storms: narrow ring of strong wind, left | closed-questions.md:1570 |
 | 151 | closed | invented storms: constants of Chavas & Knaff | closed-questions.md:1559 |
 | 160 | closed | P7 item 9 on 1 and 3 bar: NOT MET | closed-questions.md:1463 |
@@ -150,18 +150,18 @@ A new question or entry gets its line here when it is moved to the archive.
 | 199 | closed | log label "max Courant" | closed-questions.md:1761 |
 | 200 | closed | P10 G2: the grid is the continental margins | closed-questions.md:1544 |
 | 201 | closed | P10 G2: coasts finer than the cells | closed-questions.md:1332 |
-| 202 | state unclear | P10 G2: speckle where the coasts' warp folds; still there, no ruling found | progress.md |
+| 202 | closed | P10 G2: speckle where the coasts' warp folds; to be checked with the new `--fine` | progress.md |
 | 203 | closed | P10 G2: volume hold lowers the land | closed-questions.md:1321 |
 | 204 | closed | P10 G2: wider weight for the volume hold, off | closed-questions.md:1308 |
 | 230 | closed | a key without the ice phase: built | closed-questions.md:1260 |
 | 231 | closed | P7 item 1: two printed differences listed | closed-questions.md:1243 |
 | 232 | closed | P7 item 1: form of the gustiness | closed-questions.md:1255 |
 | 233 | closed | which short runs of the night measurement | closed-questions.md:1177 |
-| 234 | state unclear | repair of the heat to the ground at night; no repair proposed, goes on as "mixing under stable air" | progress.md |
+| 234 | closed | repair of the heat to the ground at night: none, a known fault | closed-questions.md:1962 |
 | 235 | open | item 7: clouds' longwave contrast, cause or consequence; neither step started | progress.md |
 | 236 | closed | THAI Ben 1: sensitivity run R2 | coordinator-2026-12.md:556 |
 | 237 | closed | dry-air longwave before the tuning (order of work) | coordinator-2026-12.md:708 |
-| 238 | closed | roughness for heat over the sea: option ordered | progress.md |
+| 238 | closed | roughness for heat over the sea: option ordered | closed-questions.md:1953 |
 | 239 | closed | resistance of drying soil: tested, not passed (254c) | closed-questions.md:1191 |
 | 240 | closed | tools with days of 86 400 s | closed-questions.md:1193 |
 | 241 | closed | what "no two repairs in one run" means: a ladder | coordinator-2026-12.md:874 |
@@ -178,7 +178,7 @@ A new question or entry gets its line here when it is moved to the archive.
 | 252 | closed | which land counts as bare | closed-questions.md:1206 |
 | 253 | open | lysimeter files: contact with the authors is the owner's | progress.md |
 | 254 | closed | no Earth year for the soil repair | closed-questions.md:1208 |
-| 254b | state unclear | soil factor against potential evaporation (Milly 1992); advice "not now", no ruling found | progress.md |
+| 254b | closed | soil factor against potential evaporation (Milly 1992): not now; may come back with a repair of land evaporation | closed-questions.md:1977 |
 | 254c | closed | the undecided soil test: the scheme stays off | closed-questions.md:1210 |
 | 255 | closed | BOMEX column by a small program | closed-questions.md:1181 |
 | 256 | closed | no column case for the storm tracks | closed-questions.md:1183 |
@@ -198,7 +198,7 @@ A new question or entry gets its line here when it is moved to the archive.
 | 274 | closed | cost statement in the longwave plan | progress.md |
 | 275 | closed | roughness of snow on land: option (b) | closed-questions.md:1170 |
 | 277 | open | radiation interval: waits for a timing on a quiet machine | coordinator-2026-12.md:927 |
-| 278 | state unclear | rain bursts and the time step; the globe year was read (285), the reading before the tuning not named again | progress.md |
+| 278 | closed | rain bursts and the time step: closed for the readings made; the tuning runs at one step | closed-questions.md:1970 |
 | 279 | closed | smooth snow: the key | closed-questions.md:1160 |
 | 280 | closed | smooth snow: partly covered cells | closed-questions.md:1162 |
 | 281 | closed | smooth snow: planets without a map have no trees | closed-questions.md:1164 |
@@ -209,15 +209,15 @@ A new question or entry gets its line here when it is moved to the archive.
 | 286 | closed | smooth snow may take its Earth year; B2 reworded | coordinator-2026-12.md:1092 |
 | 287 | open | convective cloud is made from the rain of a single step | progress.md |
 | 288 | closed | wording of `surface_pressure` in SPEC.md | closed-questions.md:1135 |
-| 289 | state unclear | two switches stop the convection; "is anything to follow?" not answered under this number | progress.md |
-| 290 | state unclear | vegetation and land evaporation, four ways; no choice recorded under this number | progress.md |
+| 289 | closed | two switches stop the convection: a known property | closed-questions.md:1966 |
+| 290 | closed | vegetation and land evaporation, four ways: closed with 292 and 321 | closed-questions.md:1950 |
 | 291 | closed | why main does not repeat the gate's day 5 | P7.md:1862 |
-| 292 | state unclear | plants' resistance offline: "undecided"; built and NOT PASSED since (321) | progress.md |
+| 292 | closed | plants' resistance offline; built since and NOT PASSED (321), off | closed-questions.md:1947 |
 | 293 | closed | shared build folder, restart guard | closed-questions.md:1133 |
 | 294 | closed | strength of the convection trigger: repair not built | closed-questions.md:1131 |
 | 295 | known fault | ozone heating of the high air too weak | progress.md |
-| 296 | state unclear | Ben 1 with the 54-term longwave: read once, undecided (322) | branch `investigation-dry-planet` (not in main) |
-| 297 | state unclear | do the tilted planets settle, and where the sign changes: partly read | branch `investigation-dry-planet` (not in main) |
+| 296 | closed | Ben 1 with the 54-term longwave: undecided (322), the form is put aside | closed-questions.md:1991, text on branch `investigation-dry-planet` (not in main) |
+| 297 | closed | do the tilted planets settle, and where the sign changes; the rest stands under item 7 (168) | closed-questions.md:1994, text on branch `investigation-dry-planet` (not in main) |
 | 305 | closed | showers: top search mended only inside the new design | coordinator-2026-12-26.md:53 |
 | 306 | closed | showers: the Hadley cell first; read, undecided | coordinator-2026-12-26.md:125 |
 | 307 | closed | showers: BOMEX printed, not judged | coordinator-2026-12-26.md:53 |
@@ -333,6 +333,13 @@ A new question or entry gets its line here when it is moved to the archive.
 | 443 | closed | item 1: remaining differences to the paper; one question to the owner on 5 January | progress.md |
 | 444 | closed | radiation table: read once as it stands, rows above 7.3 hPa named | progress.md |
 | 445 | closed | tuning, round 2: no set is run twice; short planet runs on all 12 threads | progress.md |
+| 446 | closed | land-height rule: lower limit of the land's share (owner, 31 Dec); yes to the new `--fine` stands with steeper coasts | progress.md |
+| 447 | closed | state of fifteen old questions | progress.md |
+| 448 | closed | land-height rule: order of the verdicts (changed by 451) | progress.md |
+| 449 | closed | radiation table out by its own rule; what follows | progress.md |
+| 450 | closed | tuning goes on; two limits corrected after the result (owner, 31 Dec) | progress.md |
+| 451 | closed | first plate change: fourteen plates; the forty worlds judge both changes together | progress.md |
+| 452 | closed | tuning, round 1: third lane x787 instead of x104 | progress.md |
 
 Numbers without a question found in the notes of main: 57–79, 93–100, 136–139, 152–159, 171–179, 184–189, 205–229, 258, 267–269, 276, 298–304, 308–309, 319, 333–339, 346–349, 354, 357–364, 382–384. Blocks were handed out to sessions and not all used up.
 
