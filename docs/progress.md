@@ -14571,6 +14571,19 @@ What each letter means, as it was put to the owner:
 
 **31 Dec 02:20, height in the law, the one round: NOT PASSED, and by the ponds rule the piece has not done its job** (`coast-specks` 40ffa89, 8i "measured"; table and the owner's page opened by me). Ponds 0.333 / 0.214 / 0.256 (today 0.280 / 0.668 / 0.347, limit 0.253): seed 1 is worse than today. Teeth 2.47 / 2.66 / 2.77 and notches 2.42 / 2.43 / 2.72 just missed, far below today. All plains rows, islets and winding met on all six seeds; no row met on the old three is missed on two of the new three (401 to 403). Worse than today: land spectrum at tile width (2, 3, 402, 403), lowest 1 % (3, 403), and on 403 the spectrum at sea and the highest 1 %. Key `--height`, off. No second round. **The switch-over is asked of the owner now; question 432: advice of the advisor.** Next: text of piece b (sea level, the lift of 6 to 7 %, and the effect of putting back area means after the lows are held up).
 
+**Question 432: advice of the advisor, 31 Dec (verbatim; the owner decides):**
+> Looked at: height_owner_seeds2_3.jpg and height_seed1.jpg.
+>
+> My advice to the owner: YES, plains with height becomes the way --fine is made, recorded NOT PASSED with every miss, --fine staying off by default. Same as yours. Grounds: every plains row, islets and winding met on six seeds, three of them never used while the form was chosen; teeth and notches near their limits (today far off); nothing met on the old seeds fails on the new ones.
+>
+> What I will tell the owner against it, plainly:
+> 1. By the rule I set in 430 the piece has not done its job: ponds on seed 1 are 0.333 against today's 0.280. Five of six seeds are better than today, one is worse. The record says "has not done its job", not "nearly".
+> 2. Four rows are worse than today on some seeds (spectrum at tile width on land on four seeds, lowest 1 % on two, seed 403 two more). The switch-over is taken on the whole picture, not because nothing got worse.
+> 3. To my eye the high plateaus are now too smooth (seed 3's plain at 1000 m, seed 1's at 1480 m look like the base), and the high ground in "mountains" is a flat table beside Earth's.
+>
+> No second round of this form: agreed.
+> Piece b text next: agreed, with the area means measured as you say. Please add to that text, as a named open fault and not as work: the smooth high plateaus, and the spectrum at tile width on land getting worse (say whether it is the hexagon coming back faintly or something else; one sentence and one number is enough).
+
 ## 2026-12-24 (vegetation-tuning-reading) — Vegetation, land evaporation and the tuning: plants have no resistance in plan or code; vegetation makes the land evaporate more (question 290; branch `vegetation-tuning-reading`)
 
 A reading: code, records, saved output, papers. Nothing built or run; steps 8–10 stay paused. All of it: `docs/plans/vegetation-tuning-reading.md`; tool `tools/vegetation_evaporation.py`.
