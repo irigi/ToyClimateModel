@@ -2049,3 +2049,14 @@ Even if both agreed changes worked perfectly, the first number would probably be
 - **Today's middles:** 5121 m, 44.2 %, 34.3 %, land 29.3 %. **Expected land:** sea floor 27.5 %, area 31.6 %, both 28.9 %. The special case (land outside 25.5 to 31.7 %) does not apply.
 - **Not opened:** rows 1 to 3, any single world, the programs' words. The folder `out/worldtiles/baseline_411_450` is shut. The limits file was committed before any other step. No plate rule touched.
 - **`/code-review` medium** of the changes since the last review: one finding, mended. The verdict's table would have shown the nine known worlds' middles in its column "today" beside limits that start from the baseline: 50.1 % at the sea instead of 44.2, so a worsening could have read as an improvement. The guards now show the baseline's middles; rows 1 to 3 and 7 keep the nine worlds'. No limit and no judgment changed; the selftest checks the column.
+
+## 2026-12-31 (plate-sea-floor-plan) — P10: plan of the first plate-rule change, more new sea floor. On paper only (branch `plate-sea-floor-plan`)
+
+**In plain words:** it is now known why our worlds make too little sea floor. They always have seven plates, as many as Earth has large ones. If Earth had only its seven large plates, it would make the same 2.1 million km² in a million years as our worlds do. With fourteen it would make 2.7. So the plan is one number, fourteen plates in place of seven, taken from the same paper. No plate gets faster. It will not bring the land down to Earth's heights by itself, and it may cost continental area. Nothing is built.
+
+- **Plan:** `docs/plans/p10-sea-floor-change.md`. Read: Bird (2003), Tables 1 and 3, sections 6 to 8, and his published table of 5819 boundary steps (gives back Table 3: 3.04 km²/a at sea, 0.36 rifts).
+- **Computed from his table** (small plates joined to their neighbours; script not reviewed): 2.13 / 2.61 / 2.67 / 2.72 / 3.11 km²/a for 7 / 10 / 14 / 20 / 52 plates.
+- **Measured on the nine known worlds:** 1.71 to 2.28 km²/a, middle 2.12; edges 133 to 184 thousand km (Earth 260); opening speed 24 to 46 mm/a (46.6).
+- **Expected (estimate):** 2.6 to 3.0 km²/a; rows 1 to 3 still missed; guard 6 (continental crust) in danger. Machine 2.4 to 3.7 h, 6 to 9 thread-hours, with the older acceptance and the forty worlds.
+- **Correction:** 3.04 is Earth's with all 52 plates. Our cells cannot show the smallest ones, so fourteen plates should be compared with 2.67; 3.04 stays beside it.
+- **Open:** fourteen or not; which number is the change's own check; what follows if guard 6 breaks; which worlds judge "both together". No rule touched, no world made, `tried_change` not set.
