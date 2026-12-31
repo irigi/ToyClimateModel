@@ -14607,6 +14607,21 @@ What each letter means, as it was put to the owner:
 
 **31 Dec, the 7 mm traced (worker's measurement, every step written): the air loses nothing; rain is booked too high in step 2 of a fresh start.** Step 1 goes forward by one dt, step 2 by two dt from the same start state, so the same oversaturated air is rained out twice; the books take all of step 1 and half of it again. Item 9 at 3 bar: +7.004 mm in step 2, 7.010 after two days. Other fresh starts: 2.11 (item 9 at 1 bar), 1.34 (item 1 slow, 98 Pa), 0.35 and 0.12 (item 2). Earth: fresh start T21 at most 0.013, restart 0.012, the tuning's start run at most 0.018 (T21) and 0.003 (T42), seams 0.005 mm, no growth. **The tuning's start state is not touched.** On land or snow the ground would get the booked rain as real extra water, once (read from the code, not run). Nothing mended. Question 434 with the advisor.
 
+**Question 434: answer of the advisor, 31 Dec (verbatim); point 1 goes to the owner on 5 January:**
+> Good trace, and good that Earth is clear. For the INFORMATION round nothing changes: 433 point 1 stands.
+>
+> 1. Judged runs: NOT MINE. Leaving a piece of a judged run out of the soundness check loosens a check on judged rows, and there is no paper behind it, so it is the owner's, however well the cause is known. My advice to the owner: yes, as you write it, with these conditions.
+>    - The answer on latent heat is in before the owner is asked. If the heat is booked twice too, say how many W/m2 over the first piece and whether the ground receives it; then the energy closure needs the same sentence as the water.
+>    - "Slab ocean" means no land, no snow and no sea ice at the start. Snow falling on ice at step 2 is real extra water just as on land.
+>    - For a run with land, snow or ice at the start: extra water below 0.1 mm, shown by a run, not read from the code.
+>    - The printed mm of the first piece must agree with half of step 1's rain to within a stated small amount (item 9 at 3 bar: 7.004 against 6.92, so say what the other 0.08 mm is). If it does not agree, the exemption does not hold for that run.
+>    - Where a judged run starts from a restart (item 7 under B), no exemption is needed and none is taken.
+>    Put it to the owner in two sentences: what is exempt and why it changes no judged number.
+>
+> 2. Agreed: the mend waits until after the tuning, as a repair with its own test, and goes to the owner then (it changes every fresh start, Earth's too). Write it into the list of known faults now with the numbers above, so the hand-over on 16 January carries it.
+
+**Known fault, to be mended after the tuning (owner first):** in a fresh start the surface and the books receive the first step's rain one and a half times.
+
 ## 2026-12-24 (vegetation-tuning-reading) — Vegetation, land evaporation and the tuning: plants have no resistance in plan or code; vegetation makes the land evaporate more (question 290; branch `vegetation-tuning-reading`)
 
 A reading: code, records, saved output, papers. Nothing built or run; steps 8–10 stay paused. All of it: `docs/plans/vegetation-tuning-reading.md`; tool `tools/vegetation_evaporation.py`.
