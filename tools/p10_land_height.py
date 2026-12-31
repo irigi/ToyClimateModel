@@ -4,11 +4,12 @@
   tools/p10_land_height.py table [--verdict] [--json OUT] WORLD [WORLD ...]
       WORLD: folder of `toyclim world generate` (moment.csv, world.json; with --history also history/).
       Rows 1 to 7 and 9 per world, their middle and their worst, and what the rule says. Without --verdict this is a
-      trial, and the verdict's seeds are refused. With --verdict exactly those seeds must be given, with their
-      history (row 1 needs the moment at 250 Myr). Row 8 (the fine map) is not read here.
+      trial on all worlds given, and the closed seeds are refused. With --verdict exactly the guards' seeds must be
+      given; the deciding (and printed) rows are read on those of them that are the verdict's seeds, which need their
+      history (row 1: the moment at 250 Myr), the guards on all. Row 8 (the fine map) is not read here.
   tools/p10_land_height.py baseline --word TEXT [--threads N] [--out DIR]
       NOT TO BE STARTED without the owner's yes to the rule and the coordinator's word (TEXT, kept in the record).
-      Once, before any plate rule is touched: builds the program, makes the verdict's seeds with today's rules, prints
+      Once, before any plate rule is touched: builds the program, makes the guards' seeds with today's rules, prints
       ONLY the guards' numbers, writes their limits into the limits' file and closes the folder. The program's own
       words go into log files in that folder, which are closed with it.
   tools/p10_land_height.py chance WORLD [WORLD ...]
@@ -31,11 +32,14 @@ On the tiles, by area (areas and common edges of the Voronoi cells of the tiles'
 - t42_below_500: the map of the nearest tile on 0.25 degrees, cut to spherical harmonics up to degree 42; share of the
   land of the uncut map whose cut height is below 500 m [%].
 
-Limits from today's rules (guards; question 439): the middle of the baseline's ten worlds plus an allowance for the
-DIFFERENCE of two middles of ten. Two sets of ten whole worlds are drawn, with repeats, from the baseline's ten, again
-and again; the allowances of all guarded sides have the same rank among their differences, and one draw in
-`drawn_one_in_for` breaks any of them. That is rarer than the wanted chance (`one_in`) because ten worlds drawn from
-ten scatter less than the ten that will come, and because fixed limits break too: `chance` tries it out.
+Two sets of seeds: `verdict_seeds`, on which the deciding rows are read, and `guard_seeds`, which hold those and more
+(question 440). All of them are closed until the verdict.
+
+Limits from today's rules (guards; question 439): the middle of the baseline's worlds (as many as `guard_seeds`) plus an
+allowance for the DIFFERENCE of two middles of so many. Two sets of so many whole worlds are drawn, with repeats, from the
+baseline's, again and again; the allowances of all guarded sides have the same rank among their differences, and one draw
+in `drawn_one_in_for` breaks any of them. That is rarer than the wanted chance (`one_in`) because worlds drawn from a set
+scatter less than new ones will, and because fixed limits break too: `chance` tries it out.
 Where a row has a fixed limit too, the stricter one holds. If today's middle itself lies outside the fixed limits,
 today's limits fall away for that row, and it must come to lie between Earth's own number and the fixed limit there.
 """
@@ -59,7 +63,7 @@ sys.path.insert(0, str(ROOT / "tools"))
 from g2_tiles_round import areas, quantile, truncated  # noqa: E402
 
 LIMITS = ROOT / "docs/plans/p10-land-height-limits.json"
-BASELINE = ROOT / "out/worldtiles/baseline_411_420"
+BASELINE = ROOT / "out/worldtiles/baseline_411_450"
 KM = 6371.0
 KEYS = {"below_500": ("land below 500 m [%]", 1), "above_1000": ("land above 1000 m [%]", 1),
         "t42_below_500": ("T42: land below 500 m [%]", 1), "top_1": ("highest 1 % starts at [m]", 0),
@@ -291,16 +295,27 @@ def limits_of(path):
             sys.exit(f"{path}: row {r['row']}: a deciding row has one side, from Earth")
     if str(d["allowance"]["one_in"]) not in d["allowance"]["drawn_one_in_for"]:
         sys.exit(f"{path}: one in {d['allowance']['one_in']} was not tried out: find its number with 'chance' and add it to drawn_one_in_for")
+    if not set(d["verdict_seeds"]) <= set(d["guard_seeds"]) or len(set(d["guard_seeds"])) != len(d["guard_seeds"]):
+        sys.exit(f"{path}: the guards' seeds must hold the verdict's, each once")
+    if d["allowance"]["worlds"] != len(d["guard_seeds"]):
+        sys.exit(f"{path}: the allowance is for {d['allowance']['worlds']} worlds, the guards have {len(d['guard_seeds'])}")
     return d
 
 
-def middles_of(limits, worlds):
+def its_worlds(limits, row, worlds, verdict_run):
+    """The worlds {seed: numbers} a row is read on: in a verdict the guards on all, the others on the verdict's seeds."""
+    few = verdict_run and row["kind"] != "guard"
+    return [w for s, w in worlds.items() if not few or s in limits["verdict_seeds"]]
+
+
+def middles_of(limits, worlds, verdict_run):
     out = {}
     for r in limits["rows"]:
+        its = its_worlds(limits, r, worlds, verdict_run)
         for q in r["moments_myr"]:
-            v = [w[q][r["key"]] for w in worlds if q in w]
-            # a row counts only when every world has the moment
-            out[r["key"], q] = float(np.median(v)) if len(v) == len(worlds) else None
+            v = [w[q][r["key"]] for w in its if q in w]
+            # a row counts only when every one of its worlds has the moment
+            out[r["key"], q] = float(np.median(v)) if len(v) == len(its) else None
     return out
 
 
@@ -323,9 +338,9 @@ def table(limits, names, verdict_run):
     seeds = [report(n)["seed"] for n in names]
     if len(set(seeds)) != len(seeds):
         sys.exit("a seed is given twice")
-    closed = sorted(set(seeds) & set(limits["verdict_seeds"]))
-    if verdict_run and sorted(seeds) != sorted(limits["verdict_seeds"]):
-        sys.exit(f"the verdict is for the seeds {limits['verdict_seeds']}, all of them and no other; given {seeds}")
+    closed = sorted(set(seeds) & set(limits["guard_seeds"]))
+    if verdict_run and sorted(seeds) != sorted(limits["guard_seeds"]):
+        sys.exit(f"the verdict is for the seeds {limits['guard_seeds']}, all of them and no other; given {seeds}")
     if verdict_run and not limits.get("baseline"):
         sys.exit("no verdict before the baseline: the guards have no limits yet, the seeds stay closed")
     if verdict_run:
@@ -333,8 +348,8 @@ def table(limits, names, verdict_run):
         same = [json.loads((pathlib.Path(n) / "world.json").read_text())["source"]["settings"] for n in names]
         if any(k != same[0] for k in same):
             sys.exit("the worlds were not made with the same settings")
-        for n in names:
-            lacks = [q for r in limits["rows"] if r["kind"] != "printed" for q in r["moments_myr"] if q not in saved_moments(n, limits["history_myr"])]
+        for s, n in zip(seeds, names):
+            lacks = [q for r in limits["rows"] if r["kind"] == "guard" or s in limits["verdict_seeds"] for q in r["moments_myr"] if q not in saved_moments(n, limits["history_myr"])]
             if lacks:
                 sys.exit(f"{n}: no moment at {sorted(set(lacks))} Myr; nothing was read (generate with --history 2.5)")
     if closed and not verdict_run:
@@ -342,21 +357,22 @@ def table(limits, names, verdict_run):
     times = sorted({q for r in limits["rows"] for q in r["moments_myr"]})
     for n in names:
         right_kind(n, limits)
-    worlds = [read(n, times, limits["history_myr"]) for n in names]
-    middles = middles_of(limits, worlds)
+    worlds = {s: read(n, times, limits["history_myr"]) for s, n in zip(seeds, names)}
+    middles = middles_of(limits, worlds, verdict_run)
     lines, verdict = judge(limits, middles, None if verdict_run else f"a trial on the seeds {seeds}")
     print("%-3s %-27s %4s %7s %7s %8s %17s  %-18s" % ("row", "", "Myr", "Earth", "today", "middle", "worst (low / high)", "limit"))
     for r, q, v, lo, hi, word in lines:
-        all_ = [w[q][r["key"]] for w in worlds if q in w]
+        its = its_worlds(limits, r, worlds, verdict_run)
+        all_ = [w[q][r["key"]] for w in its if q in w]
         lim = " ".join(f"{s} {shown(r['key'], x)}" for s, x in ((">=", lo), ("<=", hi)) if np.isfinite(x))
-        few = f" ({len(all_)} of {len(worlds)} worlds have it)" if len(all_) < len(worlds) else ""
+        few = f" ({len(all_)} of {len(its)} worlds have it)" if len(all_) < len(its) else f" ({len(its)} worlds)"
         print(f"{r['row']:3s} {KEYS[r['key']][0]:27s} {q:4g} {r['earth']:7g} {r['today'].get(str(q), '-'):>7} {shown(r['key'], v):>8} "
               f"{worst(r, all_):>17}  {lim:18s} {word}{few} [{r['status']}]")
     print("the rule:", verdict)
-    for n, w in zip(names, worlds):
+    for n, w in zip(names, worlds.values()):
         for q in sorted(w):
             print("%-14s %3g Myr  " % (pathlib.Path(n).name, q) + "  ".join(f"{k} {w[q][k]:.{KEYS[k][1]}f}" for k in KEYS))
-    return {"worlds": {str(n): {str(q): v for q, v in w.items()} for n, w in zip(names, worlds)}, "verdict": verdict,
+    return {"worlds": {str(n): {str(q): v for q, v in w.items()} for n, w in zip(names, worlds.values())}, "verdict": verdict,
             "middles": {f"{k} {q:g}": v for (k, q), v in middles.items()}}
 
 
@@ -384,8 +400,8 @@ def guards_said(limits):
 
 
 def chance(limits, names):
-    if set(limits["verdict_seeds"]) & {report(n)["seed"] for n in names}:
-        sys.exit("the verdict's seeds are closed")
+    if set(limits["guard_seeds"]) & {report(n)["seed"] for n in names}:
+        sys.exit("the guards' and the verdict's seeds are closed")
     last = limits["history_myr"]
     for n in names:
         right_kind(n, limits)
@@ -404,17 +420,21 @@ def chance(limits, names):
     rows = {q["key"]: q for q in limits["rows"]}
     out = {}
     for name, draw in draws.items():
-        own, fixed = [], []
+        own, fixed, sizes = [], [], []
         for t in range(1500):
             a = dict(zip(keys, draw().T))
             few = {**limits["allowance"], "draws": 2000, "random_seed": t}
             m = dict(zip(keys, np.median(draw(), axis=0)))
-            own.append([g * (m[k] - np.median(a[k])) > x for (k, g), (x, _) in zip(sides, allowances(a, sides, few))])
+            size = allowances(a, sides, few)
+            sizes.append(size)
+            own.append([g * (m[k] - np.median(a[k])) > x for (k, g), (x, _) in zip(sides, size)])
             fixed.append(any(not rows[k].get("low", -np.inf) <= m[k] <= rows[k].get("high", np.inf) for k in keys))
         own, fixed = np.array(own), np.array(fixed)
         each = ", ".join(f"{k} {'above' if g > 0 else 'below'} {100 * x:.1f}" for (k, g), x in zip(sides, own.mean(0)))
         out[name] = own.any(axis=1).mean()
         print(f"  drawn from {name}: any guard broken in {100 * out[name]:.1f} % ({each}); with the fixed limits {100 * (own.any(axis=1) | fixed).mean():.1f} %")
+        for (k, g), (x, more) in zip(sides, np.median(sizes, axis=0)):
+            print(f"    {k} {'above' if g > 0 else 'below'}: middle allowance {shown(k, x)}, seen in 80 % of cases from {shown(k, more)}")
     return out
 
 
@@ -433,7 +453,7 @@ def todays_rules(limits):
 
 
 def baseline(path, word, out, threads, program=None):
-    """Today's rules on the verdict's seeds; only the guards are printed. `program`: a stand-in, for the selftest."""
+    """Today's rules on the guards' seeds; only the guards are printed. `program`: a stand-in, for the selftest."""
     limits = limits_of(path)
     if limits.get("baseline"):
         sys.exit(f"{path} has its baseline already: it is made once")
@@ -463,7 +483,7 @@ def baseline(path, word, out, threads, program=None):
     else:
         record.write_text(json.dumps({**now, "word": word, "begun": datetime.datetime.now().isoformat(timespec="seconds")}, indent=1))
     names = []
-    for s in limits["verdict_seeds"]:
+    for s in limits["guard_seeds"]:
         w = out / f"plates_s{s}"
         if not (out / f"{s}.done").exists():
             with open(out / f"{s}.log", "a") as log:
@@ -484,12 +504,12 @@ def baseline(path, word, out, threads, program=None):
         n = read(w, [], limits["history_myr"])[limits["history_myr"]]
         for k in keys:
             values[k].append(n[k])
-    limits["baseline"] = {**json.loads(record.read_text()), "seeds": limits["verdict_seeds"], **made_baseline(values, limits)}
+    limits["baseline"] = {**json.loads(record.read_text()), "seeds": limits["guard_seeds"], **made_baseline(values, limits)}
     path = pathlib.Path(path)
     new = path.with_suffix(".new")
     new.write_text(json.dumps(limits, indent=1) + "\n")
     new.replace(path)
-    print("today's rules on the verdict's seeds, ONLY the guards")
+    print(f"today's rules on {len(names)} worlds, the guards' seeds, ONLY the guards")
     guards_said(limits)
     out.chmod(0)
     print(f"{path} has the limits: commit it before any plate rule is touched. {out} is closed; nothing in it is deleted.")
@@ -527,7 +547,7 @@ print("heights that must not be seen")
 w = pathlib.Path(a[a.index("--worlds-dir") + 1]) / f"plates_s{s}"
 w.mkdir(exist_ok=True)
 x = json.loads(pathlib.Path(__file__).with_name("made.json").read_text())
-c = 0.28 + 0.004 * (s - x["first"])
+c = 0.28 + 0.001 * (s - x["first"])
 with open(w / "moment.csv", "w") as f:
     o = csv.writer(f)
     o.writerow(["lat_deg", "lon_deg", "continental", "elevation_m"])
@@ -603,7 +623,7 @@ def selftest(limits, earth, today):
     print("the baseline, with a stand-in for the program")
     with tempfile.TemporaryDirectory() as d:
         d = pathlib.Path(d)
-        s = limits["verdict_seeds"]
+        s = limits["guard_seeds"]
         la, lo_ = np.degrees(np.arcsin(x[:, 2])), np.degrees(np.arctan2(x[:, 1], x[:, 0]))
         settings = {}
         for k, v in limits["worlds"].items():
@@ -635,8 +655,8 @@ def selftest(limits, earth, today):
             assert "must not be seen" not in said and "500 m" not in said and "1000 m" not in said and "tenth" not in said
             assert (d / "b").stat().st_mode & 0o777 == 0
             made = limits_of(lf)
-            want = np.median([28 + 0.4 * k for k in range(len(s))])
-            near("land of the ten, middle", float(np.median(made["baseline"]["values"]["land"])), want, 0.3)
+            want = np.median([28 + 0.1 * k for k in range(len(s))])
+            near("land of the baseline's worlds, middle", float(np.median(made["baseline"]["values"]["land"])), want, 0.3)
             assert made["baseline"]["limits_now"].keys() == made["baseline"]["values"].keys()
             assert set(made["baseline"]["values"]) == {r["key"] for r in limits["rows"] if "from_today" in r}
             refused("a second baseline", baseline, lf, "selftest", d / "c", 1, d / "program")
@@ -645,12 +665,38 @@ def selftest(limits, earth, today):
                 (d / "b").chmod(0o700)
         worlds = [d / "b" / f"plates_s{k}" for k in s]
         refused("closed seeds in a trial", table, limits, worlds[:2], False)
-        refused("a verdict on nine", table, made, worlds[:-1], True)
+        refused("a closed seed that is only the guards'", table, limits, worlds[-1:], False)
+        refused("closed seeds in 'chance'", chance, limits, worlds[-2:])
+        refused("a verdict without one world", table, made, worlds[:-1], True)
+        refused("a verdict on the verdict's seeds alone", table, made, [w for k, w in zip(s, worlds) if k in limits["verdict_seeds"]], True)
         refused("a verdict without the baseline", table, {**limits, "baseline": None}, worlds, True)
         refused("a verdict before the owner's yes", table, {**undecided, "baseline": made["baseline"]}, worlds, True)
         refused("a verdict without the moment at 250 Myr", table, made, worlds, True)
-        refused("worlds with other water", table, {**limits, "verdict_seeds": [0], "worlds": {**limits["worlds"], "land_fraction": 0.25}}, worlds[:1], False)
+        refused("worlds with other water", table, {**limits, "guard_seeds": [0], "worlds": {**limits["worlds"], "land_fraction": 0.25}}, worlds[:1], False)
         refused("a seed twice", table, limits, [worlds[0], worlds[0]], False)
+        (d / "seven.json").write_text(json.dumps({**limits, "allowance": {**limits["allowance"], "worlds": 7}}))
+        refused("an allowance for another number of worlds", limits_of, d / "seven.json")
+        # a whole verdict: histories for the verdict's seeds only
+        times = sorted({q for r in limits["rows"] for q in r["moments_myr"]} | {limits["history_myr"]})
+        for k, w in zip(s, worlds):
+            if k in limits["verdict_seeds"]:
+                _, z, c = moment(w)
+                (w / "history").mkdir()
+                (w / "history/history.json").write_text(json.dumps({"moments": [{"time_myr": q} for q in times]}))
+                np.save(w / "history/elevation.npy", np.array([z] * len(times), "f4"))
+                np.save(w / "history/continental.npy", np.array([c] * len(times), "u1"))
+        said = io.StringIO()
+        with contextlib.redirect_stdout(said):
+            got = table(made, worlds, True)
+        print("  | " + said.getvalue().split("plates_s")[0].strip().replace("\n", "\n  | "))
+        w = list(got["worlds"].values())
+        last = f"{limits['history_myr']:g}"
+        of = {n: {k: float(np.median([x[str(limits["history_myr"])][k] for x in w[:n]])) for k in KEYS} for n in (len(limits["verdict_seeds"]), len(s))}
+        ten, all_ = of.values()
+        for r in limits["rows"]:
+            assert got["middles"][f"{r['key']} {last}"] == (all_ if r["kind"] == "guard" else ten)[r["key"]], r["key"]
+        assert ten["land"] != all_["land"] and ten["width_top_tenth"] != all_["width_top_tenth"]
+        assert got["verdict"].startswith("NOT PASSED"), got["verdict"]
 
     def same(got, key, want):
         d = KEYS[key][1]
