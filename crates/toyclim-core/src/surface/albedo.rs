@@ -11,6 +11,13 @@
 //!
 //! Both are replaced by one prescribed value when `ice_snow_fixed` is set (case key B6).
 //!
+//! The cold values alone can be set per case (`[surface] ice_albedo`, `snow_albedo`; off = the
+//! values above). Made for Shields et al. (2013), who used CCSM3's: "Default near-IR and visible
+//! wavelength band albedos are 0.3 and 0.67 for cold bare ice and 0.68 and 0.8 for cold dry
+//! snow", split at 0.7 µm (p. 719), so `ice_albedo = [0.67, 0.30]`, `snow_albedo = [0.80, 0.68]`.
+//! They "decrease modestly as the surface approaches the melting temperature" (same page, no
+//! number), so the losses per K above stay; the result is never below 0.
+//!
 //! Ocean 0.06 / 0.06 and bare land 0.15 / 0.30: SPEC.md §9.4.6 starting values **[knobs]**,
 //! not from a paper. Snow on land covers f_snow = S / (S + 15 kg m⁻²) **[knob]**.
 
@@ -63,7 +70,10 @@ impl AlbedoParams {
     }
     fn melt(dry: Bands, loss: Bands, ts: f64, t_melt: f64) -> Bands {
         let d = (ts - (t_melt - 1.0)).clamp(0.0, 1.0);
-        [dry[0] - loss[0] * d, dry[1] - loss[1] * d]
+        [
+            (dry[0] - loss[0] * d).max(0.0),
+            (dry[1] - loss[1] * d).max(0.0),
+        ]
     }
     pub fn snow(&self, ts: f64, t_melt: f64) -> Bands {
         match self.ice_snow_fixed {
@@ -137,6 +147,17 @@ mod tests {
         assert!((m[0] - 0.86).abs() < 1e-12 && (m[1] - 0.53).abs() < 1e-12);
         let i = a.ice(273.15, 273.15);
         assert!((i[0] - 0.655).abs() < 1e-12 && (i[1] - 0.255).abs() < 1e-12);
+    }
+
+    /// A cold albedo below the loss of melting ends at 0, not below.
+    #[test]
+    fn dark_ice_stays_at_or_above_zero() {
+        let a = AlbedoParams {
+            ice_dry: [0.05, 0.5],
+            ..AlbedoParams::default()
+        };
+        assert_eq!(a.ice(250.0, 273.15), [0.05, 0.5]);
+        assert_eq!(a.ice(273.15, 273.15)[0], 0.0);
     }
 
     /// Case-fidelity key B6 (owner decision on questions 39 and 42, ruling 6), rule written

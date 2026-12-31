@@ -26,6 +26,7 @@
 //! salinity = 1.0             # ocean: factor on q_sat over open water (IFS 0.98; 1 = off)
 //! ice_thickness = 0.0        # initial mean sea-ice thickness [m]
 //! ice_snow = 0.0             # initial snow on the ice per ocean area [kg m⁻²]
+//! ice_albedo, snow_albedo    # cold values [visible, near-IR], as in `[surface]` (default: CAM6)
 //! ```
 //!
 //! The surface is the 3-D model's [`Surface`] on one point, so the conservation checks cover
@@ -146,6 +147,8 @@ impl ScmSettings {
             "ice_thickness",
             "ice_snow",
             "salinity",
+            "ice_albedo",
+            "snow_albedo",
         ];
         if let Some(k) = s.keys().find(|k| !SKEYS.contains(&k.as_str())) {
             return Err(format!("unknown key {k:?} in [scm.surface]"));
@@ -179,6 +182,11 @@ impl ScmSettings {
                 "ocean_salinity".into(),
                 toml::Value::Float(get_num(s, "salinity", 1.0)?),
             );
+        }
+        for key in ["ice_albedo", "snow_albedo"] {
+            if let Some(pair) = s.get(key) {
+                sc.insert(key.into(), pair.clone());
+            }
         }
         let surface: SurfaceConfig = toml::Value::Table(sc)
             .try_into()
@@ -606,6 +614,8 @@ mod tests;
 mod tests_case_keys;
 #[cfg(test)]
 mod tests_convection_switch;
+#[cfg(test)]
+mod tests_ice_albedo;
 #[cfg(test)]
 mod tests_ocean_roughness;
 #[cfg(test)]

@@ -140,6 +140,47 @@ fn ice_snow_albedo_key() {
     }
 }
 
+/// `[surface] ice_albedo` and `snow_albedo`: each sets its own cold value and nothing else, a
+/// number stands for both bands; absent keys leave the CAM6 values and don't appear in the
+/// config echo; refused outside [0, 1] and together with `ice_snow_albedo`.
+#[test]
+fn ice_and_snow_albedo_keys() {
+    let parse = |extra: &str| {
+        Config::parse(&base(&format!(
+            "[surface]\ngeography = \"aquaplanet\"\n{extra}"
+        )))
+        .map_err(|e| e.to_string())
+    };
+    let cold = |extra: &str| -> Result<([f64; 2], [f64; 2]), String> {
+        let m = crate::primitive::from_config(&parse(extra)?)?;
+        let a = &m.surface.as_ref().unwrap().params.albedo;
+        assert_eq!(a.ice_snow_fixed, None);
+        assert_eq!((a.ice_melt, a.snow_melt), ([0.075, 0.075], [0.10, 0.15]));
+        Ok((a.ice_dry, a.snow_dry))
+    };
+    let (ice, snow) = ([0.73, 0.33], [0.96, 0.68]);
+    assert_eq!(cold("").unwrap(), (ice, snow));
+    let echo = serde_json::to_string(&parse("").unwrap()).unwrap();
+    assert!(!echo.contains("ice_albedo") && !echo.contains("snow_albedo"));
+    let (i, s) = (
+        "ice_albedo = [0.67, 0.30]\n",
+        "snow_albedo = [0.80, 0.68]\n",
+    );
+    assert_eq!(cold(i).unwrap(), ([0.67, 0.30], snow));
+    assert_eq!(cold(s).unwrap(), (ice, [0.80, 0.68]));
+    assert_eq!(cold(&format!("{i}{s}")).unwrap().0, [0.67, 0.30]);
+    assert_eq!(cold("snow_albedo = 0.5").unwrap().1, [0.5, 0.5]);
+    for bad in [
+        "ice_albedo = 1.2".to_string(),
+        "snow_albedo = [0.5, -0.1]".to_string(),
+        "snow_albedo = [0.5]".to_string(),
+        format!("ice_snow_albedo = 0.25\n{i}"),
+        format!("ice_snow_albedo = 0.25\n{s}"),
+    ] {
+        assert!(cold(&bad).is_err(), "accepted {bad}");
+    }
+}
+
 /// B9. Rule: `geography = "all_land"` makes every cell land (fraction exactly 1), leaves the
 /// surface geopotential and the initial surface pressure as the aquaplanet's (bitwise; first
 /// written as "Φ_s exactly 0", which the jw06 start does not have even on the aquaplanet), and a 2-day run stays finite with the land state evolving; it is refused with an

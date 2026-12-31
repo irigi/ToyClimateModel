@@ -64,12 +64,18 @@ pub(super) fn lower_surface(s: &SurfaceV2) -> Result<Table, ConfigError> {
     if let Some(x) = s.orography_filter {
         put(&mut t, "orography_filter", x);
     }
-    if let Some(a) = &s.ice_snow_albedo {
-        let pair = match a {
-            Value::Array(v) => v.clone(),
-            x => vec![x.clone(), x.clone()],
-        };
-        t.insert("ice_snow_albedo".into(), Value::Array(pair));
+    for (key, value) in [
+        ("ice_snow_albedo", &s.ice_snow_albedo),
+        ("ice_albedo", &s.ice_albedo),
+        ("snow_albedo", &s.snow_albedo),
+    ] {
+        if let Some(a) = value {
+            let pair = match a {
+                Value::Array(v) => v.clone(),
+                x => vec![x.clone(), x.clone()],
+            };
+            t.insert(key.into(), Value::Array(pair));
+        }
     }
     let empty = Table::new();
     let ocean = s.ocean.as_ref().unwrap_or(&empty);

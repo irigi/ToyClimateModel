@@ -91,19 +91,38 @@ pub fn surface_params(
             p.albedo.ice_snow_fixed = Some([v, n]);
         }
     }
+    if let Some([v, n]) = sc.ice_albedo.as_deref() {
+        p.albedo.ice_dry = [*v, *n];
+    }
+    if let Some([v, n]) = sc.snow_albedo.as_deref() {
+        p.albedo.snow_dry = [*v, *n];
+    }
     p
 }
 
 /// The case-fidelity keys of the surface block (owner decision on questions 39 and 42, ruling
 /// 6): `ice_snow_albedo` two values in \[0, 1\]; `all_land` not with an ocean that needs sea.
+/// `ice_albedo` and `snow_albedo` likewise, and not together with `ice_snow_albedo`.
 pub fn check_surface_keys(sc: &SurfaceConfig) -> Result<(), String> {
-    if let Some(a) = &sc.ice_snow_albedo {
-        if a.len() != 2 || a.iter().any(|x| !(0.0..=1.0).contains(x)) {
-            return Err(
-                "[surface] ice_snow_albedo must be a number or [visible, near-IR], each in [0, 1]"
-                    .into(),
-            );
+    for (key, value) in [
+        ("ice_snow_albedo", &sc.ice_snow_albedo),
+        ("ice_albedo", &sc.ice_albedo),
+        ("snow_albedo", &sc.snow_albedo),
+    ] {
+        if let Some(a) = value {
+            if a.len() != 2 || a.iter().any(|x| !(0.0..=1.0).contains(x)) {
+                return Err(format!(
+                    "[surface] {key} must be a number or [visible, near-IR], each in [0, 1]"
+                ));
+            }
         }
+    }
+    if sc.ice_snow_albedo.is_some() && (sc.ice_albedo.is_some() || sc.snow_albedo.is_some()) {
+        return Err(
+            "[surface] ice_snow_albedo fixes ice and snow at every temperature; it cannot be \
+             combined with ice_albedo or snow_albedo"
+                .into(),
+        );
     }
     if sc.all_land && (sc.wind_ocean.is_some() || sc.prescribed_sst.is_some()) {
         return Err("[surface] geography = \"all_land\" has no sea for this ocean model".into());

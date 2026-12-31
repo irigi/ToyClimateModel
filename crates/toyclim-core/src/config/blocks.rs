@@ -432,6 +432,14 @@ pub struct SurfaceConfig {
     /// form). Checked by `primitive::setup::check_surface_keys`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub ice_snow_albedo: Option<Vec<f64>>,
+    /// Two-band albedo \[visible, near-IR\] of **cold** bare sea ice and of cold dry snow (on ice
+    /// and on land), in place of the CAM6 values 0.73 / 0.33 and 0.96 / 0.68; the darkening
+    /// towards melting stays (`surface/albedo.rs`). `[surface] ice_albedo`, `snow_albedo`; off
+    /// when absent, not together with `ice_snow_albedo`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub ice_albedo: Option<Vec<f64>>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub snow_albedo: Option<Vec<f64>>,
     /// Bucket capacity \[kg m⁻²\] (default 150).
     #[serde(default = "default_bucket")]
     pub bucket_capacity: f64,

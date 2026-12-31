@@ -105,6 +105,10 @@ pub struct SurfaceV2 {
     /// Prescribed albedo of sea ice and snow, a number or \[visible, near-IR\] (case-fidelity
     /// key B6; off when absent).
     pub ice_snow_albedo: Option<Value>,
+    /// Albedo of cold bare sea ice and of cold dry snow, each a number or \[visible, near-IR\]
+    /// (off when absent: the CAM6 values).
+    pub ice_albedo: Option<Value>,
+    pub snow_albedo: Option<Value>,
     pub ocean: Option<Table>,
     pub land: Option<Table>,
     pub sea_ice: Option<Table>,
