@@ -1950,6 +1950,8 @@ Named late by the worker: earlier T42 years with 2.4 h and 15 min had already re
 
 **31 Dec, 20:36, order to the merger: #211** (sea-floor plan and the rule's text by question 451, head b4cab12, checks green; no Rust file, no default).
 
+**31 Dec, #211 is merged** (3f87be0, main's check passed). Single cited values from Bird's Tables 1 and 3 in the tool are fine; his data set stays out. Before the first trial the mends made after the tools' code review get a short review of their own.
+
 ## 2026-12-30 (coast-specks) — P10 G2: coast specks and frayed teeth: count, cause, form and limits written; nothing built (branch `coast-specks`, on `world-tiles`)
 
 **In plain words:** we now have a count for small islands, ponds and frayed teeth along coasts, the same for Earth and for our worlds. Our coasts have 1.4 to 3.3 times too many. The cause is the fine bumpiness added everywhere: near sea level it is about three times stronger than on Earth, so it pushes land under water and sea floor above it. The plan is to use Earth's own measured strength there.
