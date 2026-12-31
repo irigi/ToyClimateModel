@@ -1,0 +1,23 @@
+{
+  "what": "The pass rule for the land's height (docs/plans/p10-land-height-rule.md, section 3), read and judged by tools/p10_land_height.py: the middle of the worlds at each moment. 'low' and 'high' are limits from Earth. 'from_today' names the sides that also get a limit from today's rules on the verdict's seeds; the 'baseline' command of the tool writes them here as 'baseline'. 'today' is the middle of the nine known worlds (seeds 1 to 3, 401 to 406).",
+  "verdict_seeds": [411, 412, 413, 414, 415, 416, 417, 418, 419, 420],
+  "history_myr": 500,
+  "allowance": {"draws": 20000, "random_seed": 1, "one_in": 20},
+  "todays_rules": {
+    "crates/toyclim-terrain/src/plates": "a3ee57dd59dd03fd9ed2ee58c38e73c39940c447",
+    "crates/toyclim-terrain/src/generate.rs": "1cf88ddc8d887b74af0156feadda405cb31c01ae",
+    "crates/toyclim-terrain/src/elevation.rs": "1455414e63dd716508229228ee89a532516d77ef",
+    "crates/toyclim-terrain/src/grid.rs": "38f662ecea3bdc854104c55eededc1b6c4828bb8",
+    "crates/toyclim-terrain/src/ocean_ages.rs": "979fbff45041b8e0da060bd559f7161571655ce6"
+  },
+  "rows": [
+    {"row": "1", "key": "below_500", "moments_myr": [250, 500], "kind": "decides", "low": 46.0, "earth": 54.9, "today": {"500": 8.8}, "status": "with the owner"},
+    {"row": "2", "key": "above_1000", "moments_myr": [500], "kind": "decides", "high": 28.0, "earth": 25.1, "today": {"500": 61.7}, "status": "with the owner"},
+    {"row": "3", "key": "t42_below_500", "moments_myr": [500], "kind": "decides", "low": 42.0, "earth": 52.4, "today": {"500": 22.2}, "status": "with the owner"},
+    {"row": "4", "key": "top_1", "moments_myr": [500], "kind": "guard", "from_today": ["high"], "earth": 3261, "today": {"500": 4815}, "status": "with the owner"},
+    {"row": "5", "key": "top_1_at_sea", "moments_myr": [500], "kind": "guard", "from_today": ["high"], "earth": 3.7, "today": {"500": 50.1}, "status": "with the owner"},
+    {"row": "6", "key": "continental", "moments_myr": [500], "kind": "guard", "from_today": ["low"], "earth": 38.2, "today": {"500": 34.8}, "status": "with the owner"},
+    {"row": "7", "key": "width_top_tenth", "moments_myr": [500], "kind": "printed", "earth": 491, "today": {"500": 277}, "status": "printed"},
+    {"row": "9", "key": "land", "moments_myr": [500], "kind": "guard", "low": 21.0, "high": 31.7, "from_today": ["low", "high"], "earth": 28.9, "today": {"500": 30.0}, "status": "with the owner"}
+  ]
+}

@@ -17,13 +17,14 @@ The worlds do not start that way. In the first 100 million years the sea falls, 
 - the coarse map that the climate model reads also shows at least 42 % of the land below 500 metres (Earth 52, today 22).
 
 The limits are looser than Earth's own numbers on purpose. Africa is a normal continent and has only 46 % low land. A generated world may be as different from Earth as Earth's own continents are from each other, but not more.
-Three more numbers must not get worse than today: the height of the highest ground, how much of it stands directly at the sea, and the area of the continents. Two are only shown.
+Four more numbers must not get worse than today: the height of the highest ground, how much of it stands directly at the sea, the area of the continents, and how much of the globe is land. The last one stops a false success: if the sea simply drowned the land, what is left would also be low.
+"Today" will be measured on the same ten worlds, once, before anything is changed. Beside every middle number we show the worst of the ten worlds. Two numbers are only shown.
 
 **What I expect.** Much better, but probably not a full pass. If both causes were removed completely, the low land would come to about 41 %, and the limit is 46. The real changes will remove less than everything. I say so now so that nobody moves the limit later.
 Two faults will stay whatever we do here: the highest ground is too high, and too much of it stands at the coast. Neither of the two changes is aimed at that.
 
 **What it costs in machine time.** Trying a change on three worlds takes about 7 minutes on two threads. The ten new worlds for the verdict take about 20 minutes on two threads. The older technical test of the plate history must be run again beside it, about half an hour on three threads, and its long version, a quarter of an hour.
-Together a little over an hour before a verdict. The programming takes longer than the runs.
+Together a little over an hour before a verdict. Before all that, today's rules run once on the ten worlds: 12 minutes on two threads. The programming takes longer than the runs.
 
 **A third change, which needs your own yes.** On Earth, rivers fill the sunken edges of the continents with mud and sand; that makes the shallow seas along the coasts. Our plate history does not do this. Doing it would give the shallow seas by itself, but it would not cure the high land: the sea would rise by only 10 to 50 metres.
 It is a separate matter, it is not part of your yes of 30 December, and nothing in this rule depends on it.
@@ -108,35 +109,46 @@ This is the most the two could give: no real rule takes a cause away completely.
 - Antarctica (13 % below 500 m) and Greenland (32 %) alone are left out: their height is ice, and the generator makes rock. The continents are cut out with rough boxes of mine.
 - My sea-level rows shift the sea on today's Earth. They do not show an Earth without Tibet: by Whitehead & Clift today's Earth is "significantly more mountainous" than 65 Myr ago, so these limits lean to the high side.
 
-**The rows** (eight; middle of the ten unseen worlds at 500 Myr, tiles, unless said otherwise):
+**The rows** (nine since question 438; middle of the ten unseen worlds at 500 Myr, tiles, unless said otherwise):
 
 | | row | limit | Earth | today | kind |
 |---|---|---|---|---|---|
 | 1 | land below 500 m, at 250 **and** at 500 Myr | ≥ 46 % (Africa) | 54.9 | 8.8 (at 250 Myr 3 / 18 / 15) | **decides** |
 | 2 | land above 1000 m | ≤ 28 % (Earth, sea +220 m) | 25.1 | 61.7 | **decides** |
 | 3 | T42: land below 500 m | ≥ 42 % (Africa) | 52.4 | 22.2 | **decides** |
-| 4 | highest 1 % of the globe starts at | ≤ 5060 m; beside it Earth's 4090 | 3261 | 4815 | must not get worse |
-| 5 | of the highest 1 %, touching the sea | ≤ 59 % | 3.7 | 50 | must not get worse |
-| 6 | continental crust, share of the globe | ≥ 34.2 % | 38.2 | 34.8 | must not get worse |
+| 4 | highest 1 % of the globe starts at | ≤ today's on seeds 411 to 420, with the allowance (on the nine known worlds that would be 5060 m); beside it Earth's 4090 | 3261 | 4815 | must not get worse |
+| 5 | of the highest 1 %, touching the sea | ≤ the same (59 %) | 3.7 | 50 | must not get worse |
+| 6 | continental crust, share of the globe | ≥ the same (34.2 %) | 38.2 | 34.8 | must not get worse |
+| 9 | land, share of the globe | today's on both sides, with the allowance (29.1 to 30.8 %), **and** Earth's 21.0 to 31.7 %; the stricter holds on each side | 28.9 | 30.0 | must not get worse |
 | 7 | width of the highest tenth of the land | – | 328 (no ice sheets) | 277 km | printed |
 | 8 | fine map with `--fine`: sea of 0 to −200 m; middle distance to −200 m; drop across the coast, middle and 90 % | – (2.7 to 10.8 %; ≥ 38 km; ≤ 174 and ≤ 1250 m) | 5.4 %; 77 km; 87 and 625 m | 0.9 to 1.4 %; 0 to 19 km; 425 to 654 and 2160 to 3149 m | printed |
 
-- **Passed:** rows 1 to 3 met and rows 4 to 6 not worse. **"Better, not passed":** rows 4 to 6 hold and rows 1 to 3 are missed but nearer to Earth. It is then recorded as missed, with its cause, and the owner decides whether the change stays. No limit moves.
-- **Limits of rows 4 to 6** are today's middle plus chance: the middles of ten worlds drawn again and again from the nine known ones reach 5060 m, 59 % and 34.2 % in one case of twenty.
-- **Beside the rule:** every row's lowest and highest world, and the land's share. And for each change its own check against its own paper: sea floor made (3.04 km²/a) with the share older than 200 Myr; crust lost and given back.
+- **Passed:** rows 1 to 3 met and rows 4 to 6 and 9 not worse. **"Better, not passed":** rows 4 to 6 and 9 hold and rows 1 to 3 are missed but nearer to Earth. It is then recorded as missed, with its cause, and the owner decides whether the change stays. No limit moves.
+- **Limits of rows 4 to 6 and 9** (question 438) come from **today's rules on the verdict's own seeds, 411 to 420**, run once before any plate rule is touched. The allowance, fixed now: ten worlds are drawn, with repeats, from those ten, 20 000 times (random seed 1); the limit is what one such middle in twenty passes on that side.
+  The numbers in brackets are the same method on the nine known worlds, so that the size is known; they are not limits.
+- **If today's middle land share itself lies outside Earth's 21.0 to 31.7 %,** no world could meet both. Then today's limits fall away for row 9, and the share must come to lie between Earth's own 28.9 % and Earth's limit on that side. (On the nine worlds the middle is 30.0 %, so this is not expected.)
+- **Beside every middle the worst of the worlds,** without a limit.
+- **Beside the rule:** And for each change its own check against its own paper: sea floor made (3.04 km²/a) with the share older than 200 Myr; crust lost and given back.
 - **No tuning on these rows.** The size of a change comes from its paper. It is not chosen so that a row is met.
 - **The older acceptance stays as it is** (seeds 301 to 310: cover, budget, water, restart, pits; plus the record over 1 Gyr). It must pass too.
 - **For which worlds:** Earth's size, the default water (land 30 % at the start) and 500 Myr. On other worlds these numbers are printed and not judged; a world with less water shall be allowed to have high land.
 
+**Why row 9 is needed, and why Earth's limits alone would not do.** If on today's nine worlds the sea alone is raised until 46 % of the land that is left lies below 500 m, 24 % of the globe stays land (middle; 13 to 26, by 575 to 1625 m of water). Eight of the nine then also meet the 28 % of row 2, some with a little more water. So drowning would pass rows 1 and 2, and it would pass Earth's limit too: Earth with its sea 220 m higher has 21 % land. Today's limit, near 29 %, stops it.
+
+**Two prices of the guards, said beforehand.**
+- **A harmless change can break one.** The same ten seeds under a changed rule are ten different worlds, so the new middle scatters as well. With both sets drawn from the nine known worlds, each limit is broken by chance in 12 to 14 % of the cases, and at least one of the four guards in **46 %**. A limit made for the difference of two middles would be wider. The method is kept as ordered; this is for the advisor to weigh before the baseline is run.
+- **Row 9 is tight for the wanted change itself.** A higher sea covers some land. By the estimate of section 2 the share goes to 29.4 % with both causes gone and to 28.4 % with the sea floor alone, against a limit near 29.1 %.
+
 **What I expect, said beforehand.** Row 1 missed at 500 Myr, since even both causes gone completely give 41.5 %; at 250 Myr the same reading of 30 December gave 47, 41 and 29 % on seeds 1 to 3. Row 2 on the edge (27.5 against 28), in reality rather missed. Row 3 not estimated. Row 4 not worse, but still above Earth's 4090. Row 5 not better.
 Seed 3 starts with 38 % below 500 m, so on some worlds the start itself is too high; that is a question of its own and not one of the two changes.
 
-**For the advisor to weigh.** Row 4 could decide, with 4090 m. By the estimate it would then be missed (4219), by a cause neither agreed change touches. I put it as a guard for that reason and say so openly.
+Row 4 stays a guard (advisor, question 438): neither agreed change aims at the highest ground, and with 4090 m it would only be a known miss (estimate 4219).
 
 ## 4. Seeds and machine time
 
 - **To try:** seeds 1 to 3. They are known, so they give no verdict.
 - **For the verdict:** ten unseen seeds, **411 to 420**. No plan, tool or test names them. 407 to 409 stay reserved for section 8k of `p10-g2-relief.md`; 401 to 406 are seen; 301 to 310 are known from the older acceptance.
+- **They stay closed until the verdict.** The baseline prints only rows 4, 5, 6 and 9; rows 1 to 3, the maps and the program's own words go into a folder that is shut. The tool refuses these seeds in a trial, and refuses a verdict on any other set.
 - One verdict for each final form. A second try after a miss needs new seeds and the coordinator's word.
 
 | | from | wall time | thread-hours |
@@ -145,13 +157,18 @@ Seed 3 starts with 38 % below 500 m, so on some worlds the start itself is too h
 | its fine map (row 8), 2 threads | saved file times of six worlds: 34 to 42 s | 39 s | 0.02 |
 | **(a) a change on 3 seeds** | sum | **about 7 min** | **0.2** |
 | **(b) ten unseen worlds** | sum | **about 19 min** | **0.6** |
+| the baseline: today's rules on the ten seeds, once, 2 threads, no history kept, no fine map | sum | about 12 min (and the build) | 0.4 |
 | the older acceptance, seeds 301 to 310, 3 threads | **not measured:** no log is saved. The test's own note says 20 min, 35 on a loaded machine. It runs each history on one thread, and one such history was measured at 114 s, which fits | 20 to 35 min | 1 to 1.75 |
 | the record over 1 Gyr, 3 threads | the test's note, not measured | 15 min | 0.75 |
 | **all before one verdict** | (b) and the last two | **55 to 70 min** | **2.4 to 3.1** |
 
 On the loaded machine the same history of seed 1 once took 154 s in place of 118: count a third more. Not while the tuning needs the machine.
 
-**Before the first judged number:** a small tool for rows 1 to 7, reviewed (one to two hours). The numbers here come from reading scripts that no one has reviewed (`out/worldtiles/land_rule/h1.py` to `h5.py`, not in git). If the review finds one of Earth's readings wrong, that limit is corrected by the same recipe before any world is judged, and recorded.
+**The tool:** `tools/p10_land_height.py` reads rows 1 to 7 and 9. All limits, seeds and their status stand in `docs/plans/p10-land-height-limits.json`, so the owner's answer changes that file and no code.
+- `selftest`: made-up worlds with known answers, the verdict's cases, the baseline with a stand-in for the program; Earth and the nine known worlds against the numbers of section 1. All repeat.
+- `table`: seeds 1 to 3 for trying; with `--verdict` the ten.
+- `baseline --word TEXT`: **not to be started** before the tuning's start run has ended, the owner has said yes to the rule and the coordinator has given the word (kept in the record). It refuses if a plate rule differs from today's, and it runs once.
+- Row 8 is read by the scripts of section 8k; a verdict prints it apart.
 
 ## 5. A third change, apart: sediment on thinned continental crust. NEEDS THE OWNER'S OWN YES
 
