@@ -16621,3 +16621,16 @@ Even if both agreed changes worked perfectly, the first number would probably be
 - **Sizes on the nine (estimate; ten worlds in brackets):** highest 1 % 534 m (1159), its share at the sea 23 points (31), continental crust 1.7 (2.8), land's share 1.25 (2.6 down). Seen in 80 % of cases: 0.7 km (1.5), 31 points, 2.3, 1.8.
 - **Open before the baseline is read:** the sharper guard on the land's share would sit at about 28.75 %. The sea-floor change alone is estimated to bring 28.4 %, so it could break that guard by doing what it should. No limit moved.
 - **Machine for the baseline:** about 48 min at 2 threads (1.6 thread-hours), a third more on a loaded machine; estimated from nine saved histories (72 s on average). A verdict with the older acceptance 90 to 105 min. **Baseline not started;** 411 to 450 not made; no plate rule touched.
+
+## 2026-12-31 (coast-specks) — P10: the height rule's guard on the land's share counts from what the tried change should bring (question 446; branch `coast-specks`)
+
+**In plain words:** one of the two agreed changes is meant to raise the sea, so there will be a little less land. The guard against drowned worlds would have punished exactly that. Now it counts from the amount of land the change should bring, and still stops a drowned world. Which change is tried must be written down before its worlds are made. Today's worlds are still not measured.
+
+- **Lower limit of row 9** = the smaller of today's middle and the middle expected from the tried change, less the allowance, never below 25.5 %; upper side unchanged (owner, 31 December). The expected middles (sea floor alone, continental area alone, both) are computed on all forty baseline worlds, each from its own start, and go into the limits file with the baseline.
+- **The baseline now runs with `--history 500`** (start and end kept, 0.7 MB a world). Proof on seed 404, one program, with and without: `moment.csv`, `plates.json` and `heightmap.npy` byte-identical. `world.json` differs in the record `history_every_myr` and the wall time; the case file in the run's own folder path only.
+- **On the nine known worlds** (estimate): expected 28.4 / 32.5 / 29.4 % (as in section 2), row 9 then 27.2 / 28.75 / 28.1 to 31.3 %. A made-up sea-floor change passes, a drowned world (24 %) fails in all three (selftest).
+- **A harmless change breaks a guard** in 3.7 to 4.5 % of cases (sea floor or both named), 4.6 to 5.6 % (area named).
+- **Open:** the continental area alone, given back completely, would bring 32.5 % land, above the upper limit; that change alone would break guard 9 from above. No limit moved.
+- **`tried_change`** in the limits file names the change; without it no trial and no verdict once the baseline exists, and no verdict on worlds older than the commit that names it. Only middles, worst worlds, limits and expected middles leave the closed folder.
+- The coast's steeper drop and the smaller shallow sea of the new `--fine` stand now in the list of recorded misses (8j, "Decided"), marked as no row of the rule; the owner's yes stands after hearing of both.
+- **Baseline not started;** 411 to 450 not made; no plate rule touched.

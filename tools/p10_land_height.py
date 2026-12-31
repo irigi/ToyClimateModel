@@ -11,7 +11,8 @@
       NOT TO BE STARTED without the owner's yes to the rule and the coordinator's word (TEXT, kept in the record).
       Once, before any plate rule is touched: builds the program, makes the guards' seeds with today's rules, prints
       ONLY the guards' numbers, writes their limits into the limits' file and closes the folder. The program's own
-      words go into log files in that folder, which are closed with it.
+      words and the numbers of single worlds stay in that folder, which is closed; the limits' file gets middles, worst
+      worlds, allowances and the three expected middles of the land's share.
   tools/p10_land_height.py chance WORLD [WORLD ...]
       The guards tried out on known worlds: allowances, how often a harmless change breaks a guard, and how much worse
       a guard must get before it is seen in 80 % of cases.
@@ -42,6 +43,12 @@ in `drawn_one_in_for` breaks any of them. That is rarer than the wanted chance (
 scatter less than new ones will, and because fixed limits break too: `chance` tries it out.
 Where a row has a fixed limit too, the stricter one holds. If today's middle itself lies outside the fixed limits,
 today's limits fall away for that row, and it must come to lie between Earth's own number and the fixed limit there.
+
+The land's share (question 446): the change of the plate rules is meant to raise the sea, so its lower limit is the
+smaller of today's middle and the middle EXPECTED from the change that is tried, less the allowance, never below the fixed
+floor. Expected, per world of the baseline: the sea floor as at that world's own start, or the continents with the area of
+its start, or both; everything else as at the end, and the sea level solved again for the same water. Which change is
+tried stands in the limits' file (`tried_change`), committed before the worlds are made; the tool never picks one.
 """
 import argparse
 import csv
@@ -69,6 +76,8 @@ KEYS = {"below_500": ("land below 500 m [%]", 1), "above_1000": ("land above 100
         "t42_below_500": ("T42: land below 500 m [%]", 1), "top_1": ("highest 1 % starts at [m]", 0),
         "top_1_at_sea": ("... of it at the sea [%]", 1), "continental": ("continental crust [%]", 1),
         "width_top_tenth": ("width, highest tenth [km]", 0), "land": ("land, share of globe [%]", 1)}
+# the changes a trial can be of: (sea floor as at the start, continental area as at the start)
+CHANGES = {"sea_floor": (True, False), "continental_area": (False, True), "both": (True, True)}
 
 
 class Tiles:
@@ -184,6 +193,35 @@ def read(world, times, last):
     return out
 
 
+def start_and_end(world):
+    """(shares of the tiles, [(height above the history's datum, continental, sea level)] at the start and at the end)."""
+    h = pathlib.Path(world) / "history"
+    m = json.loads((h / "history.json").read_text())["moments"] if (h / "history.json").exists() else [{"time_myr": None}]
+    if m[0]["time_myr"] != 0:
+        sys.exit(f"{world}: its start was not saved (generate with --history)")
+    z, c = np.load(h / "elevation.npy", mmap_mode="r"), np.load(h / "continental.npy", mmap_mode="r")
+    return geometry(moment(world)[0]).a, [(np.array(z[k], float) + m[k]["sea_level_m"], np.array(c[k]) > 0, m[k]["sea_level_m"]) for k in (0, -1)]
+
+
+def expected_land(a, start, end, a0=None):
+    """{change: land's share of the globe [%] at the end if that change took its cause away completely}. `a0`: the start's tiles, if others."""
+    a0 = a if a0 is None else a0
+    (h0, c0, _), (h, c, sea) = start, end
+    water = (a * np.maximum(sea - h, 0)).sum()
+    x0, x = a0[c0].sum(), a[c].sum()
+    out = {}
+    for name, (floor, area) in CHANGES.items():
+        share = x0 if area else x
+        hf, af = (h0[~c0], a0[~c0] / (1 - x0)) if floor else (h[~c], a[~c] / (1 - x))
+        z, w = np.r_[h[c], hf], np.r_[a[c] / x * share, af * (1 - share)]
+        lo, hi = z.min(), z.max() + water
+        for _ in range(60):
+            m = (lo + hi) / 2
+            lo, hi = (m, hi) if (w * np.maximum(m - z, 0)).sum() < water else (lo, m)
+        out[name] = 100 * w[z > hi].sum()
+    return out
+
+
 def guarded(limits):
     """The sides with a limit from today, [(key, +1 bad above or -1 bad below)]."""
     return [(r["key"], 1 if s == "high" else -1) for r in limits["rows"] for s in r.get("from_today", [])]
@@ -212,17 +250,23 @@ def allowances(values, sides, a, seen=0.8):
     return [(float(s[lo, k]), float(s[lo, k] - np.quantile(d[:, k], 1 - seen))) for k in range(len(sides))]
 
 
-def made_baseline(values, limits):
-    """The baseline's block for the limits' file: per key and side the allowance; with it the limits as they now hold."""
+def made_baseline(values, expected, limits):
+    """The baseline's block for the limits' file: middles, worst worlds, allowances, and the limits as they now hold.
+
+    values {key: [per world]}, expected {change: [land's share per world]}; no number of a single world but the worst goes in.
+    """
     sides = guarded(limits)
-    a = allowances(values, sides, limits["allowance"])
-    b = {"values": values, "allowance": {k: {} for k, _ in sides}, "limits_now": {}}
-    for (k, g), (x, _) in zip(sides, a):
-        b["allowance"][k]["high" if g > 0 else "low"] = x
+    b = {"today": {k: float(np.median(v)) for k, v in values.items()}, "worst": {k: [min(v), max(v)] for k, v in values.items()},
+         "expected_land": {c: float(np.median(v)) for c, v in expected.items()},
+         "allowance": {k: {} for k, _ in sides}, "seen": {k: {} for k, _ in sides}, "limits_now": {}}
+    for (k, g), (x, more) in zip(sides, allowances(values, sides, limits["allowance"])):
+        side = "high" if g > 0 else "low"
+        b["allowance"][k][side], b["seen"][k][side] = x, more
     for r in limits["rows"]:
         if "from_today" in r:
-            lo, hi, _ = bounds(r, {"baseline": b})
-            b["limits_now"][r["key"]] = {s: x for s, x in (("low", lo), ("high", hi)) if np.isfinite(x)}
+            for c in CHANGES if r.get("low_from_expected") else [None]:
+                lo, hi, _ = bounds(r, {"baseline": b, "tried_change": c})
+                b["limits_now"][r["key"] + (f", {c}" if c else "")] = {s: x for s, x in (("low", lo), ("high", hi)) if np.isfinite(x)}
     return b
 
 
@@ -234,15 +278,19 @@ def bounds(row, limits):
     b = limits.get("baseline")
     if not b:
         return lo, hi, "the baseline"
-    today = float(np.median(b["values"][row["key"]]))
+    today = b["today"][row["key"]]
     if today > hi:
         return row["earth"], hi, None
     if today < lo:
         return lo, row["earth"], None
-    if "low" in row["from_today"]:
-        lo = max(lo, today - b["allowance"][row["key"]]["low"])
     if "high" in row["from_today"]:
         hi = min(hi, today + b["allowance"][row["key"]]["high"])
+    if "low" in row["from_today"]:
+        if row.get("low_from_expected"):
+            if limits.get("tried_change") is None:
+                return lo, hi, "the name of the tried change"
+            today = min(today, b["expected_land"][limits["tried_change"]])
+        lo = max(lo, today - b["allowance"][row["key"]]["low"])
     return lo, hi, None
 
 
@@ -297,6 +345,10 @@ def limits_of(path):
         sys.exit(f"{path}: one in {d['allowance']['one_in']} was not tried out: find its number with 'chance' and add it to drawn_one_in_for")
     if not set(d["verdict_seeds"]) <= set(d["guard_seeds"]) or len(set(d["guard_seeds"])) != len(d["guard_seeds"]):
         sys.exit(f"{path}: the guards' seeds must hold the verdict's, each once")
+    if d.get("tried_change") not in (None, *CHANGES):
+        sys.exit(f"{path}: tried_change is {d['tried_change']}, not one of {', '.join(CHANGES)}")
+    if any(r.get("low_from_expected") and (r["key"] != "land" or "low" not in r.get("from_today", [])) for r in d["rows"]):
+        sys.exit(f"{path}: an expected middle is only made for the land's share, with a limit from today below")
     if d["allowance"]["worlds"] != len(d["guard_seeds"]):
         sys.exit(f"{path}: the allowance is for {d['allowance']['worlds']} worlds, the guards have {len(d['guard_seeds'])}")
     return d
@@ -334,7 +386,16 @@ def worst(row, v):
     return f"{shown(row['key'], min(v))} / {shown(row['key'], max(v))}"
 
 
-def table(limits, names, verdict_run):
+def named_when(path, change):
+    """When the tried change was named in the committed limits' file [s since 1970]."""
+    path = pathlib.Path(path).resolve()
+    if git("status", "--porcelain", "--", str(path)):
+        sys.exit(f"{path} has changes that are not committed: the tried change is named there before its worlds are made")
+    return int(git("log", "-1", "--format=%ct", f'-S"tried_change": "{change}"', "--", str(path)) or sys.exit(f"{path}: no commit names {change}"))
+
+
+def table(limits, names, verdict_run, named=None):
+    """`named`: when the tried change was committed; a function, asked only in a verdict."""
     seeds = [report(n)["seed"] for n in names]
     if len(set(seeds)) != len(seeds):
         sys.exit("a seed is given twice")
@@ -343,8 +404,14 @@ def table(limits, names, verdict_run):
         sys.exit(f"the verdict is for the seeds {limits['guard_seeds']}, all of them and no other; given {seeds}")
     if verdict_run and not limits.get("baseline"):
         sys.exit("no verdict before the baseline: the guards have no limits yet, the seeds stay closed")
+    if limits.get("baseline") and not limits.get("tried_change"):
+        sys.exit("the tried change has no name: write it into the limits' file (tried_change) and commit it before its worlds are made")
     if verdict_run:
         all_decided(limits)
+        when = named(limits["tried_change"])
+        old = [str(n) for n in names if (pathlib.Path(n) / "moment.csv").stat().st_mtime < when]
+        if old:
+            sys.exit(f"{len(old)} worlds are older than the commit that names the tried change ({old[0]}, ...)")
         same = [json.loads((pathlib.Path(n) / "world.json").read_text())["source"]["settings"] for n in names]
         if any(k != same[0] for k in same):
             sys.exit("the worlds were not made with the same settings")
@@ -368,35 +435,36 @@ def table(limits, names, verdict_run):
         few = f" ({len(all_)} of {len(its)} worlds have it)" if len(all_) < len(its) else f" ({len(its)} worlds)"
         print(f"{r['row']:3s} {KEYS[r['key']][0]:27s} {q:4g} {r['earth']:7g} {r['today'].get(str(q), '-'):>7} {shown(r['key'], v):>8} "
               f"{worst(r, all_):>17}  {lim:18s} {word}{few} [{r['status']}]")
+    print("the tried change:", limits.get("tried_change") or "none named")
     print("the rule:", verdict)
     for n, w in zip(names, worlds.values()):
         for q in sorted(w):
             print("%-14s %3g Myr  " % (pathlib.Path(n).name, q) + "  ".join(f"{k} {w[q][k]:.{KEYS[k][1]}f}" for k in KEYS))
     return {"worlds": {str(n): {str(q): v for q, v in w.items()} for n, w in zip(names, worlds.values())}, "verdict": verdict,
-            "middles": {f"{k} {q:g}": v for (k, q), v in middles.items()}}
+            "tried_change": limits.get("tried_change"), "middles": {f"{k} {q:g}": v for (k, q), v in middles.items()}}
 
 
 def guards_said(limits):
-    """The guards' middles, worst worlds, limits, and what they can see; nothing else of the baseline."""
+    """The guards' middles, worst worlds, limits, and what they can see; the expected middles; nothing else of the baseline."""
     b = limits["baseline"]
-    sides = guarded(limits)
-    seen = dict(zip(sides, allowances(b["values"], sides, limits["allowance"])))
     for r in limits["rows"]:
         if "from_today" not in r:
             continue
-        k, v = r["key"], b["values"][r["key"]]
-        lo, hi, _ = bounds(r, limits)
-        mid = float(np.median(v))
-        lim = " ".join(f"{s} {shown(k, x)}" for s, x in ((">=", lo), ("<=", hi)) if np.isfinite(x))
-        print(f"{r['row']:3s} {KEYS[k][0]:27s} middle {shown(k, mid)}, worst {worst(r, v)}; limit {lim}")
-        if not r.get("low", -np.inf) <= mid <= r.get("high", np.inf):
-            print("    today's middle lies OUTSIDE the fixed limits: today's allowance does not count here")
-            continue
-        for g, x, name in ((-1, lo, "fall"), (1, hi, "rise")):
-            if (k, g) in seen:
-                # allowance and scatter from the draw; the limit in force may be nearer
-                more = seen[k, g][1] - seen[k, g][0] + abs(x - mid)
-                print(f"    allowance {shown(k, seen[k, g][0])}; must {name} by {shown(k, more)} to be seen in 80 % of cases")
+        k = r["key"]
+        mid = b["today"][k]
+        print(f"{r['row']:3s} {KEYS[k][0]:27s} middle {shown(k, mid)}, worst {worst(r, b['worst'][k])}")
+        outside = not r.get("low", -np.inf) <= mid <= r.get("high", np.inf)
+        if outside:
+            print("    today's middle lies OUTSIDE the fixed limits: today's allowance and the expected middle do not count here")
+        for c in CHANGES if r.get("low_from_expected") else [None]:
+            lo, hi, _ = bounds(r, {**limits, "tried_change": c})
+            lim = " ".join(f"{s} {shown(k, x)}" for s, x in ((">=", lo), ("<=", hi)) if np.isfinite(x))
+            print(f"    limit {lim}" + (f"   if the change is {c}: expected middle {shown(k, b['expected_land'][c])}" if c else ""))
+            for side, x, name in (("low", lo, "fall"), ("high", hi, "rise")):
+                if side in b["allowance"][k] and not outside and not (side == "high" and c and c != "both"):
+                    # allowance and scatter from the draw; the limit in force may be nearer or farther
+                    more = b["seen"][k][side] - b["allowance"][k][side] + abs(x - mid)
+                    print(f"      allowance {shown(k, b['allowance'][k][side])}; must {name} from today by {shown(k, more)} to be seen in 80 % of cases")
 
 
 def chance(limits, names):
@@ -408,11 +476,28 @@ def chance(limits, names):
     w = [read(n, [], last)[last] for n in names]
     sides = guarded(limits)
     keys = sorted({k for k, _ in sides})
-    d = {**limits, "baseline": made_baseline({k: [x[k] for x in w] for k in keys}, limits)}
+    own_start = [(pathlib.Path(n) / "history/history.json").exists() for n in names]
+    if not any(own_start):
+        sys.exit("no world with its start saved: the expected middle of the land's share needs one")
+    # a world without its start gets the sea floor and the area of the others' starts together, as in the rule's section 2
+    starts = [start_and_end(n) for n, k in zip(names, own_start) if k]
+    tiles = starts[0][0]
+    pool = [np.concatenate([q[1][0][k] for q in starts]) for k in (0, 1)]
+    for n, x, k in zip(names, w, own_start):
+        if k:
+            e = expected_land(tiles, *start_and_end(n)[1])
+        else:
+            _, z, c = moment(n)
+            sea = report(n)["sea_level_m"]
+            e = expected_land(tiles, (*pool, None), (z + sea, c, sea), np.tile(tiles, len(starts)) / len(starts))
+        x.update({f"expected, {c}": v for c, v in e.items()})
+    print(f"{sum(own_start)} of {len(names)} worlds have their own start; the others take those starts together")
+    d = {**limits, "baseline": made_baseline({k: [x[k] for x in w] for k in keys}, {c: [x[f"expected, {c}"] for x in w] for c in CHANGES}, limits)}
     print(f"the guards, if these {len(w)} worlds were the baseline")
     guards_said(d)
     print(f"a harmless change: baseline and new worlds both drawn, 1500 times; wanted {100 / limits['allowance']['one_in']:g} %")
-    v = np.array([[x[k] for k in keys] for x in w])
+    cols = keys + [f"expected, {c}" for c in CHANGES]
+    v = np.array([[x[k] for k in cols] for x in w])
     r = np.random.default_rng(limits["allowance"]["random_seed"])
     n = limits["allowance"]["worlds"]
     draws = {"these worlds": lambda: v[r.integers(0, len(v), n)],
@@ -421,18 +506,28 @@ def chance(limits, names):
     out = {}
     for name, draw in draws.items():
         own, fixed, sizes = [], [], []
+        changed, does = {c: [] for c in CHANGES}, {c: [] for c in CHANGES}
         for t in range(1500):
-            a = dict(zip(keys, draw().T))
+            a = dict(zip(cols, draw().T))
             few = {**limits["allowance"], "draws": 2000, "random_seed": t}
-            m = dict(zip(keys, np.median(draw(), axis=0)))
+            m = dict(zip(cols, np.median(draw(), axis=0)))
             size = allowances(a, sides, few)
             sizes.append(size)
             own.append([g * (m[k] - np.median(a[k])) > x for (k, g), (x, _) in zip(sides, size)])
+            for c in CHANGES:  # the land's lower limit with that change named: broken by a harmless change, and by one that does what is expected
+                e = f"expected, {c}"
+                low = max(rows["land"].get("low", -np.inf), min(np.median(a["land"]), np.median(a[e])) - dict(zip(sides, size))["land", -1][0])
+                others = any(b for (k, g), b in zip(sides, own[-1]) if (k, g) != ("land", -1))
+                changed[c].append(others or m["land"] < low or m["land"] > rows["land"].get("high", np.inf))
+                high = min(rows["land"].get("high", np.inf), np.median(a["land"]) + dict(zip(sides, size))["land", 1][0])
+                does[c].append((m[e] < low, m[e] > high))
             fixed.append(any(not rows[k].get("low", -np.inf) <= m[k] <= rows[k].get("high", np.inf) for k in keys))
         own, fixed = np.array(own), np.array(fixed)
         each = ", ".join(f"{k} {'above' if g > 0 else 'below'} {100 * x:.1f}" for (k, g), x in zip(sides, own.mean(0)))
         out[name] = own.any(axis=1).mean()
         print(f"  drawn from {name}: any guard broken in {100 * out[name]:.1f} % ({each}); with the fixed limits {100 * (own.any(axis=1) | fixed).mean():.1f} %")
+        for c in CHANGES:
+            print(f"    tried change {c}: a harmless one breaks any guard in {100 * np.mean(changed[c]):.1f} %; one that gives the expected land ends below the land's limits in {100 * np.mean(does[c], axis=0)[0]:.1f} %, above in {100 * np.mean(does[c], axis=0)[1]:.1f} %")
         for (k, g), (x, more) in zip(sides, np.median(sizes, axis=0)):
             print(f"    {k} {'above' if g > 0 else 'below'}: middle allowance {shown(k, x)}, seen in 80 % of cases from {shown(k, more)}")
     return out
@@ -489,6 +584,7 @@ def baseline(path, word, out, threads, program=None):
             with open(out / f"{s}.log", "a") as log:
                 # --force: only a folder of an interrupted run can be there
                 rc = subprocess.run([*nice, str(program), "world", "generate", "--seed", str(s), "--threads", str(threads), "--force",
+                                     "--history", f"{limits['history_myr']:g}",  # start and end only; recording changes nothing
                                      "--worlds-dir", str(out)], cwd=ROOT, stdout=log, stderr=log).returncode
             if rc:
                 sys.exit(f"seed {s}: return code {rc}; its log stays closed, call the coordinator")
@@ -498,18 +594,22 @@ def baseline(path, word, out, threads, program=None):
         names.append(w)
         print(f"seed {s} made", flush=True)
     keys = {r["key"]: r["from_today"] for r in limits["rows"] if "from_today" in r}
-    values = {k: [] for k in keys}
+    values, expected = {k: [] for k in keys}, {c: [] for c in CHANGES}
     for w in names:
         right_kind(w, limits)
         n = read(w, [], limits["history_myr"])[limits["history_myr"]]
         for k in keys:
             values[k].append(n[k])
-    limits["baseline"] = {**json.loads(record.read_text()), "seeds": limits["guard_seeds"], **made_baseline(values, limits)}
+        tiles, (start, end) = start_and_end(w)
+        for c, x in expected_land(tiles, start, end).items():
+            expected[c].append(x)
+    (out / "values.json").write_text(json.dumps({"values": values, "expected_land": expected}))  # closed with the folder
+    limits["baseline"] = {**json.loads(record.read_text()), "seeds": limits["guard_seeds"], **made_baseline(values, expected, limits)}
     path = pathlib.Path(path)
     new = path.with_suffix(".new")
     new.write_text(json.dumps(limits, indent=1) + "\n")
     new.replace(path)
-    print(f"today's rules on {len(names)} worlds, the guards' seeds, ONLY the guards")
+    print(f"today's rules on {len(names)} worlds, the guards' seeds, ONLY the guards and the expected middles")
     guards_said(limits)
     out.chmod(0)
     print(f"{path} has the limits: commit it before any plate rule is touched. {out} is closed; nothing in it is deleted.")
@@ -541,6 +641,7 @@ def icosphere(level):
 AXIS = np.array([0.36, 0.48, 0.8])
 
 STAND_IN = """import csv, json, pathlib, sys
+import numpy as np
 a = sys.argv
 s = int(a[a.index("--seed") + 1])
 print("heights that must not be seen")
@@ -554,6 +655,14 @@ with open(w / "moment.csv", "w") as f:
     for la, lo, q in x["points"]:
         o.writerow([la, lo, int(q < c + 0.05), 4000 * (1 - q / c)])
 (w / "world.json").write_text(json.dumps({"report": {"seed": s, "time_myr": x["myr"]}, "source": {"settings": x["settings"]}}))
+assert float(a[a.index("--history") + 1]) == x["myr"]
+h = w / "history"
+h.mkdir(exist_ok=True)
+q = np.array(x["points"])[:, 2]
+z = 4000 * (1 - q / c)
+(h / "history.json").write_text(json.dumps({"moments": [{"time_myr": 0.0, "sea_level_m": 0.0}, {"time_myr": x["myr"], "sea_level_m": 0.0}]}))
+np.save(h / "elevation.npy", np.array([np.where(q < c + 0.1, z, 0.9 * z), z], "f4"))  # the start: more continent, a higher floor
+np.save(h / "continental.npy", np.array([q < c + 0.1, q < c + 0.05], "f4"))
 """
 
 
@@ -592,11 +701,39 @@ def selftest(limits, earth, today):
     near("below 500 m", n["below_500"], 100 * 490 / 1990, 1)
 
     print("the limits: stricter of the fixed ones and today's; today outside the fixed ones")
-    row = {"key": "land", "low": 25.5, "high": 31.7, "earth": 28.9, "from_today": ["low", "high"]}
+    row = {"key": "land", "low": 25.5, "high": 31.7, "earth": 28.9, "from_today": ["low", "high"], "low_from_expected": True}
+    al = dict(zip(("low", "high"), (1, 1)))
+
+    def block(today, change, expected=(28.4, 32.5, 29.4), allowance=al):
+        return {"tried_change": change, "baseline": {"today": {"land": today}, "allowance": {"land": allowance}, "expected_land": dict(zip(CHANGES, expected))}}
+
+    plain = {k: v for k, v in row.items() if k != "low_from_expected"}
     for v, lim, want in ((30, (1, 1), (29, 31)), (31, (1, 1), (30, 31.7)), (27, (2, 1), (25.5, 28)), (33, (1, 1), (28.9, 31.7)), (25, (1, 1), (25.5, 28.9))):
-        got = bounds(row, {"baseline": {"values": {"land": [v]}, "allowance": {"land": dict(zip(("low", "high"), lim))}}})[:2]
+        got = bounds(plain, block(v, None, allowance=dict(zip(("low", "high"), lim))))[:2]
         print(f"  today {v}, allowance {lim}: {got}")
         assert got == want
+    print("the land's lower limit from the expected middle of the change that is tried")
+    for v, change, exp, want in ((30, "sea_floor", (28.4, 32.5, 29.4), (27.4, 31)), (30, "both", (28.4, 32.5, 29.4), (28.4, 31)), (30, "continental_area", (28.4, 32.5, 29.4), (29, 31)),
+                                 (30, "sea_floor", (24, 32.5, 29), (25.5, 31)), (33, "sea_floor", (28.4, 32.5, 29.4), (28.9, 31.7))):
+        got = bounds(row, block(v, change, exp))[:2]
+        print(f"  today {v}, expected {exp}, tried {change}: {tuple(round(g, 6) for g in got)}")
+        assert np.allclose(got, want)
+    assert bounds(row, block(30, None))[2], "judged without a named change"
+    # a world with a known answer: continent on X of the globe, heights spread evenly from -500 to 2000 m, flat floor, sea at 0
+    k = 200000
+    even = lambda n: -500 + 2500 * (np.arange(n) + 0.5) / n
+
+    def flat(X, floor):
+        n = round(X * k)
+        return np.r_[even(n), np.full(k - n, float(floor))], np.arange(k) < n, 0.0
+
+    got = expected_land(np.full(k, 1 / k), flat(0.41, -3600), flat(0.35, -4000))
+    for name, X, floor in (("sea_floor", 0.35, -3600), ("continental_area", 0.41, -4000), ("both", 0.41, -3600)):
+        water = 0.65 * 4000 + 0.35 * 500**2 / 5000
+        # (1 - X)(sea - floor) + X (sea + 500)^2 / 5000 = water
+        p2, p1, p0 = X / 5000, 1 - X + X / 5, -(1 - X) * floor + X * 50 - water
+        sea = (-p1 + np.sqrt(p1 * p1 - 4 * p2 * p0)) / (2 * p2)
+        near(f"land expected from {name}", got[name], 100 * X * (2000 - sea) / 2500, 0.01)
     al = {"draws": 100000, "worlds": 10, "random_seed": 1, "one_in": 20, "drawn_one_in_for": {"20": 20}}
     v = {"a": np.random.default_rng(5).normal(0, 1, 4000).tolist()}
     one, more = allowances(v, [("a", 1)], al)[0]
@@ -608,17 +745,23 @@ def selftest(limits, earth, today):
     near("both sides of one row, one in twenty together", allowances(v, [("a", 1), ("a", -1)], al)[1][0], 1.96 * 0.526, 0.06)
 
     print("the verdict, on made-up middles")
-    base = {"values": {"land": [30]}, "allowance": {"land": {"low": 1, "high": 1}}}
-    L = {"baseline": base, "rows": [
+    L = {**block(30, "both"), "rows": [
         {"row": "a", "key": "below_500", "moments_myr": [250, 500], "kind": "decides", "low": 46, "earth": 55, "today": {"250": 15, "500": 9}, "status": "decided"},
         {**row, "row": "b", "moments_myr": [500], "kind": "guard", "today": {}, "status": "decided"}]}
     for early, late, land, trial, want in ((46, 46, 30, None, "PASSED"), (45.99, 50, 30, None, "better"), (50, 40, 30, None, "better"),
-                                           (50, 8, 30, None, "NOT PASSED, not"), (50, 50, 28.9, None, "NOT PASSED: a guard"), (50, 50, 31.1, None, "NOT PASSED: a guard"),
+                                           (50, 8, 30, None, "NOT PASSED, not"), (50, 50, 28.3, None, "NOT PASSED: a guard"), (50, 50, 31.1, None, "NOT PASSED: a guard"),
                                            (5, 50, 30, None, "NOT PASSED, not"), (50, 50, 30, "a trial", "no verdict"), (None, 50, 30, None, "no verdict")):
         got = judge(L, {("below_500", 250): early, ("below_500", 500): late, ("land", 500): land}, trial)[1]
         print(f"  {early} / {late}, land {land}, {trial or 'verdict'}: {got}")
         assert got.startswith(want)
     assert judge({**L, "baseline": None}, {("below_500", 250): 50, ("below_500", 500): 50, ("land", 500): 30})[1].startswith("no verdict")
+
+    print("the sea-floor change that does what it should, and the sea that only drowns the land")
+    for change, land, want in (("sea_floor", 28.4, "PASSED"), ("sea_floor", 27.4, "PASSED"), ("sea_floor", 24, "NOT PASSED: a guard"), ("both", 24, "NOT PASSED: a guard"),
+                               ("continental_area", 28.4, "NOT PASSED: a guard"), (None, 28.4, "no verdict")):
+        got = judge({**L, "tried_change": change}, {("below_500", 250): 50, ("below_500", 500): 50, ("land", 500): land})[1]
+        print(f"  tried {change}, land {land}: {got}")
+        assert got.startswith(want)
 
     print("the baseline, with a stand-in for the program")
     with tempfile.TemporaryDirectory() as d:
@@ -656,9 +799,12 @@ def selftest(limits, earth, today):
             assert (d / "b").stat().st_mode & 0o777 == 0
             made = limits_of(lf)
             want = np.median([28 + 0.1 * k for k in range(len(s))])
-            near("land of the baseline's worlds, middle", float(np.median(made["baseline"]["values"]["land"])), want, 0.3)
-            assert made["baseline"]["limits_now"].keys() == made["baseline"]["values"].keys()
-            assert set(made["baseline"]["values"]) == {r["key"] for r in limits["rows"] if "from_today" in r}
+            near("land of the baseline's worlds, middle", made["baseline"]["today"]["land"], want, 0.3)
+            assert set(made["baseline"]["limits_now"]) == {"top_1", "top_1_at_sea", "continental", *(f"land, {c}" for c in CHANGES)}
+            e = made["baseline"]["expected_land"]
+            assert e["sea_floor"] < made["baseline"]["today"]["land"] < e["continental_area"], e
+            assert "values" not in made["baseline"], "numbers of single worlds outside the closed folder"
+            assert set(made["baseline"]["today"]) == {r["key"] for r in limits["rows"] if "from_today" in r}
             refused("a second baseline", baseline, lf, "selftest", d / "c", 1, d / "program")
         finally:
             if (d / "b").exists():
@@ -670,9 +816,14 @@ def selftest(limits, earth, today):
         refused("a verdict without one world", table, made, worlds[:-1], True)
         refused("a verdict on the verdict's seeds alone", table, made, [w for k, w in zip(s, worlds) if k in limits["verdict_seeds"]], True)
         refused("a verdict without the baseline", table, {**limits, "baseline": None}, worlds, True)
-        refused("a verdict before the owner's yes", table, {**undecided, "baseline": made["baseline"]}, worlds, True)
-        refused("a verdict without the moment at 250 Myr", table, made, worlds, True)
+        refused("a verdict before the owner's yes", table, {**undecided, "baseline": made["baseline"], "tried_change": "both"}, worlds, True)
+        refused("a verdict without the moment at 250 Myr", table, {**made, "tried_change": "both"}, worlds, True, lambda c: 0)
         refused("worlds with other water", table, {**limits, "guard_seeds": [0], "worlds": {**limits["worlds"], "land_fraction": 0.25}}, worlds[:1], False)
+        refused("a verdict without the name of the tried change", table, made, worlds, True)
+        made["tried_change"] = "sea_floor"
+        refused("worlds made before the change was named", table, made, worlds, True, lambda c: 4e9)
+        (d / "other.json").write_text(json.dumps({**limits, "tried_change": "the lowest"}))
+        refused("a change that is none of the three", limits_of, d / "other.json")
         refused("a seed twice", table, limits, [worlds[0], worlds[0]], False)
         (d / "seven.json").write_text(json.dumps({**limits, "allowance": {**limits["allowance"], "worlds": 7}}))
         refused("an allowance for another number of worlds", limits_of, d / "seven.json")
@@ -681,13 +832,12 @@ def selftest(limits, earth, today):
         for k, w in zip(s, worlds):
             if k in limits["verdict_seeds"]:
                 _, z, c = moment(w)
-                (w / "history").mkdir()
-                (w / "history/history.json").write_text(json.dumps({"moments": [{"time_myr": q} for q in times]}))
+                (w / "history/history.json").write_text(json.dumps({"moments": [{"time_myr": q, "sea_level_m": 0.0} for q in times]}))
                 np.save(w / "history/elevation.npy", np.array([z] * len(times), "f4"))
                 np.save(w / "history/continental.npy", np.array([c] * len(times), "u1"))
         said = io.StringIO()
         with contextlib.redirect_stdout(said):
-            got = table(made, worlds, True)
+            got = table(made, worlds, True, lambda c: 0)
         print("  | " + said.getvalue().split("plates_s")[0].strip().replace("\n", "\n  | "))
         w = list(got["worlds"].values())
         last = f"{limits['history_myr']:g}"
@@ -740,7 +890,7 @@ def main():
         q.add_argument("--limits", default=LIMITS)
     o = p.parse_args()
     if o.what == "table":
-        d = table(limits_of(o.limits), o.worlds, o.verdict)
+        d = table(limits_of(o.limits), o.worlds, o.verdict, lambda c: named_when(o.limits, c))
         if o.json:
             pathlib.Path(o.json).write_text(json.dumps(d, indent=1))
     elif o.what == "baseline":

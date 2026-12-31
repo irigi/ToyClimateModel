@@ -18,7 +18,7 @@ The worlds do not start that way. In the first 100 million years the sea falls, 
 - the coarse map that the climate model reads also shows at least 42 % of the land below 500 metres (Earth 52, today 22).
 
 The limits are looser than Earth's own numbers on purpose. Africa is a normal continent and has only 46 % low land. A generated world may be as different from Earth as Earth's own continents are from each other, but not more.
-Four more numbers must not get worse than today: the height of the highest ground, how much of it stands directly at the sea, the area of the continents, and how much of the globe is land. The last one stops a false success: if the sea simply drowned the land, what is left would also be low.
+Four more numbers must not get worse than today: the height of the highest ground, how much of it stands directly at the sea, the area of the continents, and how much of the globe is land. The last one stops a false success: if the sea simply drowned the land, what is left would also be low. The first change is meant to raise the sea a little, so for the land's share we count from what the change should bring, and never let it fall below 25.5 % of the globe (today 30, a drowned world 24).
 The three deciding numbers are read on ten new worlds. For the four guards ten are too few, because worlds differ so much from each other by chance; they are read on forty, the same ten and thirty more. "Today" is measured on these forty worlds, once, before anything is changed. Beside every middle number we show the worst of the worlds. Two numbers are only shown.
 **The guards are still coarse.** With forty worlds the highest ground must rise by about 700 metres, or the continents lose a sixteenth of their area, before the rule surely sees it (with ten worlds it was 1500 metres and a tenth). These sizes are tried out on the nine worlds we know; the real ones are written here as soon as today's rules have been measured.
 A smaller worsening passes the rule. If it can be seen in the printed numbers, it is told to you in words all the same.
@@ -120,7 +120,7 @@ This is the most the two could give: no real rule takes a cause away completely.
 | 4 | highest 1 % of the globe starts at | ≤ today's on seeds 411 to 450 plus the allowance (on the nine known worlds: 4815 + 534 = 5349 m); beside it Earth's 4090 | 3261 | 4815 | must not get worse |
 | 5 | of the highest 1 %, touching the sea | ≤ the same (50 + 23 = 73 %) | 3.7 | 50 | must not get worse |
 | 6 | continental crust, share of the globe | ≥ today's less the allowance (34.8 − 1.7 = 33.1 %) | 38.2 | 34.8 | must not get worse |
-| 9 | land, share of the globe | today's on both sides with the allowance (30.0 ± 1.25 %), **never below 25.5 %** and never above Earth's 31.7 % (28.75 to 31.3 on the nine) | 28.9 | 30.0 | must not get worse |
+| 9 | land, share of the globe | below: the smaller of today's middle and the one expected from the tried change, less the allowance (1.25), **never below 25.5 %** (question 446); above: today's plus the allowance, never above Earth's 31.7 % (on the nine 27.2 / 28.75 / 28.1 to 31.3 for sea floor / area / both) | 28.9 | 30.0 | must not get worse |
 | 7 | width of the highest tenth of the land | – | 328 (no ice sheets) | 277 km | printed |
 | 8 | fine map with `--fine`: sea of 0 to −200 m; middle distance to −200 m; drop across the coast, middle and 90 % | – (2.7 to 10.8 %; ≥ 38 km; ≤ 174 and ≤ 1250 m) | 5.4 %; 77 km; 87 and 625 m | 0.5 to 0.9 %; 0 km; 819 to 1011 and 2931 to 3627 m (as `--fine` is made since 31 December; `--fine-form centres`: 0.9 to 1.4 %, 0 to 19 km, 425 to 654 and 2160 to 3149 m) | printed |
 
@@ -148,12 +148,25 @@ This is the most the two could give: no real rule takes a cause away completely.
 | highest 1 % starts at | 534 m (1159) | **0.7 km** (1.5) | 0.6 km |
 | of it at the sea | 23 points (31) | 31 points (43) | 16 points |
 | continental crust | 1.7 points (2.8) | 2.3 points (3.7) | 1.7 points |
-| land's share, down / up | 1.25 / 1.25 points (2.6 / 1.7 to Earth's limit) | 1.8 / 1.8 points (3.3 / 2.4) | 1.7 / 1.7 points |
+| land's share, down / up | 1.25 / 1.25 points (2.6 / 1.7 to Earth's limit) | 1.8 / 1.8 points (3.3 / 2.4); down 3.4 when the sea floor is tried, 2.4 for both | 1.7 / 1.7 points |
 
 Half as coarse as with ten, as expected, but a small worsening still passes. The middle and the worst world are always printed, and a visible worsening below the guard is reported in words (question 440).
 
-**Open, for the coordinator, before the baseline is read: the sharper guard on the land's share now reaches into what the wanted change does.** On the nine worlds its lower limit is 28.75 % (27.4 with ten worlds). The estimate in section 2 gives 28.4 % if the sea floor alone is taken back completely, 29.4 % with both causes, and the floor of 25.5 % was chosen to lie below that 28.4 % (question 439).
-So the first change tried alone could break guard 9 by doing exactly what it should; both together probably not. No limit is moved here.
+**The lower limit of the land's share looks at the change that is tried** (decided by the owner on 31 December, 11:16, question 446, before any world of 411 to 450 existed). The first agreed change is meant to raise the sea, so somewhat less land is what it should bring. With forty worlds the limit from today alone would have come to about 28.75 %, above the 28.4 % expected from it: the guard would have failed the change it was written to let through.
+- **Lower limit = the smaller of today's middle and the middle expected from the change that is tried, less the same allowance, never below 25.5 %.** The upper side is unchanged. The case of a middle outside 25.5 to 31.7 % (above) stays as it was.
+- **Expected** is computed by the committed tool in the way of section 2, on **all forty baseline worlds, each from its own start** (`--history 500` keeps the start and the end): the sea floor as at the start; or the continental area as at the start; or both; everything else as at the end, the sea level solved again for the same water. All three middles go into the limits file with the baseline, before any trial.
+- **Which change is tried** is written into the limits file (`tried_change`: `sea_floor`, `continental_area` or `both`) and committed before its worlds are made. Without a name the tool refuses a trial and a verdict; a verdict also refuses worlds older than that commit. It never picks the lowest.
+- **On the nine known worlds** (estimate; 401 to 406 have no start saved and take those of seeds 1 to 3; with their own start seeds 1 to 3 differ from that by at most 0.05 points):
+
+| tried change | expected middle | row 9 would be |
+|---|---|---|
+| sea floor | 28.4 % | 27.2 to 31.3 % |
+| continental area | 32.5 % | 28.75 to 31.3 % |
+| both | 29.4 % | 28.1 to 31.3 % |
+
+- The drowned world (24 %) fails in all three. A change that brings the expected land falls below the lower limit in 0 to 0.3 % of the cases.
+- **Chance of a false break,** all guards together, by a harmless change: 3.7 to 4.5 % when the sea floor or both are named, 4.6 to 5.6 % for the continental area (as before).
+- **Open: the upper side.** The continental area alone, given back completely, would bring 32.5 % land. That is above the guard's upper limit and above the fixed 31.7 %, so this change alone would break guard 9 if it worked fully. No limit is moved here; for the sea floor alone and for both the upper side is no trouble.
 
 **Why worlds of the same seed are not compared one by one.** At 500 Myr they are no longer the same world. In the code one row of random numbers serves all events, and what is drawn depends on what happened before (`motion.rs`, `rift.rs`); after the first changed event every later draw is another one.
 - Saved trials of 17 December (twelve variants of the plate rules, seeds 1, 3 and 303) show it. The likeness of worlds of one seed (0 none, 1 the same) falls for the continental area from 0.67 at 250 Myr to **0.11 at 500 Myr**; for the land's share it is 0.55 and for the middle land height 0.45. Three seeds only, so these are rough.
@@ -169,7 +182,7 @@ Row 4 stays a guard (advisor, question 438): neither agreed change aims at the h
 
 - **To try:** seeds 1 to 3. They are known, so they give no verdict.
 - **For the verdict:** ten unseen seeds for rows 1 to 3, **411 to 420**, and thirty more for the guards, **421 to 450**. No plan, tool or test names them. 407 to 409 stay reserved for section 8k of `p10-g2-relief.md`; 401 to 406 are seen; 301 to 310 are known from the older acceptance.
-- **All forty stay closed until the verdict,** 421 to 450 as strictly as 411 to 420. The baseline prints only rows 4, 5, 6 and 9; rows 1 to 3, the maps and the program's own words go into a folder that is shut. The tool refuses these seeds in a trial, and refuses a verdict on any other set. In a verdict rows 1 to 3 are read on 411 to 420 only, though all forty are given.
+- **All forty stay closed until the verdict,** 421 to 450 as strictly as 411 to 420. The baseline prints and stores only the middles and worst worlds of rows 4, 5, 6 and 9, their limits and the three expected middles of the land's share; rows 1 to 3, the maps and the program's own words go into a folder that is shut. The tool refuses these seeds in a trial, and refuses a verdict on any other set. In a verdict rows 1 to 3 are read on 411 to 420 only, though all forty are given.
 - One verdict for each final form. A second try after a miss needs new seeds and the coordinator's word.
 
 | | from | wall time | thread-hours |
@@ -178,7 +191,7 @@ Row 4 stays a guard (advisor, question 438): neither agreed change aims at the h
 | its fine map (row 8), 2 threads | saved file times of six worlds: 34 to 42 s | 39 s | 0.02 |
 | **(a) a change on 3 seeds** | sum | **about 7 min** | **0.2** |
 | **(b) forty unseen worlds,** the fine map on ten of them | sum | **about 55 min** | **1.8** |
-| the baseline: today's rules on the forty seeds, once, 2 threads, no history kept, no fine map | sum | about 48 min (and the build, 1 min) | 1.6 |
+| the baseline: today's rules on the forty seeds, once, 2 threads, only start and end kept, no fine map | sum | about 48 min (and the build, 1 min) | 1.6 |
 | the older acceptance, seeds 301 to 310, 3 threads | **not measured:** no log is saved. The test's own note says 20 min, 35 on a loaded machine. It runs each history on one thread, and one such history was measured at 114 s, which fits | 20 to 35 min | 1 to 1.75 |
 | the record over 1 Gyr, 3 threads | the test's note, not measured | 15 min | 0.75 |
 | **all before one verdict** | (b) and the last two | **90 to 105 min** | **3.5 to 4.3** |

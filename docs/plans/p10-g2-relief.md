@@ -1303,9 +1303,12 @@ The new form is for a history of level 5 and the map of 0.25°, the ones its law
 | spectrum at d, land (0.08) | 2: 0.117; 3: 0.141; 402: 0.138; 403: 0.132. On 402 round three met it |
 | spectrum at d, sea (0.08) | 403: 0.110; 406: 0.090. Round three met both |
 | land slope 50 % (0.00219) | 2: 0.00174; 3: 0.00180; 405: 0.00157 |
+| *no row of the rule, unreviewed scripts:* drop at the coast across 28 km, middle | 819 to 1011 m on the nine seeds; round three 425 to 654, Earth 87. **Worse with the switch** |
+| *no row of the rule, unreviewed scripts:* shallow sea, 0 to −200 m | 0.5 to 0.9 % of the globe; round three 0.9 to 1.4, Earth 5.4. **Worse with the switch** |
 
 Rows missed per seed (1, 2, 3, 401 to 406): 4, 5, 6, 2, 1, 4, 2, 4, 3; round three on seeds 1 to 3: 14, 17, 15.
-**Not rows, but wrong too:** high plateaus are too smooth beside Tibet. The coast falls off more steeply than in round three: drop across 28 km in the middle 819 to 1011 m against 425 to 654 (Earth 87), and the shallow sea is 0.5 to 0.9 % of the globe against 0.9 to 1.4 (Earth 5.4; section 8k). The false-relief row is met almost by construction and says little about the form. No shelves.
+**Not rows, but wrong too:** high plateaus are too smooth beside Tibet. The false-relief row is met almost by construction and says little about the form. No shelves.
+The owner's yes stands after hearing of the steeper coast and the smaller shallow sea (31 December).
 **Not built here:** the shelf (8k) comes with the plate rules. Sediment on thinned crust would be a third change of the plate rules and is not allowed by this decision.
 
 Seeds 1 to 3, judged:
