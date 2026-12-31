@@ -27,6 +27,8 @@ struct Cli {
 }
 
 #[derive(Subcommand)]
+// made once, from the command line
+#[allow(clippy::large_enum_variant)]
 enum Cmd {
     /// Run a case and write output.
     Run {
@@ -322,10 +324,11 @@ enum WorldCmd {
         near_sea: bool,
         /// Trial, off by default: the texture supplies what the base lacks of the roughness Earth has where neighbouring
         /// tiles differ as much in height, in patches, in place of a size by height (docs/plans/p10-g2-relief.md, section
-        /// 8h). Optional, for the check on Earth: the share of the texture that a circle of 120 km sees.
+        /// 8h). Optional, for the check on Earth: the share of the texture that a circle of 120 km sees
+        /// (0: the measured one).
         #[arg(long, requires = "centres", conflicts_with = "near_sea", value_name = "SHARE", num_args = 0..=1,
-              default_missing_value = "")]
-        plains: Option<String>,
+              default_missing_value = "0")]
+        plains: Option<f64>,
         /// Diagnostic: do not restore the cell means during step c.
         #[arg(long)]
         no_restore_means: bool,
@@ -519,7 +522,7 @@ fn main() -> Result<()> {
         } => {
             use toyclim_terrain::relief::{
                 centres::CentreSettings, coasts::CoastSettings, erosion::ErosionSettings,
-                raster::RasterSettings, remap_world, FineGrid, Steps,
+                plains::SEEN, raster::RasterSettings, remap_world, FineGrid, Steps,
             };
             let mut cs = CoastSettings {
                 on: coasts,
@@ -571,16 +574,11 @@ fn main() -> Result<()> {
                 .transpose()
                 .map_err(|e| anyhow::anyhow!("--centres: {e}"))?
                 .map(|c| CentreSettings { near_sea, ..c });
-            let plains = plains
-                .map(|t| match t.as_str() {
-                    "" => Ok(toyclim_terrain::relief::plains::SEEN),
-                    t => t.parse::<f64>(),
-                })
-                .transpose()?;
             anyhow::ensure!(
-                plains.is_none_or(|v| v > 0.0 && v <= 1.0),
-                "--plains: a share above 0 and up to 1"
+                plains.is_none_or(|v| (0.0..=1.0).contains(&v)),
+                "--plains: a share from 0 to 1"
             );
+            let plains = plains.map(|v| if v > 0.0 { v } else { SEEN });
             let centres = centres.map(|c| CentreSettings { plains, ..c });
             let r = remap_world(
                 &world,
