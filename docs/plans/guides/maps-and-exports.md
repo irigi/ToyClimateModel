@@ -19,7 +19,7 @@ So build; do not declare P8 accepted.
 | `tools/downscale.py` | fixed 6.5 K/km (SPEC wants the model's own); **cell means not preserved**; Python loop per pixel |
 | `tools/export_layers.py` | 16-bit PNG + JSON; **no GeoTIFF** |
 | `tools/point_rain.py` | constants are placeholders (its own docstring); uses the rain rate only |
-| `tools/koppen.py`, `atlas/koppen.rs` | same rules, same result in every cell compared (`docs/progress.md:261, 289`) |
+| `tools/koppen.py`, `atlas/koppen.rs` | same rules, same result in every cell compared (`docs/progress/P9.md`, entry "2026-12-07 — P9 stage V0") |
 | Holdridge, Whittaker, rivers, lakes, glacier mask, snow line, wind roses | not built |
 | P/PET | Priestley & Taylor (1972) not available (question 23) |
 
