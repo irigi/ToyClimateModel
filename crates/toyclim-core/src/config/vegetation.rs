@@ -4,7 +4,8 @@ use crate::surface::vegetation::{climate::AsyncSettings, Init, TreeForm};
 use serde::{Deserialize, Serialize};
 
 /// `[vegetation]`: `mode` "off" (default) | "prognostic"; `init` "forest" | "desert" |
-/// "diagnosed" (default) | "map:<file>"; `coupling` "asynchronous" (default) | "synchronous";
+/// "diagnosed" (default) | "map:<file>"; `coupling` "asynchronous" (default) | "synchronous" |
+/// "fixed" (the cover of `init`, or of a restart that has vegetation, is held for the whole run);
 /// for the asynchronous coupling `years` (2), `relaxation` (1), `tolerance` (0.01) and
 /// `max_iterations` (20); `tree_form` "brovkin1997" (default) | "gdd_a11" (module doc of
 /// `surface::vegetation`); `init_at_restart` (false; 3-D only, see the field).
@@ -66,6 +67,8 @@ pub enum Coupling {
     Synchronous,
     /// Iterate: N orbits with the fractions fixed, then an accelerated step.
     Asynchronous,
+    /// The fractions never move: no climate is accumulated (V4 of the vegetation side line).
+    Fixed,
 }
 
 impl VegetationConfig {
@@ -94,8 +97,10 @@ impl VegetationConfig {
         match self.coupling.as_str() {
             "synchronous" => Ok(Coupling::Synchronous),
             "asynchronous" => Ok(Coupling::Asynchronous),
+            "fixed" => Ok(Coupling::Fixed),
             o => Err(format!(
-                "[vegetation] coupling = \"{o}\": expected \"asynchronous\" or \"synchronous\""
+                "[vegetation] coupling = \"{o}\": expected \"asynchronous\", \"synchronous\" \
+                 or \"fixed\""
             )),
         }
     }
@@ -119,7 +124,14 @@ impl VegetationConfig {
         }
         self.init()?;
         self.tree_form()?;
-        self.coupling()?;
+        if self.coupling()? == Coupling::Fixed && self.init()? == Init::Diagnosed {
+            return Err(
+                "[vegetation] coupling = \"fixed\" holds a given cover, and init = \"diagnosed\" (the \
+                 default) gives none: set init = \"map:<file>\", \"forest\" or \"desert\" (a restart \
+                 that has vegetation keeps its own cover, whatever init says)"
+                    .into(),
+            );
+        }
         if self.years == 0 || self.max_iterations == 0 {
             return Err("[vegetation] years and max_iterations must be ≥ 1".into());
         }

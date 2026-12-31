@@ -250,6 +250,34 @@ fn mode_off_is_unchanged() {
     }
 }
 
+#[test]
+fn fixed_cover_is_held_on_the_column() {
+    let block = |c: &str| {
+        format!("\n[vegetation]\nmode = \"prognostic\"\ninit = \"forest\"\ncoupling = \"{c}\"\n")
+    };
+    let clim = AnnualClimate {
+        t_mean: 283.15,
+        gdd0: 3500.0,
+        precip: 100.0 / YEAR,
+        snow_free: 1.0,
+    };
+    let end = |c: &str| {
+        let mut s = moist_land_with(&block(c));
+        s.vegetation.as_mut().unwrap().last = Some(clim);
+        for _ in 0..(3.0 * DAY / s.settings.dt).ceil() as usize {
+            s.step();
+        }
+        let v = s.surface.vegetation.as_ref().unwrap();
+        (v.tree[0], v.vegetated[0])
+    };
+    assert_eq!(end("fixed"), (1.0, 1.0));
+    assert!(end("synchronous") != (1.0, 1.0));
+    let err = moist_land_with(&block("fixed"))
+        .iterate_vegetation()
+        .unwrap_err();
+    assert!(err.contains("asynchronous"), "{err}");
+}
+
 fn base_clone(name: &str) -> Scm {
     if name == "dry_land" {
         scm(DRY_LAND)

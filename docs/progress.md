@@ -13314,6 +13314,34 @@ Only the text of item 4 in SPEC.md changed; no other criterion, no code, no run,
 
 **In plain words.** We compare how the wind blows on three planets that always show the same side to their star. The scientific papers disagree on the details, so the rule asks only for what they share: the wind blows eastward over the equator, it gets stronger the faster the planet turns, and on the middle planet it is not stronger than 59 m/s. For the fastest planet no paper gives an upper number, so there is none here either.
 
+### 2026-12-30 — Vegetation against a fixed climate, V1 to V3: the deserts return with evaporating rain, the rule can do it, the map only trembles with the weather (branch `vegetation-side-line`)
+
+Allowed by the owner on 30 December. Text with limits committed before the first number (0e9e09c), results there: `docs/plans/vegetation-fixed-climate.md`. Tool `tools/veg_fixed_climate.py`. No model run, no default, criterion or verdict changed. **All model numbers: untuned Earth, plants without effect on the climate.**
+
+- **Test of the tool passed:** the six saved maps of the coupled runs repeat to 2e-16; by monthly means 99.2 % of the land in the same class.
+- **V1, limits met ("they return"):** desert found 10.9 → **74.8 %** of the reference's, 81 % of the model's in the right place, desert share 1.6 → 10.9 % (reference 11.7), score 61.0 → 68.2 %. Carries: smooth sea surface and 3a. The 12 h and 2.4 h years without 3a have no deserts (2 to 3 % found). The Sahara is too dry now (35 mm a year, observed 54); inner Asia stays without desert.
+- **V2 ("the rule can do it"):** with the observed climate 74.1 % score, 58.3 % found. The rain decides, not the temperature. Too much forest is mostly the rule's (61 % against 44 with the real climate).
+- **V3 ("weather alone"):** two-year means of unchanged plants differ by 0.056 of the land mean, the coupled jumps by 0.049 to 0.056; ratio 1.07. It falls with the root of the years. The rule "largest change < 0.01" can't be met. A stopping rule is proposed in the plan; the owner's.
+- **Figure** `docs/figures/PV/fixed_climate_deserts.png`, opened, described in the plan.
+- V4 and V5: next entry.
+
+**In plain words.** The missing deserts of December came from too much rain. With the repaired rain the Sahara is a desert again. The plant rule is good enough for a fair map, with too much forest. And the December map had settled as far as two-year means allow; the rest was weather.
+
+### 2026-12-31 — Vegetation side line, V4 and V5: a switch that holds a given cover; steps 8 to 10 ready to start, not started (branch `vegetation-side-line`)
+
+Allowed by the owner on 30 December. No coupled run, nothing switched on, no default or criterion changed. Steps 8 to 10 stay paused.
+
+- **V4, `[vegetation] coupling = "fixed"`:** holds the cover of `init` or of a restart that has vegetation. Refused: with `init = "diagnosed"` (gives no cover), a restart that still waits for its diagnosed start, a coupled run going on from a held run's restart.
+- **Bit for bit** (measured, 1 thread): `scripts/regress --against origin/main` PASS, six cases and today's Earth against its anchor; vegetation on with the two old couplings, test world, 14 days on a 6-day orbit: 387 files each, all equal to main's but the git hash in `meta.json`.
+- **Held:** 13 days on a 6-day orbit: the cover does not move by a bit, and the model state equals that of the old trick (`years` longer than the run); a restart goes on bit for bit.
+- **V5:** `tools/veg_steps.py` makes the cases from the winner's own cases, runs them in yearly pieces, stops at 24 h of computing, applies either stopping rule; the plan `cases/bench/pv/steps8to10.plan.json` has every open place as `null` and is refused until they are filled. Expected results as ranges with their source, marked untuned: `docs/plans/vegetation-steps-8-to-10.md`. `tools/veg_compare.py --cover FILE` scores a cover from a file.
+- **Trial with the real model, T21, a "year" of 3 days** (map 6, score 2, test world 6 pieces; 14 minutes on one thread): cover after each jump equals the rule on its own climate to 3e-16; the held cover equals the map's. Water closure in the 3-day windows up to 1.6e-3 mm/day on Earth and 5e-3 on the test world, of both signs, bare, moving and held alike; energy up to 0.09 W/m². *Says nothing about climate.*
+- **Review (`/code-review` medium):** ten findings, all in `tools/veg_steps.py`, all mended and most with a test (a day cut to one decimal from year 28 on; a model left alone by a killed runner; the model's own end after 20 jumps; one plan for all jobs of a folder; files cut by a power failure). **None in `tools/veg_fixed_climate.py`; no number of V1 to V3 changes** (their logs repeat word for word).
+- **Checks:** `scripts/check` OK (release, 1 thread); `tools/test_veg_steps.py` OK.
+- **Not done:** no T42 trial; the rule `mean` was tried with the real model only up to its first true mean, going on from one is tested with the stand-in.
+
+**In plain words.** The vegetation can now be held still, which the scoring of a green Earth needs. The big runs are prepared down to one command each. They wait for the tuned Earth, for the owner's word and for the owner's choice of when a map counts as settled.
+
 ## 2026-12-31 (planet-tests-january) — The T21 round of the planet tests, 5 to 7 January: text fixed before any code; answer to 424 a (branch `planet-tests-january`) — CHECKPOINT
 
 Text: [planet-tests-january.md](plans/planet-tests-january.md). No run, no build, no case, no verdict; nothing in criteria, defaults or SPEC.md changed.

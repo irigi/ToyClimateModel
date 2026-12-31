@@ -404,6 +404,18 @@ def item5(folders):
     print("    expected sign: Sun frozen, AD Leo open. Rule of question 381: undecided, no next pair, ask.")
 
 
+def ice_edge(sic, lat):
+    """Latitude where the zonal ice cover passes one half, coming from the equator, both hemispheres averaged; 90 without such a place."""
+    out = []
+    for side in (1, -1):
+        k = np.argsort(side * lat)
+        k = k[side * lat[k] > 0]
+        x, y = side * lat[k], sic[k]
+        i = np.flatnonzero(y >= 0.5)
+        out.append(90.0 if not len(i) else x[0] if i[0] == 0 else x[i[0] - 1] + (0.5 - y[i[0] - 1]) / (y[i[0]] - y[i[0] - 1]) * (x[i[0]] - x[i[0] - 1]))
+    return float(np.mean(out))
+
+
 def item7(runs):
     d = {}
     for name, r in runs.items():
@@ -419,7 +431,12 @@ def item7(runs):
         x = err_of_mean([gap(p) for p in r.read])
         lo, hi = (None, 0) if eps < 30 else (0, None) if eps == 90 else (None, None)
         row(f"pole less equator at {eps:g} deg [K]", *x, lo, hi, old, paper)
-        row(f"mean ice cover at {eps:g} deg", *err_of_mean(r.per("sic")), None, None, "0.160" if eps == 0 else "0.000", "")
+        row(f"global T_s at {eps:g} deg [K]", *err_of_mean(r.per("ts")), None, None, {0: "286.4", 23.5: "293.1", 54: "293.3", 90: "291.2"}[eps], "")
+        ice = r.per("sic")
+        row(f"mean ice cover at {eps:g} deg", *err_of_mean(ice), None, None, "0.160" if eps == 0 else "0.000", "")
+        if ice.max() > 0.01:
+            lat = np.degrees(np.array(r.meta["grid"]["lat"]))
+            row(f"ice edge at {eps:g} deg [deg latitude]", *err_of_mean([ice_edge(np.load(p / "climatology/mean_sic.npy").reshape(len(r.w), -1).mean(1), lat) for p in r.read]), None, None, "57.3" if eps == 0 else "", "")
         if eps == 90:
             lat, _, _, mon, _ = obliquity_item7.load(r.view)
             print(f"      yearly range on the outermost rows: {np.ptp(mon[:, lat.argmax()]):.1f} / {np.ptp(mon[:, lat.argmin()]):.1f} K | old 18.7 / 19.2 | paper about 15 (recorded)")
@@ -471,6 +488,8 @@ def self_test():
     assert seconds("2.4h") == 8640.0 and seconds("1200s") == 1200.0
     assert err_of_one([1.0, 2.0, 1.0, 2.0]) > err_of_mean([1.0, 2.0, 1.0, 2.0])[1]
     assert is_open("1") and differ((1, 3), (5, 4)) == (4, 5)
+    lat = np.arange(-85.0, 90.0, 10.0)
+    assert abs(ice_edge(np.clip((abs(lat) - 45) / 20, 0, 1), lat) - 55) < 1e-9 and ice_edge(0 * lat, lat) == 90.0 and ice_edge(0 * lat + 1, lat) == 5.0
     planet_items.self_test()
 
 

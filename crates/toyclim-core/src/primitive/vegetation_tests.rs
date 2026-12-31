@@ -30,6 +30,15 @@
 //!   `veg_steps` holds one or two whole steps (7 or 14 values; an odd count comes back with the
 //!   packing's one zero in the f64 build) loads them exactly; one whose `veg_steps` is cut inside
 //!   a step is refused with a message naming `veg_steps`.
+//! - `fixed_holds_the_cover` (V4 of the vegetation side line; written before the key): on a 6-day
+//!   orbit with `years = 1` a run started from a map with `coupling = "fixed"` has bit for bit the
+//!   map's fractions after 13 days, where the coupled twin has moved them twice; the whole model
+//!   state equals bit for bit that of the coupled twin with `years` longer than the run (the trick
+//!   the key replaces). `diagnosed` with `fixed` is refused.
+//! - `fixed_restarts`: a fixed run takes the cover of a coupled run's restart, whatever its `init`
+//!   and the restart's coupling; it refuses one that still waits for the diagnosed start; its own
+//!   restart loads into a fixed run bit for bit and is refused by a coupled one (`"fixed"` in the
+//!   message); from a vegetation-off restart it needs `init_at_restart` as every coupling does.
 
 use super::vegetation::{read_map, PeVegetation, VegStep};
 use super::{from_config, Primitive};
@@ -369,4 +378,110 @@ fn ragged_veg_steps_refused() {
         err.contains("veg_steps") && err.contains("refused"),
         "{err}"
     );
+}
+
+/// Tree and vegetated fractions, bit for bit.
+fn cover_bits(m: &Primitive) -> Vec<u64> {
+    let g = m.surface.as_ref().unwrap().vegetation.as_ref().unwrap();
+    g.tree
+        .iter()
+        .chain(&g.vegetated)
+        .map(|x| x.to_bits())
+        .collect()
+}
+
+/// The restart arrays but for the vegetation controller's own.
+fn state_without_controller(m: &Primitive) -> Vec<(String, Vec<crate::Complex>)> {
+    let (a, _) = m.restart_state();
+    a.into_iter()
+        .filter(|(n, _)| !n.starts_with("veg_"))
+        .collect()
+}
+
+#[test]
+#[ignore]
+fn fixed_holds_the_cover() {
+    let off = world(None, None);
+    let (nlat, nlon) = (off.tr.nlat(), off.tr.nlon());
+    let n = nlat * nlon;
+    let data: Vec<f64> = (0..2 * n).map(|i| if i < n { 0.3 } else { 0.7 }).collect();
+    let file = tmp("held.npy");
+    crate::io::npy::write(&file, &data, &[2, nlat, nlon]).unwrap();
+    let block = |rest: &str| {
+        format!(
+            "mode = \"prognostic\"\ninit = \"map:{}\"\n{rest}",
+            file.display()
+        )
+    };
+    let mut held = world(
+        Some(&block("coupling = \"fixed\"\nyears = 1")),
+        Some("6day"),
+    );
+    let mut trick = world(Some(&block("years = 9")), Some("6day"));
+    let mut moving = world(Some(&block("years = 1")), Some("6day"));
+    let start = cover_bits(&held);
+    assert!(start.iter().any(|&b| b == 0.7f64.to_bits()));
+    let steps = (13.0 * 86400.0 / held.dt()).round() as usize;
+    for _ in 0..steps {
+        held.step();
+        trick.step();
+        moving.step();
+    }
+    assert_eq!(cover_bits(&held), start);
+    assert_eq!(moving.vegetation.as_ref().unwrap().steps.len(), 2);
+    assert_ne!(cover_bits(&moving), start);
+    assert!(state_without_controller(&held) == state_without_controller(&trick));
+    let r = held.vegetation.as_ref().unwrap().report();
+    eprintln!("{r}");
+    assert_eq!(r["coupling"], "fixed");
+    assert!(held.vegetation.as_ref().unwrap().steps.is_empty());
+    std::fs::remove_file(&file).ok();
+}
+
+#[test]
+fn fixed_restarts() {
+    let year = Some("6day");
+    let block = "[vegetation]\nmode = \"prognostic\"\ncoupling = \"fixed\"\n";
+    let base = std::fs::read_to_string(root().join("cases/worlds/testworld_t21.toml")).unwrap();
+    let refused = Config::parse(&format!("{base}\n{block}"))
+        .unwrap_err()
+        .to_string();
+    assert!(refused.contains("diagnosed"), "{refused}");
+    let held = "mode = \"prognostic\"\ninit = \"desert\"\ncoupling = \"fixed\"";
+    for coupling in ["asynchronous", "synchronous"] {
+        let veg = format!("mode = \"prognostic\"\ninit = \"forest\"\ncoupling = \"{coupling}\"");
+        let mut a = world(Some(&veg), year);
+        for _ in 0..3 {
+            a.step();
+        }
+        let (arrays, scalars) = a.restart_state();
+        let mut b = world(Some(held), year);
+        assert_ne!(cover_bits(&a), cover_bits(&b));
+        b.load_restart_state(&arrays, &scalars).unwrap();
+        assert_eq!(cover_bits(&a), cover_bits(&b));
+        // its own restart: a fixed run goes on bit for bit, a coupled one refuses
+        let (arrays, scalars) = b.restart_state();
+        let mut c = world(Some(held), year);
+        c.load_restart_state(&arrays, &scalars).unwrap();
+        for _ in 0..3 {
+            b.step();
+            c.step();
+        }
+        assert!(b.restart_state().0 == c.restart_state().0);
+        let err = world(Some(&veg), year)
+            .load_restart_state(&arrays, &scalars)
+            .unwrap_err();
+        eprintln!("{coupling}: {err}");
+        assert!(err.contains("\"fixed\""), "{err}");
+    }
+    let (arrays, scalars) = world(Some("mode = \"prognostic\""), year).restart_state();
+    let err = world(Some(held), year)
+        .load_restart_state(&arrays, &scalars)
+        .unwrap_err();
+    assert!(err.contains("diagnosed start"), "{err}");
+    let (arrays, scalars) = world(None, year).restart_state();
+    let err = world(Some(held), year)
+        .load_restart_state(&arrays, &scalars)
+        .unwrap_err();
+    assert!(err.contains("init_at_restart"), "{err}");
 }
