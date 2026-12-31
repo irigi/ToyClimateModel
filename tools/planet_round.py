@@ -165,8 +165,9 @@ def ready():
     bad = [k for k in have.keys() | (want.keys() - {"commit of cases and tools"}) if have.get(k) != want.get(k)]
     if bad:
         raise SystemExit(f"a checksum differs: {', '.join(sorted(bad))}")
-    if missing := [n for n in fresh() if first_of(n) is None]:
-        raise SystemExit(f"the water of step 2 is not checked: planet_round.py first ({', '.join(missing)})")
+    skip = (OUT / "skip").read_text().split() if (OUT / "skip").exists() else []
+    if bad := [n for n in fresh() if n.startswith(EXEMPT) and n not in skip and not shown(first_of(n))]:
+        raise SystemExit(f"the water of step 2 is not checked, or does not fit (planet_round.py first): {', '.join(bad)}. Its rows could not be read: ask, or name it in {OUT / 'skip'}")
 
 
 # ---------------------------------------------------------------- the water of step 2 (questions 434 and 436)
@@ -194,6 +195,19 @@ def fits(q):
     return abs(q["missing"] - q["sum"]) <= ALLOWED
 
 
+def shown(q):
+    """Has `first` shown that only the books of step 2 are wrong, and nothing lies on the ground?"""
+    return q is not None and fits(q) and q["ground"] == 0
+
+
+def frozen_sums(name):
+    """Checksums of program and case: those of the frozen round, or of the files as they are while nothing is frozen."""
+    if RECORD.exists():
+        x = dict(reversed(line.split("  ", 1)) for line in RECORD.read_text().splitlines())
+        return x["program"], x[f"case {name}_t21"]
+    return sha(BIN) if BIN.exists() else None, sha(ROOT / pc.HERE / f"{name}_t21.toml")
+
+
 def first():
     """Every fresh case, four steps from its start, every step saved. Reads nothing of the round's own runs; 80 minutes tell nothing of their end."""
     program, worst = sha(BIN), 0.0
@@ -215,12 +229,15 @@ def first():
             raise SystemExit(f"{name}: the case has no {', '.join(new)}")
         (d / "case.toml").write_text("\n".join(lines) + "\n")
         with open(d / "log", "w") as log:
-            subprocess.run([str(BIN), "run", "--config", str(d / "case.toml"), "--out", str(d / "run")], cwd=ROOT, env={**os.environ, "RAYON_NUM_THREADS": "1"}, stdout=log, stderr=log, check=True)
+            rc = subprocess.run([str(BIN), "run", "--config", str(d / "case.toml"), "--out", str(d / "run")], cwd=ROOT, env={**os.environ, "RAYON_NUM_THREADS": "1"}, stdout=log, stderr=log)
+        if not (d / "run/run_health.json").exists() or rc.returncode:
+            print(f"    {name:18} did not finish four steps (code {rc.returncode}): see {d / 'log'}")
+            continue
         area = 4 * math.pi * json.loads((d / "run/meta.json").read_text())["planet"]["radius"] ** 2
         x = np.genfromtxt(d / "run/diagnostics.csv", delimiter=",", names=True)
         if list(np.rint(x["time_s"][:3] / dt)) != [0, 1, 2]:
             raise SystemExit(f"{name}: steps 0, 1 and 2 are not saved")
-        q = {"program": program, "case": sha(ROOT / pc.HERE / f"{name}_t21.toml"), **step2(x, area)}
+        q = {"git_hash": json.loads((d / "run/meta.json").read_text())["git_hash"], "program": program, "case": sha(ROOT / pc.HERE / f"{name}_t21.toml"), **step2(x, area)}
         (d / "step2.json").write_text(json.dumps(q) + "\n")
         shutil.rmtree(d / "run")
         diff = q["missing"] - q["sum"]
@@ -232,10 +249,10 @@ def first():
 def first_of(name):
     """The saved numbers of `first`, or None if they are missing or of another program or case."""
     f = OUT / "first" / name / "step2.json"
-    if not f.exists() or not BIN.exists():
+    if not f.exists():
         return None
     q = json.loads(f.read_text())
-    return q if (q["program"], q["case"]) == (sha(BIN), sha(ROOT / pc.HERE / f"{name}_t21.toml")) else None
+    return q if (q["program"], q["case"]) == frozen_sums(name) else None
 
 
 # ---------------------------------------------------------------- for the queue
@@ -328,7 +345,7 @@ class Joined:
     def exempt(self):
         """Fresh, at T21, items 1, 2 or 9, no ice and nothing on the ground after step 2, and `first` has shown the cause with the same program and case."""
         q = first_of(self.name) if self.name.startswith(EXEMPT) else None
-        return (q is not None and fits(q) and q["ground"] == 0 and self.origin is None and abs(self.day[0]) < 1e-6 and self.meta["truncation"] == 21
+        return (shown(q) and q["git_hash"] == self.meta["git_hash"] and self.origin is None and abs(self.day[0]) < 1e-6 and self.meta["truncation"] == 21
                 and self.meta["config"]["surface"].get("sea_ice") is False)
 
     def closures(self):
@@ -638,13 +655,13 @@ def self_test():
     assert err_of_one([1.0, 2.0, 1.0, 2.0]) > err_of_mean([1.0, 2.0, 1.0, 2.0])[1]
     assert abs(err_fixed([1.0, 2.0, 1.5, 3.0])[1] / err_of_mean([1.0, 2.0, 1.5, 3.0])[1] - FACTOR) < 1e-12 and FACTOR >= 1
     global first_of
-    real, good = first_of, {"missing": 7.004, "sum": 7.0, "ground": 0.0}
+    real, good = first_of, {"git_hash": "a", "missing": 7.004, "sum": 7.0, "ground": 0.0}
     first_of = lambda name: good  # noqa: E731
     j = Joined.__new__(Joined)
-    j.name, j.origin, j.meta, j.day = "i9_3bar", None, {"truncation": 21, "config": {"surface": {"sea_ice": False}}}, np.array([0.0, 1.0])
+    j.name, j.origin, j.meta, j.day = "i9_3bar", None, {"git_hash": "a", "truncation": 21, "config": {"surface": {"sea_ice": False}}}, np.array([0.0, 1.0])
     assert j.exempt() and FIRST <= SHORTEST
     for k, v in (("name", "i5_sun"), ("name", "i3_hab1"), ("name", "i7_o00"), ("origin", {"day": 1}), ("day", np.array([18001.0])),
-                 ("meta", {**j.meta, "truncation": 42}), ("meta", {**j.meta, "config": {"surface": {"sea_ice": True}}})):
+                 ("meta", {**j.meta, "truncation": 42}), ("meta", {**j.meta, "git_hash": "b"}), ("meta", {**j.meta, "config": {"surface": {"sea_ice": True}}})):
         old = getattr(j, k)
         setattr(j, k, v)
         assert not j.exempt(), (k, v)
