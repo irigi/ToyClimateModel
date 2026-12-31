@@ -1,6 +1,6 @@
 # Earth tuning: what is ready after the start run with 2.4 h (2026-12-31)
 
-**Not used: the fallback run broke two limits on 31 December (`earth-tuning-start-reading.md`, second part). By the plan: stop, no tuning.** Only with the owner's decision C would steps 2 to 4 be used, with `earth-tuning-amendment-c.md`; its commands then replace those of steps 3 and 4 here.
+**The fallback run broke two limits as they were written on 30 December (`earth-tuning-start-reading.md`, second part). The owner corrected both on 31 December (question 450): `earth-tuning-amendment-c.md` goes before this text.**
 
 Plan: `docs/plans/earth-tuning.md` on branch `tuning-plan`, unchanged. Decision (question 441): 2.4 h smoothing on both grids, provided the fallback run holds its limits. **If a limit breaks: stop, no tuning; nothing below is used.** Written before any result of that run was opened. Nothing here has been started.
 

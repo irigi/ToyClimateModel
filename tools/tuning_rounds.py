@@ -3,16 +3,14 @@
 winner's T21 Earth (docs/plans/earth-tuning.md, sections 5 and 6, branch tuning-plan). Smoothing 2.4 h on both grids (question 441).
 
     P=/home/blue-whale/Projects/ToyClimateModel/.venv/bin/python
-    $P tools/tuning_rounds.py plan r1 SCREEN.json [WORD]   # one lane for each pick of the screen
-    $P tools/tuning_rounds.py plan r2 SCREEN.json [WORD]   # the same for round 2 (at most two)
+    $P tools/tuning_rounds.py plan r1 SCREEN.json    # one lane for each pick of the screen
+    $P tools/tuning_rounds.py plan r2 SCREEN.json    # the same for round 2 (at most two)
     $P tools/tuning_rounds.py plan more LANE SCORE.json          # winner (a lane of r1 or r2) and start: 3 more years, winner at T21
     $P tools/tuning_rounds.py misses LEFT_OUT YEAR1 YEAR2 SCORE.json   # printed only: how far a T42 run is from two limits
     TUNING_SET=r1 bash cases/bench/tuning/run.sh start            # then; also status, stop
 
 Before a round `plan` has tools/tuning_limits.py judge the start run's three years; without "HOLDS" there is no round.
-WORD: the start run of 31 December broke two limits (0.858 against 0.8; 0.348 against 0.347), and by the plan that ends the tuning. Only the
-owner's decision C lifts this stop (docs/plans/earth-tuning-amendment-c.md); the word that says so is "owner-decision-C-stop-lifted". It
-passes over these two recorded misses of the start run and over nothing else, and changes no limit: the winner must hold every one of them.
+Its two limits corrected by the owner on 31 December: docs/plans/earth-tuning-amendment-c.md.
 `plan` writes out/tuning/SET/{lanes.json, run.sha256}, copies the program and the restarts and makes every case once; it starts nothing and
 never overwrites. The run script asks this tool for `lanes`, `case` and `after` with TUNING_SET in the environment; `after` also checks the
 constants the model says it used. All restarts are only read. A case differs from the start run's in the five constants and the dates alone.
@@ -35,8 +33,6 @@ SCREEN = "dc58f41581d8df28859f383b9731c2e6450cf01b5f0c783fb4f2d49e9d6e6526"  # t
 SEED, THREADS = 20261230, 9
 TURNED = ("rh_crit_upper", "water_ratio", "water_max", "lts_intercept", "r_liquid")
 HOLDS = "2.4 h WITH A STEP OF 15 min AT T42: HOLDS"
-WORD = "owner-decision-C-stop-lifted"
-RECORDED = ["  BROKEN  horizontal Courant number above 0.8: 0.858, 38 steps", "  BROKEN  a named row lost: driest land, humidity (0.34805220495250605)"]
 T42, T21 = ("start_t42_2p4h_15min", 8640.0, 900.0), ("start_t21_2p4h", 8640.0, 1200.0)
 
 
@@ -75,24 +71,11 @@ def limits(folder, years, score):
     if r.returncode not in (0, 3):
         raise SystemExit(f"THE LIMITS COULD NOT BE READ (code {r.returncode}): no verdict of any kind; see the message above")
     text = r.stdout.rstrip().splitlines()
-    return r.returncode == 0 and text[-1:] == [HOLDS], [q for q in text if q.startswith("  BROKEN")]
+    return r.returncode == 0 and text[-1:] == [HOLDS]
 
 
-def start_holds(word):
-    ok, broken = limits(START / "t42_2p4h", (12, 13, 14), START / "start_2p4h.json")
-    if word not in (None, WORD):
-        raise SystemExit(f"{word!r} is not the word of a decision")
-    if ok:
-        return
-    if word is None:
-        raise SystemExit("the start run does not hold its limits: no round without the owner's decision C")
-    if broken != RECORDED:
-        raise SystemExit(f"decision C passes over the two recorded misses of the start run alone, not over: {broken}")
-    print("THE STOP IS LIFTED BY THE OWNER'S DECISION C (docs/plans/earth-tuning-amendment-c.md); the two misses of the start run stay recorded, every limit stays as it is")
-
-
-def candidates(name, screen, word=None):
-    """{lane: ...} of the screen's picks. Refused unless the start run held, or its stop is lifted, and the screen is the one of the plan."""
+def candidates(name, screen):
+    """{lane: ...} of the screen's picks. Refused unless the start run holds its limits and the screen is the one of the plan."""
     s = json.loads(pathlib.Path(screen).read_text())
     first = json.loads((START / "start_2p4h.json").read_text())["run"]
     if s["exe_sha256"] != SCREEN or s["seed"] != SEED or len(s["sets"]) != 1041 or len(s["steps"]) != 37:
@@ -106,7 +89,8 @@ def candidates(name, screen, word=None):
         if of not in [[str(out("r1") / k / f"y{y}") for y in (16, 17)] for k in old]:
             raise SystemExit(f"{screen} screened {s['run']}, made of {of}: not the two read years of a candidate of round 1")
     finished(START / "t42_2p4h", (12, 13, 14))
-    start_holds(word)
+    if not limits(START / "t42_2p4h", (12, 13, 14), START / "start_2p4h.json"):
+        raise SystemExit("the start run does not hold its limits: no round")
     by = {e["name"]: e["knobs"] for e in s["sets"]}
     picks = []
     for n, _ in s["picks"][: {"r1": 3, "r2": 2}[name]]:  # cut first: no other set takes the place of one left out (question 445)
@@ -146,16 +130,16 @@ def against_start(winner, score):
 
 
 def more(winner, score):
-    """Years 4 to 6 of the start run and of the winner, and the winner's T21 Earth of 1 + 5 years. No winner: no such runs (amendment C)."""
+    """Years 4 to 6 of the start run and of the winner, and the winner's T21 Earth of 1 + 5 years. No winner: no such runs, back to the owner."""
     first = out(winner[:2])
     if winner[:3] not in ("r1_", "r2_") or not (first / winner).is_dir():
-        raise SystemExit(f"{winner} is no candidate of a round; without a winner the tuning is ended (amendment C)")
+        raise SystemExit(f"{winner} is no candidate of a round; without a winner: back to the owner")
     w = json.loads((first / "lanes.json").read_text())[winner]
     finished(START / "t42_2p4h", (12, 13, 14))
     finished(first / winner, (15, 16, 17))
     finished(START / "t21_2p4h", range(13, 19))
-    if not limits(first / winner, (15, 16, 17), score)[0]:
-        raise SystemExit(f"{winner} does not hold the limits: it cannot be the winner; no word lifts this")
+    if not limits(first / winner, (15, 16, 17), score):
+        raise SystemExit(f"{winner} does not hold the limits: it cannot be the winner")
     against_start(winner, score)
     return {"start_more": lane(T42, START / "t42_2p4h/y14/restart", 14, 3, False, 4, None),
             "win_more": lane(T42, first / winner / "y17/restart", 17, 3, False, 4, w["knobs"]),
@@ -163,7 +147,7 @@ def more(winner, score):
 
 
 def misses(paths, score):
-    """Printed only, decides nothing: distance from the two limits the start run missed, beside the scatter between the run's years."""
+    """Printed only, decides nothing: distance from the two corrected limits, beside the scatter between the run's years."""
     import tuning_score as sc
     s = json.loads(pathlib.Path(score).read_text())
     paths = [pathlib.Path(p).resolve() for p in paths]
@@ -172,9 +156,9 @@ def misses(paths, score):
     h = [json.loads((p / "run_health.json").read_text()) for p in paths]
     c, q = [x["courant_max"]["value"] for x in h], [sc.driest(p)["humidity"] for p in paths[1:]]
     say = lambda n, v, lim, by: print(f"{n}: {v:.4f}, limit {lim}: {'over' if v > lim else 'inside'} by {abs(v - lim):.4f}; by year {', '.join(f'{x:.4f}' for x in by)}, largest less smallest {max(by) - min(by):.4f}")  # noqa: E731
-    say("largest horizontal Courant number, all three years", max(c), 0.8, c)
-    print(f"  steps above 0.8 by year: {[x['steps_above_warn'] for x in h]}; largest on day {[round(x['courant_max']['day'], 1) for x in h]}")
-    say("humidity of the driest land on rainless days, the two read years", s["driest"]["humidity"], 0.347, q)
+    say("largest horizontal Courant number in the years read", max(c[1:]), 0.8, c[1:])
+    print(f"  in the left-out year {c[0]:.4f} (limit 1); steps above 0.8 by year: {[x['steps_above_warn'] for x in h]}; largest on day {[round(x['courant_max']['day'], 1) for x in h]}")
+    say("humidity of the driest land on rainless days, the years read", s["driest"]["humidity"], round(sc.dry_humidity(len(q)), 4), q)
     print("information only: the verdict is that of tools/tuning_limits.py")
 
 
@@ -243,7 +227,7 @@ def fill(name, o, d):
 
 if __name__ == "__main__":
     a, name = sys.argv[1:], os.environ.get("TUNING_SET", "")
-    if a[:1] == ["plan"] and len(a) in (3, 4) and a[1] in ("r1", "r2"):
+    if a[:1] == ["plan"] and len(a) == 3 and a[1] in ("r1", "r2"):
         plan(a[1], lambda: candidates(*a[1:]))
     elif a[:2] == ["plan", "more"] and len(a) == 4:
         plan("more", lambda: more(*a[2:]))

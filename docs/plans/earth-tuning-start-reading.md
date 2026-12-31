@@ -136,3 +136,5 @@ T42, `t42_2p4h`, years 12 to 14 (12 left out, 13 and 14 read), each whole and en
 **Next, by the plan:** "If that fails too: stop, no tuning." The check of the constants and the screen were not run. What follows is the owner's to decide.
 
 Steps of the runs: T42 2.4 h 15 min; T42 12 h 10 min; both T21 runs 20 min.
+
+**Added at 19:30, after the owner's decision (question 450):** the text above is the reading under the wording of 30 December and stays: the start run missed two limits. Both were then corrected by the owner, after this result and with reasons; under the corrected wording the start run holds, and the tuning goes on (`earth-tuning-amendment-c.md`).

@@ -14811,3 +14811,13 @@ Without `--fine` nothing changes. Worlds made before can be made again with one 
 - **`docs/plans/earth-tuning-amendment-c.md`, draft, valid only with the owner's yes to C:** no limit is changed; a candidate must hold all of them, also the two the start run misses; no winner ends the tuning for January. It lists every row that compares with the start run and says which reading applies.
 - **Tool:** `tools/tuning_rounds.py` starts a round only with a word that names decision C, and passes over the two recorded misses alone. A winner must hold every limit, N1 and H2 and be better in J beyond chance. `tools/tuning_score.py compare` now names a missed row of the driest land also where the reference misses it.
 - **Tried** with the stand-in for the model, with made-up scores and on the start run's own reading (same verdict as before). Code review (medium): three findings, all mended, not reviewed again.
+
+## 2026-12-31 (earth-tuning) — Two limits corrected by the owner (question 450); the tuning goes on (branch `tuning-rounds`)
+
+**In plain words:** today's settings missed two limits as they were written on 30 December. The owner found both badly written and corrected them, after the result and with the reasons written down. Under the corrected wording today's settings hold, and the search may begin.
+
+- **Desert humidity:** missed only above 0.347 + s/√n. s = 0.006809, from 34 years in 12 runs (22 degrees of freedom); rule and list of years were pushed before the number. Limits 0.3518 for two years, 0.3509 for three. Without the start run's own years s = 0.006365 (information).
+- **Horizontal Courant number:** 0.8 in the years read, 1 in the left-out year.
+- **Start run under the corrected tool:** holds (0.3481; 0.704, left-out year 0.858). The 12 h start run still misses the desert rain (232 mm/yr, limit 210). The T21 verdict is unchanged.
+- **Known mild fault:** desert air a little too moist can now pass.
+- `docs/plans/earth-tuning-amendment-c.md`, `docs/plans/earth-tuning-dry-spread.md`. The switch with a word, prepared in the evening, is taken out again.

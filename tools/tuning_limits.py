@@ -1,6 +1,11 @@
 #!/usr/bin/env python3
 """The limits of the smoothing on trial, with the numbers fixed on 2026-12-30 before any start run (docs/plans/earth-tuning.md, sections 1
-and 6, branch tuning-plan; approved by the owner the same day). Nothing here may be changed after a start run was read.
+and 6, branch tuning-plan; approved by the owner the same day).
+TWO LIMITS WERE CORRECTED BY THE OWNER ON 2026-12-31, AFTER THE START RUNS WERE READ (question 450; docs/plans/earth-tuning-amendment-c.md):
+- horizontal Courant number, T42: 0.8 in the years that are read, 1 in the left-out settling year (30 December: 0.8 in all three);
+- humidity of the driest land on rainless days, T42: missed only if the mean of the n years read is above 0.347 + 0.006809 / sqrt(n)
+  (docs/plans/earth-tuning-dry-spread.md; 30 December: above 0.347).
+Under the wording of 30 December the start run with 2.4 h MISSED both. Everything else, all of T21 included, is as fixed on 30 December.
 
     P=/home/blue-whale/Projects/ToyClimateModel/.venv/bin/python
     $P tools/tuning_limits.py t42 LEFT_OUT YEAR1 YEAR2 --score S.json    # a T42 run: "HOLDS" or "DOES NOT HOLD", with its smoothing and step
@@ -30,6 +35,7 @@ import earth_smoothing_long as el  # noqa: E402
 
 SE = 2.8
 LIMIT = {"horizontal": 0.8, "vertical": 1.0, "level 200": 1.14, "skin": (180.7, 340.1), "air": (158.1, 323.4), "made": 0.10, "share": 0.01}
+SETTLING = 1.0  # horizontal Courant number in the left-out year
 DRY = {"rain": 210.0, "humidity": 0.347}
 NOT_COUNTED = ("NH snow Feb/Aug", "cost ≤ 30 min/yr")  # failing already (plan, section 1)
 P4 = {"albedo": (0.27, 0.33), "olr": (228, 250), "net_toa": (-8, 8), "sw_cre": (-60, -30), "lw_cre": (15, 35), "cover": (0.5, 0.75)}
@@ -40,7 +46,7 @@ def year(p, waves):
     """What the limits need of one year."""
     h = el.health(p)
     air = [(float(x.min()), float(x.max())) for x in (np.load(f) for f in (p / "fields").glob("t_[0-9]*.npy"))]
-    o = {"horizontal": h["courant_max"]["value"], "above 0.8": h["steps_above_warn"], "vertical": h["vertical_courant_max"]["value"], "not finite": el.not_finite(p),
+    o = {"horizontal": h["courant_max"]["value"], "above 0.8": h["steps_above_warn"], "above 1": h["steps_above_limit"], "vertical": h["vertical_courant_max"]["value"], "not finite": el.not_finite(p),
          "skin": (h["tested_range"]["cell_ts_min"]["value"], h["tested_range"]["cell_ts_max"]["value"]), "air": (min(a for a, _ in air), max(b for _, b in air))}
     if waves:
         for q in (200, 850):
@@ -54,6 +60,7 @@ def year(p, waves):
 def named(s, dry=True):
     """{named row the start run must keep: (kept, value)} from the score of the read years."""
     import p5_rows
+    import tuning_score
     p5 = s["p5"]
     o = {k: (a <= p5["p4"][k] <= b, p5["p4"][k]) for k, (a, b) in P4.items()}
     o["cloud maxima and minima by latitude"] = (bool(p5["p4"]["shape"]), "")
@@ -61,7 +68,8 @@ def named(s, dry=True):
     for i, part in enumerate(s["sound"]):
         o |= {f"year {i + 1}, {k}": (ok, v) for k, (ok, v) in part.items() if "own share" not in k}
     if dry:
-        o |= {f"driest land, {k}": (None if s["driest"][k] is None else s["driest"][k] <= lim, s["driest"][k]) for k, lim in DRY.items()}
+        o |= {f"driest land, {k}": (None if s["driest"][k] is None else s["driest"][k] <= lim, s["driest"][k])
+              for k, lim in (("rain", DRY["rain"]), ("humidity", tuning_score.dry_humidity(len(s["pieces"]))))}
     return o
 
 
@@ -76,9 +84,11 @@ def judge(years, rows, own):
     read = years[1:]
     out = []
     add = lambda n, broken, text: out.append((n, bool(broken), text))  # noqa: E731
-    x = max(y["horizontal"] for y in years)
-    n = sum(y["above 0.8"] for y in years)
-    add("horizontal Courant number above 0.8", x > LIMIT["horizontal"] or n, f"{x:.3f}, {n} steps")
+    x = max(y["horizontal"] for y in read)
+    n = sum(y["above 0.8"] for y in read)
+    add("horizontal Courant number above 0.8 in the years read", x > LIMIT["horizontal"] or n, f"{x:.3f}, {n} steps")
+    y = years[0]
+    add("horizontal Courant number above 1 in the left-out year", y["horizontal"] > SETTLING or y["above 1"], f"{y['horizontal']:.3f}, {y['above 1']} steps (above 0.8: {y['above 0.8']})")
     x = max(y["vertical"] for y in years)
     add("vertical Courant number above 1", x > LIMIT["vertical"], f"{x:.3f}")
     r, up = (np.array([y[f"{k} 200"] for y in read]) for k in ("r", "up"))
@@ -224,9 +234,14 @@ def tell21(a, c):
 def broken42(x):
     """Every T42 limit broken on made-up numbers, one at a time: each must fire, and it alone."""
     years, rows, own = x
-    cases = {"horizontal Courant": ("horizontal", 0.81), "vertical Courant": ("vertical", 1.01), "skin too cold": ("skin", (180.6, 330.0)), "skin too warm": ("skin", (190.0, 340.2)),
-             "air too cold": ("air", (158.0, 310.0)), "air too warm": ("air", (165.0, 323.5)), "not finite": ("not finite", ["shf"]), "a step above 0.8": ("above 0.8", 1)}
+    cases = {"vertical Courant": ("vertical", 1.01), "skin too cold": ("skin", (180.6, 330.0)), "skin too warm": ("skin", (190.0, 340.2)),
+             "air too cold": ("air", (158.0, 310.0)), "air too warm": ("air", (165.0, 323.5)), "not finite": ("not finite", ["shf"])}
     made = {}
+    for n, i, k, v in (("horizontal Courant 0.801, read", 1, "horizontal", 0.801), ("the same, second read year", 2, "horizontal", 0.801), ("a step above 0.8, read", 2, "above 0.8", 1),
+                       ("horizontal Courant 1.001, left out", 0, "horizontal", 1.001), ("a step above 1, left out", 0, "above 1", 1)):
+        y = copy.deepcopy(years)
+        y[i][k] = v
+        made[n] = (y, rows, own)
     for n, (k, v) in cases.items():
         for i in range(3):  # also in the left-out year
             y = copy.deepcopy(years)
@@ -250,7 +265,11 @@ def broken42(x):
             print(f"  {n}: {'; '.join(hit) or 'SILENT'}")
     edge = (lift("r 200", [np.log(1.139) - now] * 2), rows, own)
     bad += any(b for _, b, _ in judge(*edge))
-    print(f"{len(made)} made-up breaches of T42, {len(rows)} of them named rows; not caught alone, or 1.139 not kept: {bad}")
+    y = copy.deepcopy(years)
+    y[0] |= {"horizontal": 0.999, "above 0.8": 500}
+    y[1]["horizontal"] = 0.8
+    bad += any(b for _, b, _ in judge(y, rows, own))  # kept: just below 1 in the left-out year, just 0.8 in a read one
+    print(f"{len(made)} made-up breaches of T42, {len(rows)} of them named rows; not caught alone, or 1.139, 0.999 in the left-out year, 0.8 in a read year not kept: {bad}")
     return bad
 
 

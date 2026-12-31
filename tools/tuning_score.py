@@ -41,6 +41,7 @@ CAP = 2.0
 NO_AEROSOL = "+2.1, what a model without aerosol should fairly keep (estimate)"
 DRIEST = "driest <60°"
 DRY_RAIN, DRY_RH = 210.0, 0.347  # rows of step 3a the start run must keep (plan, section 1)
+DRY_S = 0.006809  # spread of that humidity between years at T42 (docs/plans/earth-tuning-dry-spread.md)
 DAY, YEAR = 86400.0, 365.25
 
 
@@ -156,6 +157,19 @@ def sound(run):
     return rows
 
 
+def dry_humidity(n):
+    """T42 limit for the mean of n read years (question 450, owner, 2026-12-31; s: docs/plans/earth-tuning-dry-spread.md)."""
+    if n not in (2, 3):
+        raise SystemExit(f"the humidity of the driest land is judged on 2 or 3 read years, not on {n}")
+    return DRY_RH + DRY_S / n**0.5
+
+
+def humidity_limit(r):
+    """Limit of a scored run: with its allowance at T42, 0.347 as it was for T21 and for single folders."""
+    n = len(r.get("pieces", []))
+    return dry_humidity(n) if r["p5"].get("truncation") == 42 and n > 1 else DRY_RH
+
+
 def driest(run):
     """Rain [mm/yr] on the driest land and, with hourly rain, the humidity there on rainless days."""
     _, _, w, _, _, reg = wb.observed()
@@ -225,7 +239,7 @@ def show(name, r):
     print("filters failed: " + (", ".join(k for k, v in p5["filters"].items() if not v) or "none") + f"; cloud shape {'kept' if p5['p4']['shape'] else 'LOST'}")
     d = r["driest"]
     print(f"driest land: rain {d['rain']:.0f} mm/yr (at most {DRY_RAIN:.0f}), humidity on rainless days "
-          + (f"{d['humidity']:.3f} (at most {DRY_RH})" if d["humidity"] is not None else "NOT READ: no hourly rain in the output"))
+          + (f"{d['humidity']:.3f} (at most {humidity_limit(r):.4f})" if d["humidity"] is not None else "NOT READ: no hourly rain in the output"))
     for i, a in enumerate(r["sound"]):
         bad = [f"{k}: {t}" for k, (ok, t) in a.items() if ok is not True]
         print(f"sound run, part {i + 1}: " + ("all rows" if not bad else "not met or not known: " + "; ".join(bad)))
@@ -255,10 +269,10 @@ def compare(a, b):
     lost += ["cloud maxima and minima by latitude"] * (a["p5"]["p4"]["shape"] and not b["p5"]["p4"]["shape"]) + ["N1"] * (a["n1"] and not b["n1"])
     met = lambda r, k: all(x[k][0] is True for x in r["sound"])  # noqa: E731  in every piece
     lost += [f"sound run: {k}" + ("" if any(x[k][0] is False for x in b["sound"]) else " (not known)") for k in a["sound"][0] if met(a, k) and not met(b, k)]
-    for k, lim in (("rain", DRY_RAIN), ("humidity", DRY_RH)):
+    for k, own, lim in (("rain", DRY_RAIN, DRY_RAIN), ("humidity", humidity_limit(a), humidity_limit(b))):
         x, y = a["driest"][k], b["driest"][k]
         if y is None or y > lim:  # the written number decides, also where the reference misses it (docs/plans/earth-tuning-amendment-c.md)
-            lost.append(f"driest land, {k}" + (" (not read)" if y is None else "" if x is not None and x <= lim else " (the reference does not keep it either)"))
+            lost.append(f"driest land, {k}" + (" (not read)" if y is None else "" if x is not None and x <= own else " (the reference does not keep it either)"))
     return rows, lost
 
 
