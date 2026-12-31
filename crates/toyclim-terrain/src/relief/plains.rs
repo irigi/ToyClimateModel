@@ -58,8 +58,9 @@ pub const CUT: f64 = 2.0;
 /// third, as on Earth (0.32 continental, 0.36 oceanic) **[earth]**.
 pub const ALIKE: f64 = 0.12;
 
-/// Share of the texture's root mean square that a circle of [`RADIUS`] sees (its longest waves are longer).
-pub const SEEN: f64 = 0.63;
+/// Share of the texture's root mean square that a circle of [`RADIUS`] sees (its longest waves are longer): 0.63 measured
+/// on a map of evenly spread texture, corrected once on Earth's own map by 0.947 (`docs/tuning.md`) **[earth]**.
+pub const SEEN: f64 = 0.5965;
 
 /// Weights of the tiles around a point fall to zero at this many tile spacings **[choice]**.
 const REACH: f64 = 1.7;
@@ -285,7 +286,7 @@ mod tests {
         let bumps: Vec<f64> = (0..fine.len())
             .map(|w| {
                 tilt[w]
-                    + if (w / n + w % n) % 2 == 0 {
+                    + if (w / n + w % n).is_multiple_of(2) {
                         50.0
                     } else {
                         -50.0

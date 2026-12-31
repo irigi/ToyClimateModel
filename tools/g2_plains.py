@@ -12,6 +12,14 @@
       raster.npy is the base. Prints how much of the roughness each property explains, the law, how far patches reach, and
       what the law would give (an estimate at places and pixels, no map is made) on EARTH and on each WORLD's base.
 
+  tools/g2_plains.py --check EARTH NEW
+      Earth's map with `world remap --centres --plains`: does the texture give what the law asks for? (one number, section 8h)
+  tools/g2_plains.py --rows OUT.json EARTH OLD,TODAY,NEW [OLD,TODAY,NEW ...]
+      Every row of the pass rule for base, today and new side by side. OLD: the older form of the world (the rows of round
+      three compare with it), TODAY: `generate --fine`, NEW: with --plains.
+  tools/g2_plains.py --pictures OUT.jpg EARTH TODAY NEW LAT LON EARTH_LAT EARTH_LON
+      20 by 30 degrees of a plain: base, today, new and Earth at the same scales.
+
 Place: one of 12 000 points spread evenly over the globe, those within 60 degrees of the equator. Its roughness: the root mean
 square of the heights within 120 km about their best plane. Land place: no pixel at or below sea level within 120 km; sea place:
 no pixel above. (Coasts have their own counts, g2_coast_specks.py.)
@@ -344,6 +352,165 @@ def estimate(world, tiles, laws, top, q, circles):
         print(f"    {k}: {np.mean(v):.3f} +- {np.std(v):.3f}")
 
 
+# ---- the round ----
+
+def check(earth, new):
+    """The one number of section 8h: roughness after step b over what the law and the base make expected."""
+    z, x, near, crust = moment(earth)
+    q = places()
+    base, detail, wanted = (g.load(new, f) for f in ("raster", "detail", "wanted"))
+    circles, at = Circles(q, len(base)), At(x, q)
+    margin = np.array([(crust[nb] != crust[a]).any() for a, nb in enumerate(near)])
+    inside = ~margin[at.i].any(1)
+    below = circles.measure(base)[0]
+    here = g.load(new, "rough_base")
+    square = (np.maximum(wanted, here) ** 2).ravel()[circles.i]
+    expected = np.sqrt(circles.sum(circles.wi * square) / circles.weight)
+    got, k = circles.measure(detail)[0], inside & (expected >= 1.5 * below)
+    cont = at(crust.astype(float)) > 0.5
+    print(f"{k.sum()} places; roughness after step b / expected: median {np.median(got[k] / expected[k]):.4f}, "
+          f"continental {np.median((got / expected)[k & cont]):.3f}, oceanic {np.median((got / expected)[k & ~cont]):.3f}, "
+          f"10 and 90 % {np.quantile(got[k] / expected[k], 0.1):.3f} {np.quantile(got[k] / expected[k], 0.9):.3f}")
+    # the program's own roughness of the base against this tool's, at the places' nearest pixels
+    near_pixel = cKDTree(points(len(base)).reshape(-1, 3)).query(q)[1]
+    d = here.ravel()[near_pixel] / np.maximum(below, 1e-6)
+    print(f"the program's roughness of the base over this tool's: median {np.median(d):.3f}, 5 and 95 % "
+          f"{np.quantile(d, 0.05):.3f} {np.quantile(d, 0.95):.3f}")
+
+
+def values(z, world, circles, q, near):
+    """All numbers the rows need, of the map z of `world` (its base, or its finished map)."""
+    import g2_coast_specks as c
+    cell, crust, w = g.load(world, "cell").astype(np.int64), g.continental(world), g.areas(len(z))
+    n = g.numbers(z, cell, crust, w)
+    own = g.edge_ratio(z, g.load(world, "shifted_cell").astype(np.int64), crust)
+    out = {}
+    r = count(z, circles, q, near)
+    for side in ("land", "sea"):
+        out[f"{side}: roughness of 10 % [m]"] = r[side]["rough"][0]
+        out[f"{side}: even"], out[f"{side}: patchy"] = r[side]["even"], r[side]["patchy"]
+        out[f"{side}: roughness of 50 % [m]"], out[f"{side}: roughness of 90 % [m]"] = r[side]["rough"][2], r[side]["rough"][4]
+    out["flat share of land"] = r["flat"]
+    found, length, coast = c.count(z)
+    rate = c.rates(found, length, coast)
+    for k in ("islets", "teeth", "ponds", "notches"):
+        out[k] = rate[k]["per_1000_km"]
+    out["winding"] = rate["winding"]
+    out["land slope 50 %"], out["land slope 90 %"] = n["slope"]
+    for side in ("land", "sea"):
+        out[f"steep on tile edges, all, {side}"] = n["edges"][side]["all"]
+        out[f"steep on own outlines, interior, {side}"] = own[side]["ratio_interior"]
+        out[f"spectrum at d, {side}"], out[f"spectrum at d/2, {side}"] = n["excess"][side]["d/1"], n["excess"][side]["d/2"]
+        out[f"spectrum slope 56-470 km, {side}"] = n["beta"][side]
+    out["lowest 1 % [m]"], out["highest 1 % [m]"] = n["heights"]
+    out["false relief, share of the globe"] = sum(g.false_relief(world, "shifted_cell"))
+    out["land share"], out["one-pixel islands"] = n["land"], n["islands"][0]
+    return out
+
+
+def judge(earth, older, false_limit=0.005):
+    """Row -> (words of the limit, test). `earth`: the counts of ETOPO, `older`: the older form's numbers."""
+    between = lambda a, b: (f"{a:.4g} to {b:.4g}", lambda v: a <= v <= b)
+    least = lambda a: (f">= {a:.4g}", lambda v: v >= a)
+    most = lambda a: (f"<= {a:.4g}", lambda v: v <= a)
+    out = {}
+    for side in ("land", "sea"):
+        ten = earth[side]["rough"][0]
+        out[f"{side}: roughness of 10 % [m]"] = between(ten / 2, 2 * ten)
+        out[f"{side}: even"] = least(earth[side]["even"] / 2)
+        out[f"{side}: patchy"] = least(0.75 * earth[side]["patchy"])
+    out["flat share of land"] = between(earth["flat"] / 2, 2 * earth["flat"])
+    # frozen in section 8g
+    out |= {"islets": most(0.562), "teeth": between(0.953, 2.382), "ponds": most(0.253), "notches": between(0.943, 2.356),
+            "winding": between(1.418, 2.216)}
+    floor, top = earth["slope"][0], older["slope"][0]
+    out["land slope 50 %"] = (f">= {floor:.5f} and no further from it than the older form ({top:.5f})",
+                              lambda v: v >= floor and abs(v - floor) <= abs(top - floor))
+    out["land slope 90 %"] = least(0.9 * older["slope"][1])
+    for side in ("land", "sea"):
+        out[f"steep on tile edges, all, {side}"] = most(1.10)
+        out[f"steep on own outlines, interior, {side}"] = most(1.10)
+        for d in ("d", "d/2"):
+            out[f"spectrum at {d}, {side}"] = ("within 0.08", lambda v: abs(v) <= 0.08)
+        out[f"spectrum slope 56-470 km, {side}"] = least(0.9 * older["beta"][side])
+    out["lowest 1 % [m]"], out["highest 1 % [m]"] = most(older["heights"][0] + 300), least(older["heights"][1] - 300)
+    out["false relief, share of the globe"] = most(false_limit)
+    return out
+
+
+OLD_RULE = ("steep on", "spectrum", "lowest", "highest", "false relief")  # rows of round three
+
+
+def verdict(row, limit, today, new):
+    """New against its limit. Of round three's rows a missed one also has to be no worse than today by more than 2 %."""
+    if limit[1](new):
+        return "met"
+    if not row.startswith(OLD_RULE):
+        return "MISSED"
+    if limit[1](today):
+        return "MISSED, was met"
+    # every such row is better when nearer to its limit: small shares, small excess, high mountains
+    size = lambda v: -v if row.startswith("highest") else abs(v)
+    return "missed as today" if size(new) <= size(today) + 0.02 * abs(today) else "MISSED, worse"
+
+
+def rows(out, earth, triples):
+    q, res = places(), {}
+    near = pairs(q, *PAIR)[0]
+    truth = np.load(pathlib.Path(earth) / "etopo_q.npy").astype(float)
+    circles = Circles(q, len(truth))
+    e = count(truth, circles, q, near)
+    for t in triples:
+        old, today, new = t.split(",")
+        cell, crust = g.load(old, "cell").astype(np.int64), g.continental(old)
+        assert (cell == g.load(new, "cell")).all() and (cell == g.load(today, "cell")).all(), "other tiles"
+        assert (g.load(today, "raster") == g.load(new, "raster")).all(), f"{today} and {new} have different bases"
+        limits = judge(e, g.numbers(g.load(old, "relief"), cell, crust, g.areas(len(cell))))
+        base = values(g.load(new, "raster"), new, circles, q, near)
+        a, b = values(g.load(today, "relief"), today, circles, q, near), values(g.load(new, "relief"), new, circles, q, near)
+        table = [dict(row=k, limit=v[0], base=base[k], base_met=bool(v[1](base[k])), today=a[k], today_met=bool(v[1](a[k])),
+                      new=b[k], verdict=verdict(k, v, a[k], b[k])) for k, v in limits.items()]
+        table += [dict(row=k, limit="printed", base=base[k], today=a[k], new=b[k]) for k in base if k not in limits]
+        w = g.areas(len(cell))
+        x, y = g.load(today, "relief"), g.load(new, "relief")
+        t42 = g.differences(x, y, w, np.ones(x.shape, bool))
+        want = g.totals(g.tiles(old)[0][cell], crust[cell], w)
+        have = g.totals(y, g.load(new, "continental") > 0.5, w)
+        kept = {k: abs(have[k] / want[k] - 1) for k in ("water", "land", "continental")}
+        res[new] = dict(rows=table, t42=t42, totals=kept)
+        print(f"\n| {new}: row | limit | base | today | new | |\n|---|---|---|---|---|---|")
+        f = lambda v: f"{v:.5f}" if abs(v) < 0.1 else f"{v:.3f}" if abs(v) < 20 else f"{v:.0f}"
+        for v in table:
+            star = lambda k: "" if v.get(k + "_met", True) else " x"
+            print(f"| {v['row']} | {v['limit']} | {f(v['base'])}{star('base')} | {f(v['today'])}{star('today')} "
+                  f"| {f(v['new'])} | {v.get('verdict', '')} |")
+        print(f"T42 heights against today: rms {t42['rms']:.1f} m, largest {t42['largest']:.0f} m; totals off by",
+              {k: f"{v:.1e}" for k, v in kept.items()})
+    pathlib.Path(out).write_text(json.dumps(res, indent=1) + "\n")
+
+
+def pictures(out, earth, today, new, lat, lon, elat, elon):
+    import matplotlib
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+    here, there = (int(lat), int(lon)), (int(elat), int(elon))
+    maps = [("base alone", g.load(new, "raster"), here), ("today", g.load(today, "relief"), here),
+            ("new", g.load(new, "relief"), here), ("Earth", np.load(pathlib.Path(earth) / "etopo_q.npy").astype(float), there)]
+    fig, ax = plt.subplots(2, 4, figsize=(26, 10), layout="constrained")
+    for x, (name, z, at) in enumerate(maps):
+        big, la = g.window(z, *at)
+        part = big[40:120, 60:180]
+        middle = np.median(part[part > 0]) if (part > 0).any() else 0.0
+        ax[0, x].imshow(g.shade(big, la)[40:120, 60:180], cmap="gray", vmin=0, vmax=1.2)
+        h = ax[1, x].imshow(part - middle, cmap="terrain", vmin=-1000, vmax=1000)
+        for a, c in ((ax[0, x], "c"), (ax[1, x], "k")):
+            a.contour(part, [0], colors=c, linewidths=1.0)
+            a.axis("off")
+        ax[0, x].set_title(f"{name}: centre {at[0]}, {at[1]}; median height of the land {middle:.0f} m", fontsize=13)
+    fig.colorbar(h, ax=ax[1, :], shrink=0.8, label="height above that median [m]")
+    plt.savefig(out, dpi=60)
+
+
 # ---- made maps ----
 
 def shapes():
@@ -394,12 +561,21 @@ def main():
     a.add_argument("--json")
     a.add_argument("--thirds", action="store_true")
     a.add_argument("--shapes", action="store_true")
+    a.add_argument("--check", nargs=2, metavar=("EARTH", "NEW"))
+    a.add_argument("--rows", nargs="+", metavar="OUT.json EARTH OLD,TODAY,NEW")
+    a.add_argument("--pictures", nargs=8, metavar=("OUT", "EARTH", "TODAY", "NEW", "LAT", "LON", "EARTH_LAT", "EARTH_LON"))
     a.add_argument("--earth", nargs=2, metavar=("EARTH", "NEW"))
     a.add_argument("--ages")
     a.add_argument("--estimate", nargs="+", default=[], metavar="WORLD")
     o = a.parse_args()
+    if o.check:
+        return check(*o.check)
+    if o.rows:
+        return rows(o.rows[0], o.rows[1], o.rows[2:])
+    if o.pictures:
+        return pictures(*o.pictures)
     if not (o.maps or o.shapes or o.earth):
-        a.error("give maps, --shapes or --earth")
+        a.error("give maps or one of the modes")
     if (o.estimate or o.ages) and not o.earth or o.json and not o.maps:
         a.error("--ages and --estimate belong to --earth, --json to maps")
     if o.shapes:
