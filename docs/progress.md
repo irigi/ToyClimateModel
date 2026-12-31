@@ -16473,3 +16473,7 @@ Item 1, which rows count (SPEC.md P7 item 1; for the owner's question of 5 Janua
 > - If a named row is missed, say in the record whether the carried vapour could be the cause (size against the 0.05 to 0.77 W/m2 you estimate), but the verdict does not wait for that and does not change with it.
 
 **31 Dec, 10:50, tuning: the steps after the start run are ready, nothing started** (`tuning-rounds` e6b6108, earth-tuning-after-start.md; no result of the fallback run opened). The T21 state with 2.4 h exists (`t21_2p4h`, years 14 to 18). If the fallback run holds: check of the constants and screen on 9 threads, round 1 with 3 candidates of 3 years; everything on 3 January at the earliest, more likely the 4th. **Question 445 (to the advisor):** round 2 leaves out sets that round 1 already ran; the short planet runs beside the coupled run use all 12 threads.
+
+**Question 445: answer of the advisor, 31 Dec (verbatim):**
+> 1. YES. A set already run is not run again; its result from round 1 stands; no other set is put in its place; if no pick is left, stop and ask. It chooses nothing by hand and is fixed before any result exists. Print in the round's report which picks were left out for this reason.
+> 2. YES. All 12 threads for about 10 h, the other lines rest; the tuning goes first by the owner's rule. The 30 h coupled run is in the plan the owner approved on 30 December, so it needs no new word; tell the owner the evening before it starts all the same, since the machine is then full for ten hours.
