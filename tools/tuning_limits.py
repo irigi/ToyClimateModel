@@ -151,6 +151,8 @@ def t42(paths, score, dry=True):
             print(f"  BROKEN  a stop by the model itself: {p.name}, code {el.code(p.resolve())}\nTHIS T42 RUN DOES NOT HOLD: a stop by the model itself")
             return 3, None
     paths = pieces(paths)
+    if (paths[0] / "weather/precip").is_dir():  # the left-out year has no hourly stream (tools/tuning_start.py)
+        raise SystemExit(f"NOT READ: {paths[0]} is not a left-out year; years 4 to 6 of a winner are all read, with 0.8 throughout, and this tool cannot do that yet")
     what, s = settings(paths) if dry else "SAVED YEARS WITHOUT 3a AT T42", json.loads(pathlib.Path(score).read_text())
     if s["pieces"] != [str(p) for p in paths[1:]]:
         raise SystemExit(f"NOT READ: the score is of {s['pieces']}")

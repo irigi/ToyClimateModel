@@ -159,8 +159,8 @@ def sound(run):
 
 def dry_humidity(n):
     """T42 limit for the mean of n read years (question 450, owner, 2026-12-31; s: docs/plans/earth-tuning-dry-spread.md)."""
-    if n not in (2, 3):
-        raise SystemExit(f"the humidity of the driest land is judged on 2 or 3 read years, not on {n}")
+    if n < 2:
+        raise SystemExit("the humidity of the driest land is judged on two read years or more")
     return DRY_RH + DRY_S / n**0.5
 
 
