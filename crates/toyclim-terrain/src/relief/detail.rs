@@ -152,6 +152,9 @@ pub struct DetailSettings {
     pub amplitude: Amplitude,
     /// Size by pixel \[m\] in place of the amplitude table ([`super::plains`]).
     pub size: Option<Vec<f64>>,
+    /// The texture's lows on land of continental crust are held up above the sea level
+    /// ([`super::plains::hold_up`]).
+    pub lows: Option<f64>,
     /// Lattice of the first octave in the cells' largest spacings: 2 where the cells' means are held.
     pub first: f64,
 }
@@ -316,7 +319,11 @@ pub fn add_detail(
             Some(by_place) => by_place[w],
             None => s.amplitude.at(r.z[w], r.continental[w]),
         };
-        *v += size * noise[w] / noise_rms;
+        let d = size * noise[w] / noise_rms;
+        *v = match s.lows {
+            Some(l) if r.continental[w] && *v > 0.0 => super::plains::hold_up(*v, d, l),
+            _ => *v + d,
+        };
     }
     let keep = reg.keep_means(&mut z, target, None);
     (

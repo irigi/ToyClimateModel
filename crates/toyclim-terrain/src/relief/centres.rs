@@ -51,6 +51,8 @@ pub struct CentreSettings {
     /// The size of the texture by place ([`super::plains`]) in place of the table, `texture` and `near_sea`: the share
     /// [`super::plains::SEEN`]; a trial, off (None).
     pub plains: Option<f64>,
+    /// With `plains`: its law also knows the height above the world's sea level ([`super::plains::HEIGHT`]); a trial, off.
+    pub height: Option<super::plains::Height>,
     pub seed: u64,
 }
 
@@ -67,6 +69,7 @@ impl Default for CentreSettings {
             texture: TEXTURE,
             near_sea: false,
             plains: None,
+            height: None,
             seed: 0,
         }
     }

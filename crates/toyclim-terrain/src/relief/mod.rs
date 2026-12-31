@@ -347,14 +347,18 @@ pub fn remap_world(
             },
             first: if s.centres.is_some() { 1.0 } else { 2.0 },
             size: None,
+            lows: None,
         };
-        // the trial of section 8h: the size by place in place of the table
+        // the trial of section 8h: the size by place in place of the table; with the height that of section 8i
+        let height = s.centres.and_then(|c| c.height);
         let sizes = (s.centres.and_then(|c| c.plains))
-            .map(|seen| plains::sizes(&m, &r, seed, seen, threads));
+            .map(|seen| plains::sizes(&m, &r, seed, seen, height, threads));
+        let sea = sizes.as_ref().and_then(|p| p.sea);
         if let Some(p) = sizes {
             write("wanted.npy", &p.wanted)?;
             write("rough_base.npy", &p.base)?;
             ds.size = Some(p.texture);
+            ds.lows = height.filter(|_| p.sea == Some(true)).map(|h| h.lows);
         }
         let (mut z, rep) = detail::add_detail(&held, &r, &ds, threads);
         // the world's totals again after the step. The erosion holds the means this leaves, not the base's: it moves
@@ -417,7 +421,18 @@ pub fn remap_world(
         if ds.size.is_some() {
             json["b_detail"]["plains"] = serde_json::json!({"what": "trial (section 8h): size of the texture by place, in place of the table by height",
                 "continental": plains::CONTINENTAL, "oceanic": plains::OCEANIC, "radius_rad": plains::RADIUS,
+                "form": match sea {
+                    None => "relief only (section 8h)",
+                    Some(true) => "relief and height above the world's sea level, lows held up (section 8i)",
+                    Some(false) => "without height: the world has no sea (section 8i, known limit)",
+                },
                 "files": {"wanted.npy": "roughness wanted m", "rough_base.npy": "roughness of the base m"}});
+            if let Some(h) = height {
+                json["b_detail"]["plains"]["height"] =
+                    serde_json::to_value(h).map_err(|e| e.to_string())?;
+                json["b_detail"]["plains"]["continental"] =
+                    serde_json::to_value(h.law).map_err(|e| e.to_string())?;
+            }
         }
         if let Some(v) = b_volumes {
             json["b_detail"]["volumes"] = serde_json::to_value(v).map_err(|e| e.to_string())?;

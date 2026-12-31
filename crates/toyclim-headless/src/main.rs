@@ -329,6 +329,12 @@ enum WorldCmd {
         #[arg(long, requires = "centres", conflicts_with = "near_sea", value_name = "SHARE", num_args = 0..=1,
               default_missing_value = "0")]
         plains: Option<f64>,
+        /// Trial, off by default: the law of --plains also knows the height above the world's own sea level, and the lows
+        /// of the texture on land are held up (docs/plans/p10-g2-relief.md, section 8i). A world without sea gets the
+        /// law without height; relief/remap.json says which form was used. Optional, for the check on Earth: how much
+        /// the lows are held up (0: the measured value).
+        #[arg(long, requires = "plains", value_name = "LOWS", num_args = 0..=1, default_missing_value = "0")]
+        height: Option<f64>,
         /// Diagnostic: do not restore the cell means during step c.
         #[arg(long)]
         no_restore_means: bool,
@@ -517,12 +523,17 @@ fn main() -> Result<()> {
                     centres,
                     near_sea,
                     plains,
+                    height,
                     threads,
                 },
         } => {
             use toyclim_terrain::relief::{
-                centres::CentreSettings, coasts::CoastSettings, erosion::ErosionSettings,
-                plains::SEEN, raster::RasterSettings, remap_world, FineGrid, Steps,
+                centres::CentreSettings,
+                coasts::CoastSettings,
+                erosion::ErosionSettings,
+                plains::{Height, HEIGHT, SEEN},
+                raster::RasterSettings,
+                remap_world, FineGrid, Steps,
             };
             let mut cs = CoastSettings {
                 on: coasts,
@@ -579,7 +590,19 @@ fn main() -> Result<()> {
                 "--plains: a share from 0 to 1"
             );
             let plains = plains.map(|v| if v > 0.0 { v } else { SEEN });
-            let centres = centres.map(|c| CentreSettings { plains, ..c });
+            anyhow::ensure!(
+                height.is_none_or(|v| (0.0..=1.0).contains(&v)),
+                "--height: a number from 0 to 1"
+            );
+            let height = height.map(|v| Height {
+                lows: if v > 0.0 { v } else { HEIGHT.lows },
+                ..HEIGHT
+            });
+            let centres = centres.map(|c| CentreSettings {
+                plains,
+                height,
+                ..c
+            });
             let r = remap_world(
                 &world,
                 moment.as_deref(),

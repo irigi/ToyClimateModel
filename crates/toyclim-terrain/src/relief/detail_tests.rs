@@ -16,6 +16,7 @@ fn settings(seed: u64) -> DetailSettings {
         amplitude: earth_amplitude(),
         first: 2.0,
         size: None,
+        lows: None,
     }
 }
 

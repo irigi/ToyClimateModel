@@ -12,6 +12,10 @@
 //!   Lovejoy & Schertzer 2006, Nonlin. Processes Geophys. 13, 541, doi:10.5194/npg-13-541-2006; no constant of theirs is used).
 //! - **Texture** of root mean square √(R² − B²) / [`SEEN`], none where the base's own roughness B is larger already.
 //!
+//! With [`Height`] (a further trial, section 8i) the continental law also knows the height H above or below the world's own
+//! sea level (mean of the base within [`RADIUS`]): the wanted roughness goes with (H / relief)^c, and the lows of the texture
+//! are held up on land ([`hold_up`]). A world without sea has no such level: its law gets no height, and the lows stay.
+//!
 //! Roughness: root mean square of the heights within [`RADIUS`] about their best plane. The law is measured with tiles of
 //! icosphere level 5 ([`LEVEL`]) and holds only there: the relief between neighbours depends on their distance.
 
@@ -45,6 +49,52 @@ pub const OCEANIC: Law = Law {
     power: 0.966,
     spread: 1.138,
 };
+
+/// The continental law with height (design, section 8i): R = law · (H / relief / middle)^power, H / relief kept in `range`.
+#[derive(Debug, Clone, Copy, PartialEq, serde::Serialize)]
+pub struct Height {
+    pub law: Law,
+    pub power: f64,
+    pub middle: f64,
+    pub range: (f64, f64),
+    /// A low of the texture is flooded where it is 1 / `lows` times as deep as the land is high.
+    pub lows: f64,
+}
+
+/// Fitted once on ETOPO5 at 0.25° (`tools/g2_plains.py --earth` and `--flooded`, 2026-12-31, `docs/tuning.md`) **[earth]**.
+pub const HEIGHT: Height = Height {
+    law: Law {
+        at_300: 72.7,
+        power: 1.075,
+        spread: 0.858,
+    },
+    power: 0.551,
+    middle: 2.302,
+    range: (0.653, 5.214),
+    lows: 0.556,
+};
+
+impl Height {
+    /// Factor of the wanted roughness at height `h` \[m, above or below the sea level\] for a regional relief \[m\].
+    pub fn factor(&self, h: f64, relief: f64) -> f64 {
+        let r = h.abs() / relief.clamp(RELIEF.0, RELIEF.1);
+        (r.clamp(self.range.0, self.range.1) / self.middle).powf(self.power)
+    }
+}
+
+/// Height of a pixel of land `h` > 0 with the texture `d` added; its lows held up. A low of u h becomes
+/// h (1 − (1 − l u)^(1/l)) deep while l u < 1, and reaches (u − 1/l) h below the sea beyond: small lows and all highs
+/// are unchanged, and nothing jumps at the sea level.
+pub fn hold_up(h: f64, d: f64, l: f64) -> f64 {
+    let u = -d / h;
+    if u <= 0.0 {
+        h + d
+    } else if l * u < 1.0 {
+        h * (1.0 - l * u).powf(1.0 / l)
+    } else {
+        h / l + d
+    }
+}
 
 /// Regional reliefs \[m\] the law is used for, and the largest roughness \[m\] it gives **[choice]**; the upper two are the
 /// 98 % and the 99 % of Earth.
@@ -116,8 +166,9 @@ impl<'a> Near<'a> {
     }
 }
 
-/// Root mean square of `z` within `radius` \[rad\] of every pixel about the best plane there (area weighted).
-pub fn roughness(z: &[f64], fine: FineGrid, radius: f64, threads: usize) -> Vec<f64> {
+/// Root mean square of `z` within `radius` \[rad\] of every pixel about the best plane there (area weighted), and the
+/// height of that plane at the pixel.
+pub fn roughness(z: &[f64], fine: FineGrid, radius: f64, threads: usize) -> Vec<(f64, f64)> {
     let (nlat, nlon) = (fine.nlat, fine.nlon());
     let chord = 2.0 * (radius / 2.0).sin();
     let rows = (radius / fine.step()).ceil() as usize + 1;
@@ -163,7 +214,7 @@ pub fn roughness(z: &[f64], fine: FineGrid, radius: f64, threads: usize) -> Vec<
                     }
                 }
                 let x = [0, 1, 2].map(|k| (0..3).map(|r| cof[r][k] * b[r]).sum::<f64>() / det);
-                ((sq - dot(b, x)).max(0.0) / area).sqrt()
+                (((sq - dot(b, x)).max(0.0) / area).sqrt(), z0 + x[0])
             })
             .collect::<Vec<_>>()
     })
@@ -177,10 +228,19 @@ pub struct Sizes {
     pub wanted: Vec<f64>,
     pub base: Vec<f64>,
     pub texture: Vec<f64>,
+    /// The height used: None without `--height`, and Some(false) in a world without sea.
+    pub sea: Option<bool>,
 }
 
 /// The texture's size for the base `r` of moment `m`; `seen` is [`SEEN`] but in its fit on Earth.
-pub fn sizes(m: &Moment, r: &Raster, seed: u64, seen: f64, threads: usize) -> Sizes {
+pub fn sizes(
+    m: &Moment,
+    r: &Raster,
+    seed: u64,
+    seen: f64,
+    height: Option<Height>,
+    threads: usize,
+) -> Sizes {
     let g = Icosphere::new(m.level);
     let (fine, nlon) = (r.grid, r.grid.nlon());
     let relief = regional_relief(m, &g);
@@ -222,15 +282,27 @@ pub fn sizes(m: &Moment, r: &Raster, seed: u64, seen: f64, threads: usize) -> Si
         area += a;
     }
     let spread = (sq / area).sqrt();
-    let wanted: Vec<f64> = fields
-        .iter()
-        .zip(&r.continental)
-        .map(|(&(relief, n), &c)| {
-            let law = if c { CONTINENTAL } else { OCEANIC };
-            law.at(relief, (n / spread).clamp(-CUT, CUT))
+    let (base, mean): (Vec<f64>, Vec<f64>) =
+        roughness(&r.z, fine, RADIUS, threads).into_iter().unzip();
+    // heights count from the world's sea level; ground nowhere below it: a world without sea
+    let sea = height.map(|_| r.z.iter().any(|&z| z < 0.0));
+    let wanted: Vec<f64> = (0..fields.len())
+        .map(|w| {
+            let (relief, n) = fields[w];
+            let n = (n / spread).clamp(-CUT, CUT);
+            match (r.continental[w], height) {
+                (true, Some(h)) => {
+                    let by_height = match sea {
+                        Some(true) => h.factor(mean[w], relief),
+                        _ => 1.0,
+                    };
+                    (h.law.at(relief, n) * by_height).min(ROUGHEST)
+                }
+                (true, None) => CONTINENTAL.at(relief, n),
+                (false, _) => OCEANIC.at(relief, n),
+            }
         })
         .collect();
-    let base = roughness(&r.z, fine, RADIUS, threads);
     let texture = (wanted.iter().zip(&base))
         .map(|(w, b)| (w * w - b * b).max(0.0).sqrt() / seen)
         .collect();
@@ -238,6 +310,7 @@ pub fn sizes(m: &Moment, r: &Raster, seed: u64, seen: f64, threads: usize) -> Si
         wanted,
         base,
         texture,
+        sea,
     }
 }
 
@@ -298,12 +371,12 @@ mod tests {
             roughness(&bumps, fine, radius, 2),
         );
         // the sphere's curvature leaves about radius² / 4 of the height
-        assert!(
-            a.iter().all(|&v| v < 2.0),
-            "{:?}",
-            a.iter().cloned().fold(0.0, f64::max)
-        );
-        for (w, v) in b.iter().enumerate() {
+        assert!(a.iter().all(|v| v.0 < 2.0));
+        // the plane's height at the pixel is the map's
+        for (w, v) in a.iter().enumerate() {
+            assert!((v.1 - tilt[w]).abs() < 5.0, "{w}: {} {}", v.1, tilt[w]);
+        }
+        for (w, (v, _)) in b.iter().enumerate() {
             assert!((v - 50.0).abs() < 2.0, "{} {}: {v}", w / n, w % n);
         }
         assert!(b == roughness(&bumps, fine, radius, 1));
@@ -361,10 +434,10 @@ mod tests {
     fn texture_fills_the_base() {
         let m = moment(4);
         let r = base(&m, 180);
-        let a = sizes(&m, &r, 7, SEEN, 1);
-        let b = sizes(&m, &r, 7, SEEN, 2);
+        let a = sizes(&m, &r, 7, SEEN, None, 1);
+        let b = sizes(&m, &r, 7, SEEN, None, 2);
         assert!(a.texture == b.texture && a.wanted == b.wanted);
-        assert!(a.wanted != sizes(&m, &r, 8, SEEN, 2).wanted);
+        assert!(a.wanted != sizes(&m, &r, 8, SEEN, None, 2).wanted);
         for k in 0..a.texture.len() {
             let all = (a.base[k].powi(2) + (SEEN * a.texture[k]).powi(2)).sqrt();
             assert!((all - a.base[k].max(a.wanted[k])).abs() < 1e-6);
@@ -377,5 +450,60 @@ mod tests {
             v.iter().sum::<f64>() / v.len() as f64
         };
         assert!(mean(20..70) > 5.0 * mean(110..160));
+    }
+
+    /// Small lows and all highs as they are, no step anywhere, flooded only below h / l.
+    #[test]
+    fn lows_are_held_up() {
+        let l = HEIGHT.lows;
+        for h in [1e-6, 3.0, 400.0] {
+            assert_eq!(hold_up(h, 250.0, l), h + 250.0);
+            assert!((hold_up(h, -0.01 * h, l) - 0.99 * h).abs() < 1e-3 * h);
+            assert!(hold_up(h, -0.999 * h / l, l) > 0.0);
+            assert!((hold_up(h, -h / l - 7.0, l) + 7.0).abs() < 1e-9);
+            let at = |k: i32| hold_up(h, k as f64 * h * 1e-3, l);
+            for k in -4000..1000 {
+                let up = at(k + 1) - at(k);
+                assert!((0.0..=1.001e-3 * h).contains(&up), "{h} {k}: {up}");
+                assert!(at(k) >= h + k as f64 * h * 1e-3 - 1e-9);
+            }
+        }
+    }
+
+    /// With height: a pure number of height and relief, continental crust only; without sea no height at all.
+    #[test]
+    fn height_in_the_law() {
+        let h = HEIGHT;
+        assert!((h.factor(2.302 * 200.0, 200.0) - 1.0).abs() < 1e-12);
+        assert_eq!(h.factor(-500.0, 200.0), h.factor(500.0, 200.0));
+        assert_eq!(h.factor(500.0, 100.0), h.factor(1000.0, 200.0));
+        assert_eq!(h.factor(0.0, 200.0), h.factor(0.6 * 200.0, 200.0));
+        assert!(h.factor(0.0, 200.0) > 0.49 && h.factor(1e5, 200.0) < 1.58);
+
+        let m = moment(4);
+        let r = base(&m, 180);
+        let (a, b) = (
+            sizes(&m, &r, 7, SEEN, None, 2),
+            sizes(&m, &r, 7, SEEN, Some(h), 2),
+        );
+        assert_eq!((a.sea, b.sea), (None, Some(true)));
+        let mut changed = 0;
+        for w in 0..a.wanted.len() {
+            if r.continental[w] {
+                changed += usize::from(a.wanted[w] != b.wanted[w]);
+            } else {
+                assert_eq!(a.wanted[w], b.wanted[w]);
+            }
+        }
+        assert!(changed > 1000);
+        // the same ground lifted out of the sea: no level to count from, so any lift gives the same
+        let dry = |up: f64| {
+            let mut r = base(&m, 180);
+            r.z.iter_mut().for_each(|z| *z += up);
+            sizes(&m, &r, 7, SEEN, Some(h), 2)
+        };
+        let (c, d) = (dry(20000.0), dry(50000.0));
+        assert_eq!(c.sea, Some(false));
+        assert!(c.wanted == d.wanted && c.wanted != b.wanted);
     }
 }
