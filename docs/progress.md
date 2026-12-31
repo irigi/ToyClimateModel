@@ -14821,3 +14821,11 @@ Without `--fine` nothing changes. Worlds made before can be made again with one 
 - **Start run under the corrected tool:** holds (0.3481; 0.704, left-out year 0.858). The 12 h start run still misses the desert rain (232 mm/yr, limit 210). The T21 verdict is unchanged.
 - **Known mild fault:** desert air a little too moist can now pass.
 - `docs/plans/earth-tuning-amendment-c.md`, `docs/plans/earth-tuning-dry-spread.md`. The switch with a word, prepared in the evening, is taken out again.
+
+## 2026-12-31 (earth-tuning) — Check of the constants passed, screen made, three picks for round 1 (branch `tuning-rounds`)
+
+**In plain words:** a quick calculation tried 1024 sets of cloud constants on the start run's air. 180 are allowed, 12 score better than today's. Three were picked by the plan's rule; none has been run yet.
+
+- **Check:** albedo +0.0013 (limit 0.005), clouds' sunlight −0.88, heat +0.03 W/m² (limit 2).
+- **Picks (J; start 17.01):** x706 15.57, x596 15.65, x104 16.94. x706's net is +4.01 W/m² with a limit of +4.02; x104 is better by less than the scatter between years.
+- Constants, parts of the score and what the screen cannot see: `docs/plans/earth-tuning-round1.md`. No constant was changed.
