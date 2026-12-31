@@ -70,22 +70,24 @@ def finished(folder, years):
 def limits(folder, years, score):
     """The verdict of tools/tuning_limits.py, asked of the tool itself: a saved text does not say of which run it is."""
     y = [str(pathlib.Path(folder) / f"y{i}") for i in years]
-    r = subprocess.run([sys.executable, "tools/tuning_limits.py", "t42", *y, "--score", str(score)], cwd=ROOT, capture_output=True, text=True)
+    r = subprocess.run([sys.executable, "tools/tuning_limits.py", "t42", *y, "--score", str(pathlib.Path(score).resolve())], cwd=ROOT, capture_output=True, text=True)
     print(r.stdout, r.stderr, sep="", end="")
+    if r.returncode not in (0, 3):
+        raise SystemExit(f"THE LIMITS COULD NOT BE READ (code {r.returncode}): no verdict of any kind; see the message above")
     text = r.stdout.rstrip().splitlines()
-    return r.returncode == 0 and text[-1:] == [HOLDS], r.returncode, [q for q in text if q.startswith("  BROKEN")]
+    return r.returncode == 0 and text[-1:] == [HOLDS], [q for q in text if q.startswith("  BROKEN")]
 
 
 def start_holds(word):
-    ok, code, broken = limits(START / "t42_2p4h", (12, 13, 14), START / "start_2p4h.json")
+    ok, broken = limits(START / "t42_2p4h", (12, 13, 14), START / "start_2p4h.json")
     if word not in (None, WORD):
         raise SystemExit(f"{word!r} is not the word of a decision")
     if ok:
         return
     if word is None:
         raise SystemExit("the start run does not hold its limits: no round without the owner's decision C")
-    if code != 3 or broken != RECORDED:
-        raise SystemExit(f"decision C passes over the two recorded misses of the start run alone, not over: {broken}, code {code}")
+    if broken != RECORDED:
+        raise SystemExit(f"decision C passes over the two recorded misses of the start run alone, not over: {broken}")
     print("THE STOP IS LIFTED BY THE OWNER'S DECISION C (docs/plans/earth-tuning-amendment-c.md); the two misses of the start run stay recorded, every limit stays as it is")
 
 
@@ -121,6 +123,28 @@ def candidates(name, screen, word=None):
     return {f"{name}_{n}": lane(T42, START / "t42_2p4h/y14/restart", 14, 3, True, min(4, THREADS // len(picks)), {k: by[n][k] for k in TURNED}) for n in picks}
 
 
+def against_start(winner, score):
+    """The plan's other conditions for a winner (section 5): N1, H2, no named row lost, J better beyond chance, J without C not worse beyond it."""
+    import tuning_score as sc
+    a, b = (json.loads(pathlib.Path(p).read_text()) for p in (START / "start_2p4h.json", score))
+    rows, lost = sc.compare(a, b)
+    d = {n: (x, own, counts) for n, x, own, counts in rows}
+    bad = [f"named row lost: {k}" for k in lost]
+    if not b["n1"]:
+        bad.append(f"N1: exact net {b['energy']['net_exact']:+.2f}")
+    if abs(b["energy"]["d_sw"]) > abs(a["energy"]["d_sw"]):
+        bad.append(f"H2: clouds' part of the sunlight error {b['energy']['d_sw']:+.2f}, start {a['energy']['d_sw']:+.2f}")
+    x, own, counts = d["J"]
+    if not (counts and x < 0):
+        bad.append(f"J {x:+.2f} against the start, not better beyond chance ({own:.2f})")
+    x, own, counts = d["J without C"]
+    if counts and x > 0:
+        bad.append(f"J without C {x:+.2f}, worse beyond chance ({own:.2f})")
+    if bad:
+        raise SystemExit(f"{winner} cannot be the winner: " + "; ".join(bad))
+    print(f"{winner}: limits, N1, H2, J and J without C as the plan asks of a winner. Which of several such candidates wins (most P4/P5 rows, then lowest J) is read by hand")
+
+
 def more(winner, score):
     """Years 4 to 6 of the start run and of the winner, and the winner's T21 Earth of 1 + 5 years. No winner: no such runs (amendment C)."""
     first = out(winner[:2])
@@ -132,6 +156,7 @@ def more(winner, score):
     finished(START / "t21_2p4h", range(13, 19))
     if not limits(first / winner, (15, 16, 17), score)[0]:
         raise SystemExit(f"{winner} does not hold the limits: it cannot be the winner; no word lifts this")
+    against_start(winner, score)
     return {"start_more": lane(T42, START / "t42_2p4h/y14/restart", 14, 3, False, 4, None),
             "win_more": lane(T42, first / winner / "y17/restart", 17, 3, False, 4, w["knobs"]),
             "win_t21": lane(T21, START / "t21_2p4h/state", 12, 6, True, 1, w["knobs"])}

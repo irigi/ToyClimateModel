@@ -257,8 +257,8 @@ def compare(a, b):
     lost += [f"sound run: {k}" + ("" if any(x[k][0] is False for x in b["sound"]) else " (not known)") for k in a["sound"][0] if met(a, k) and not met(b, k)]
     for k, lim in (("rain", DRY_RAIN), ("humidity", DRY_RH)):
         x, y = a["driest"][k], b["driest"][k]
-        if x is not None and x <= lim and (y is None or y > lim):
-            lost.append(f"driest land, {k}" + (" (not read)" if y is None else ""))
+        if y is None or y > lim:  # the written number decides, also where the reference misses it (docs/plans/earth-tuning-amendment-c.md)
+            lost.append(f"driest land, {k}" + (" (not read)" if y is None else "" if x is not None and x <= lim else " (the reference does not keep it either)"))
     return rows, lost
 
 

@@ -104,6 +104,9 @@ def lost_rows():
     assert ts.compare(a, run_row())[1] == []
     assert ts.compare(a, run_row(shape=False, n1=False, fixer=False))[1] == ["cloud maxima and minima by latitude", "N1", "sound run: fixer"]
     assert ts.compare(a, run_row(fixer=None))[1] == ["sound run: fixer (not known)"]
+    wet = lambda q: run_row() | {"driest": {"rain": 200.0, "humidity": q}}  # noqa: E731
+    assert ts.compare(wet(0.348), wet(0.36))[1] == ["driest land, humidity (the reference does not keep it either)"]
+    assert ts.compare(wet(0.348), wet(0.347))[1] == [] and ts.compare(wet(0.34), wet(0.348))[1] == ["driest land, humidity"]
     old = {"name": "own", "E": {"E1": 1.0, "E2": 1.0}, "sw_cre": -50.0, "lw_cre": 25.0, "net_exact": 1.0, "bands": {}}
     f = ts.foretold(a, run_row(net=2.0), {"run": "A", "sets": [old, old | {"name": "x1", "net_exact": 1.5}]}, "x1")
     assert ("exact net", 0.5, 1.0) in f

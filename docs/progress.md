@@ -14803,3 +14803,11 @@ Without `--fine` nothing changes. Worlds made before can be made again with one 
 - **To be known with it:** the limit 0.8 was fixed beside runs with a step of 10 min; earlier runs with 15 min had reached up to 0.799.
 - **Not run:** the check of the constants, the screen, any candidate. **For the owner:** what follows.
 - Table, maps and their description: `docs/plans/earth-tuning-start-reading.md`, second part. Steps: T42 2.4 h 15 min, T42 12 h 10 min, T21 20 min.
+
+## 2026-12-31 (earth-tuning) — Prepared in case the owner chooses C; the tuning is still stopped (branch `tuning-rounds`)
+
+**In plain words:** the owner decides whether the tuning goes on although today's settings miss two limits by a little. For that case the exact rules and the first commands are written down. Nothing has been run.
+
+- **`docs/plans/earth-tuning-amendment-c.md`, draft, valid only with the owner's yes to C:** no limit is changed; a candidate must hold all of them, also the two the start run misses; no winner ends the tuning for January. It lists every row that compares with the start run and says which reading applies.
+- **Tool:** `tools/tuning_rounds.py` starts a round only with a word that names decision C, and passes over the two recorded misses alone. A winner must hold every limit, N1 and H2 and be better in J beyond chance. `tools/tuning_score.py compare` now names a missed row of the driest land also where the reference misses it.
+- **Tried** with the stand-in for the model, with made-up scores and on the start run's own reading (same verdict as before). Code review (medium): three findings, all mended, not reviewed again.

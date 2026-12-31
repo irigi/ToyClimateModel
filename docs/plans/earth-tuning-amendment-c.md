@@ -74,4 +74,5 @@ After the checkpoint with the picks, in `/home/blue-whale/Projects/tcm-wt-tuning
     $P tools/tuning_rounds.py plan r1 ../tcm-wt-screen/out/tuning/screen_r1.json owner-decision-C-stop-lifted
     TUNING_SET=r1 nohup bash cases/bench/tuning/run.sh start > out/tuning/r1/start.log 2>&1 &
 
-The word passes over the start run's two recorded misses, number by number, and over nothing else. Without it, with another word, or if the start run's reading showed any other miss, there is no round. `plan more LANE SCORE.json` accepts only a winner that holds every limit; no word lifts that.
+The word passes over the start run's two recorded misses, number by number, and over nothing else. Without it, with another word, or if the start run's reading showed any other miss, there is no round. `plan more LANE SCORE.json` refuses a candidate that breaks a limit, N1 or H2, loses a named row, is not better in J beyond chance, or is worse in J without cloud water beyond chance; no word lifts that. Limits that could not be read are no verdict: the tool stops and says so.
+Two runs are compared with `tools/tuning_score.py compare` **of this branch**: it now names a missed row of the driest land also where the start run misses it. The copy in `tcm-wt-screen` would pass over it in silence.
