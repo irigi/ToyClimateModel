@@ -10,4 +10,6 @@ for tc in $(rustup toolchain list 2>/dev/null | awk '{print $1}' | grep -E '^1\.
   cargo "+$tc" clippy -q --workspace --all-targets -- -D warnings
 done
 cargo test -q --release --workspace
+# A notice, not a failure: input files that are not in git are missing on GitHub and in new worktrees.
+cargo run -q --release -p toyclim-godot --example missing_inputs
 echo "check: OK"

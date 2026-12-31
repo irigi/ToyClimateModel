@@ -293,8 +293,8 @@ pub fn scan_cases(cases_dir: &Path, data_root: Option<&Path>) -> Vec<CaseInfo> {
         .map(|name| {
             let path = cases_dir.join(format!("{name}.toml"));
             match crate::inputs::read_case(&path, data_root) {
-                Ok(mut c) => CaseInfo {
-                    missing: crate::inputs::resolve(&mut c, &path, data_root),
+                Ok((c, missing)) => CaseInfo {
+                    missing,
                     truncation: c.truncation as u64,
                     model: match c.model {
                         ModelKind::ShallowWater => "shallow water",
@@ -378,9 +378,7 @@ impl ViewerCatalog {
         let path = PathBuf::from(path.to_string());
         let built = crate::inputs::read_case(&path, crate::data_root().as_deref())
             .map_err(|e| e.to_string())
-            .and_then(|mut cfg| {
-                let missing =
-                    crate::inputs::resolve(&mut cfg, &path, crate::data_root().as_deref());
+            .and_then(|(cfg, missing)| {
                 if !missing.is_empty() {
                     return Err(format!("input files not found: {}", missing.join("; ")));
                 }
@@ -534,7 +532,8 @@ mod tests {
         let earth = dir.join("../reference/derived/earth_heightmap.npy");
         let m = &get("bench/humid/t21_mixed_snow_trig080").missing;
         if earth.is_file() {
-            assert!(m.is_empty(), "{m:?}");
+            // a worktree may hold the heightmap without the prescribed sea
+            assert!(m.iter().all(|x| !x.starts_with("geography")), "{m:?}");
         } else {
             assert!(
                 m.iter()
@@ -554,5 +553,12 @@ mod tests {
             .map(|c| format!("{}: {}", c.name, c.error))
             .collect();
         assert!(errors.is_empty(), "cases that do not parse: {errors:#?}");
+        // only files of the git-ignored folders may be missing; anything else is a wrong path
+        let wrong: Vec<String> = cases
+            .iter()
+            .flat_map(|c| c.missing.iter().map(move |m| format!("{}: {m}", c.name)))
+            .filter(|m| !m.contains(": reference/") && !m.contains(": out/"))
+            .collect();
+        assert!(wrong.is_empty(), "committed inputs not found: {wrong:#?}");
     }
 }

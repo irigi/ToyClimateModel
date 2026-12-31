@@ -40,36 +40,52 @@ fn candidates(rel: &Path, config_path: &Path, data_root: Option<&Path>) -> Vec<P
     out
 }
 
-/// Read a case as the viewer does: `[star] spectrum`, which the config reader opens while it
-/// parses (relative to the working directory), is first looked for by the rule of the other
-/// inputs ([`candidates`]: the working directory, next to the case up to the repository root,
-/// the data root). Only a path the working directory does not hold is replaced, so a case read
-/// from the repository root parses exactly as `Config::from_file`; a path found nowhere is left
-/// as written and the reader's error names it.
-pub fn read_case(config_path: &Path, data_root: Option<&Path>) -> Result<Config, ConfigError> {
+/// Read a case as the viewer does: the config with every input path resolved, and the inputs
+/// that were not found, as "key: path" (see [`resolve`]). A case with missing inputs must not
+/// be built.
+///
+/// `[star] spectrum` is opened by the config reader while it parses (relative to the working
+/// directory), so it is looked for here first, by the rule of the other inputs
+/// ([`candidates`]). Only a path the working directory does not hold is replaced, so a case
+/// read from the repository root parses exactly as `Config::from_file`. A spectrum found
+/// nowhere is a missing input like the others: the case is then parsed without the key.
+pub fn read_case(
+    config_path: &Path,
+    data_root: Option<&Path>,
+) -> Result<(Config, Vec<String>), ConfigError> {
     let text = std::fs::read_to_string(config_path).map_err(|source| ConfigError::Read {
         path: config_path.display().to_string(),
         source,
     })?;
     let mut raw: toml::Table = toml::from_str(&text)?;
-    let found = raw
+    let mut missing = Vec::new();
+    let absent = raw
         .get("star")
         .and_then(|s| s.get("spectrum"))
         .and_then(|v| v.as_str())
         .map(PathBuf::from)
-        .filter(|rel| rel.is_relative() && !rel.is_file())
-        .and_then(|rel| {
-            candidates(&rel, config_path, data_root)
+        .filter(|rel| !rel.is_file());
+    let mut cfg = match absent {
+        Some(rel) => {
+            let found = candidates(&rel, config_path, data_root)
                 .into_iter()
-                .find(|p| p.is_file())
-        });
-    match found {
-        Some(p) => {
-            raw["star"]["spectrum"] = toml::Value::String(p.to_string_lossy().into_owned());
-            Config::parse(&toml::to_string(&raw).map_err(|e| ConfigError::Invalid(e.to_string()))?)
+                .find(|p| p.is_file());
+            match (found, raw["star"].as_table_mut()) {
+                (Some(p), Some(star)) => {
+                    let path = p.to_string_lossy().into_owned();
+                    star.insert("spectrum".into(), toml::Value::String(path));
+                }
+                (_, star) => {
+                    star.and_then(|t| t.remove("spectrum"));
+                    missing.push(format!("spectrum: {}", rel.display()));
+                }
+            }
+            Config::parse(&toml::to_string(&raw).map_err(|e| ConfigError::Invalid(e.to_string()))?)?
         }
-        None => Config::parse(&text),
-    }
+        None => Config::parse(&text)?,
+    };
+    missing.extend(resolve(&mut cfg, config_path, data_root));
+    Ok((cfg, missing))
 }
 
 fn usable(p: &Path, folder: bool) -> bool {
@@ -209,6 +225,36 @@ mod tests {
         // without the data root the heightmap is missing too
         let mut cfg = Config::from_file(&path).unwrap();
         assert_eq!(resolve(&mut cfg, &path, None).len(), 2);
+        let _ = std::fs::remove_dir_all(&tmp);
+    }
+
+    /// A star spectrum that is not in git is a missing input, not a case that does not parse.
+    #[test]
+    fn a_spectrum_is_found_or_named() {
+        let tmp =
+            std::env::temp_dir().join(format!("toyclim_missing_spectrum_{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&tmp);
+        let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+        let thai =
+            std::fs::read_to_string(root.join("cases/bench/thai/hab1_info_t21.toml")).unwrap();
+        let spectrum_of = |c: &Config| c.system.as_ref().unwrap().star.spectrum.clone();
+        let name = "reference/spectra/trappist1_btsettl_2600.txt";
+        assert!(thai.contains(name));
+        let path = case(
+            &tmp.join("repo"),
+            &thai.replace(name, "reference/no_such_star.txt"),
+        );
+        let (cfg, missing) = read_case(&path, None).unwrap();
+        assert_eq!(missing, vec!["spectrum: reference/no_such_star.txt"]);
+        assert!(spectrum_of(&cfg).is_none());
+        // found under the data root
+        let data = tmp.join("data/reference");
+        std::fs::create_dir_all(&data).unwrap();
+        let sun = root.join("cases/data/spectra/sun_tsis1_hsrs.txt");
+        std::fs::copy(sun, data.join("no_such_star.txt")).unwrap();
+        let (cfg, missing) = read_case(&path, Some(&tmp.join("data"))).unwrap();
+        assert!(missing.is_empty(), "{missing:?}");
+        assert!(spectrum_of(&cfg).is_some());
         let _ = std::fs::remove_dir_all(&tmp);
     }
 }

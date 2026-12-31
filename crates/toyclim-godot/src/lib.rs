@@ -19,7 +19,7 @@ use toyclim_core::runtime::{Command, ModelRunner, Snapshot};
 use toyclim_core::system::orbit::Orbit;
 
 mod archive;
-mod catalog;
+pub mod catalog;
 mod disk_cache;
 mod history;
 mod idle;
@@ -149,8 +149,7 @@ impl ClimateModel {
         let path = std::path::PathBuf::from(path.to_string());
         let result = inputs::read_case(&path, data_root().as_deref())
             .map_err(|e| e.to_string())
-            .and_then(|mut cfg| {
-                let missing = inputs::resolve(&mut cfg, &path, data_root().as_deref());
+            .and_then(|(cfg, missing)| {
                 if !missing.is_empty() {
                     return Err(format!(
                         "input files not found (give the folder that holds them with --data-root=): {}",
