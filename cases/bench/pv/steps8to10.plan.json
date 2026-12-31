@@ -1,0 +1,14 @@
+{
+ "comment": "PV steps 8 to 10 on the tuned model (tools/veg_steps.py; docs/plans/vegetation-steps-8-to-10.md). Every null is open: the winner of the Earth tuning gives the bases, the state and the smoothing in them, the owner gives the rule and the tree form. Relative paths count from the repository's root. Not to be run before the owner's word. Rules: {\"name\": \"last\", \"jumps\": null} or {\"name\": \"mean\", \"skip\": null, \"min_years\": null, \"last_change\": null, \"halves\": null, \"max_jumps\": null}.",
+ "base_t42": null,
+ "base_t21": null,
+ "state_t42": null,
+ "binary": null,
+ "binary_sha256": null,
+ "out": "out/pv_steps",
+ "tree_form_earth": null,
+ "threads": 4,
+ "score_years": 6,
+ "worlds": {"testworld": "worlds/testworld.npy", "generated_1": null, "generated_2": null},
+ "rule": null
+}

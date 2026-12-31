@@ -213,6 +213,8 @@ def main():
     ap.add_argument("run", nargs="?")
     ap.add_argument("--trunc", type=int, default=21)
     ap.add_argument("--fig")
+    ap.add_argument("--cover", help="score this [2, lat, lon] array (tree and vegetated share, tools/veg_steps.py) in place of the "
+                    "run's last snapshot, which under the rule of the mean climate holds the model's own last jump")
     ap.add_argument("--json")
     ap.add_argument("--title", default="")
     ap.add_argument("--self-test", action="store_true")
@@ -228,6 +230,9 @@ def main():
     v, _ = last(a.run, "vegfrac")
     land, _ = last(a.run, "land")
     cap, _ = last(a.run, "mrsofc")
+    if a.cover:
+        f, v = np.load(a.cover).astype(np.float64)
+        ff, cap = a.cover, None
     print(f"state: {ff}")
     out, model = compare(f, v, land, ref, ref_open, cap, ref_cl)
     out["state"] = ff

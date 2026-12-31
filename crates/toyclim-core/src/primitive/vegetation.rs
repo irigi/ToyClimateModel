@@ -14,6 +14,9 @@
 //!   area mean over land, each land point weighted by cell area × land fraction (traps T1, T6).
 //! - **synchronous**: the climatology spans one orbit; at every day boundary the fractions take
 //!   one exact daily step towards the equilibrium of the last completed orbit.
+//! - **fixed**: the cover of `init`, or of a restart that has vegetation, is held; nothing is
+//!   accumulated, and the restart carries the mark `veg_held` in place of the accumulator. Only
+//!   another fixed run may go on from it: a coupled one would lack the climate it moves by.
 //!
 //! The step length given to the accumulator is the model's Δt, not the physics' 2Δt (each
 //! step advances the time by Δt). Precipitation is the exchange's rain + snow; "snow free"
@@ -94,7 +97,7 @@ impl PeVegetation {
         let settings = vc.async_settings();
         let span = match coupling {
             Coupling::Synchronous => 1,
-            Coupling::Asynchronous => settings.years,
+            Coupling::Asynchronous | Coupling::Fixed => settings.years,
         };
         let weight = (0..n)
             .map(|p| row_weight[p / nlon] * sfc.land_fraction[p])
@@ -191,7 +194,10 @@ impl PeVegetation {
 
     /// Restart state: the accumulator, the last climatology, the flags and the steps so far.
     pub fn save_arrays(&self) -> Vec<(&'static str, Vec<f64>)> {
-        let mut a = self.acc.save_arrays();
+        let mut a = match self.coupling {
+            Coupling::Fixed => vec![("veg_held", vec![1.0])],
+            _ => self.acc.save_arrays(),
+        };
         a.push((
             "veg_ctl",
             vec![
@@ -230,10 +236,27 @@ impl PeVegetation {
         &mut self,
         mut get: impl FnMut(&str) -> Result<Vec<f64>, String>,
     ) -> Result<(), String> {
-        self.acc.load_arrays(&mut get)?;
         let ctl = get("veg_ctl")?;
         if ctl.len() < 5 {
             return Err("veg_ctl: wrong length".into());
+        }
+        if self.coupling == Coupling::Fixed {
+            if ctl[0] != 0.0 {
+                return Err(
+                    "restart refused: its vegetation still waits for the diagnosed start, so it \
+                     has no cover for coupling = \"fixed\" to hold"
+                        .into(),
+                );
+            }
+        } else if get("veg_held").is_ok() {
+            return Err(
+                "restart refused: it was written with [vegetation] coupling = \"fixed\" and has no \
+                 climate for the vegetation to move by; go on with \"fixed\", or take the restart \
+                 of the coupled run"
+                    .into(),
+            );
+        } else {
+            self.acc.load_arrays(&mut get)?;
         }
         self.diagnose = ctl[0] != 0.0;
         self.done = ctl[1] != 0.0;
@@ -306,8 +329,12 @@ impl PeVegetation {
             "coupling": match self.coupling {
                 Coupling::Asynchronous => "asynchronous",
                 Coupling::Synchronous => "synchronous",
+                Coupling::Fixed => "fixed",
             },
-            "note": "equilibrium of the asynchronous coupling, not a transient (SPEC.md §9.4.10)",
+            "note": match self.coupling {
+                Coupling::Fixed => "a given cover, held: the plants do not answer the climate",
+                _ => "equilibrium of the asynchronous coupling, not a transient (SPEC.md §9.4.10)",
+            },
             "tolerance": self.settings.tolerance,
             "relaxation": self.settings.relaxation,
             "diagnosed_day": self.diagnosed_day,
@@ -407,7 +434,7 @@ impl Primitive {
         let (Some(vc), Some(sfc)) = (self.vegetation.as_mut(), self.surface.as_mut()) else {
             return;
         };
-        if vc.done {
+        if vc.done || vc.coupling == Coupling::Fixed {
             return;
         }
         let tas_id = self
