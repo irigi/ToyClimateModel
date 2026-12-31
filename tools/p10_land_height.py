@@ -4,9 +4,10 @@
   tools/p10_land_height.py table [--verdict] [--json OUT] WORLD [WORLD ...]
       WORLD: folder of `toyclim world generate` (moment.csv, world.json; with --history also history/).
       Rows 1 to 7 and 9 per world, their middle and their worst, and what the rule says. Without --verdict this is a
-      trial on all worlds given, and the closed seeds are refused. With --verdict exactly the guards' seeds must be
+      trial on all worlds given, and only the known seeds of `trial` in the limits' file are taken. With --verdict exactly the guards' seeds must be
       given; the deciding (and printed) rows are read on those of them that are the verdict's seeds, which need their
-      history (row 1: the moment at 250 Myr), the guards on all. Row 8 (the fine map) is not read here.
+      history (row 1: the moment at 250 Myr), the guards on all. Only the two changes together get a verdict, once: it is
+      written into the limits' file, and a second one is refused (question 451). Row 8 (the fine map) is not read here.
   tools/p10_land_height.py baseline --word TEXT [--threads N] [--out DIR]
       NOT TO BE STARTED without the owner's yes to the rule and the coordinator's word (TEXT, kept in the record).
       Once, before any plate rule is touched: builds the program, makes the guards' seeds with today's rules, prints
@@ -78,8 +79,9 @@ KEYS = {"below_500": ("land below 500 m [%]", 1), "above_1000": ("land above 100
         "width_top_tenth": ("width, highest tenth [km]", 0), "land": ("land, share of globe [%]", 1)}
 # the changes a trial can be of: (sea floor as at the start, continental area as at the start)
 CHANGES = {"sea_floor": (True, False), "continental_area": (False, True), "both": (True, True)}
-# the continental area alone gets no verdict: done fully it would leave more land than the upper limit allows (question 448)
-VERDICTS = ("sea_floor", "both")
+# one verdict, on both changes together (question 451): a verdict on the sea floor alone would open the closed seeds for a change
+# that cannot meet the deciding rows, and the area alone would leave more land than the upper limit allows (question 448)
+VERDICTS = ("both",)
 
 
 class Tiles:
@@ -402,8 +404,9 @@ def named_when(path, change):
     return int(git("log", "-1", "--format=%at", f'-S"tried_change": "{change}"', "--", str(path)) or sys.exit(f"{path}: no commit names {change}"))
 
 
-def table(limits, names, verdict_run, named=None):
-    """`named`: when the tried change was committed; a function, asked once the baseline exists."""
+def table(limits, names, verdict_run, named=None, opened=None):
+    """`named`: when the tried change was committed; a function, asked once the baseline exists. `opened`: called in a verdict
+    when nothing refuses it any more and before the first number of a closed world is read."""
     seeds = [report(n)["seed"] for n in names]
     if len(set(seeds)) != len(seeds):
         sys.exit("a seed is given twice")
@@ -415,7 +418,9 @@ def table(limits, names, verdict_run, named=None):
     if limits.get("baseline") and not limits.get("tried_change"):
         sys.exit("the tried change has no name: write it into the limits' file (tried_change) and commit it before its worlds are made")
     if verdict_run and limits["tried_change"] not in VERDICTS:
-        sys.exit(f"no verdict on {limits['tried_change']} alone, it is information only (question 448); verdicts: {', then '.join(VERDICTS)}")
+        sys.exit(f"no verdict on {limits['tried_change']} alone, it is tried on known seeds only, as information (questions 448, 451); the verdict is for: {', '.join(VERDICTS)}")
+    if verdict_run and limits.get("verdict"):
+        sys.exit(f"the forty worlds were opened for the verdict on {limits['verdict']['opened']}; the closed seeds are not opened a second time (question 451)")
     if limits.get("baseline"):  # trials and verdict; a tripwire against naming it afterwards, not a proof (copied files are new)
         when = named(limits["tried_change"])
         old = [str(n) for n in names if begun(n) < when]
@@ -432,9 +437,13 @@ def table(limits, names, verdict_run, named=None):
                 sys.exit(f"{n}: no moment at {sorted(set(lacks))} Myr; nothing was read (generate with --history 2.5)")
     if closed and not verdict_run:
         sys.exit(f"seeds {closed} are closed until the verdict (--verdict)")
+    if not verdict_run and (other := sorted(set(seeds) - set(limits["trial"]["seeds"]))):
+        sys.exit(f"seeds {other} are not for trials; those are {limits['trial']['seeds']}")
     times = sorted({q for r in limits["rows"] for q in r["moments_myr"]})
     for n in names:
         right_kind(n, limits)
+    if verdict_run and opened:
+        opened()
     worlds = {s: read(n, times, limits["history_myr"]) for s, n in zip(seeds, names)}
     middles = middles_of(limits, worlds, verdict_run)
     lines, verdict = judge(limits, middles, None if verdict_run else f"a trial on the seeds {seeds}")
@@ -453,6 +462,20 @@ def table(limits, names, verdict_run, named=None):
             print("%-14s %3g Myr  " % (pathlib.Path(n).name, q) + "  ".join(f"{k} {w[q][k]:.{KEYS[k][1]}f}" for k in KEYS))
     return {"worlds": {str(n): {str(q): v for q, v in w.items()} for n, w in zip(names, worlds.values())}, "verdict": verdict,
             "tried_change": limits.get("tried_change"), "middles": {f"{k} {q:g}": v for (k, q), v in middles.items()}}
+
+
+def note_verdict(path, says=None):
+    """Writes into the limits' file that the closed worlds are opened (before the first is read), then what the verdict says.
+
+    The change's name has another key here than `tried_change`: `named_when` looks for that one in the file's history.
+    """
+    limits = limits_of(path)
+    v = limits.setdefault("verdict", {"opened": datetime.datetime.now().isoformat(timespec="seconds"), "of": limits["tried_change"], "says": "not finished"})
+    if says:
+        v["says"] = says
+    new = pathlib.Path(path).with_suffix(".new")
+    new.write_text(json.dumps(limits, indent=1) + "\n")
+    new.replace(path)
 
 
 def todays(limits, row, q):
@@ -797,7 +820,7 @@ def selftest(limits, earth, today):
         (d / "made.json").write_text(json.dumps({"first": s[0], "myr": limits["history_myr"], "settings": settings, "points": np.c_[la, lo_, share].tolist()}))
         (d / "made.py").write_text(STAND_IN)
         # as before the real baseline: else some refusals below come for another reason
-        limits = {**{k: v for k, v in limits.items() if k != "baseline"}, "rows": [{**k, "status": "decided"} for k in limits["rows"]], "tried_change": None}
+        limits = {**{k: v for k, v in limits.items() if k not in ("baseline", "verdict")}, "rows": [{**k, "status": "decided"} for k in limits["rows"]], "tried_change": None}
         (d / "program").write_text(f"#!/bin/sh\nexec '{sys.executable}' '{d}/made.py' \"$@\"\n")
         (d / "program").chmod(0o755)
         lf = d / "limits.json"
@@ -843,16 +866,18 @@ def selftest(limits, earth, today):
         refused("a verdict without the baseline", table, {**limits, "baseline": None}, worlds, True)
         refused("a verdict before the owner's yes", table, {**undecided, "baseline": made["baseline"], "tried_change": "both"}, worlds, True, lambda c: 0)
         refused("a verdict without the moment at 250 Myr", table, {**made, "tried_change": "both"}, worlds, True, lambda c: 0)
-        refused("worlds with other water", table, {**limits, "guard_seeds": [0], "worlds": {**limits["worlds"], "land_fraction": 0.25}}, worlds[:1], False)
+        refused("worlds with other water", table, {**limits, "guard_seeds": [0], "worlds": {**limits["worlds"], "land_fraction": 0.25}, "trial": {"seeds": s}}, worlds[:1], False)
         refused("a verdict without the name of the tried change", table, made, worlds, True)
-        made["tried_change"] = "sea_floor"
+        made["tried_change"] = "both"
         refused("worlds made before the change was named", table, made, worlds, True, lambda c: 4e9)
         refused("a verdict on the continental area alone", table, {**made, "tried_change": "continental_area"}, worlds, True, lambda c: 0)
-        known = {**made, "guard_seeds": [0], "verdict_seeds": [0]}
+        refused("a verdict on the sea floor alone", table, {**made, "tried_change": "sea_floor"}, worlds, True, lambda c: 0)
+        known = {**made, "guard_seeds": [0], "verdict_seeds": [0], "trial": {"seeds": s}}
+        refused("a trial on seeds that are not for trials", table, {**known, "trial": {"seeds": [1, 2, 3]}}, worlds[:1], False, lambda c: 0)
         with contextlib.redirect_stdout(io.StringIO()):
-            info = table({**known, "tried_change": "continental_area"}, worlds[:1], False, lambda c: 0)
-        print(f"  the continental area alone, as information: {info['verdict'][:40]}")
-        assert info["verdict"].startswith("no verdict: a trial")
+            info = [table({**known, "tried_change": c}, worlds[:1], False, lambda c: 0) for c in ("continental_area", "sea_floor")]
+        print(f"  each change alone, as information: {info[0]['verdict'][:40]}")
+        assert all(i["verdict"].startswith("no verdict: a trial") for i in info)
         refused("a trial on worlds made before the change was named", table, known, worlds[:1], False, lambda c: 4e9)
         refused("a trial without the name of the tried change", table, {**known, "tried_change": None}, worlds[:1], False)
         (d / "other.json").write_text(json.dumps({**limits, "tried_change": "the lowest"}))
@@ -869,8 +894,9 @@ def selftest(limits, earth, today):
                 np.save(w / "history/elevation.npy", np.array([z] * len(times), "f4"))
                 np.save(w / "history/continental.npy", np.array([c] * len(times), "u1"))
         said = io.StringIO()
+        lf.write_text(json.dumps(made, indent=1))
         with contextlib.redirect_stdout(said):
-            got = table(made, worlds, True, lambda c: 0)
+            got = table(made, worlds, True, lambda c: 0, lambda: note_verdict(lf))
         print("  | " + said.getvalue().split("plates_s")[0].strip().replace("\n", "\n  | "))
         w = list(got["worlds"].values())
         last = f"{limits['history_myr']:g}"
@@ -880,6 +906,11 @@ def selftest(limits, earth, today):
             assert got["middles"][f"{r['key']} {last}"] == (all_ if r["kind"] == "guard" else ten)[r["key"]], r["key"]
         assert ten["land"] != all_["land"] and ten["width_top_tenth"] != all_["width_top_tenth"]
         assert got["verdict"].startswith("NOT PASSED"), got["verdict"]
+        assert limits_of(lf)["verdict"]["says"] == "not finished"
+        refused("a second verdict, the first one cut off", table, limits_of(lf), worlds, True, lambda c: 0)
+        note_verdict(lf, got["verdict"])
+        assert limits_of(lf)["verdict"]["says"] == got["verdict"] and lf.read_text().count('"tried_change"') == 1
+        refused("a second verdict", table, limits_of(lf), worlds, True, lambda c: 0)
 
     def same(got, key, want):
         d = KEYS[key][1]
@@ -923,7 +954,10 @@ def main():
         q.add_argument("--limits", default=LIMITS)
     o = p.parse_args()
     if o.what == "table":
-        d = table(limits_of(o.limits), o.worlds, o.verdict, lambda c: named_when(o.limits, c))
+        d = table(limits_of(o.limits), o.worlds, o.verdict, lambda c: named_when(o.limits, c), lambda: note_verdict(o.limits))
+        if o.verdict:
+            note_verdict(o.limits, d["verdict"])
+            print(f"the verdict is written into {o.limits}: commit it")
         if o.json:
             pathlib.Path(o.json).write_text(json.dumps(d, indent=1))
     elif o.what == "baseline":

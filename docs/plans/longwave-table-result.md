@@ -94,3 +94,35 @@ A new try is a **new line**: a new plan, its own rule written before its numbers
 3. More columns between 1 and 7 hPa, line by line, before a vapour law is claimed there.
 4. Tests on made-up air down to the coldest and thinnest air the table is meant for, against line by line and not only against the published table, which has errors of its own.
 5. The unseen columns are still sealed. The columns used here have been read in all three steps and can only serve as practice.
+
+## 9. The side piece of 31 December: the full table with vapour put back aloft. Ended, not passed
+**In plain words.** The published table works well over the moist Earth but forgets most of the vapour high up. We put it back by a simple law, without taking the gases apart, and first tried it on invented air.
+In very warm, thin air the law gave far too much. The rule written beforehand says that is a miss. No known column was read with it, nothing went into the model, and it ended there (questions 453 and 454).
+
+**What was tried.** Stage B's table with two changes. In the 10 bands that lose vapour above 99 hPa, what vapour adds to the mixture just below was carried on upwards, with a constant slope for each term. The false rest of empty air was taken out.
+**Judged** line by line on 180 invented columns; 100 more, like Earth's air, were compared with stage B. Form, limits and draw were fixed before any number.
+
+**Met:** all exact tests, among them no heat from empty air and no step at 99 hPa. Of 50 further numbers 46.
+- In hot, wet air the error in what the vapour aloft does to outgoing heat was halved, 1.11 to 0.56 W/m2.
+- In Earth-like air the heat at the ground hardly moved: 0.03 W/m2 at most, limits 0.36 to 1.10.
+
+**Missed:**
+| air | quantity | here | limit | stage B |
+|---|---|---|---|---|
+| warm aloft | heating high up (below sigma 0.05), largest error, K/day | **58.9** | 10.8 | 13.1 |
+| warm aloft | effect of the vapour aloft on outgoing heat, rms error, W/m2 | **1.51** | 1.21 (a fifth of the effect) | 0.42 |
+| warm aloft | the same | **1.51** | 0.21 (half of stage B's error) | 0.42 |
+| hot and wet | the same | **0.559** | 0.556 (half of stage B's error) | 1.11 |
+
+**Cause, as far as shown.** The constant slope is wrong high up. Where the table has vapour of its own aloft, the same law is right within about a quarter down to 9 hPa and up to three times too strong at 0.4 hPa. The largest heating error lies above 1 hPa.
+**Not shown:** all of it. The thermal width of the lines, put in with textbook numbers, takes away only a part (58.9 to 21.8, 1.51 to 0.93). For the excess at wavenumbers above 1080 cm-1 no cause was found.
+The one repair allowed was not used: no change tried met the limits even on the air it was looked for on.
+
+**A fault of the rule, seen only afterwards:** "half of stage B's error" was almost out of reach. The bands below 630 cm-1, which the form doesn't touch, alone use up the whole limit in both groups. It was not changed after the fact.
+The verdict doesn't hang on it: the first two misses in the table have other limits.
+
+**What the hand-over can say**
+- On practice columns, never on unseen ones, the full published table with the newer continuum is good for the moist Earth. It is 4 to 6 times too slow at T42 to be used as it is (estimate, `longwave-unshrunk-cost.md`).
+- Planets with much vapour high up need vapour data above about 100 hPa. The published table lacks them in 10 of its 16 bands, and a law carried on from below doesn't replace them.
+
+**What a later attempt needs first:** the vapour aloft computed line by line, over the temperatures and pressures the planets have, instead of a law carried on. Then its own rule, with limits checked against what the untouched bands already use up. And the owner's word.

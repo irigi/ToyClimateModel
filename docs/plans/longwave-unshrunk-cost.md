@@ -93,3 +93,27 @@ If any of 1 to 3 fails, the line ends there. Shrinking stage B's own form withou
 ## 8. Both sides
 **For:** the best heat radiation measured in this project on moist Earth air. No shrinking, which is where accuracy could be lost. Its two failures have known causes. At T21 it is affordable for single runs, and could serve as a yardstick for a cheaper form.
 **Against:** 4 to 6 times slower at T42, on top of a target of 30 minutes a year already missed. The needed form is untested, and both changes it needs touch the way gases are added. Practice columns are worn out. It would throw away the running tuning. Table and judge come from one family of data, so meeting the rows is not an independent proof.
+
+## 9. Working with a slow, accurate radiation: general notes, tied to no form
+*Added 31 December, after the vapour aloft was tried and missed (`longwave-table-result.md`, section 9). For any later radiation some 4 to 5 times slower. All hours are estimates: T21, 4 threads, 0.4 h a year today, 1.4 to 1.9 h with 128 terms.*
+
+**In plain words.** A slow model answers slowly, so mistakes are found late. Three habits keep the loop short: coarse grid first, save where the climate doesn't change, and let the light radiation do the waiting.
+
+1. **Planets at T21 first.** They need no tuning, and a year costs 1.4 to 1.9 h instead of 7 to 10 at T42. **Earth is tuned once and late,** when the radiation is final; each tuning would cost 11 to 15 days of the machine.
+2. **The three savings,** as shares of the added time: cloud effect not split 17 % (climate unchanged); a faster exponential 17 % (rounding only, to be shown); radiation every 2nd step about half (**undecided, not allowed today**). The shares overlap and don't simply add up.
+3. **Settle with today's radiation, then switch** to the accurate one for the last years:
+
+| case (T21) | all years accurate | settled light, then 10 years left out + 10 read | saved |
+|---|---|---|---|
+| item 7, 23.5° (settles in 80 years) | 126-171 h | 60-70 h | about 55 % |
+| item 7, 54° (30 years) | 56-76 h | 40-50 h | about 30 % |
+| item 7, 60° and 90° (20 years) | 42-57 h each | 36-46 h | about 15-20 % |
+| Hab 1; item 7 at 0° | never seen settled | not known | not known |
+| Ben 1 (1 year left out, 10 read) | – | – | nothing |
+| item 5 (runs until frozen or open) | – | **not used** | the radiation itself decides how it ends |
+
+**Guards**
+- **After the switch at least the first year is left out, longer where ground or ocean need it.** The 50 m ocean of item 7 needs 3 to 7 years to follow a change by two thirds (its heat content against 1 to 2 W/m² per degree), so ten years are left out above, not one.
+- **How it is known:** not by the estimate but by the rule for "settled" (SPEC.md 9.5.2): trend below 0.02 K a year and balance within 0.3 W/m² over the years read. If that is missed, the run isn't settled, whatever was left out.
+- **Ice, or two possible states:** the light radiation may choose the wrong one, and the switch then keeps it. Such cases, item 7 among them, need one check from a fresh start with the accurate radiation. That check costs a full run and can use up the saving of a single case.
+- **The start state is named in every table:** which radiation settled it, how many years, how many were left out after the switch.
