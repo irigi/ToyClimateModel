@@ -3,11 +3,12 @@
 winner's T21 Earth (docs/plans/earth-tuning.md, sections 5 and 6, branch tuning-plan). Smoothing 2.4 h on both grids (question 441).
 
     P=/home/blue-whale/Projects/ToyClimateModel/.venv/bin/python
-    $P tools/tuning_rounds.py plan r1 SCREEN.json READING.txt     # one lane for each pick of the screen; READING: output of tuning_limits.py t42
-    $P tools/tuning_rounds.py plan r2 SCREEN.json READING.txt     # the same for round 2 (at most two)
+    $P tools/tuning_rounds.py plan r1 SCREEN.json    # one lane for each pick of the screen
+    $P tools/tuning_rounds.py plan r2 SCREEN.json    # the same for round 2 (at most two)
     $P tools/tuning_rounds.py plan more LANE|start                # winner (a lane of r1 or r2) and start: 3 more years, winner at T21
     TUNING_SET=r1 bash cases/bench/tuning/run.sh start            # then; also status, stop
 
+Before a round `plan` has tools/tuning_limits.py judge the start run's three years; without "HOLDS" there is no round.
 `plan` writes out/tuning/SET/{lanes.json, run.sha256}, copies the program and the restarts and makes every case once; it starts nothing and
 never overwrites. The run script asks this tool for `lanes`, `case` and `after` with TUNING_SET in the environment; `after` also checks the
 constants the model says it used. All restarts are only read. A case differs from the start run's in the five constants and the dates alone.
@@ -18,6 +19,7 @@ import os
 import pathlib
 import re
 import shutil
+import subprocess
 import sys
 import tomllib
 
@@ -51,22 +53,50 @@ def lanes(name):
     return d
 
 
-def candidates(name, screen, reading):
+def finished(folder, years):
+    """Stops unless the run script marked every one of these years as whole."""
+    for y in years:
+        f = pathlib.Path(folder) / f"y{y}.done"
+        if not f.is_file() or f.read_text().strip() != "0":
+            raise SystemExit(f"{f}: year {y} is not finished, or not as planned")
+
+
+def holds():
+    """The start run by its own limits, asked of the tool itself: a saved text does not say of which run it is."""
+    y = [str(START / f"t42_2p4h/y{i}") for i in (12, 13, 14)]
+    r = subprocess.run([sys.executable, "tools/tuning_limits.py", "t42", *y, "--score", str(START / "start_2p4h.json")], cwd=ROOT, capture_output=True, text=True)
+    print(r.stdout, r.stderr, sep="", end="")
+    if r.returncode or r.stdout.strip().splitlines()[-1:] != [HOLDS]:
+        raise SystemExit("the start run does not hold its limits: no round")
+
+
+def candidates(name, screen):
     """{lane: ...} of the screen's picks. Refused unless the start run held and the screen is the one of the plan."""
-    if pathlib.Path(reading).read_text().strip().splitlines()[-1] != HOLDS:
-        raise SystemExit(f"{reading} does not end with \"{HOLDS}\": no round")
     s = json.loads(pathlib.Path(screen).read_text())
     first = json.loads((START / "start_2p4h.json").read_text())["run"]
     if s["exe_sha256"] != SCREEN or s["seed"] != SEED or len(s["sets"]) != 1041 or len(s["steps"]) != 37:
         raise SystemExit(f"{screen} is not the screen of the plan")
     if (s["run"], s["start"]) != (first, None) if name == "r1" else s["start"] != first:
         raise SystemExit(f"{screen} screened {s['run']} against {s['start']}, not the start run {first}")
-    if name == "r2" and not any(pathlib.Path(s["run"]).is_relative_to(out("r1") / k) for k in json.loads((out("r1") / "lanes.json").read_text())):
-        raise SystemExit(f"{screen} screened {s['run']}, no candidate of round 1")
-    picks = [n for n, _ in s["picks"]][: {"r1": 3, "r2": 2}[name]]
-    if not picks:
-        raise SystemExit("the screen has no allowed set: stop and ask (plan, section 5)")
+    old = {}
+    if name == "r2":
+        old = {k: v["knobs"] for k, v in json.loads((out("r1") / "lanes.json").read_text()).items()}
+        of = json.loads((pathlib.Path(s["run"]) / "meta.json").read_text()).get("joined_from")
+        if of not in [[str(out("r1") / k / f"y{y}") for y in (16, 17)] for k in old]:
+            raise SystemExit(f"{screen} screened {s['run']}, made of {of}: not the two read years of a candidate of round 1")
+    finished(START / "t42_2p4h", (12, 13, 14))
+    holds()
     by = {e["name"]: e["knobs"] for e in s["sets"]}
+    picks = []
+    for n, _ in s["picks"]:
+        same = [k for k, v in old.items() if v == {q: by[n][q] for q in TURNED}]
+        if same:  # both rounds draw the same 1024 sets and start from the same restart: the run would only be repeated
+            print(f"{n} was run already as {same[0]}: left out")
+        else:
+            picks.append(n)
+    picks = picks[: {"r1": 3, "r2": 2}[name]]
+    if not picks:
+        raise SystemExit("no allowed set that was not run already: stop and ask (plan, section 5)")
     held = {k: v for k, v in by["own"].items() if k not in TURNED}
     if any(by[n][k] != v for n in picks for k, v in held.items()):
         raise SystemExit("a pick changes a constant that is held")
@@ -75,8 +105,11 @@ def candidates(name, screen, reading):
 
 def more(winner):
     """Years 4 to 6 of the start run and of the winner, and the winner's T21 Earth of 1 + 5 years."""
+    finished(START / "t42_2p4h", (12, 13, 14))
     d = {"start_more": lane(T42, START / "t42_2p4h/y14/restart", 14, 3, False, 4, None)}
     if winner != "start":
+        finished(out(winner[:2]) / winner, (15, 16, 17))
+        finished(START / "t21_2p4h", range(13, 19))
         w = json.loads((out(winner[:2]) / "lanes.json").read_text())[winner]
         d["win_more"] = lane(T42, out(winner[:2]) / winner / "y17/restart", 17, 3, False, 4, w["knobs"])
         d["win_t21"] = lane(T21, START / "t21_2p4h/state", 12, 6, True, 1, w["knobs"])
@@ -117,6 +150,14 @@ def plan(name, make):
     for v in d.values():
         if not (pathlib.Path(v["restart"]) / "restart.json").is_file():
             raise SystemExit(f"no restart in {v['restart']}")
+    try:
+        fill(name, o, d)
+    except BaseException:  # also a full disk or Ctrl-C: no half-made set, which would block the next plan
+        shutil.rmtree(o, ignore_errors=True)
+        raise
+
+
+def fill(name, o, d):
     (o / "bin").mkdir(parents=True)
     (o / "lanes.json").write_text(json.dumps(d, indent=1))
     shutil.copy2(START / "bin/toyclim_0e78bc8", o / "bin")
@@ -140,7 +181,7 @@ def plan(name, make):
 
 if __name__ == "__main__":
     a, name = sys.argv[1:], os.environ.get("TUNING_SET", "")
-    if a[:1] == ["plan"] and len(a) == 4 and a[1] in ("r1", "r2"):
+    if a[:1] == ["plan"] and len(a) == 3 and a[1] in ("r1", "r2"):
         plan(a[1], lambda: candidates(*a[1:]))
     elif a[:2] == ["plan", "more"] and len(a) == 3:
         plan("more", lambda: more(a[2]))

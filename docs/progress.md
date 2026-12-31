@@ -14781,3 +14781,13 @@ Without `--fine` nothing changes. Worlds made before can be made again with one 
 - **Not known:** whether smoothing, step or energy repair makes the deserts wetter; they changed together.
 - **For the owner:** the fallback start run with 2.4 h and 15 min at T42 (*estimated* 5 to 5.5 h, plan 8 h), and T21 back to 2.4 h. If the fallback breaks a limit too, there is no tuning.
 - Tables, maps and their description: `docs/plans/earth-tuning-start-reading.md`. New tool, pictures only: `tools/tuning_start_maps.py`.
+
+## 2026-12-31 (earth-tuning) — Ready for after the start run with 2.4 h; nothing started (question 441; branch `tuning-rounds`)
+
+**In plain words:** the tuning goes on with 2.4 h smoothing on both grids, if the run now computing keeps its limits. The commands, start states and scripts for the steps after it are ready. No result of that run was opened, no constant was changed.
+
+- **New:** `tools/tuning_rounds.py` makes the runs of the candidates and the later years of winner and start from the screen's choice; `cases/bench/tuning/run.sh` runs them with `TUNING_SET=r1`, `r2` or `more` (without it as before). Commands, threads and hours: `docs/plans/earth-tuning-after-start.md`.
+- **T21 with 2.4 h:** computed already (`t21_2p4h`, years 13 to 18); nothing more is needed for the start state.
+- **Rehearsal of the screen's check on the 12 h run:** passed, albedo −0.0005 (limit 0.005), clouds' sunlight −0.43 and heat −0.51 W/m² (limit 2). It does not count for the 2.4 h run.
+- **Tried** with a stand-in for the model; code review (medium), five findings, all mended.
+- **If a limit breaks:** stop, no tuning.
