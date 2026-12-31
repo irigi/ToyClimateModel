@@ -88,15 +88,14 @@ def candidates(name, screen):
     holds()
     by = {e["name"]: e["knobs"] for e in s["sets"]}
     picks = []
-    for n, _ in s["picks"]:
+    for n, _ in s["picks"][: {"r1": 3, "r2": 2}[name]]:  # cut first: no other set takes the place of one left out (question 445)
         same = [k for k, v in old.items() if v == {q: by[n][q] for q in TURNED}]
         if same:  # both rounds draw the same 1024 sets and start from the same restart: the run would only be repeated
-            print(f"{n} was run already as {same[0]}: left out")
+            print(f"LEFT OUT: {n} was run already in round 1 as {same[0]}; its result there stands, no other set takes its place")
         else:
             picks.append(n)
-    picks = picks[: {"r1": 3, "r2": 2}[name]]
     if not picks:
-        raise SystemExit("no allowed set that was not run already: stop and ask (plan, section 5)")
+        raise SystemExit("no allowed set, or all of them were run already in round 1: stop and ask (plan, section 5)")
     held = {k: v for k, v in by["own"].items() if k not in TURNED}
     if any(by[n][k] != v for n in picks for k, v in held.items()):
         raise SystemExit("a pick changes a constant that is held")

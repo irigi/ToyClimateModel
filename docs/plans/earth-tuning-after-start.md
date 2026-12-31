@@ -22,7 +22,7 @@ Plan: `docs/plans/earth-tuning.md` on branch `tuning-plan`, unchanged. Decision 
     TUNING_SET=r1 nohup bash cases/bench/tuning/run.sh start > out/tuning/r1/start.log 2>&1 &
 
 `plan` asks the limits tool once more whether the start run holds, and refuses without that. Read like step 1, each candidate with the same limits. Round 2 only if needed: the screen on the nearest candidate's joined years with `--start` (the score of the start run), then `plan r2`.
-*To be confirmed by the coordinator:* round 2 draws the same 1024 sets (one seed) and starts from the same restart, so a set that was run in round 1 would only be repeated. The tool leaves such a pick out and says so.
+**Sets that round 1 already ran are left out of round 2** (question 445): both rounds draw the same 1024 sets (one seed) and start from the same restart, so the run would only be repeated. No other set takes the place. `plan r2` prints which were left out; the report of the round names them and says that their result of round 1 stands.
 
 **4. Winner and start, three more years each, and the winner's T21 Earth** (4 + 4 + 1 threads)
 
@@ -46,7 +46,7 @@ Plan: `docs/plans/earth-tuning.md` on branch `tuning-plan`, unchanged. Decision 
 | 400/800 ppm pair | 8 | 14 |
 
 About 60 h without round 2 and the planet runs. With the start run's end at about 12:50 on 31 December and no waiting: screen by about 14:00, round 1 done between 20:30 and 22:00, winner and start on 1 January in the morning, all of it on 3 January at the earliest; with the readings and the waiting between the steps more likely 4 January.
-**One thing to settle before the coupled run:** the plan sets the planet runs (10 h, 4 threads) beside it; that makes 12 threads and leaves none for the other lines.
+**The short planet runs go beside the coupled run** (question 445): 8 + 4 = 12 threads, nothing is left for the other lines. The coordinator is told a day before the coupled run starts.
 
 ## Tried
 - `tools/tuning_rounds.py` and the run script with a stand-in for the model, in a copy of the folder: plan, refusals (start run did not hold, another screen, no plan), stop and go on, a changed constant, a changed checksum, all three sets. A candidate's case differs from the start run's in the five constants and the dates alone; the tool refuses anything else.
