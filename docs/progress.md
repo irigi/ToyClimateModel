@@ -14792,3 +14792,14 @@ Without `--fine` nothing changes. Worlds made before can be made again with one 
 - **Question 445:** round 2 leaves out sets that round 1 already ran, puts no other in their place and names them; the short planet runs go beside the coupled run (12 threads), announced a day before.
 - **Tried** with a stand-in for the model; code review (medium), five findings, all mended.
 - **If a limit breaks:** stop, no tuning.
+
+## 2026-12-31 (earth-tuning) — The start run with 2.4 h read once: two limits broken, the tuning stops (branch `tuning-rounds`)
+
+**In plain words:** the second start run, with today's smoothing, does not hold its limits either. One stability number was too high for two days at the very start, and the air over the deserts is a hair too moist. The plan says: stop, no tuning. No constant was changed and no search was begun.
+
+- **T42, 2.4 h, step 15 min (years 13, 14 read, 12 left out). Broken:** horizontal Courant number 0.858 (limit 0.8), 38 steps, all on days 2 and 3 of the left-out year, none above 1; humidity of the driest land on rainless days 0.348 (limit 0.347; years 0.357, 0.339).
+- **Met:** all others; driest land 203 mm/yr (limit 210; years 233, 173), 200 hPa 0.194, P4/P5 rows 17 of 19 as before, made energy −0.032 W/m².
+- **Score:** J 17.01, without cloud water 13.87 (12 h with 10 min: 15.63, 12.39). Net exact +2.60 W/m².
+- **To be known with it:** the limit 0.8 was fixed beside runs with a step of 10 min; earlier runs with 15 min had reached up to 0.799.
+- **Not run:** the check of the constants, the screen, any candidate. **For the owner:** what follows.
+- Table, maps and their description: `docs/plans/earth-tuning-start-reading.md`, second part. Steps: T42 2.4 h 15 min, T42 12 h 10 min, T21 20 min.

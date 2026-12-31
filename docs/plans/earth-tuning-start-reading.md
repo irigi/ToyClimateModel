@@ -93,3 +93,46 @@ J = 15.63 (years 15.07, 16.26); without cloud water 12.39 (11.87, 12.96). 3a wit
 *Whether 2.4 h will hold is not known.* 3a kept the driest land with 166 and 0.341, but without the energy repair; the humidity has little room (0.006).
 
 **Files (not in the repository):** `tcm-wt-screen/out/tuning/start/` (`start.json`, `joined/`, the runs); printed output of the three commands in `tcm-wt-tuning/out/reading-start/`.
+
+# The fallback start run read once: 2.4 h with a step of 15 min (2026-12-31, evening)
+
+**In plain words:** 2.4 h does not hold its limits either. Two are broken: on the second and third day of the run a very strong wind near Japan brought one stability number to 0.858 (at most 0.8), and the air over the deserts is slightly too moist on rainless days (0.348, at most 0.347). By the plan the tuning stops here. No constant was checked, screened or changed.
+
+T42, `t42_2p4h`, years 12 to 14 (12 left out, 13 and 14 read), each whole and ended with code 0; checksums as before the start; computing time 6465, 6625, 6870 s with 4 threads (the pause of the laptop not counted).
+
+| limit | measured | allowed | |
+|---|---|---|---|
+| **horizontal Courant number, any step** | **0.858, 38 steps above 0.8**, all in the left-out year; years 13, 14: 0.700, 0.704 | **0.8** | **BROKEN** |
+| vertical Courant number | 0.603 | 1 | met |
+| last three waves at 200 hPa / power law | 0.194 (years 0.193, 0.195) | 1.14 | met |
+| hook at 200 hPa | 0.44, none | none | met |
+| growth at 200 hPa | +1.2 ± 2.5 % a year | within 2.8 errors | met |
+| 850 hPa | 0.13, "neither" | not "piles up" | met |
+| skin temperature | 186.9 to 334.4 K | 180.7 to 340.1 | met |
+| air temperature | 162.4 to 318.1 K | 158.1 to 323.4 | met |
+| not finite, model stop | none | none | met |
+| made energy | −0.032 W/m² | ±0.10 | met |
+| smoothing's own share | +0.0001 W/m² | 0.01 | met |
+| P4/P5 rows | none lost, 17 of 19 | none lost | met |
+| driest land, rain | 203 mm/yr (years 233, 173) | 210 | met |
+| **driest land, humidity on rainless days** | **0.3481** (years 0.357, 0.339) | **0.347** | **BROKEN** |
+
+**What is known about the two misses (measured; it does not change the verdict)**
+- *Courant number:* 0.858 came 1.2 days after the start (40° N, 155° E, about 190 hPa, wind 143 m/s); only days 2 and 3 are above 0.8, no later day is above 0.75. No step is above 1. The run stayed sound. Whether the new rain repair, switched on at the start, or the weather of the start state made it is not known; the run before it ended with 0.65 on its last day.
+- *Its limit:* 0.8 was fixed beside the long test's 0.535, which had a step of 10 min. Earlier T42 runs with 2.4 h and 15 min reached 0.68 to 0.80 (highest 0.799), so with this step little room was left from the beginning. That was not said when the limit was fixed.
+- *Humidity:* over by 0.001; the two years differ by 0.018. The rule has no margin for chance. 12 h missed the same row (0.349); 3a without the energy repair had 0.341.
+- *Rain of the driest land:* 203 against 232 with 12 h, but single years go from 173 to 261 over both runs: no difference between them is shown.
+
+**Score, for the record:** J 17.01 (16.62, 17.41), without cloud water 13.87; almost that of 3a (16.98, 13.90). 12 h with 10 min had 15.63: better by 1.38, more than either run's years differ (1.19, 0.79). Parts: E1 1.50, E2 1.96, E3 1.43, C 1.77, E5 0.23, E6 2.22, E7 0.88, E8 0. E4n 3.96, two regions at the cap (15–40° N 2.54, 15–40° S 3.96), the tropics just under it (1.97). Net exact +2.60, maps +2.83; split: clear-sky sunlight +2.25, clouds' sunlight −4.40, clear-sky heat +3.97, clouds' heat +0.03, incoming −0.04. Clouds' effect −49.8 / +25.8, cover 0.583, rain 3.02 mm/day.
+
+![rain, 2.4 h](../figures/tuning/start_rain_t42_2p4h.png)
+
+**Rain.** The same picture as with 12 h, with less excess over India and New Guinea: too wet over India, the Arabian Sea, Indochina and east Africa; too dry over the equatorial Indian Ocean, the Amazon and the Atlantic rain belt. Against 3a the change is patchy; less rain over Burma and the South China Sea, more over India, Pakistan, Iran and eastern Arabia, which is where the driest land gets wetter.
+
+![clouds, 2.4 h](../figures/tuning/start_clouds_t42_2p4h.png)
+
+**Clouds and temperature.** As with 12 h: clouds too bright over the western Pacific, the Arabian Sea and off Central America, missing off California, Peru and Namibia; cover too low around Antarctica; clear sky lets out too little heat over the tropical Pacific and the Arabian Sea; northern Canada and parts of Antarctica more than 8 K too warm. No ripples from the grid.
+
+**Next, by the plan:** "If that fails too: stop, no tuning." The check of the constants and the screen were not run. What follows is the owner's to decide.
+
+Steps of the runs: T42 2.4 h 15 min; T42 12 h 10 min; both T21 runs 20 min.

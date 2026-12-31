@@ -1,5 +1,7 @@
 # Earth tuning: what is ready after the start run with 2.4 h (2026-12-31)
 
+**Not used: the fallback run broke two limits on 31 December (`earth-tuning-start-reading.md`, second part). By the plan: stop, no tuning.**
+
 Plan: `docs/plans/earth-tuning.md` on branch `tuning-plan`, unchanged. Decision (question 441): 2.4 h smoothing on both grids, provided the fallback run holds its limits. **If a limit breaks: stop, no tuning; nothing below is used.** Written before any result of that run was opened. Nothing here has been started.
 
 `P=/home/blue-whale/Projects/ToyClimateModel/.venv/bin/python`; steps 1 and 2 in the folder `tcm-wt-screen`, `S=out/tuning/start`; steps 3 to 5 in `tcm-wt-tuning`.
