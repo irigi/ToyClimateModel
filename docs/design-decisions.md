@@ -200,6 +200,6 @@ tests are at the tag `munk-record-2026-12-14`, not in the tree.**
   the volumes held below the highest tile (`remap --centres --plains --height --below-tops`; `--fine-form plains`). The form above stays as `--fine-form centres`.
 - **The new form did not pass its rule either.** Of 27 rows 1 to 6 are missed per world on nine worlds (14 to 17 before, three worlds). Missed: highest 1 % on six
   (up to 7 % too low; on four of them it was met before), lowest 1 % on five, teeth on five, notches on two, own outlines on land on four, spectrum at the cell size on
-  land on four and at sea on two, middle land slope on three. High plateaus are too smooth. The false-relief row is met by construction. No limit was moved.
+  land on four and at sea on two, middle land slope on three. High plateaus are too smooth, and coasts fall off to deep water more steeply than before. The false-relief row is met by construction. No limit was moved.
   Numbers: `docs/plans/p10-g2-relief.md`, section 8j, "Decided".
 - The shelf (section 8k there) is not built with it; it comes with the plate rules.

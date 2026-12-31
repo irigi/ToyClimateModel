@@ -61,8 +61,8 @@ drawn on a low of the model in the Bay of Bengal (track 67 of the run in the vie
 from a 500-million-year history of moving plates, then run for 30 days at T21 (2 threads, 269 s, no abort; progress
 entry 2026-12-18 (7)). The blocky edges are the cells of the plate model; with <code>--fine</code> the command
 adds fine relief and erosion. It did not pass its own rule. Known to be wrong with <code>--fine</code>: on six of nine test
-worlds the highest land is lower than the rule allows, by up to 7 %; high plateaus are too smooth, coasts a little too toothed,
-and there are no shelves. Some lakes and islands of one plate cell are lost. Relief made by the generator's rules; no invented detail from the viewer.</td>
+worlds the highest land is lower than the rule allows, by up to 7 %; high plateaus are too smooth, coasts a little too toothed and
+steeper to deep water than before, and there are no shelves. Some lakes and islands of one plate cell are lost. Relief made by the generator's rules; no invented detail from the viewer.</td>
 <td><b>A painted world.</b> Made by <code>toyclim world paint</code> from a grey sketch and two ridge lines
 (<a href="docs/examples/world_paint/sketch.toml"><code>docs/examples/world_paint/sketch.toml</code></a>). The relief between the painted
 coasts is filled in from Earth's statistics. It ran 30 days at T21 (2 threads, 421 s, no abort). Relief made by the

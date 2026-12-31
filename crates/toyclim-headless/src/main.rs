@@ -245,7 +245,7 @@ enum WorldCmd {
         /// --height --below-tops`), in place of the map of the history's 235 km cells, which stays as
         /// heightmap_cells.npy (about 40 s more). It did not pass its rule. Known to be wrong: on six of nine test worlds
         /// the highest land is lower than the rule allows, by up to 7 %, on four of them it was not before; high plateaus
-        /// are too smooth, coasts a little too toothed, there are no shelves. Some lakes and islands of one cell are lost.
+        /// are too smooth, coasts a little too toothed and steeper to deep water than before, there are no shelves. Some lakes and islands of one cell are lost.
         #[arg(long)]
         fine: bool,
         /// How --fine is made: "plains" (the plate cells' outlines do not show, plains and ranges as rough as Earth's), or

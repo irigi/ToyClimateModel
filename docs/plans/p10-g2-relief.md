@@ -1305,7 +1305,7 @@ The new form is for a history of level 5 and the map of 0.25°, the ones its law
 | land slope 50 % (0.00219) | 2: 0.00174; 3: 0.00180; 405: 0.00157 |
 
 Rows missed per seed (1, 2, 3, 401 to 406): 4, 5, 6, 2, 1, 4, 2, 4, 3; round three on seeds 1 to 3: 14, 17, 15.
-**Not rows, but wrong too:** high plateaus are too smooth beside Tibet. The false-relief row is met almost by construction and says little about the form. No shelves.
+**Not rows, but wrong too:** high plateaus are too smooth beside Tibet. The coast falls off more steeply than in round three: drop across 28 km in the middle 819 to 1011 m against 425 to 654 (Earth 87), and the shallow sea is 0.5 to 0.9 % of the globe against 0.9 to 1.4 (Earth 5.4; section 8k). The false-relief row is met almost by construction and says little about the form. No shelves.
 **Not built here:** the shelf (8k) comes with the plate rules. Sediment on thinned crust would be a third change of the plate rules and is not allowed by this decision.
 
 Seeds 1 to 3, judged:

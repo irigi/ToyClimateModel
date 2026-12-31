@@ -214,6 +214,17 @@ pub enum Steps {
     Abc,
 }
 
+/// The name of a form from the cell centres for `remap.json`, and where its verdict stands (`docs/plans/p10-g2-relief.md`).
+fn form_said(c: &centres::CentreSettings) -> &'static str {
+    match (c.plains.is_some(), c.height.is_some(), c.below_tops) {
+        (true, true, true) => "sections 8i and 8j together (question 435; not passed: section 8j)",
+        (false, false, false) if !c.near_sea => {
+            "round three (questions 413 to 416; not passed: section 8f)"
+        }
+        _ => "a trial from the cell centres (sections 8g to 8j; the settings say which)",
+    }
+}
+
 /// The remap on a world folder: read `<dir>/moment.csv` (or `moment_<t>.csv` with `moment`), run the
 /// steps, write `<dir>/relief/raster.npy`, `cell.npy` (the history's cell of each pixel) and, with step b, `<dir>/relief/detail.npy` (float32, row 0
 /// north, column 0 at 0° E, metres above the moment's sea level), and `<dir>/relief/remap.json` (the
@@ -289,15 +300,18 @@ pub fn remap_world(
                      "wall_s": wall_a, "report": r.report},
     });
     if let Some(c) = &r.centres {
-        json["a_raster"]["what"] =
-            "round three (questions 413 to 416; not passed): values at the cell centres, shifted, noise on the distances; the world's totals held, no means put back".into();
+        json["a_raster"]["what"] = format!(
+            "{}: values at the cell centres, shifted, noise on the distances; the world's totals held, no means put back",
+            form_said(&c.settings)
+        )
+        .into();
         json["a_raster"]["centres"] = serde_json::to_value(c).map_err(|e| e.to_string())?;
         json["a_raster"]["totals"] = serde_json::to_value(r.totals).map_err(|e| e.to_string())?;
         if let Some(b) = r.totals.and_then(|t| t.beside) {
             json["a_raster"]["volumes_form"] = if b.sea {
-                "held below the highest and above the deepest tile beside (trial, section 8j)"
+                "held below the highest and above the deepest tile beside (section 8j)"
             } else {
-                "a world without sea: only the sum of the heights is held (trial, section 8j)"
+                "a world without sea: only the sum of the heights is held (section 8j)"
             }
             .into();
         }

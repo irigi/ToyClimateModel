@@ -37,7 +37,7 @@ pub const NLAT: usize = 720;
 /// What is known to be wrong with the form `plains` (nine worlds: seeds 1 to 3 and 401 to 406).
 pub const KNOWN: &str = "On six of nine test worlds the highest land is lower than the rule allows, by up to 7 %, and on \
                          four of them the older form met that limit. High plateaus are too smooth. Coasts are a little too \
-                         toothed on five worlds. There are no shelves. Some lakes and islands of one cell are lost.";
+                         toothed on five worlds, and fall off to deep water more steeply than before. There are no shelves. Some lakes and islands of one cell are lost.";
 /// The same for the form `centres` (seeds 1 to 3 against the form `cells`).
 pub const KNOWN_CENTRES: &str =
     "On two of three test worlds the highest land is 400 to 580 m too low, and plateaus are raised \
@@ -86,17 +86,19 @@ impl Form {
         }
     }
 
-    /// What is known to be wrong, and where the rule it did not pass stands; None: never judged.
-    fn known(self) -> Option<(&'static str, &'static str)> {
+    /// What is known to be wrong, where the rule it did not pass stands, and how the water is kept; None: never judged.
+    fn known(self) -> Option<[&'static str; 3]> {
         match self {
-            Form::Plains => Some((
+            Form::Plains => Some([
                 KNOWN,
                 "not passed (2026-12-31): docs/plans/p10-g2-relief.md, section 8j",
-            )),
-            Form::Centres => Some((
+                "step d: the water keeps its volume between the sea level and the deepest tile beside, not by a new sea level; no shelves",
+            ]),
+            Form::Centres => Some([
                 KNOWN_CENTRES,
                 "not passed (2026-12-30): docs/plans/p10-g2-relief.md, section 8f, round three",
-            )),
+                "step d: the water keeps its volume by a factor on all depths, not by a new sea level; no shelves",
+            ]),
             Form::Cells => None,
         }
     }
@@ -182,11 +184,10 @@ pub fn refine_world(
         "steps": "relief/remap.json",
         "level": remap["level"],
     });
-    if let Some((wrong, rule)) = form.known() {
+    if let Some([wrong, rule, missing]) = form.known() {
         json["fine"]["known_wrong"] = wrong.into();
         json["fine"]["pass_rule"] = rule.into();
-        json["fine"]["missing"] =
-            "step d: the water keeps its volume by a factor on all depths, not by a new sea level; no shelves".into();
+        json["fine"]["missing"] = missing.into();
     }
     if let Some(t) = warning {
         json["fine"]["warning"] = t.into();
@@ -346,6 +347,15 @@ mod tests {
         assert!(a > 0.1 && (a - b).abs() < 0.05, "{a} {b}");
         assert_eq!(j["fine"]["form"], form.name());
         assert_eq!(j["fine"]["known_wrong"].is_string(), form != Form::Cells);
+        let j: serde_json::Value =
+            serde_json::from_slice(&read(fine.dir.join("relief/remap.json"))).unwrap();
+        let what = j["a_raster"]["what"].as_str().unwrap();
+        let section = match form {
+            Form::Plains => "section 8j)",
+            Form::Centres => "section 8f)",
+            Form::Cells => "Tobler",
+        };
+        assert!(what.contains(section), "{what}");
         // the remap of the finished world with the form's settings, written out here, gives the same map
         // (that `world remap`'s keys give these settings is a test of the command line)
         let made = read(fine.heightmap.clone());
