@@ -164,12 +164,12 @@ P(u ≥ 20 m/s) = 0.00 upstream, 0.06 at the summit, 0.36 in the lee (figure
 - `grid::LatLonRegridder` (default 2·N_lon × N_lon, linear in latitude).
 - `toyclim-godot`: `ClimateModel` node wrapping the runner (API table in
   `docs/godot-integration.md`), `get_field_image` returns a FORMAT_RF `Image`.
-- Owner uses a custom **double-precision Godot 4.3** (read from irigi/SpaceTrains: built with
-  `scons precision=double`, editor at `~/.local/bin/godot4`; SpaceTrains talks to it through
+- Owner uses a custom **double-precision Godot 4.3** (read from another project that uses the same build: made with
+  `scons precision=double`, editor at `~/.local/bin/godot4`; that project talks to it through
   a file bridge, not gdext). gdext 0.5 refuses `double-precision` with the bundled API JSON
   (godot#86346) → feature `double` = `api-custom-json` + `double-precision`; default
-  features build against stock 4.3 for CI. irigi/TheLongRun was not accessible from this
-  session (no GitHub access), so only SpaceTrains was used as reference.
+  features build against stock 4.3 for CI. A second project was not accessible from this
+  session (no GitHub access), so only the first one was used as reference.
 - `godot/shaders/field_globe.gdshader`: untested sketch.
 
 **Not done (laptop)**: anything that needs a Godot binary.
@@ -424,14 +424,14 @@ LCL is located by bisection; one RK4 sub-step agrees with 32 to 0.001 K (8× che
 
 ## 2026-11-08 — M3 on the laptop: Godot integration and viewer (branch `m3-godot-integration`)
 
-First session on the owner's laptop (i7-11850H, 16 threads; other heavy jobs were running,
+First session on the laptop (i7-11850H, 16 threads; machine in use,
 so only light builds and short runs). Git: `main` created from the cloud branch and made the
 GitHub default; work now goes on one branch per segment, merged by PR.
 
 **Done**
 - Extension built against the owner's double-precision Godot 4.3 (API JSON dumped from
   that binary; gdext `api-custom-json` needs no libclang). Compiles with Rust 1.96.
-- `./run` finds Godot like SpaceTrains (`$GODOT4_BINARY`, `~/.local/bin/godot4`, PATH),
+- `./run` finds Godot in this order (`$GODOT4_BINARY`, `~/.local/bin/godot4`, PATH),
   dumps the API JSON once per binary (`target/godot-api/`), builds with `--features double`
   (or `--single`), copies the library to `godot/bin/` (both the editor, which is a "debug"
   build, and release builds load that file), then starts the viewer. `--build-only` too.

@@ -95,9 +95,9 @@ all vectors use gdext's `real`, so the same source compiles for both precisions.
 Godot changes the working directory to `godot/`; the wrapper resolves relative input paths
 in a case (heightmap) next to the config file and its parent folders.
 
-## Alternative: file bridge (SpaceTrains style)
+## Alternative: file bridge
 
-SpaceTrains runs its simulation as a separate process and exchanges JSON files with Godot.
+A simulation can also run as a separate process and exchange JSON files with Godot;
 toyclim can do the same without changing the core: a `toyclim bridge` subcommand would own a
 `ModelRunner`, write `snapshot.json` + `<field>.f32` + `snapshot.seq` (write-aside and
 rename) and poll a `command.json`. Not implemented; worth it only if the GDExtension route
