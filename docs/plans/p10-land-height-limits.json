@@ -1,26 +1,338 @@
 {
-  "what": "The pass rule for the land's height (docs/plans/p10-land-height-rule.md, section 3), read and judged by tools/p10_land_height.py: the middle of the worlds at each moment. The deciding and the printed rows are read on 'verdict_seeds', the guards on 'guard_seeds' (question 440), which hold the others; all of them are closed until the verdict. 'low' and 'high' are fixed limits, from Earth (row 9 low: the floor of question 439). 'from_today' names the sides that also get a limit from today's rules on the guards' seeds; the 'baseline' command of the tool writes them here as 'baseline'. 'low_from_expected' (question 446): that limit starts from the smaller of today's middle and the middle expected from the change that is tried, 'expected_land' in the baseline. 'tried_change' names it: sea_floor, continental_area or both; written here and committed before any world of a trial is made, never at the verdict; continental_area alone gets no verdict, only information (question 448). 'today' is the middle of the nine known worlds (seeds 1 to 3, 401 to 406; at 250 Myr seeds 1 to 3 only, the others kept no history). 'allowance': the guards together shall break by chance in one case in 'one_in'; the draw is asked for the number that 'drawn_one_in_for' gives for it, tried out with the tool's 'chance'; another 'one_in' needs its own number there. A row counts as settled when its status is 'decided'; before that neither the baseline nor a verdict runs. Decided by the owner on 2026-12-31 (questions 438 to 440). The baseline still needs the coordinator's word.",
-  "verdict_seeds": [411, 412, 413, 414, 415, 416, 417, 418, 419, 420],
-  "guard_seeds": [411, 412, 413, 414, 415, 416, 417, 418, 419, 420, 421, 422, 423, 424, 425, 426, 427, 428, 429, 430, 431, 432, 433, 434, 435, 436, 437, 438, 439, 440, 441, 442, 443, 444, 445, 446, 447, 448, 449, 450],
-  "history_myr": 500,
-  "worlds": {"level": 5, "myr": 500.0, "land_fraction": 0.3, "collision.radius_km": 6371.0},
-  "allowance": {"worlds": 40, "draws": 200000, "random_seed": 1, "one_in": 20, "drawn_one_in_for": {"20": 40}},
-  "tried_change": null,
-  "todays_rules": {
-    "crates/toyclim-terrain/src/plates": "a3ee57dd59dd03fd9ed2ee58c38e73c39940c447",
-    "crates/toyclim-terrain/src/generate.rs": "1cf88ddc8d887b74af0156feadda405cb31c01ae",
-    "crates/toyclim-terrain/src/elevation.rs": "1455414e63dd716508229228ee89a532516d77ef",
-    "crates/toyclim-terrain/src/grid.rs": "38f662ecea3bdc854104c55eededc1b6c4828bb8",
-    "crates/toyclim-terrain/src/ocean_ages.rs": "979fbff45041b8e0da060bd559f7161571655ce6"
+ "what": "The pass rule for the land's height (docs/plans/p10-land-height-rule.md, section 3), read and judged by tools/p10_land_height.py: the middle of the worlds at each moment. The deciding and the printed rows are read on 'verdict_seeds', the guards on 'guard_seeds' (question 440), which hold the others; all of them are closed until the verdict. 'low' and 'high' are fixed limits, from Earth (row 9 low: the floor of question 439). 'from_today' names the sides that also get a limit from today's rules on the guards' seeds; the 'baseline' command of the tool writes them here as 'baseline'. 'low_from_expected' (question 446): that limit starts from the smaller of today's middle and the middle expected from the change that is tried, 'expected_land' in the baseline. 'tried_change' names it: sea_floor, continental_area or both; written here and committed before any world of a trial is made, never at the verdict; continental_area alone gets no verdict, only information (question 448). 'today' is the middle of the nine known worlds (seeds 1 to 3, 401 to 406; at 250 Myr seeds 1 to 3 only, the others kept no history). 'allowance': the guards together shall break by chance in one case in 'one_in'; the draw is asked for the number that 'drawn_one_in_for' gives for it, tried out with the tool's 'chance'; another 'one_in' needs its own number there. A row counts as settled when its status is 'decided'; before that neither the baseline nor a verdict runs. Decided by the owner on 2026-12-31 (questions 438 to 440). The baseline still needs the coordinator's word.",
+ "verdict_seeds": [
+  411,
+  412,
+  413,
+  414,
+  415,
+  416,
+  417,
+  418,
+  419,
+  420
+ ],
+ "guard_seeds": [
+  411,
+  412,
+  413,
+  414,
+  415,
+  416,
+  417,
+  418,
+  419,
+  420,
+  421,
+  422,
+  423,
+  424,
+  425,
+  426,
+  427,
+  428,
+  429,
+  430,
+  431,
+  432,
+  433,
+  434,
+  435,
+  436,
+  437,
+  438,
+  439,
+  440,
+  441,
+  442,
+  443,
+  444,
+  445,
+  446,
+  447,
+  448,
+  449,
+  450
+ ],
+ "history_myr": 500,
+ "worlds": {
+  "level": 5,
+  "myr": 500.0,
+  "land_fraction": 0.3,
+  "collision.radius_km": 6371.0
+ },
+ "allowance": {
+  "worlds": 40,
+  "draws": 200000,
+  "random_seed": 1,
+  "one_in": 20,
+  "drawn_one_in_for": {
+   "20": 40
+  }
+ },
+ "tried_change": null,
+ "todays_rules": {
+  "crates/toyclim-terrain/src/plates": "a3ee57dd59dd03fd9ed2ee58c38e73c39940c447",
+  "crates/toyclim-terrain/src/generate.rs": "1cf88ddc8d887b74af0156feadda405cb31c01ae",
+  "crates/toyclim-terrain/src/elevation.rs": "1455414e63dd716508229228ee89a532516d77ef",
+  "crates/toyclim-terrain/src/grid.rs": "38f662ecea3bdc854104c55eededc1b6c4828bb8",
+  "crates/toyclim-terrain/src/ocean_ages.rs": "979fbff45041b8e0da060bd559f7161571655ce6"
+ },
+ "rows": [
+  {
+   "row": "1",
+   "key": "below_500",
+   "moments_myr": [
+    250,
+    500
+   ],
+   "kind": "decides",
+   "low": 46.0,
+   "earth": 54.9,
+   "today": {
+    "250": 14.8,
+    "500": 8.8
+   },
+   "status": "decided"
   },
-  "rows": [
-    {"row": "1", "key": "below_500", "moments_myr": [250, 500], "kind": "decides", "low": 46.0, "earth": 54.9, "today": {"250": 14.8, "500": 8.8}, "status": "decided"},
-    {"row": "2", "key": "above_1000", "moments_myr": [500], "kind": "decides", "high": 28.0, "earth": 25.1, "today": {"500": 61.7}, "status": "decided"},
-    {"row": "3", "key": "t42_below_500", "moments_myr": [500], "kind": "decides", "low": 42.0, "earth": 52.4, "today": {"500": 22.2}, "status": "decided"},
-    {"row": "4", "key": "top_1", "moments_myr": [500], "kind": "guard", "from_today": ["high"], "earth": 3261, "today": {"500": 4815}, "status": "decided"},
-    {"row": "5", "key": "top_1_at_sea", "moments_myr": [500], "kind": "guard", "from_today": ["high"], "earth": 3.7, "today": {"500": 50.1}, "status": "decided"},
-    {"row": "6", "key": "continental", "moments_myr": [500], "kind": "guard", "from_today": ["low"], "earth": 38.2, "today": {"500": 34.8}, "status": "decided"},
-    {"row": "7", "key": "width_top_tenth", "moments_myr": [500], "kind": "printed", "earth": 491, "today": {"500": 277}, "status": "printed"},
-    {"row": "9", "key": "land", "moments_myr": [500], "kind": "guard", "low": 25.5, "high": 31.7, "from_today": ["low", "high"], "low_from_expected": true, "earth": 28.9, "today": {"500": 30.0}, "status": "decided"}
-  ]
+  {
+   "row": "2",
+   "key": "above_1000",
+   "moments_myr": [
+    500
+   ],
+   "kind": "decides",
+   "high": 28.0,
+   "earth": 25.1,
+   "today": {
+    "500": 61.7
+   },
+   "status": "decided"
+  },
+  {
+   "row": "3",
+   "key": "t42_below_500",
+   "moments_myr": [
+    500
+   ],
+   "kind": "decides",
+   "low": 42.0,
+   "earth": 52.4,
+   "today": {
+    "500": 22.2
+   },
+   "status": "decided"
+  },
+  {
+   "row": "4",
+   "key": "top_1",
+   "moments_myr": [
+    500
+   ],
+   "kind": "guard",
+   "from_today": [
+    "high"
+   ],
+   "earth": 3261,
+   "today": {
+    "500": 4815
+   },
+   "status": "decided"
+  },
+  {
+   "row": "5",
+   "key": "top_1_at_sea",
+   "moments_myr": [
+    500
+   ],
+   "kind": "guard",
+   "from_today": [
+    "high"
+   ],
+   "earth": 3.7,
+   "today": {
+    "500": 50.1
+   },
+   "status": "decided"
+  },
+  {
+   "row": "6",
+   "key": "continental",
+   "moments_myr": [
+    500
+   ],
+   "kind": "guard",
+   "from_today": [
+    "low"
+   ],
+   "earth": 38.2,
+   "today": {
+    "500": 34.8
+   },
+   "status": "decided"
+  },
+  {
+   "row": "7",
+   "key": "width_top_tenth",
+   "moments_myr": [
+    500
+   ],
+   "kind": "printed",
+   "earth": 491,
+   "today": {
+    "500": 277
+   },
+   "status": "printed"
+  },
+  {
+   "row": "9",
+   "key": "land",
+   "moments_myr": [
+    500
+   ],
+   "kind": "guard",
+   "low": 25.5,
+   "high": 31.7,
+   "from_today": [
+    "low",
+    "high"
+   ],
+   "low_from_expected": true,
+   "earth": 28.9,
+   "today": {
+    "500": 30.0
+   },
+   "status": "decided"
+  }
+ ],
+ "baseline": {
+  "program_sha256": "f0f39cf71f706250a622812da05737af0650f8e10a1eb613bd3af67bdd3a6cd2",
+  "commit": "4c5d0926d7aaea2a64a3a54dbcd5d4d4977e8b4a",
+  "word": "coordinator, 31 Dec 18:25",
+  "begun": "2026-12-31T18:18:08",
+  "seeds": [
+   411,
+   412,
+   413,
+   414,
+   415,
+   416,
+   417,
+   418,
+   419,
+   420,
+   421,
+   422,
+   423,
+   424,
+   425,
+   426,
+   427,
+   428,
+   429,
+   430,
+   431,
+   432,
+   433,
+   434,
+   435,
+   436,
+   437,
+   438,
+   439,
+   440,
+   441,
+   442,
+   443,
+   444,
+   445,
+   446,
+   447,
+   448,
+   449,
+   450
+  ],
+  "today": {
+   "top_1": 5121.45,
+   "top_1_at_sea": 44.18745412151919,
+   "continental": 34.338205108096076,
+   "land": 29.31594235076673
+  },
+  "worst": {
+   "top_1": [
+    2706.0,
+    5805.2
+   ],
+   "top_1_at_sea": [
+    20.533625918459506,
+    77.73878724132277
+   ],
+   "continental": [
+    31.663160972517435,
+    39.38235111651283
+   ],
+   "land": [
+    26.17395973181328,
+    33.84528818094605
+   ]
+  },
+  "expected_land": {
+   "sea_floor": 27.456319245454136,
+   "continental_area": 31.615480885972545,
+   "both": 28.887722211291212
+  },
+  "allowance": {
+   "top_1": {
+    "high": 719.6499999999996
+   },
+   "top_1_at_sea": {
+    "high": 9.84387513746092
+   },
+   "continental": {
+    "low": 1.5837396226426605
+   },
+   "land": {
+    "low": 1.6852084341635525,
+    "high": 1.6822737704982451
+   }
+  },
+  "seen": {
+   "top_1": {
+    "high": 907.5999999999985
+   },
+   "top_1_at_sea": {
+    "high": 13.567850057796157
+   },
+   "continental": {
+    "low": 2.1153780583443265
+   },
+   "land": {
+    "low": 2.2669136020357676,
+    "high": 2.2639789383704603
+   }
+  },
+  "limits_now": {
+   "top_1": {
+    "high": 5841.099999999999
+   },
+   "top_1_at_sea": {
+    "high": 54.03132925898011
+   },
+   "continental": {
+    "low": 32.754465485453416
+   },
+   "land, sea_floor": {
+    "low": 25.771110811290583,
+    "high": 30.998216121264974
+   },
+   "land, continental_area": {
+    "low": 27.630733916603177,
+    "high": 30.998216121264974
+   },
+   "land, both": {
+    "low": 27.20251377712766,
+    "high": 30.998216121264974
+   }
+  }
+ }
 }
