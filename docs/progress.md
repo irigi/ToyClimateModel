@@ -20,20 +20,22 @@ repository's folders, not in git.
 | line of work | state | branch |
 |---|---|---|
 | Tuning of the Earth | the 12 h smoothing failed its rule on both grids; a run with 2.4 h is computing; if it holds its limits the tuning goes on with 2.4 h on both grids, if not it stops (441) | `tuning-start`, `tuning-reading-start`, `tuning-rounds` |
-| P7 item 1 | our case had a constant ten times too large; it is corrected, both cases are to be judged with it (425). Read once with the right one, as information: it was the main cause; the night minimum stays too cold (234 K, 237 needed). Judged between 8 and 13 January (443) | `item1-search` |
+| P7 item 1 | our case had a constant ten times too large; it is corrected, both cases are to be judged with it (425). Read once with the right one, as information: it was the main cause; the night minimum stays too cold (234 K; the criterion needs 237, the paper has about 240). Judged between 8 and 13 January (443) | `item1-search` |
 | Planet tests at T21, 5 to 7 January | 34 cases and their reading ready, not started; they wait for the tuning's winner | `planet-tests-january` |
 | Our own radiation table | missed its own test twice; both checks are done, the seen columns are being read once, any miss ends the line (429, 442, 444); in or out is decided on 8 January | `longwave-table-design` |
-| World generator (P10) | `--fine` gets the new plains and coasts, recorded as not passed, off by default (435); the pass rule for the land's height is accepted, its first run waits (438, 440); the shelf comes with the plate rules (437) | `coast-specks` |
+| World generator (P10) | `--fine` gets the new plains and coasts, recorded as not passed, off by default (435); the owner's yes stands with steeper coasts and less shallow sea (446); the pass rule for the land's height is accepted, its first run waits (438, 440, lower limit of the land's share by 446); the shelf comes with the plate rules (437) | `coast-specks` |
 | Plants (PV) | a given plant cover can be held; steps 8 to 10 wait for the tuning | in main |
 
 **The owner's to decide (31 Dec):** the reading rule in SPEC.md §10 item 1; sediment as a third change of the plate rules (437);
 on 5 January, before the planet round is read: the rest of 431, 434, and the other differences between item 1's case and the paper (443).
 
 **Known faults, not repaired (31 Dec).** Longwave: no ozone heating to speak of (295), wrong below 348 ppm CO₂ (394). The Earth
-with a free ocean is about 5 K too warm, accepted by the owner. Item 1's night side is still about 3 K too cold with the right
-constant (443); in item 7 the poles are warmer than the equator from 42° of tilt on (168). Convection acts in single steps (285,
-287, 320). The air over the Southern Ocean is too warm near the water. Land evaporates too much. Generated land stands too high. A
-fresh start books the first step's rain one and a half times (434).
+with a free ocean is about 5 K too warm, accepted by the owner. Item 1's night minimum is 234 K with the right constant, 3 K below
+what the criterion needs and about 6 K below the paper (443); in item 7 the poles are warmer than the equator from 42° of tilt on
+(168). Convection acts in single steps (285, 287, 320), and two switches stop it, neither as its source recommends (289). No
+single exchange law gives the right heat to the ground at night both on the locked planet and on Earth (234). The air over the
+Southern Ocean is too warm near the water. Land evaporates too much. Generated land stands too high. A fresh start books the first
+step's rain one and a half times (434).
 
 **Do not start or merge without the owner:** #65 (clouds with their own water) and #184 (draft).
 
@@ -48,45 +50,35 @@ fresh start books the first step's rain one and a half times (434).
 
 ## Index of open questions
 
-"State unclear": no ruling was found with its place, or its text and later rulings do not fit together; it counts as open. Full texts:
+Full texts:
 "Open questions for the owner" below, or at the place that [progress/index.md](progress/index.md) names (it has all numbers).
 
 | no. | state | subject |
 |---|---|---|
 | 2 | open | station time series and a procedural-terrain milestone (owner 2026-11-23: no decision now) |
-| 4 | state unclear | thresholds of the P5 and P6 Earth gates; the condition "until a P5 scorecard exists" has been met since |
 | 13 | open | tropical cloud response, low-cloud excess, cloud shape (all parts ruled, never closed by the owner) |
-| 23 | state unclear | two unfetched definitions: P/PET has been built since, the monsoon mark has not |
-| 118 | state unclear | P8: which temperature mean the downscaling keeps; proposed, no answer found |
+| 23 | open | P9: the monsoon mark waits for its paper (Wang & Ding 2008); P/PET is built |
+| 118 | open | P8: which temperature mean the downscaling keeps; ruled when P8 is taken up |
 | 124 | open | P8: the Holdridge chart's numbers, paper needed |
-| 125 | state unclear | P8: Whittaker polygons from a second-hand digitisation; asked, no answer found |
-| 126 | state unclear | P8: tolerance of "at the cap" for `glacier`; asked, no answer found |
+| 125 | open | P8: Whittaker polygons from a second-hand digitisation; ruled when P8 is taken up |
+| 126 | open | P8: tolerance of "at the cap" for `glacier`; ruled when P8 is taken up |
 | 127 | open | P8 rivers: routing misses Congo and Lena; needs the owner |
-| 141 | state unclear | dry-land rain, which experiment; its two parts were ruled and run (142), the item still says open |
 | 168 | open | P7 item 7: (a) cause of the warm poles, open; (b) ice in the balance, decided 28 Dec |
 | 181 | open | PV: snow-covered forest too dark; form chosen (sky view), not built, needs a sourced value |
 | 182 | open | PV: glacier criterion never fires on a cold start |
 | 192 | open | P8: station rain is a sampled rate, for information |
 | 198 | open | temperature below ground and near-surface lapse rate, for information |
-| 202 | state unclear | P10 G2: speckle where the coasts' warp folds; still there, no ruling found |
-| 234 | state unclear | repair of the heat to the ground at night; no repair proposed, goes on as "mixing under stable air" |
+| 202 | open | P10 G2: speckle where the coasts' warp folds; to be checked with the new `--fine` |
 | 235 | open | item 7: clouds' longwave contrast, cause or consequence; neither step started |
 | 248 | open | least roughness for the wind's push is an Earth length; for the owner, later |
 | 249 | open | too little heat from the sea in light wind |
 | 253 | open | lysimeter files: contact with the authors is the owner's |
-| 254b | state unclear | soil factor against potential evaporation (Milly 1992); advice "not now", no ruling found |
 | 265 | open | the land's roughness on bare ground; with the vegetation work |
 | 273 | open | `cre_split` off in long coupled runs: not decided |
 | 277 | open | radiation interval: waits for a timing on a quiet machine |
-| 278 | state unclear | rain bursts and the time step; the globe year was read (285), the reading before the tuning not named again |
 | 285 | open | does the physics converge with the time step; a third step length is not decided |
 | 287 | open | convective cloud is made from the rain of a single step |
-| 289 | state unclear | two switches stop the convection; "is anything to follow?" not answered under this number |
-| 290 | state unclear | vegetation and land evaporation, four ways; no choice recorded under this number |
-| 292 | state unclear | plants' resistance offline: "undecided"; built and NOT PASSED since (321) |
 | 295 | known fault | ozone heating of the high air too weak |
-| 296 | state unclear | Ben 1 with the 54-term longwave: read once, undecided (322) |
-| 297 | state unclear | do the tilted planets settle, and where the sign changes: partly read |
 | 315 | known fault | the land's skin swings at long time steps |
 | 320 | known fault | search for the cloud top stops too early |
 | 434 | open | first step's rain booked one and a half times: with the owner on 5 January |
@@ -1361,10 +1353,6 @@ Allowed by the owner on 30 December. No coupled run, nothing switched on, no def
      3-D cases at 30 min are sea-only or dry-core tests (`ape_control_t21`, `f07_*`, `held_suarez_t21`, `tidally_locked_t21`); with land only the column tests `dry_land_diurnal`, `snow_melt` (30 min) and `stiff_land` (1 h).
      **Correction, 2026-12-26, 20:55:** the 3-D leapfrog solves the surface over **two** steps: an Earth run at 15 min works at 30, a T21 case at 20 min at 40. With the model's own stepping the column differs from 7.5 min by at most 0.77 % at 15 min and 0.99 % at 20 min (plain column at 30 min: 2.1 %). Of the judged planet cases only THAI Ben 1 has land; it runs at 20 min and is dry, so its evaporation is none and the size for its heat flux is not measured.
 295. **The ozone heating of the high air is too weak** (known fault, nothing ordered; tied to a new longwave attempt.) At 7 hPa 0.44 against 2.71 K/day in RRTMG, at 14 hPa 0.76 against 1.71 (offline, `docs/progress/P6.md`, question 25, 3a). Today's weak longwave cooling probably hides it; the longwave information year does not contradict that.
-292. **Would a resistance of plants lower the year's evaporation of land?** (coordinator; entry "2026-12-24 (plant-resistance-year)".) Offline: by 5 to 14 of the 24 W m⁻² excess at 67 s/m; "undecided" by the rule fixed before. *Open:* whether it becomes a repair of its own.
-
-290. **What does the vegetation plan do about land evaporation, and could the tuning use a held vegetation map?** (for the owner, through the coordinator; entry "2026-12-24 (vegetation-tuning-reading)".) Read: no plant resistance planned or built; vegetation raises land evaporation, away from the reference; four ways set side by side in `docs/plans/vegetation-tuning-reading.md`, section 4, without a recommendation. *Open:* which way.
-
 **Radiation less often than every step (2026-12-24, `radiation-interval`; plan `docs/plans/radiation-interval.md`; answers to 243b):**
 - **270. Build the extended key (off by default, about 165 lines)?** The other choices: test the key as it is (it skews mornings and afternoons), or leave radiation at every step. *Recommended: build the extension, columns first.* **Coordinator, 2026-12-24, after the advisor: yes, build and columns; no 3-D run yet.** Conditions: plan, section 7.
 - **271. Tie the interval to model steps and to the sun's travel (at most 15°), not to hours?** On Earth at 15-minute steps that is one hour; with a 6 h day it is every step. SPEC.md already says `every = N`; the code says `interval`.
@@ -1377,13 +1365,6 @@ Allowed by the owner on 30 December. No coupled run, nothing switched on, no def
 - **274. Correct the cost statement in the longwave plan (× 2.7) now, or after the measurement on a quiet machine?** *Recommended: name both base steps now, the final number after the measurement.*
   **Coordinator, 2026-12-24: yes,** through the longwave plan's own worker, not on this branch.
 
-**Decided by the owner on 2026-12-24 (entry "2026-12-24 (24)"): option (a); 237, 238, 239 yes; 149 a better limit yes. Closed the same day: 241, 251, 254c, 262 (entry (34)). Open: 253 (lysimeter authors), 264 (E4n in the tuning's score), 265 and 275 (roughness of bare ground and of snow), 249 (heat from the sea in light wind), and later the switching on and the tuning.** The list as it was put to the owner:
-- **Order of work (questions 146, 237).** (a) *Recommended by coordinator and advisor:* repair first, one change at a time, the tuning afterwards as a decision of its own; weeks. Stage 1, offline and single-column: longwave of dry air and doubled CO₂ (four-part pass rule fixed before the fit), and what is chosen under 238 and 239. Stage 2: gate years, one change per step, the two rain forms last, each judged again by the unchanged rule. (b) Tune now with the present physics; a second tuning after the repair. (c) Leave Earth frozen and work on the planets only.
-- **238:** separate roughness for heat over the sea (changes SPEC.md §9.4.2). **239:** resistance of drying soil, judged on bare and sparse land only; the plants' part waits for the vegetation milestone.
-- **149, not urgent:** a better definition of the cloud-water limit E4, and whether #65 may then be judged once more on its saved year (not blind).
-- **234:** the exchange of heat with the ground at night: no repair proposed; it is not the main lever of item 1.
-- Planets: Ben 1 has a measured cause (longwave). Items 1 and 9: cause in the air aloft, not found. Item 7: open. P8 stays blocked.
-
 Latest ruling each; history in [open-questions.md](progress/open-questions.md), closed ones in
 [closed-questions.md](progress/closed-questions.md).
 
@@ -1391,34 +1372,16 @@ Latest ruling each; history in [open-questions.md](progress/open-questions.md), 
      **Ruled 2026-12-24 (coordinator): recorded, for the owner, later.**
 249. **Too little heat in light wind and unstable air** (for the coordinator). The Louis function, not the roughness, is the larger part. *Recommended:* record it as a limit of this repair; no second repair in this line.
      **Ruled 2026-12-24 (coordinator): recorded as an open item under 238;** this repair removes only a part.
-234. **For the owner, with the tuning decision of 26 December: is anything to be repaired in how heat reaches the ground at night?** (entry "2026-12-23 (14)", table "Possible repairs".) Measured: no single exchange law can repair both the locked planet and Earth's nights; for items 1 and 9 the larger fault is in the air, not at the ground.
-     No recommendation, as ordered.
-
 253. **Are the Bushland lysimeter files to be used as they are?** (for the owner.) They are published as CC0, but a sheet inside asks those who use them "for scientific research" to contact the authors and invite them as coauthors. **Proposed:** use them for this internal test, cite them, commit no data; if a paper is ever written, contact them first. Nobody was contacted. **Ruled 2026-12-24 (coordinator): internal use, cited, no data committed; contacting the authors is for the owner.**
 265. **Is the land's one roughness of 0.1 m right for bare ground?** (for the owner; entry "2026-12-24 (bare-ground-roughness)".) Finding only: too rough for heat by the sources read (10 mm in the model, 0.13 mm in ECMWF's table for deserts), open for wind because of unresolved hills. It lowers the land's sensible heat by up to 6 W m⁻² (2 if the skin answers) and does not explain the missing day-night range. A change would be a change of a default, so it is the owner's; roughness by ground cover already belongs to the vegetation work. **Recorded as a known limitation (owner, 2026-12-24).** Open: whether to change it; proposed: with the vegetation work.
-289. **Two switches stop the convection. Do the showers, the missing shallow cumulus and the BOMEX column share an origin in them?** (for the coordinator; entry "2026-12-24 (convection-switch)"; reading `docs/plans/convection-switch.md`, accepted by the coordinator.) **Column test done 2026-12-24** (`docs/plans/convection-switch-test.md`, 5b): **common origin refuted by the rule.** Trigger off ends the showers, not BOMEX; the mixing lifts vapour in BOMEX, leaves the showers. But the mixing alone comes in one-step pulses too, because the trigger blocks it in between. *Open:* is anything to follow? No repair is proposed.
-     *Note beside it, size not estimated:* CAPE and the level where the parcel stops are taken from plain temperatures. Frierson (2007, sect. 2d) counts the vapour in the buoyancy. So moist air near the ground counts as less buoyant here than in the paper. The test does not touch this.
-278. **Convective rain comes in bursts whose period follows the time step. What next?** (for the coordinator, then the owner; entry "2026-12-24 (rain-bursts)".) The longer pair is done: mean rain undecided, final; recorded as limitation 8. No repair of the trigger is proposed. *Open:* the outgoing longwave over the tropical sea depends on the step (+3.9 ± 1.8 W m⁻² at 7.5 min).
-     The frozen Earth's radiation balance was tuned at 15 min and may hold only at that step. Is a reading of the balance at the top ordered (both radiations, clear and cloudy sky, cloud water, at both steps)? *Proposed:* yes, before the next Earth tuning.
-     **Coordinator, 2026-12-24: yes, before any tuning; time and form to be fixed, no run ordered.** Reason: the longwave repair replaces the radiation that would be read, so a reading now might have to be repeated.
-     **Coordinator, 2026-12-24: whether the two forms of rain evaporation (ladder step 3) are read again at 7.5 min stays open** until the series of the step in the column is in (question 285, branch `time-step-convergence`). A ruling of the same evening, "not read again", is taken back.
-     **Coordinator, 2026-12-24, after question 285: they are not read again at 7.5 min.** Reason: at half the step each shower keeps its rate and only lasts half as long (`docs/plans/time-step-convergence.md`, 8b), and the evaporation law works on the rate.
 285. **Does the physics converge as the time step shrinks?** (coordinator; entry "2026-12-24 (time-step-convergence)".) Read in the column, result accepted by the coordinator. Without clouds nearly, with clouds not proven; the length and number of showers never. *Open:* the reading on the globe (one year at 7.5 min, designed in `docs/plans/time-step-convergence.md`, section 10): **done 2026-12-25 (section 12): the net at the top does not matter (−0.35 ± 0.46 W m⁻²); longwave (+1.3 ± 0.5) and sunlight (+0.9 ± 0.9) undecided, in the tropics the longwave changes (+3.0 ± 0.9).** *Open:* a third step length, for the coordinator to decide. The rain forms are not read again at 7.5 min (question 278).
 287. **Convective cloud is made from the rain of a single time step.** (entry "2026-12-24 (time-step-convergence)"; `physics/clouds/mod.rs` 240 and 375.) It exists only in the steps in which convection is on, 6 to 8 % of them in the column, at every step length. With the rain averaged over 2 h (a test value) a column over a fixed sea changes by −41 W m⁻² in longwave and −98 in absorbed sunlight. **Globe, 2026-12-25** (`docs/plans/time-step-convergence.md`, 12): the present convective cloud changes the net by −0.5 W m⁻² at 15 min and −0.3 at 7.5; made from the 2 h mean rain it would push by a further −1.7 at once (sunlight −2.4, longwave +0.65), without any answer of the model. No proposal.
      The size on the globe is not measured. **Open, reading only, no repair proposed.**
-254b. **Is a key wanted that applies the soil factor to the potential evaporation (Milly 1992)?** (for the owner; entry "2026-12-24 (land-soil-resistance, 2)".) Measured: large at a given wetness (13 W m⁻²), 1 W m⁻² over the year. **My recommendation: not now.** It is not the cause of the wet land. The runoff, which comes only from a full bucket and is 0.28 of the rain against 0.39, is the larger candidate and could be looked at together with the vegetation work.
-
 235. **P7, question 168 (a): is the clouds' longwave contrast the cause of the warm poles at 54°, or their consequence?** (for the coordinator; entry
     2026-12-22 (4)). In the annual-mean account of the 54° run (not equilibrated) insolation, albedo and transport do not favour warm poles; the clouds' longwave effect (+27 W m⁻²,
     estimate) and the drier equator (+11) do. Not excluded: the seasonal distribution of the sunlight, which may drive both. Deciding measurement: one 54° run in which the longwave radiation sees the same clouds at every latitude (a diagnostic
     key, off by default, to be built; or an existing one if there is one), to equilibrium. A cheaper first step, no new code: one more year per case from the day-7200 restarts with the
     clear-sky and surface fluxes as monthly maps (about 25 minutes each at 4 threads), which turns the estimates of the entry into measurements. Neither is started. Nothing waits on it.
-
-141. **Dry-land rain: which experiment for the next Earth tuning?** (entry "2026-12-22 — Why the model Earth rains too much over dry land"). Measured: the excess is large-scale rain formed
-    aloft in imported air; the column is near saturation about three times as often as in ERA5. Not decided: air too humid and cold in general, or rain that never evaporates as it falls.
-    Options: **(a)** write rain evaporation from a published scheme (key off, column tests first), then a pair of one-year T42 runs with and without it, the water budget by process saved for the land
-    classes (about 2.8 h a run on 4 threads); **(b)** only the budget run with the present physics: shows what keeps the air humid, does not test the evaporation; **(c)** nothing until a new Earth tuning
-    is ordered. My recommendation: (a), since it separates the two and the scheme is general physics; it should be judged together with the humidity, which it may make worse. **Open.**
 
 198. **Information: below-ground extrapolation and a near-surface lapse rate along terrain** (entry 2026-12-21 (2),
     coordinator rulings 2 and 3). Opened 2026-12-21. Read the sources before any change.
@@ -1524,8 +1487,6 @@ Latest ruling each; history in [open-questions.md](progress/open-questions.md), 
     what "cell means preserved" means for temperature. Nothing waits on it.
 2. **Station time series and a procedural-terrain milestone** (scoping answers in
    `docs/design-decisions.md`; both extend the SPEC). Owner (2026-11-23): no decision now.
-4. **Earth-gate thresholds of P5/P6** (2026-11-12). Owner (2026-11-23): unchanged until a P5
-   scorecard exists with the final physics.
 13. **P4: tropical cloud response, Earth low-cloud excess and the cloud shape; carried into P5.**
     The full history (2026-11-23 to 2026-12-01: options (iv)–(vi), the r6 / r3 gates, EIS, the
     diagnoses, the convection screen, the level runs, the thickness round) is in
