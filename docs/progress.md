@@ -14660,6 +14660,8 @@ What each letter means, as it was put to the owner:
 >
 > Go on meanwhile: the TEXT of the pass rule for the land's height, with sources, no plate rule touched; the three Earth rows of 8k as printed rows in it. Please put into that text also the share of highest tiles touching the sea, since it is the measured cause.
 
+**31 Dec 04:35, pass rule for the land's height written (owner's condition of 30 Dec), text only** (`coast-specks` 6063d80, `docs/plans/p10-land-height-rule.md`, read by me to the rows). Today, middle of nine worlds, against Earth: land below 500 m 8.8 % (54.9), above 1000 m 61.7 % (25.1), T42 below 500 m 22.2 % (52.4), highest 1 % from 4815 m (3261), of it at the sea 50 % by area (3.7). Decides, middle of ten unseen worlds 411 to 420: >= 46 % at 250 and 500 Myr, <= 28 %, >= 42 %; three guards; the rest printed. At most 41.5 % expected if both causes were taken away completely: row 1 probably missed, limit stays. Machine: 7 min for a trial, 19 min for the ten worlds, about an hour in all before a verdict. Sea floor to aim at 3.04 km2/a, not 3.41. **With the owner now: yes or no to the deciding rows.** Question 438 (advice): highest 1 % as guard only; a guard on the land's share of the globe is missing. No plate rule is touched before the owner's yes and while the tuning needs the machine.
+
 ## 2026-12-24 (vegetation-tuning-reading) — Vegetation, land evaporation and the tuning: plants have no resistance in plan or code; vegetation makes the land evaporate more (question 290; branch `vegetation-tuning-reading`)
 
 A reading: code, records, saved output, papers. Nothing built or run; steps 8–10 stay paused. All of it: `docs/plans/vegetation-tuning-reading.md`; tool `tools/vegetation_evaporation.py`.
