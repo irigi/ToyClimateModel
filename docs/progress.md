@@ -16498,3 +16498,5 @@ Item 1, which rows count (SPEC.md P7 item 1; for the owner's question of 5 Janua
 **31 Dec, 11:20, land-height baseline: `--history 500` is added to its call** (coordinator; output only). Without it the worlds' start isn't saved and the expected middle of 446 b can't be computed. Proof first on a known seed: same world byte for byte with and without it.
 
 **31 Dec, 11:20, the owner's yes to the new `--fine` stands** (through the advisor), given after hearing of the steeper coasts and the smaller shallow sea. Both numbers go into the recorded misses; the pull request need not be held for it.
+
+**31 Dec, 11:30, merge order: #207, head ca84948** (the notes' archive: documents, CLAUDE.md first rule and SPEC.md §10 item 10 as the owner allowed on 30 December, `scripts/progress_port`). Checks green; the coordinator's own count: every non-blank line of the old progress.md and of the old archive is there as often as before, none missing. Merge commit, keep the branch. To be corrected afterwards on the front page: item 1's night minimum is 234 K, 3 K below what the criterion needs and about 6 K below the paper.
