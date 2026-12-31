@@ -2039,3 +2039,12 @@ Even if both agreed changes worked perfectly, the first number would probably be
 ## 2026-12-31 (land-height-baseline) — P10: the height rule before its baseline: no verdict on the continental area alone (question 448; branch `land-height-baseline`)
 
 - **Row 9's upper side stays.** The continental area alone, given back completely, would leave 32.5 % land (estimate on nine worlds), more than the limit allows; so that change alone is information, and the tool refuses a verdict on it (selftest). Order of the verdicts: first the sea floor, then both together; if both together come out above the limit, the guard decides as written and that goes to the owner.
+
+## 2026-12-31 (land-height-baseline) — P10: the height rule's baseline: today's plate rules on the forty worlds 411 to 450 (branch `land-height-baseline`)
+
+**In plain words:** today's worlds are measured, once, on forty new worlds nobody has looked at. From this come the limits of the four numbers that must not get worse. They are written down before anything in the plate rules is changed. Today's highest ground is a little higher than on the nine worlds known before, and less of it stands at the sea.
+
+- **Run:** 18:18 to 19:11 (word of the coordinator, "31 Dec 18:25"), 2 threads, nice 19, 40 of 40 worlds, return code 0. Paused 18:37 to 18:50 (and about 80 s before) because the tuning's fallback run had fallen from 5.3 to about 4 steps a second; paused it made 4.3, so most of that came from other programs. So about 39 min of computing.
+- **Limits** (nine-world estimate in brackets): highest 1 % ≤ 5841 m (5349), of it at the sea ≤ 54.0 % (72.6), continental crust ≥ 32.75 % (33.10), land ≤ 31.0 % (31.3) and ≥ 25.8 % with the sea floor tried (27.2), ≥ 27.2 % with both (28.1).
+- **Today's middles:** 5121 m, 44.2 %, 34.3 %, land 29.3 %. **Expected land:** sea floor 27.5 %, area 31.6 %, both 28.9 %. The special case (land outside 25.5 to 31.7 %) does not apply.
+- **Not opened:** rows 1 to 3, any single world, the programs' words. The folder `out/worldtiles/baseline_411_450` is shut. The limits file was committed before any other step. No plate rule touched.

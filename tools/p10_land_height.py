@@ -787,7 +787,8 @@ def selftest(limits, earth, today):
             at[k.split(".")[-1]] = v
         (d / "made.json").write_text(json.dumps({"first": s[0], "myr": limits["history_myr"], "settings": settings, "points": np.c_[la, lo_, share].tolist()}))
         (d / "made.py").write_text(STAND_IN)
-        limits = {**limits, "rows": [{**k, "status": "decided"} for k in limits["rows"]], "tried_change": None}
+        # as before the real baseline: else some refusals below come for another reason
+        limits = {**{k: v for k, v in limits.items() if k != "baseline"}, "rows": [{**k, "status": "decided"} for k in limits["rows"]], "tried_change": None}
         (d / "program").write_text(f"#!/bin/sh\nexec '{sys.executable}' '{d}/made.py' \"$@\"\n")
         (d / "program").chmod(0o755)
         lf = d / "limits.json"
