@@ -3,7 +3,7 @@
 winner's T21 Earth (docs/plans/earth-tuning.md, sections 5 and 6, branch tuning-plan). Smoothing 2.4 h on both grids (question 441).
 
     P=/home/blue-whale/Projects/ToyClimateModel/.venv/bin/python
-    $P tools/tuning_rounds.py plan r1 SCREEN.json    # one lane for each pick of the screen
+    $P tools/tuning_rounds.py plan r1 SCREEN.json [question-452]   # one lane for each pick of the screen
     $P tools/tuning_rounds.py plan r2 SCREEN.json    # the same for round 2 (at most two)
     $P tools/tuning_rounds.py plan more LANE SCORE.json          # winner (a lane of r1 or r2) and start: 3 more years, winner at T21
     $P tools/tuning_rounds.py misses LEFT_OUT YEAR1 YEAR2 SCORE.json   # printed only: how far a T42 run is from two limits
@@ -33,6 +33,10 @@ SCREEN = "dc58f41581d8df28859f383b9731c2e6450cf01b5f0c783fb4f2d49e9d6e6526"  # t
 SEED, THREADS = 20261230, 9
 TURNED = ("rh_crit_upper", "water_ratio", "water_max", "lts_intercept", "r_liquid")
 HOLDS = "2.4 h WITH A STEP OF 15 min AT T42: HOLDS"
+Q452 = "question-452"  # the one named exception: third lane of round 1, x787 in place of x104; for this screen alone
+Q452_TEXT = ("question 452, decided by the advisor on 31 December 2026, after the screen's numbers and before any run's, for round 1 only: "
+             "the third lane is x787, the third lowest J, in place of x104, the set nearest today's constants")
+Q452_PICKS, Q452_OUT, Q452_IN = ["x706", "x596", "x104"], "x104", "x787"
 T42, T21 = ("start_t42_2p4h_15min", 8640.0, 900.0), ("start_t21_2p4h", 8640.0, 1200.0)
 
 
@@ -74,7 +78,21 @@ def limits(folder, years, score):
     return r.returncode == 0 and text[-1:] == [HOLDS]
 
 
-def candidates(name, screen):
+def exception(s):
+    """The picks with x787 for x104. Refused for any other picks, and unless x787 is allowed, next in J and 0.05 apart from the two others."""
+    import tuning_screen as sc
+    if [n for n, _ in s["picks"]] != Q452_PICKS:
+        raise SystemExit(f"question 452 is about the picks {Q452_PICKS}, not {s['picks']}")
+    by = {e["name"]: e for e in s["sets"]}
+    kept, new = [by[n] for n in Q452_PICKS if n != Q452_OUT], by[Q452_IN]
+    print(f"{Q452_IN} from " + ", ".join(f"{e['name']}: {sc.apart(new, e):.3f} of a range" for e in kept) + f" (at least {sc.GAP})")
+    first = min((e for e in s["sets"][17:] if e["allowed"] and all(sc.apart(e, k) >= sc.GAP for k in kept)), key=lambda e: e["J"])
+    if first["name"] != Q452_IN or first["J"] >= by["own"]["J"]:
+        raise SystemExit(f"{Q452_IN} is not the next lowest allowed J at that distance: {first['name']}")
+    return [[Q452_IN, Q452_TEXT] if n == Q452_OUT else [n, why] for n, why in s["picks"]]
+
+
+def candidates(name, screen, word=None):
     """{lane: ...} of the screen's picks. Refused unless the start run holds its limits and the screen is the one of the plan."""
     s = json.loads(pathlib.Path(screen).read_text())
     first = json.loads((START / "start_2p4h.json").read_text())["run"]
@@ -82,6 +100,10 @@ def candidates(name, screen):
         raise SystemExit(f"{screen} is not the screen of the plan")
     if (s["run"], s["start"]) != (first, None) if name == "r1" else s["start"] != first:
         raise SystemExit(f"{screen} screened {s['run']} against {s['start']}, not the start run {first}")
+    if word is not None:
+        if (name, word) != ("r1", Q452):
+            raise SystemExit(f"{word!r}: the only exception is {Q452}, for round 1")
+        s["picks"] = exception(s)
     old = {}
     if name == "r2":
         old = {k: v["knobs"] for k, v in json.loads((out("r1") / "lanes.json").read_text()).items()}
@@ -104,7 +126,8 @@ def candidates(name, screen):
     held = {k: v for k, v in by["own"].items() if k not in TURNED}
     if any(by[n][k] != v for n in picks for k, v in held.items()):
         raise SystemExit("a pick changes a constant that is held")
-    return {f"{name}_{n}": lane(T42, START / "t42_2p4h/y14/restart", 14, 3, True, min(4, THREADS // len(picks)), {k: by[n][k] for k in TURNED}) for n in picks}
+    return {f"{name}_{n}": lane(T42, START / "t42_2p4h/y14/restart", 14, 3, True, min(4, THREADS // len(picks)), {k: by[n][k] for k in TURNED})
+            | {"why": dict(s["picks"])[n]} for n in picks}
 
 
 def against_start(winner, score):
@@ -216,7 +239,7 @@ def fill(name, o, d):
         ts.state(k)
         case(d, k, v["years"][0], o / k / "try.toml")
         files[f"out/tuning/{name}/{k}/state/restart.json"] = ts.sha(o / k / "state/restart.json")
-        print(f"{k}: years {v['years'][0]} to {v['years'][1]}, {v['threads']} threads, " + (", ".join(f"{a} {b:.6g}" for a, b in v["knobs"].items()) if v["knobs"] else "today's constants"))
+        print(f"{k}: years {v['years'][0]} to {v['years'][1]}, {v['threads']} threads, " + (", ".join(f"{a} {b:.6g}" for a, b in v["knobs"].items()) if v["knobs"] else "today's constants") + (f"; {v['why']}" if "why" in v else ""))
     for p in (f"out/tuning/{name}/lanes.json", "tools/tuning_rounds.py"):
         files[p] = ts.sha(ROOT / p)
     bad = [p for p, s in files.items() if ts.sha(ROOT / p) != s]
@@ -227,7 +250,7 @@ def fill(name, o, d):
 
 if __name__ == "__main__":
     a, name = sys.argv[1:], os.environ.get("TUNING_SET", "")
-    if a[:1] == ["plan"] and len(a) == 3 and a[1] in ("r1", "r2"):
+    if a[:1] == ["plan"] and len(a) in (3, 4) and a[1] in ("r1", "r2"):
         plan(a[1], lambda: candidates(*a[1:]))
     elif a[:2] == ["plan", "more"] and len(a) == 4:
         plan("more", lambda: more(*a[2:]))

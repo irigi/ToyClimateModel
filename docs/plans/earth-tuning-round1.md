@@ -4,6 +4,9 @@ Rules: `docs/plans/earth-tuning.md` (branch `tuning-plan`) with `earth-tuning-am
 
 **In plain words:** the quick calculation reproduces today's clouds well enough. Of 1024 sets of constants 180 are allowed, 12 of them score better than today's. The best two should gain about 1.4 points of 17. The third, the one nearest today's settings, gains almost nothing. These are estimates from a calculation without weather; only the real runs decide.
 
+**What round 1 runs: x706, x596 and x787 (question 452, decided by the advisor on 31 December, for this round only).** By the plan's rule the picks would have been x706, x596 and x104. The rule was changed **after the screen's numbers and before any run's**: x787, the third lowest J, takes the place of x104, the set nearest today's constants. Reason: x104 gains 0.07 where a gain counts only beyond 0.79, and x706 may fall out by its net. Every limit is unchanged.
+x787: `rh_crit_upper` 0.9414, `water_ratio` 0.04058, `water_max` 1.084e-4, `lts_intercept` −0.4508, `r_liquid` 10.39 µm; J 15.92, without cloud water 12.46; E4n 3.54; net +3.54; clouds' error −1.65; cover 0.569; rain 3.10. Its distance from the two others was checked by the same rule (at least 0.05 of a range in one constant).
+
 **Check of today's constants: passed.** Albedo +0.0013 (limit 0.005), clouds' sunlight −0.88 and heat +0.03 W/m² (limit 2), cloud water of the five scored sea areas −1.5 to +3.1 % (limit 5).
 
 **Screen:** 1024 sets, seed 20261230, 37 snapshots; 31 minutes with 9 workers. Not allowed because of (a set can miss several): clouds' error larger than the start's (H2) 789, net (N1) 750, energy rows 456. Rain, cover and cloud shape: none.

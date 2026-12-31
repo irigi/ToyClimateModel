@@ -14829,3 +14829,10 @@ Without `--fine` nothing changes. Worlds made before can be made again with one 
 - **Check:** albedo +0.0013 (limit 0.005), clouds' sunlight −0.88, heat +0.03 W/m² (limit 2).
 - **Picks (J; start 17.01):** x706 15.57, x596 15.65, x104 16.94. x706's net is +4.01 W/m² with a limit of +4.02; x104 is better by less than the scatter between years.
 - Constants, parts of the score and what the screen cannot see: `docs/plans/earth-tuning-round1.md`. No constant was changed.
+
+## 2026-12-31 (earth-tuning) — Round 1 runs x706, x596 and x787 (question 452; branch `tuning-rounds`)
+
+**In plain words:** the three best sets by the quick calculation now run for three model years each. The third one is not the plan's pick: the set nearest today's settings could hardly win, so the third best takes its place. This was decided after the quick calculation and before any run.
+
+- By the plan's rule the picks would have been x706, x596, x104. Decision of the advisor, this round only; every limit unchanged. `docs/plans/earth-tuning-round1.md`.
+- T42, 2.4 h, step 15 min, years 15 to 17 from the end of year 14, 3 × 3 threads. Nobody reads a result before all three are whole; then one reading.
