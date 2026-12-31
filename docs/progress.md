@@ -14652,6 +14652,14 @@ What each letter means, as it was put to the owner:
 
 **31 Dec 04:20, piece e (coast's cross-section), text read, nothing built** (`coast-specks` 73747b2, 8k; picture opened). Trial, unreviewed: shelf 0 to -200 m from 0.5-0.9 % (8j) to 3.8-5.3 % of the globe (Earth 5.4), ridges 216 to 337 m deeper because water is held; the advisor's row for the highest 1 % expected missed on 401, 403, 404, 406; old rows 31 -> 42 missed of 243 on nine seeds. Causes in the plate history: no sediment on thinned crust; 28 to 73 % of the highest tiles touch the sea (Earth 1 %). Question 437 (DECISION): not built here; the shelf goes into the plate history with the plate rules. Meanwhile only the text of the pass rule for the land's height (owner's condition of 30 Dec), no plate rule touched.
 
+**Question 437: answer of the advisor, 31 Dec (verbatim); the owner decides:**
+> HELD FOR THE OWNER: the order a to e is theirs. My advice to them: yes, as you propose. Nothing is lost by waiting, since not building is what happens meanwhile anyway.
+>
+> Grounds I give: a text that says beforehand it will miss its own deciding row and makes 11 old rows worse should not be built; both causes (no sediment on drowned continental crust; 28-73 % of the highest tiles touching the sea against Earth's 1 %) are in the plate history; a shelf fitted now would be fitted to a base about to change.
+> Against it, as I will say: the shelf (0.5-0.9 % of the globe against Earth's 5.4) and the low coast ranges then stay as recorded misses in --fine until the plate rules are done, which waits for the tuning and for the owner's three conditions; and sediment is a THIRD change to the plate rules beside the two sourced ones the owner agreed to, so it needs its own source and its own yes.
+>
+> Go on meanwhile: the TEXT of the pass rule for the land's height, with sources, no plate rule touched; the three Earth rows of 8k as printed rows in it. Please put into that text also the share of highest tiles touching the sea, since it is the measured cause.
+
 ## 2026-12-24 (vegetation-tuning-reading) — Vegetation, land evaporation and the tuning: plants have no resistance in plan or code; vegetation makes the land evaporate more (question 290; branch `vegetation-tuning-reading`)
 
 A reading: code, records, saved output, papers. Nothing built or run; steps 8–10 stay paused. All of it: `docs/plans/vegetation-tuning-reading.md`; tool `tools/vegetation_evaporation.py`.
