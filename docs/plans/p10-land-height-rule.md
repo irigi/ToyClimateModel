@@ -123,7 +123,7 @@ This is the most the two could give: no real rule takes a cause away completely.
 | 7 | width of the highest tenth of the land | – | 328 (no ice sheets) | 277 km | printed |
 | 8 | fine map with `--fine`: sea of 0 to −200 m; middle distance to −200 m; drop across the coast, middle and 90 % | – (2.7 to 10.8 %; ≥ 38 km; ≤ 174 and ≤ 1250 m) | 5.4 %; 77 km; 87 and 625 m | 0.9 to 1.4 %; 0 to 19 km; 425 to 654 and 2160 to 3149 m | printed |
 
-- **Passed:** rows 1 to 3 met and rows 4 to 6 and 9 not worse. **"Better, not passed":** rows 4 to 6 and 9 hold and rows 1 to 3 are missed but nearer to Earth. It is then recorded as missed, with its cause, and the owner decides whether the change stays. No limit moves.
+- **Passed:** rows 1 to 3 met and rows 4 to 6 and 9 not worse. **"Better, not passed":** rows 4 to 6 and 9 hold and rows 1 to 3 are met or missed but nearer to Earth than today (row 1 at 250 Myr: than 14.8 %, the middle of seeds 1 to 3, the only ones with a history). It is then recorded as missed, with its cause, and the owner decides whether the change stays. No limit moves.
 - **Limits of rows 4 to 6 and 9** (question 438) come from **today's rules on the verdict's own seeds, 411 to 420**, run once before any plate rule is touched. The allowance, fixed now: ten worlds are drawn, with repeats, from those ten, 20 000 times (random seed 1); the limit is what one such middle in twenty passes on that side.
   The numbers in brackets are the same method on the nine known worlds, so that the size is known; they are not limits.
 - **If today's middle land share itself lies outside Earth's 21.0 to 31.7 %,** no world could meet both. Then today's limits fall away for row 9, and the share must come to lie between Earth's own 28.9 % and Earth's limit on that side. (On the nine worlds the middle is 30.0 %, so this is not expected.)
@@ -167,7 +167,7 @@ On the loaded machine the same history of seed 1 once took 154 s in place of 118
 **The tool:** `tools/p10_land_height.py` reads rows 1 to 7 and 9. All limits, seeds and their status stand in `docs/plans/p10-land-height-limits.json`, so the owner's answer changes that file and no code.
 - `selftest`: made-up worlds with known answers, the verdict's cases, the baseline with a stand-in for the program; Earth and the nine known worlds against the numbers of section 1. All repeat.
 - `table`: seeds 1 to 3 for trying; with `--verdict` the ten.
-- `baseline --word TEXT`: **not to be started** before the tuning's start run has ended, the owner has said yes to the rule and the coordinator has given the word (kept in the record). It refuses if a plate rule differs from today's, and it runs once.
+- `baseline --word TEXT`: **not to be started** before the tuning's start run has ended, the owner has said yes to the rule and the coordinator has given the word (kept in the record). It refuses while a judging row is not marked `decided` in the limits' file, or if a plate rule differs from today's, and it runs once. A verdict has the same first condition, and it reads nothing unless all ten worlds have their moment at 250 Myr and the rule's size and water.
 - Row 8 is read by the scripts of section 8k; a verdict prints it apart.
 
 ## 5. A third change, apart: sediment on thinned continental crust. NEEDS THE OWNER'S OWN YES

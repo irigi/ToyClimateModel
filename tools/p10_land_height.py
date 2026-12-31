@@ -130,6 +130,28 @@ def report(world):
     return json.loads((pathlib.Path(world) / "world.json").read_text())["report"]
 
 
+def right_kind(world, limits):
+    """The rule is for one kind of world (size, water, length); a plate rule may differ, these may not."""
+    s = json.loads((pathlib.Path(world) / "world.json").read_text())["source"]["settings"]
+    for k, want in limits["worlds"].items():
+        v = s
+        for part in k.split("."):
+            v = v[part]
+        if v != want:
+            sys.exit(f"{world}: {k} is {v}, the rule is for {want}")
+
+
+def all_decided(limits):
+    waits = [r["row"] for r in limits["rows"] if r["kind"] != "printed" and r["status"] != "decided"]
+    if waits:
+        sys.exit(f"rows {', '.join(waits)} are not decided: the verdict's seeds stay closed")
+
+
+def saved_moments(world, last):
+    h = pathlib.Path(world) / "history/history.json"
+    return {last} | ({m["time_myr"] for m in json.loads(h.read_text())["moments"]} if h.exists() else set())
+
+
 def read(world, times, last):
     """{time: numbers} of a world; a time that was not saved is left out."""
     world = pathlib.Path(world)
@@ -147,7 +169,7 @@ def read(world, times, last):
             sys.exit(f"{world}: history and moment.csv are not of one run")
         for q in times:
             k = int(np.argmin(np.abs(np.array(saved) - q)))
-            if q != last and abs(saved[k] - q) < 1e-6:
+            if q != last and saved[k] == q:
                 out[q] = numbers(t, np.array(e[k], float), np.array(cc[k]) > 0)
     return out
 
@@ -201,9 +223,9 @@ def judge(limits, middles, trial=None):
                 ok, now = lo <= v <= hi, r["today"].get(str(q))
                 # nearer to Earth than today; a moment without a number for today does not count for "better"
                 seen = round(v, KEYS[r["key"]][1])  # 'today' is written with these digits
-                near = ok or now is None or (seen > now if "low" in r else seen < now)
+                near = ok or (now is not None and (seen > now if "low" in r else seen < now))
                 decides.append((ok, near))
-                word = "met" if ok else "missed" + (", nearer to Earth than today" if near and now is not None else "")
+                word = "met" if ok else "missed" + (", nearer to Earth than today" if near else "")
             lines.append((r, q, v, lo, hi, word))
     if trial:
         verdict = f"no verdict: {trial}"
@@ -265,9 +287,20 @@ def table(limits, names, verdict_run):
         sys.exit(f"the verdict is for the seeds {limits['verdict_seeds']}, all of them and no other; given {seeds}")
     if verdict_run and not limits.get("baseline"):
         sys.exit("no verdict before the baseline: the guards have no limits yet, the seeds stay closed")
+    if verdict_run:
+        all_decided(limits)
+        same = [json.loads((pathlib.Path(n) / "world.json").read_text())["source"]["settings"] for n in names]
+        if any(k != same[0] for k in same):
+            sys.exit("the worlds were not made with the same settings")
+        for n in names:
+            lacks = [q for r in limits["rows"] if r["kind"] != "printed" for q in r["moments_myr"] if q not in saved_moments(n, limits["history_myr"])]
+            if lacks:
+                sys.exit(f"{n}: no moment at {sorted(set(lacks))} Myr; nothing was read (generate with --history 2.5)")
     if closed and not verdict_run:
         sys.exit(f"seeds {closed} are closed until the verdict (--verdict)")
     times = sorted({q for r in limits["rows"] for q in r["moments_myr"]})
+    for n in names:
+        right_kind(n, limits)
     worlds = [read(n, times, limits["history_myr"]) for n in names]
     middles = middles_of(limits, worlds)
     lines, verdict = judge(limits, middles, None if verdict_run else f"a trial on the seeds {seeds}")
@@ -305,9 +338,10 @@ def baseline(path, word, out, threads, program=None):
     limits = limits_of(path)
     if limits.get("baseline"):
         sys.exit(f"{path} has its baseline already: it is made once")
+    all_decided(limits)
     if not word.strip():
         sys.exit("--word: who gave the word to start, and when")
-    out = pathlib.Path(out)
+    out = pathlib.Path(out).resolve()  # the program runs in ROOT
     record = out / "baseline.json"
     nice = ["nice", "-n", "19"]
     if program is None:
@@ -318,8 +352,9 @@ def baseline(path, word, out, threads, program=None):
             subprocess.run([*nice, "cargo", "build", "--release", "-q", "-j", str(threads), "-p", "toyclim-headless"], cwd=ROOT, check=True)
             target = json.loads(subprocess.run(["cargo", "metadata", "--no-deps", "--format-version", "1"], cwd=ROOT, check=True,
                                                capture_output=True, text=True).stdout)["target_directory"]
-            out.mkdir(parents=True)
-            shutil.copy2(pathlib.Path(target) / "release/toyclim", out / "toyclim")
+            out.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(pathlib.Path(target) / "release/toyclim", out / "toyclim.part")
+            (out / "toyclim.part").replace(out / "toyclim")
             program = out / "toyclim"
     out.mkdir(parents=True, exist_ok=True)
     now = {"program_sha256": hashlib.sha256(pathlib.Path(program).read_bytes()).hexdigest(), "commit": git("rev-parse", "HEAD")}
@@ -346,6 +381,7 @@ def baseline(path, word, out, threads, program=None):
     keys = {r["key"]: r["from_today"] for r in limits["rows"] if "from_today" in r}
     values = {k: [] for k in keys}
     for w in names:
+        right_kind(w, limits)
         n = read(w, [], limits["history_myr"])[limits["history_myr"]]
         for k in keys:
             values[k].append(n[k])
@@ -406,7 +442,7 @@ with open(w / "moment.csv", "w") as f:
     o.writerow(["lat_deg", "lon_deg", "continental", "elevation_m"])
     for la, lo, q in x["points"]:
         o.writerow([la, lo, int(q < c + 0.05), 4000 * (1 - q / c)])
-(w / "world.json").write_text(json.dumps({"report": {"seed": s, "time_myr": x["myr"]}}))
+(w / "world.json").write_text(json.dumps({"report": {"seed": s, "time_myr": x["myr"]}, "source": {"settings": x["settings"]}}))
 """
 
 
@@ -459,11 +495,11 @@ def selftest(limits, earth, today):
     print("the verdict, on made-up middles")
     base = {"values": {"land": [30]}, "limits": {"land": {"low": 29, "high": 31}}}
     L = {"baseline": base, "rows": [
-        {"row": "a", "key": "below_500", "moments_myr": [250, 500], "kind": "decides", "low": 46, "earth": 55, "today": {"500": 9}, "status": "decided"},
+        {"row": "a", "key": "below_500", "moments_myr": [250, 500], "kind": "decides", "low": 46, "earth": 55, "today": {"250": 15, "500": 9}, "status": "decided"},
         {**row, "row": "b", "moments_myr": [500], "kind": "guard", "today": {}, "status": "decided"}]}
     for early, late, land, trial, want in ((46, 46, 30, None, "PASSED"), (45.99, 50, 30, None, "better"), (50, 40, 30, None, "better"),
                                            (50, 8, 30, None, "NOT PASSED, not"), (50, 50, 28.9, None, "NOT PASSED: a guard"), (50, 50, 31.1, None, "NOT PASSED: a guard"),
-                                           (50, 50, 30, "a trial", "no verdict"), (None, 50, 30, None, "no verdict")):
+                                           (5, 50, 30, None, "NOT PASSED, not"), (50, 50, 30, "a trial", "no verdict"), (None, 50, 30, None, "no verdict")):
         got = judge(L, {("below_500", 250): early, ("below_500", 500): late, ("land", 500): land}, trial)[1]
         print(f"  {early} / {late}, land {land}, {trial or 'verdict'}: {got}")
         assert got.startswith(want)
@@ -474,12 +510,22 @@ def selftest(limits, earth, today):
         d = pathlib.Path(d)
         s = limits["verdict_seeds"]
         la, lo_ = np.degrees(np.arcsin(x[:, 2])), np.degrees(np.arctan2(x[:, 1], x[:, 0]))
-        (d / "made.json").write_text(json.dumps({"first": s[0], "myr": limits["history_myr"], "points": np.c_[la, lo_, share].tolist()}))
+        settings = {}
+        for k, v in limits["worlds"].items():
+            at = settings
+            for part in k.split(".")[:-1]:
+                at = at.setdefault(part, {})
+            at[k.split(".")[-1]] = v
+        (d / "made.json").write_text(json.dumps({"first": s[0], "myr": limits["history_myr"], "settings": settings, "points": np.c_[la, lo_, share].tolist()}))
         (d / "made.py").write_text(STAND_IN)
+        limits = {**limits, "rows": [{**k, "status": "decided"} for k in limits["rows"]]}
         (d / "program").write_text(f"#!/bin/sh\nexec '{sys.executable}' '{d}/made.py' \"$@\"\n")
         (d / "program").chmod(0o755)
         lf = d / "limits.json"
         lf.write_text(json.dumps({k: v for k, v in limits.items() if k != "baseline"}))
+        undecided = {**limits, "rows": [{**k, "status": "with the owner"} for k in limits["rows"]]}
+        (d / "undecided.json").write_text(json.dumps(undecided))
+        refused("a baseline before the owner's yes", baseline, d / "undecided.json", "selftest", d / "b", 1, d / "program")
         refused("no word", baseline, lf, " ", d / "b", 1, d / "program")
         import contextlib
         import io
@@ -503,6 +549,9 @@ def selftest(limits, earth, today):
         refused("closed seeds in a trial", table, limits, worlds[:2], False)
         refused("a verdict on nine", table, made, worlds[:-1], True)
         refused("a verdict without the baseline", table, {**limits, "baseline": None}, worlds, True)
+        refused("a verdict before the owner's yes", table, {**undecided, "baseline": made["baseline"]}, worlds, True)
+        refused("a verdict without the moment at 250 Myr", table, made, worlds, True)
+        refused("worlds with other water", table, {**limits, "verdict_seeds": [0], "worlds": {**limits["worlds"], "land_fraction": 0.25}}, worlds[:1], False)
         refused("a seed twice", table, limits, [worlds[0], worlds[0]], False)
 
     def same(got, key, want):
@@ -518,10 +567,10 @@ def selftest(limits, earth, today):
             same(n[r["key"]], r["key"], r["earth"])
     if today:
         print(f"{len(today)} known worlds against 'today' in the limits' file")
-        w = [read(p, [], limits["history_myr"]) for p in today]
+        w = [read(p, [250], limits["history_myr"]) for p in today]  # 250 Myr: those that have it
         for r in limits["rows"]:
             for q, want in r["today"].items():
-                same(float(np.median([k[float(q)][r["key"]] for k in w])), r["key"], want)
+                same(float(np.median([k[float(q)][r["key"]] for k in w if float(q) in k])), r["key"], want)
     print("selftest passed")
 
 

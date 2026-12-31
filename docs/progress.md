@@ -14856,3 +14856,14 @@ Even if both agreed changes worked perfectly, the first number would probably be
 - **Correction:** the sea floor to aim at is 3.04 km²/a (Bird 2003, ridges and ocean transforms); the 3.41 used on 30 December contains the continental rifts.
 - **Machine:** 3 seeds 7 min, ten unseen seeds (411 to 420) 19 min, both at 2 threads, from saved times; the older acceptance 20 to 35 min at 3 threads from the test's note, not measured.
 - **Sediment on thinned crust** is a third change and needs the owner's own yes: estimated shallow sea 4.4 to 7.5 % of the globe, sea level +11 to +50 m, high land not cured. The rule does not depend on it.
+
+## 2026-12-31 (coast-specks) — P10: the height rule's tool, the guard on the land's share, the baseline prepared and not started (question 438; branch `coast-specks`)
+
+**In plain words:** the rule had a hole: a sea that drowns the land would also have made it "low". A fourth guard now closes it. The tool that reads all the numbers exists and is reviewed. The run that measures today's worlds on the ten test seeds is ready, but it waits for the owner's yes.
+
+- **Tool:** `tools/p10_land_height.py` (`table`, `earth`, `selftest`, `baseline`); limits, seeds and status only in `docs/plans/p10-land-height-limits.json`. The selftest repeats Earth's and the nine known worlds' numbers. `/code-review` medium: six findings, all mended (among them: a verdict or baseline before the owner's yes is now refused, and a verdict reads nothing unless all ten worlds are complete).
+- **Land, share of the globe:** Earth 28.9 % (31.7 with the sea 120 m lower, 21.0 with it 220 m higher), the nine worlds 30.0 % (27.7 to 33.8).
+- **Why the guard:** raising the sea alone by 575 to 1625 m gives 46 % low land on all nine, with only 24 % of the globe left as land (middle; 13 to 26). Earth's 21 % would let that pass; today's limit (about 29 % on the nine) does not.
+- **Guards** (rows 4, 5, 6, 9) get their limits from today's rules on seeds 411 to 420, run once: 12 min at 2 threads (estimated from saved times). The script prints only the guards and shuts the folder. **Not started.**
+- **Found on the way, for the advisor:** by chance alone a harmless change breaks at least one of the four guards in 46 % of the cases (12 to 14 % each), because the changed worlds scatter as well. And the wanted change itself lowers the land's share to about 28.4 to 29.4 % (estimate), near the limit.
+- No history run, no plate rule touched, seeds 411 to 420 not made.
