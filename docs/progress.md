@@ -1864,3 +1864,12 @@ Item 1, which rows count (SPEC.md P7 item 1; for the owner's question of 5 Janua
 **31 Dec, 18:20, merge order: #208, head 41f4e67** (`coast-specks`: the new `--fine`, NOT PASSED with every miss named, off by default, the owner's decision of 31 December; the rule for the land's height and its tool). Checks green, changes read by the coordinator. Merge commit, keep the branch. Question 202: obsolete for the new `--fine` (it can't fold); it remains for `world remap --coasts` on the older form and is closed with that note.
 
 **Question 448 (to the advisor), before the baseline:** the continental area alone, given back completely, would bring 32.5 % land, above row 9's upper side (31.3 %, and Earth's fixed 31.7 %).
+
+**Question 448: answer of the advisor, 31 Dec (verbatim):**
+> a) Leave the upper side as approved. Nothing is loosened, so the owner need not be asked; I tell them.
+> Order for verdicts: sea floor alone, then both together. The continental-area change alone is information only and gets no verdict; write that into the rule's text now, before the baseline, so it is not a choice made after seeing numbers.
+> One line more in the text: if "both together" comes out above 31.3 % after all, the guard decides as written and that comes to the owner; no adjusting then.
+> 
+> Laptop sleep noted (11:41 to 17:33); I tell the owner the times moved by about six hours.
+
+**31 Dec, 18:15, the coordinator's word: the baseline of the land-height rule may start** (seeds 411 to 450, 2 threads, nice 19), once the order of the verdicts stands in the rule's text and is committed. No plate rule is touched.
