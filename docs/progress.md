@@ -14700,6 +14700,8 @@ What each letter means, as it was put to the owner:
 >
 > For the owner, said plainly: even with forty the guard on the highest ground sees a rise only from about 0.75 km. It catches a clear worsening, not a small one; the middle and the worst world are printed, and a visible worsening below the guard is reported to them in words all the same.
 
+**31 Dec 07:16, the tuning's start run has ended by itself, code 0** (T42 12 h y14 to y16; T21 12 h and 2.4 h y13 to y18; `tcm-wt-screen/out/tuning/start`). Closure of the years looked at: water at most 5e-5 mm/day, energy about -0.04 W/m2 at 12 h, under 0.01 at 2.4 h. The one reading ordered. Item 1's information run with 98 Pa started at 07:18 (6 threads).
+
 ## 2026-12-24 (vegetation-tuning-reading) — Vegetation, land evaporation and the tuning: plants have no resistance in plan or code; vegetation makes the land evaporate more (question 290; branch `vegetation-tuning-reading`)
 
 A reading: code, records, saved output, papers. Nothing built or run; steps 8–10 stay paused. All of it: `docs/plans/vegetation-tuning-reading.md`; tool `tools/vegetation_evaporation.py`.
