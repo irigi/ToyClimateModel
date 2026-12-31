@@ -1,0 +1,167 @@
+# P10: the pass rule for the land's height, written before any plate rule is touched (2026-12-31)
+
+A text only. Nothing was built, no plate rule changed, no new history run. The owner asked for it on 30 December as a condition for changing the plate rules.
+
+## For the owner: one page in plain words
+
+**What is wrong.** Our generated worlds have their continents too high. On Earth, a bit more than half of the land lies below 500 metres. In our worlds it is about a tenth. On Earth a quarter of the land lies above 1000 metres; with us it is well over half.
+The worlds do not start that way. In the first 100 million years the sea falls, because the sea floor grows old and sinks and because the continents lose area. The land is left standing high.
+
+**What may be changed.** You agreed to two changes, each with a published source:
+1. more new sea floor, at the rate measured on Earth;
+2. continents that lose less of their crust, or get more of it back, as in the published accounts for Earth.
+
+**How we will judge it.** Three numbers decide:
+- at least 46 % of the land lies below 500 metres (Earth 55, our worlds today 9);
+- at most 28 % of the land lies above 1000 metres (Earth 25, today 62);
+- the coarse map that the climate model reads also shows at least 42 % of the land below 500 metres (Earth 52, today 22).
+
+The limits are looser than Earth's own numbers on purpose. Africa is a normal continent and has only 46 % low land. A generated world may be as different from Earth as Earth's own continents are from each other, but not more.
+Three more numbers must not get worse than today: the height of the highest ground, how much of it stands directly at the sea, and the area of the continents. Two are only shown.
+
+**What I expect.** Much better, but probably not a full pass. If both causes were removed completely, the low land would come to about 41 %, and the limit is 46. The real changes will remove less than everything. I say so now so that nobody moves the limit later.
+Two faults will stay whatever we do here: the highest ground is too high, and too much of it stands at the coast. Neither of the two changes is aimed at that.
+
+**What it costs in machine time.** Trying a change on three worlds takes about 7 minutes on two threads. The ten new worlds for the verdict take about 20 minutes on two threads. The older technical test of the plate history must be run again beside it, about half an hour on three threads, and its long version, a quarter of an hour.
+Together a little over an hour before a verdict. The programming takes longer than the runs.
+
+**A third change, which needs your own yes.** On Earth, rivers fill the sunken edges of the continents with mud and sand; that makes the shallow seas along the coasts. Our plate history does not do this. Doing it would give the shallow seas by itself, but it would not cure the high land: the sea would rise by only 10 to 50 metres.
+It is a separate matter, it is not part of your yes of 30 December, and nothing in this rule depends on it.
+
+**What I need from you:** a yes or no to the three deciding numbers and their limits.
+
+## 1. What is wrong today (measured)
+
+From saved histories, 500 million years, nine worlds (seeds 1 to 3 and 401 to 406); by area. "Tiles": the plate history's own cells of about 235 km; Earth's column is ETOPO averaged on the same tiles (ice surface, not bedrock). "T42": tiles cut to the climate model's resolution, heights of the pixels that are land on the tiles.
+
+| | Earth | today, middle of nine | lowest to highest |
+|---|---|---|---|
+| **Tiles:** land, share of the globe | 28.9 % | 30.0 % | 27.7 to 33.8 |
+| land below 500 m | **54.9 %** | **8.8 %** | 4.3 to 18.8 |
+| land above 1000 m | **25.1 %** | **61.7 %** | 45.6 to 81.1 |
+| land above 2000 m | 10.1 % | 14.7 % | 8.8 to 29.6 |
+| middle height of the land | 436 m | 1194 m | 922 to 1474 |
+| highest 1 % of the globe starts at | 3261 m | 4815 m | 3656 to 5635 |
+| of that ground, touching the sea | 3.7 % | 50 % | 24 to 70 |
+| of the highest tenth of the land, touching the sea | 6.4 % | 42 % | 33 to 57 |
+| middle height within 300 km of the sea / beyond 600 km | 228 / 556 m | 1007 / 1314 m | 882 to 1301 / 869 to 1774 |
+| width of the highest tenth (2 × area / outline) | 491 km; without Antarctica and Greenland 328 | 277 km | 236 to 307 |
+| **T42:** land below 500 m | **52.4 %** | **22.2 %** | 18.5 to 30.6 |
+
+(Counted by tiles instead of by area, the share of the highest 1 % at the sea is 28 to 73 % and Earth 1 %, as reported before. The two counts differ by the tiles' sizes and by where the 1 % is cut.)
+
+**Over the history** (land below 500 m, tiles):
+
+| Myr | 0 | 50 | 100 | 250 | 400 | 500 |
+|---|---|---|---|---|---|---|
+| seed 1 | 52 % | 27 | 10 | 3 | 5 | 6 |
+| seed 2 | 49 % | 24 | 16 | 18 | 12 | 19 |
+| seed 3 | 38 % | 18 | 16 | 15 | 14 | 10 |
+| highest 1 % starts at, seeds 1 / 2 / 3 [m] | 1207 / 1437 / 1294 | 5062 / 4430 / 4715 | 5155 / 3360 / 3655 | 5503 / 4236 / 5085 | 5001 / 3834 / 2655 | 4592 / 3873 / 5060 |
+| of it at the sea, seeds 1 / 2 / 3 [%] | 9 / 7 / 8 | 41 / 14 / 22 | 18 / 18 / 60 | 41 / 35 / 33 | 70 / 51 / 75 | 70 / 59 / 27 |
+
+**What this says.**
+- The damage is done in the first 100 Myr and does not heal.
+- The whole land is lifted, not only the ranges: even land close to the sea has its middle at about 1000 m. Cause as found on 30 December (`world-side-line.md`, section 9): the sea falls by 0.55 to 1.0 km; the land itself hardly rises.
+- **The ranges are not clearly too narrow.** 277 km against 328 km for Earth without its ice sheets, and Earth's ice-free continents reach from 215 to 414 km. At this tile size no fault can be shown.
+- The high ground by the sea is a second fault with another cause: it grows during the history, so it comes from where collisions and arcs put their crust. That is my reading, not tested.
+
+## 2. The two agreed changes and what they should do
+
+| | 1: more new sea floor | 2: continents that keep their area |
+|---|---|---|
+| source | **Bird (2003)**, G3 4, 1027, doi:10.1029/2001GC000252. In `out/papers`; abstract and Table 3 read today, Table 1 (speeds, large plates) as copied out in `p10-plates-design.md` | **Clift, Vannucchi & Morgan (2009)**, Earth-Sci. Rev. 97, 80, doi:10.1016/j.earscirev.2009.10.003. In `out/papers`; abstract, sections 5.1 and 5.2, Tables 2 and 8 read today, Table 1 as copied out in `p10-plates-design.md` |
+| what the source gives | area made on all boundaries 0.10787 m²/s = 3.40 km²/a; of it ocean ridges and ocean transforms 0.0964 = **3.04**, continental rifts 0.0115 = 0.36 | lost: 1.65 (sediment going under) + 1.35 (trench erosion) + 1.1 (delamination) + 0.43 (margins in collisions) + 0.4 (weathering) = 4.93 km³/a; arcs give back **3.8**, plateaus 1.1 |
+| the worlds today (recorded, ten worlds, December) | 2.06 to 2.13 km²/a made | decay removes 4.1 to 4.2 km³/a, which stands for 2.9 of Clift's; arcs give 1.2 to 1.3 against 2.45 net |
+| what it should do | younger, higher sea floor; the sea rises | the continents keep more than the 80 to 90 % of their area they keep now; the sea has less room and rises |
+
+**Two notes for whoever builds it.**
+- For change 1 the number to aim at is **3.04 km²/a, not 3.41**: the larger one contains the continental rifts. Earlier texts of mine used 3.41 for the sea floor alone.
+- Plate speeds and the number of large plates (seven) are already Bird's. What the model lacks is the rest of Bird's 52 plates, and his total is above older ones "because of the incorporation of back-arc spreading". So change 1 means more and smaller plates, not faster ones.
+  And the arcs' yield is per area of floor subducted, so change 1 also raises the arcs and helps change 2.
+
+**What the numbers could become (estimated).** One cause at a time taken back to the start of the history, everything else as it is at 500 Myr, the sea level solved again with the same water. Middle of nine worlds:
+
+| | today | sea floor as at the start | continental area as at the start | both |
+|---|---|---|---|---|
+| land below 500 m | 8.8 % | 13.0 | 16.6 | **41.5** (28.9 to 53.2) |
+| land above 1000 m | 61.7 % | 43.5 | 44.2 | **27.5** (20.7 to 45.6) |
+| highest 1 % starts at | 4815 m | 4418 | 4459 | **4219** (3039 to 4742) |
+| land, share of the globe | 30.0 % | 28.4 | 32.5 | 29.4 |
+
+This is the most the two could give: no real rule takes a cause away completely. Neither alone is enough. For seeds 401 to 406 the start's sea floor is that of seeds 1 to 3 together; their own start was not saved.
+
+## 3. The rule
+
+**How far Earth's own numbers move.** The limits are Earth's worst reading among: the whole planet, the planet without Antarctica and Greenland, each ice-free continent alone, and the planet with its sea 220 m higher or 120 m lower.
+
+| tiles | land below 500 m | above 1000 m | highest 1 % starts at* |
+|---|---|---|---|
+| Earth today | 54.9 % | 25.1 % | 3261 m |
+| without Antarctica and Greenland | 59.6 | 19.4 | 2463 |
+| Eurasia / Africa / North America / South America / Australia | 58.1 / **46.2** / 60.6 / 69.3 / 93.2 | 22.3 / 21.9 / 21.8 / 12.3 / 0 | **4090** / 1446 / 1936 / 3158 / 552 |
+| sea +100 / +156 / +220 / −120 m | 54.5 / 53.7 / 52.9 / 49.9 | 26.1 / 26.8 / **27.5** / 26.0 | 3161 / 3105 / 3041 / 3381 |
+| T42, below 500 m: Earth / no ice sheets / the five | 52.4 / 56.8 / 57.1, **42.4**, 60.2, 64.8, 79.2 | | |
+
+\* for one continent: the highest 3.46 % of its land, the same share as 1 % of the globe is of Earth's land.
+- Sources for the sea levels: up to 220 m above today in the Phanerozoic, van der Meer et al. (2022), Gondwana Res. 111, 103 (read: the start of section 3); 120 m lower at the last glacial maximum (same paper). 156 m is the change of the continents' mean height above the sea in only 65 Myr, Whitehead & Clift (2009), J. Geophys. Res. 114, B05410, doi:10.1029/2008JB006176 (read: abstract, sections 1, 4 and 5 without the tables).
+- Antarctica (13 % below 500 m) and Greenland (32 %) alone are left out: their height is ice, and the generator makes rock. The continents are cut out with rough boxes of mine.
+- My sea-level rows shift the sea on today's Earth. They do not show an Earth without Tibet: by Whitehead & Clift today's Earth is "significantly more mountainous" than 65 Myr ago, so these limits lean to the high side.
+
+**The rows** (eight; middle of the ten unseen worlds at 500 Myr, tiles, unless said otherwise):
+
+| | row | limit | Earth | today | kind |
+|---|---|---|---|---|---|
+| 1 | land below 500 m, at 250 **and** at 500 Myr | ≥ 46 % (Africa) | 54.9 | 8.8 (at 250 Myr 3 / 18 / 15) | **decides** |
+| 2 | land above 1000 m | ≤ 28 % (Earth, sea +220 m) | 25.1 | 61.7 | **decides** |
+| 3 | T42: land below 500 m | ≥ 42 % (Africa) | 52.4 | 22.2 | **decides** |
+| 4 | highest 1 % of the globe starts at | ≤ 5060 m; beside it Earth's 4090 | 3261 | 4815 | must not get worse |
+| 5 | of the highest 1 %, touching the sea | ≤ 59 % | 3.7 | 50 | must not get worse |
+| 6 | continental crust, share of the globe | ≥ 34.2 % | 38.2 | 34.8 | must not get worse |
+| 7 | width of the highest tenth of the land | – | 328 (no ice sheets) | 277 km | printed |
+| 8 | fine map with `--fine`: sea of 0 to −200 m; middle distance to −200 m; drop across the coast, middle and 90 % | – (2.7 to 10.8 %; ≥ 38 km; ≤ 174 and ≤ 1250 m) | 5.4 %; 77 km; 87 and 625 m | 0.9 to 1.4 %; 0 to 19 km; 425 to 654 and 2160 to 3149 m | printed |
+
+- **Passed:** rows 1 to 3 met and rows 4 to 6 not worse. **"Better, not passed":** rows 4 to 6 hold and rows 1 to 3 are missed but nearer to Earth. It is then recorded as missed, with its cause, and the owner decides whether the change stays. No limit moves.
+- **Limits of rows 4 to 6** are today's middle plus chance: the middles of ten worlds drawn again and again from the nine known ones reach 5060 m, 59 % and 34.2 % in one case of twenty.
+- **Beside the rule:** every row's lowest and highest world, and the land's share. And for each change its own check against its own paper: sea floor made (3.04 km²/a) with the share older than 200 Myr; crust lost and given back.
+- **No tuning on these rows.** The size of a change comes from its paper. It is not chosen so that a row is met.
+- **The older acceptance stays as it is** (seeds 301 to 310: cover, budget, water, restart, pits; plus the record over 1 Gyr). It must pass too.
+- **For which worlds:** Earth's size, the default water (land 30 % at the start) and 500 Myr. On other worlds these numbers are printed and not judged; a world with less water shall be allowed to have high land.
+
+**What I expect, said beforehand.** Row 1 missed at 500 Myr, since even both causes gone completely give 41.5 %; at 250 Myr the same reading of 30 December gave 47, 41 and 29 % on seeds 1 to 3. Row 2 on the edge (27.5 against 28), in reality rather missed. Row 3 not estimated. Row 4 not worse, but still above Earth's 4090. Row 5 not better.
+Seed 3 starts with 38 % below 500 m, so on some worlds the start itself is too high; that is a question of its own and not one of the two changes.
+
+**For the advisor to weigh.** Row 4 could decide, with 4090 m. By the estimate it would then be missed (4219), by a cause neither agreed change touches. I put it as a guard for that reason and say so openly.
+
+## 4. Seeds and machine time
+
+- **To try:** seeds 1 to 3. They are known, so they give no verdict.
+- **For the verdict:** ten unseen seeds, **411 to 420**. No plan, tool or test names them. 407 to 409 stay reserved for section 8k of `p10-g2-relief.md`; 401 to 406 are seen; 301 to 310 are known from the older acceptance.
+- One verdict for each final form. A second try after a miss needs new seeds and the coordinator's word.
+
+| | from | wall time | thread-hours |
+|---|---|---|---|
+| one history, 500 Myr, 2 threads | saved times of nine worlds: 118, 68, 80, 67, 57, 75, 58, 48, 82 s | 72 s on average | 0.04 |
+| its fine map (row 8), 2 threads | saved file times of six worlds: 34 to 42 s | 39 s | 0.02 |
+| **(a) a change on 3 seeds** | sum | **about 7 min** | **0.2** |
+| **(b) ten unseen worlds** | sum | **about 19 min** | **0.6** |
+| the older acceptance, seeds 301 to 310, 3 threads | **not measured:** no log is saved. The test's own note says 20 min, 35 on a loaded machine. It runs each history on one thread, and one such history was measured at 114 s, which fits | 20 to 35 min | 1 to 1.75 |
+| the record over 1 Gyr, 3 threads | the test's note, not measured | 15 min | 0.75 |
+| **all before one verdict** | (b) and the last two | **55 to 70 min** | **2.4 to 3.1** |
+
+On the loaded machine the same history of seed 1 once took 154 s in place of 118: count a third more. Not while the tuning needs the machine.
+
+**Before the first judged number:** a small tool for rows 1 to 7, reviewed (one to two hours). The numbers here come from reading scripts that no one has reviewed (`out/worldtiles/land_rule/h1.py` to `h5.py`, not in git). If the review finds one of Earth's readings wrong, that limit is corrected by the same recipe before any world is judged, and recorded.
+
+## 5. A third change, apart: sediment on thinned continental crust. NEEDS THE OWNER'S OWN YES
+
+It is not one of the two agreed changes. The rule and the hours above do not contain it and do not wait for it.
+
+Continental crust that was stretched sinks and is filled with sediment. **White & McKenzie (1988)**, Geology 16, 250 (read in full), load such basins with sediment of density 2.0 under local balance (Airy), and 2 km of fill then stands for about 600 m of sinking without load. The history leaves this crust empty: 4 to 7 % of the globe, at middle depths of 255 to 783 m.
+**Would height and sea level follow by themselves? Yes, nearly.** The history already computes each tile's height from its crust by the same balance and solves the sea level for a fixed amount of water. The fill would only have to be a layer of its own, because its density is not the crust's.
+**Estimated on the nine worlds,** filled to 100 m below the sea: the shallow sea (0 to −200 m) on tiles goes from 0.4 to 1.6 % of the globe to **4.4 to 7.5 %** (Earth's tiles 3.5 %), the sea rises by only **11 to 50 m**, and the land below 500 m changes by −0.3 to +1.9 points. So it answers the shelf, not the high land.
+The sediment is there: 7 to 32 million km³ are needed (density 2.0; 9 to 41 at 2.3), and the decay removes about 2100 million km³ in 500 Myr. But today 8.3 % of that goes to the margins, from Clift's account of trenches, and all of it becomes new crust. How much a quiet margin keeps has no number in what I read: Clift et al. (2009, section 5.2) say only that there "there may be some delay in the recycling".
+Not read, because I could not get them: McKenzie (1978), Steckler & Watts (1978), Straume et al. (2019). A source for the kept share would have to be found before building.
+
+## Sources not in git
+`whitehead2009.pdf`, `vandermeer2022.pdf` and `white_mckenzie1988.pdf` lie in `out/papers` of the main folder. Harrison et al. (1983), the published heights of each continent, and Marcilly et al. (2022), flooded land through time, were refused to the program: Marcilly **abstract only** (sea up to about 280 m higher at 80 Ma, above the 220 m used here), Harrison not read. The continents' numbers here are my own count on ETOPO.

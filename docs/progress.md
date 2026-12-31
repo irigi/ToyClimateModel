@@ -14843,3 +14843,16 @@ Without `--fine` nothing changes. Worlds made before can be made again with one 
 - **Old rows get worse on the whole:** 31 → 42 missed of 243 on nine seeds, mostly notches, teeth and the tiles' own outlines. Expected verdict: not passed.
 - **403's spectrum:** cause not found.
 - **Waits** for the coordinator: `docs/plans/p10-g2-relief.md`, section 8k, three questions. Trial scripts not reviewed; new seeds 407 to 409 not made. Harris et al. (2014) not read in the original.
+
+## 2026-12-31 (coast-specks) — P10: the pass rule for the land's height, text before any plate rule is touched (branch `coast-specks`)
+
+**In plain words:** the owner wants a rule for how high the land may stand before the plate history is changed. It is written: three numbers decide, three must not get worse, two are only shown. The limits come from how much Earth's own continents differ from each other and from past sea levels.
+Even if both agreed changes worked perfectly, the first number would probably be missed by a little. That is written down now, so that no limit moves later.
+
+- **Text:** `docs/plans/p10-land-height-rule.md`, with a page for the owner at the top. Nothing built, no history run, no rule changed. Read from saved histories (nine worlds, by area) with unreviewed scripts; a reviewed tool comes before the first judged number.
+- **Today, middle of nine worlds against Earth:** land below 500 m 8.8 % (54.9), above 1000 m 61.7 % (25.1), highest 1 % from 4815 m (3261), 50 % of it at the sea (3.7), at T42 22.2 % below 500 m (52.4). The low land is lost in the first 100 Myr. Ranges are not clearly too narrow (277 km; Earth without ice sheets 328).
+- **Deciding limits:** ≥ 46 %, ≤ 28 %, T42 ≥ 42 % (Earth's worst reading among its ice-free continents and sea levels from −120 to +220 m).
+- **Estimate, both causes taken away completely:** 41.5 %, 27.5 %, highest 1 % from 4219 m; one alone 13.0 or 16.6 % below 500 m.
+- **Correction:** the sea floor to aim at is 3.04 km²/a (Bird 2003, ridges and ocean transforms); the 3.41 used on 30 December contains the continental rifts.
+- **Machine:** 3 seeds 7 min, ten unseen seeds (411 to 420) 19 min, both at 2 threads, from saved times; the older acceptance 20 to 35 min at 3 threads from the test's note, not measured.
+- **Sediment on thinned crust** is a third change and needs the owner's own yes: estimated shallow sea 4.4 to 7.5 % of the globe, sea level +11 to +50 m, high land not cured. The rule does not depend on it.
