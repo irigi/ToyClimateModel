@@ -14794,3 +14794,15 @@ Without `--fine` nothing changes. Worlds made before can be made again with one 
 - **Not meant to mend:** knobs without direction, too smooth high plateaus.
 - **New seeds 401, 402, 403,** no use found in the record; printed beside 1 to 3, not judged, not made before the program is frozen.
 - **Waits** for the coordinator: `docs/plans/p10-g2-relief.md`, section 8i. The trial scripts were not reviewed.
+
+## 2026-12-31 (height) — P10 G2: height in the law, the one round: not passed, the ponds decide against it by seed 1 (branch `coast-specks`)
+
+**In plain words:** the lakes that the plains form punched into the land fell to about half or less. On two of the three test worlds there are now fewer than on today's map, on the first one still more. The rule asked for all three, so the piece has not done its job. Plains stay plains, and coasts are calmer than in any form before. It stays switched off. Three worlds never seen before show the same as the old three.
+
+- **No row is met on seeds 1 to 3 and missed on two of 401 to 403.**
+- **Ponds per 1000 km, today → 8h → new** (limit 0.253): seeds 1 / 2 / 3: 0.280 → 0.628 → 0.333; 0.668 → 0.550 → 0.214; 0.347 → 0.544 → 0.256. New seeds 401 / 402 / 403: 0.261 → 0.463 → 0.259; 0.221 → 0.504 → 0.183; 0.317 → 0.481 → 0.258.
+- **Still missed, seeds 1 / 2 / 3:** teeth 2.47 / 2.66 / 2.77 (2.382), notches 2.42 / 2.43 / 2.72 (2.356), median slope on 2 and 3 (0.0017, 0.0018; 0.0022), spectrum at the tile's width on land on 2 and 3 (0.113, 0.144; 0.08), lowest 1 % on 3. All plains rows and winding met on all six.
+- **Cause on seed 1:** today's form makes 17 ponds of its own there, the new one 44 (8h 105), in the roughest patches.
+- **Earth's check** 0.979 (within 5 %), nothing corrected; constants in `docs/tuning.md`. A world without sea gets the law without height (known limit); `relief/remap.json` says which form was used.
+- **Review (medium)** before the seeds: four findings, three mended (not reviewed again), one left as approved. Without the key nothing changes.
+- **Next, not begun:** the coordinator's reading, then the owner on the switch-over. Page: `docs/figures/P10/g2/height_owner_seeds2_3.jpg`; table and causes: `docs/plans/p10-g2-relief.md`, section 8i, "measured".
