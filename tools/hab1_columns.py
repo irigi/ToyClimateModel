@@ -171,6 +171,8 @@ def tester(bad):
 
 
 def checks(a):
+    ok = a.out / "a_to_c_held.json"
+    ok.unlink(missing_ok=True)
     bad = []
     test = tester(bad)
     cols, w, last, meta = load(a)
@@ -207,6 +209,7 @@ def checks(a):
 
     if bad:
         raise SystemExit(f"{len(bad)} missed: STOP")
+    ok.write_text(json.dumps({"mark": mark(a, [])}))
     print("A to C held")
 
 
@@ -281,18 +284,21 @@ def mark(a, cols):
         h.update((ROOT / "tools" / f).read_bytes())
     for f in sorted(pathlib.Path(a.lines[0]).glob("*.npy")):
         h.update(f"{f.name} {f.stat().st_size} {f.stat().st_mtime_ns}".encode())
-    h.update(pathlib.Path(a.lines[2]).read_bytes())
+    d = pathlib.Path(a.lines[1])
+    for f in (*sorted(d.glob("ckd/*/data/*.nc")), d / "N2-N2_2021.cia", d / "CO2-CO2_2024.cia", a.lines[2], a.bin, *sorted(a.run.glob("restart*"))):
+        h.update(pathlib.Path(f).read_bytes())
     return h.hexdigest()
 
 
 def allowed(a):
     """Which rows may be read; only with the code the checks were made with."""
-    f = a.out / "rows_held.json"
-    if not f.exists():
-        raise SystemExit("run the step `lines` first, or its checks were missed")
-    d = json.loads(f.read_text())
-    if d["mark"] != mark(a, []):
-        raise SystemExit("code or tables changed since the checks: run `lines` again")
+    now = mark(a, [])
+    for f in (a.out / "a_to_c_held.json", a.out / "rows_held.json"):
+        if not f.exists():
+            raise SystemExit("run the steps `checks` and `lines` first, or one of them was missed")
+        d = json.loads(f.read_text())
+        if d["mark"] != now:
+            raise SystemExit("code, tables, program or run changed since the checks: run `checks` and `lines` again")
     return d
 
 
@@ -372,7 +378,7 @@ def score(a):
         line("globe, heat the planet keeps at the top, light and heat", top("globe", [0, 1, 2, 3]), (6.0, 2.0, 2.0))
         line("no limit: night half, heat lost at the top, with clouds (plus = ours loses more)", -top("night half", [2, 3]))
         line("no limit: night half, heat lost at the top, without clouds", -top("night half", [2]))
-    (a.out / "errors.json").write_text(json.dumps({"may": [may["globe"], may["night half"]]} | {k: x[0].tolist() for k, x in err.items()}, indent=1))
+    (a.out / "errors.json").write_text(json.dumps({"may": [o for *_, o in places_]} | {k: [x[0, :, p].tolist() if o else None for p, _, o in places_] for k, x in err.items()}, indent=1))
 
 
 def figure(a):
@@ -388,7 +394,7 @@ def figure(a):
             x.set_title(title + "\n(not read)")
             continue
         for name, colour, mark, off in (("day half", "#c98500", "o", -0.2), ("globe", "#555555", "s", 0.0), ("night half", "#256abf", "D", 0.2)):
-            e = np.array(d[name])[:, k]
+            e = np.array(d[name][k])
             e = np.concatenate([e, e.sum(1, keepdims=True)], axis=1)
             x.errorbar(e.mean(0), np.arange(5) + off, xerr=abs(e[0] - e[1]), fmt=mark, color=colour, ms=7, lw=1.2, label=name)
         x.axvline(0, color="#666666", lw=0.8)
@@ -398,7 +404,7 @@ def figure(a):
         x.spines[["top", "right"]].set_visible(False)
         x.grid(axis="x", color="#e7e7e7", lw=0.6)
     ax[0].invert_yaxis()
-    fig.legend(*ax[0].get_legend_handles_labels(), frameon=False, loc="outside lower center", ncols=3)
+    fig.legend(*ax[d["may"].index(True)].get_legend_handles_labels(), frameon=False, loc="outside lower center", ncols=3)
     fig.savefig(a.out / "hab1_columns.png", dpi=120)
 
 
