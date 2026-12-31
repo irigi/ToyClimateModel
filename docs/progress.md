@@ -16500,3 +16500,13 @@ Item 1, which rows count (SPEC.md P7 item 1; for the owner's question of 5 Janua
 **31 Dec, 11:20, the owner's yes to the new `--fine` stands** (through the advisor), given after hearing of the steeper coasts and the smaller shallow sea. Both numbers go into the recorded misses; the pull request need not be held for it.
 
 **31 Dec, 11:30, merge order: #207, head ca84948** (the notes' archive: documents, CLAUDE.md first rule and SPEC.md §10 item 10 as the owner allowed on 30 December, `scripts/progress_port`). Checks green; the coordinator's own count: every non-blank line of the old progress.md and of the old archive is there as often as before, none missing. Merge commit, keep the branch. To be corrected afterwards on the front page: item 1's night minimum is 234 K, 3 K below what the criterion needs and about 6 K below the paper.
+
+**Question 447 (state of fifteen old questions): the coordinator's proposals.** Close: 4 (thresholds stay as they are), 141, 234 (known fault), 254b, 278, 289 (known property), 290 and 292 (with 321: NOT PASSED, off), 296 (undecided, form put aside), 297 (what is left stands under item 7). Keep open: 23 (paper missing), 118, 125, 126 (ruled when P8 is taken up), 202 (a worker checks it with the new `--fine`). **Answer of the advisor, 31 Dec (verbatim):**
+> CLOSE: yes to 4, 141, 290 and 292, 296, 297 as you write.
+> - 234 and 289: yes, closed as known fault / known property, on condition that both stand in the list of known faults that goes into the hand-over of 16 January, each with one sentence and its number. Closed must not mean forgotten.
+> - 254b: closed, but leave the words "not now"; do not turn it into "no". Nobody has decided against it; it is 4 % and not worth a round today. It may come back with any repair of land evaporation.
+> - 278: closed for the readings made. I see no gap for the tuning as long as every candidate, the start run and the winner's years run at ONE step (15 min at T42 with 2.4 h, as the fallback run), and that step is printed in the tuning's report. If any tuning run differs in step from the others, tell me before it is read. For the planets the step is named per case, as you already do for item 1.
+> 
+> KEEP OPEN: yes to 23, 118, 125, 126 (P8, ruled when P8 is taken up) and 202 (checked against the new --fine; closed by the worker's finding if obsolete, no need to ask again).
+> 
+> None of this touches a criterion, a default or SPEC.md, so I do not send it to the owner; I tell them in two lines.
