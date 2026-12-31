@@ -1955,6 +1955,8 @@ Named late by the worker: earlier T42 years with 2.4 h and 15 min had already re
 **31 Dec, 21:03, the owner's yes to the radiation side piece** (through the advisor): steps 1 and 2 of `longwave-unshrunk-cost.md`, section 5, start now, outside the model: the form written, tested on made-up air, one practice reading. This lifts the ruling of 28 December (the table was the last attempt) for these two steps only. A slower and more accurate model is acceptable to the owner; that a slow model slows the feedback loop is to be weighed. **Not given:** the sealed columns, building it into the model, tuning with it, publishing anything beyond a description of errors.
 Conditions: at most 2 threads, nice 19; pauses when the long runs need all 12; rule and limits committed before any number; no row repaired after the one reading; an end by the evening of 3 January, met or not. Local branch, not pushed. The coordinator reads the rule before the first number.
 
+Addition of the advisor for the page of 3 January, if the reading is met: settle a planet with today's radiation, switch to the accurate one for the last years; what it saves, with its guards. Text only.
+
 ## 2026-12-30 (coast-specks) — P10 G2: coast specks and frayed teeth: count, cause, form and limits written; nothing built (branch `coast-specks`, on `world-tiles`)
 
 **In plain words:** we now have a count for small islands, ponds and frayed teeth along coasts, the same for Earth and for our worlds. Our coasts have 1.4 to 3.3 times too many. The cause is the fine bumpiness added everywhere: near sea level it is about three times stronger than on Earth, so it pushes land under water and sea floor above it. The plan is to use Earth's own measured strength there.
