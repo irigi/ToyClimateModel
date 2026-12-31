@@ -1928,6 +1928,15 @@ Named late by the worker: earlier T42 years with 2.4 h and 15 min had already re
 
 **Question 451 (31 Dec, to the advisor), the first plate-rule change, plan on paper** (`plate-sea-floor-plan` 63ca98e): fourteen plates instead of seven (Bird 2003, plates above 0.1 sr). Earth's seven largest plates, the small ones joined to their neighbours, would make 2.13 km2/a of sea floor, fourteen 2.67, all 3.11; our worlds 2.12. Asked: (A) fourteen; (B) stop below 2.4 on the trial seeds; (C) does "both together" follow if the continental crust breaks its guard; (D) trials only for the sea floor alone and the forty worlds kept for both together, which would change the order of question 448. Advice: yes to all. Nothing is built.
 
+**Question 451: answer of the advisor, 31 Dec (verbatim):**
+> A) YES, fourteen, no second number if it misses. It is inside what the owner agreed to (more new sea floor at Earth's measured rate, with a published source); the plate count is the means. Conditions: the worker's joining script is reviewed and committed before the trial, as you say; and because twice as many plates also means about twice as much plate boundary, print beside the sea-floor rate what the change does to the things the owner sees: length of mountain belts, land above 1000 m, highest 1 % and its share at the sea, on the trial seeds. More boundaries may raise land as well as renew floor, and that must not come as a surprise in the verdict.
+> B) YES. At least 2.4 on the middle of seeds 1 to 3 and less old floor than today; 3.04 printed, with your sentence on why 235 km cells cannot reach it.
+> C) YES. If the sea floor alone breaks the crust guard, "both together" follows, the break recorded and the owner told first.
+> D) YES, and I change my order of 448 accordingly: the sea floor alone gets trials on known seeds only (1 to 3, 401 to 406), no verdict; the forty stay closed for the ONE verdict on both together. One verdict on unseen worlds is worth more than two of which the second is on seen ones. Write into the plan now what "both together fails" leads to: the trials on the known seeds are then the only evidence on which half did it, named as such; no opening of the forty a second time.
+> The land-share guard's lower side (446 b) is then computed for both together (the change actually judged); say so in the rule.
+> 
+> Viewer: the plate-history view (G5) will show fourteen plates; nothing to do, but tell the owner when they look.
+
 ## 2026-12-30 (coast-specks) — P10 G2: coast specks and frayed teeth: count, cause, form and limits written; nothing built (branch `coast-specks`, on `world-tiles`)
 
 **In plain words:** we now have a count for small islands, ponds and frayed teeth along coasts, the same for Earth and for our worlds. Our coasts have 1.4 to 3.3 times too many. The cause is the fine bumpiness added everywhere: near sea level it is about three times stronger than on Earth, so it pushes land under water and sea floor above it. The plan is to use Earth's own measured strength there.
