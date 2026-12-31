@@ -78,6 +78,8 @@ KEYS = {"below_500": ("land below 500 m [%]", 1), "above_1000": ("land above 100
         "width_top_tenth": ("width, highest tenth [km]", 0), "land": ("land, share of globe [%]", 1)}
 # the changes a trial can be of: (sea floor as at the start, continental area as at the start)
 CHANGES = {"sea_floor": (True, False), "continental_area": (False, True), "both": (True, True)}
+# the continental area alone gets no verdict: done fully it would leave more land than the upper limit allows (question 448)
+VERDICTS = ("sea_floor", "both")
 
 
 class Tiles:
@@ -412,6 +414,8 @@ def table(limits, names, verdict_run, named=None):
         sys.exit("no verdict before the baseline: the guards have no limits yet, the seeds stay closed")
     if limits.get("baseline") and not limits.get("tried_change"):
         sys.exit("the tried change has no name: write it into the limits' file (tried_change) and commit it before its worlds are made")
+    if verdict_run and limits["tried_change"] not in VERDICTS:
+        sys.exit(f"no verdict on {limits['tried_change']} alone, it is information only (question 448); verdicts: {', then '.join(VERDICTS)}")
     if limits.get("baseline"):  # trials and verdict; a tripwire against naming it afterwards, not a proof (copied files are new)
         when = named(limits["tried_change"])
         old = [str(n) for n in names if begun(n) < when]
@@ -829,7 +833,12 @@ def selftest(limits, earth, today):
         refused("a verdict without the name of the tried change", table, made, worlds, True)
         made["tried_change"] = "sea_floor"
         refused("worlds made before the change was named", table, made, worlds, True, lambda c: 4e9)
+        refused("a verdict on the continental area alone", table, {**made, "tried_change": "continental_area"}, worlds, True, lambda c: 0)
         known = {**made, "guard_seeds": [0], "verdict_seeds": [0]}
+        with contextlib.redirect_stdout(io.StringIO()):
+            info = table({**known, "tried_change": "continental_area"}, worlds[:1], False, lambda c: 0)
+        print(f"  the continental area alone, as information: {info['verdict'][:40]}")
+        assert info["verdict"].startswith("no verdict: a trial")
         refused("a trial on worlds made before the change was named", table, known, worlds[:1], False, lambda c: 4e9)
         refused("a trial without the name of the tried change", table, {**known, "tried_change": None}, worlds[:1], False)
         (d / "other.json").write_text(json.dumps({**limits, "tried_change": "the lowest"}))

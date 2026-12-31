@@ -166,7 +166,8 @@ Half as coarse as with ten, as expected, but a small worsening still passes. The
 
 - The drowned world (24 %) fails in all three. A change that brings the expected land falls below the lower limit in 0 to 0.3 % of the cases.
 - **Chance of a false break,** all guards together, by a harmless change: 3.7 to 4.5 % when the sea floor or both are named, 4.6 to 5.6 % for the continental area (as before).
-- **Open: the upper side.** The continental area alone, given back completely, would bring 32.5 % land. That is above the guard's upper limit and above the fixed 31.7 %, so this change alone would break guard 9 if it worked fully. No limit is moved here; for the sea floor alone and for both the upper side is no trouble.
+- **The upper side stays, and the continental area alone gets no verdict** (decided, question 448, 31 December, before the baseline). Given back completely, the area alone would bring 32.5 % land, above the guard's upper limit and above the fixed 31.7 %. So a run with that change alone is information only; the tool refuses a verdict on it.
+- **Order of the verdicts: first the sea floor, then both together.** If "both together" comes out above the upper limit after all, the guard decides as written and that goes to the owner; nothing is adjusted then.
 
 **Why worlds of the same seed are not compared one by one.** At 500 Myr they are no longer the same world. In the code one row of random numbers serves all events, and what is drawn depends on what happened before (`motion.rs`, `rift.rs`); after the first changed event every later draw is another one.
 - Saved trials of 17 December (twelve variants of the plate rules, seeds 1, 3 and 303) show it. The likeness of worlds of one seed (0 none, 1 the same) falls for the continental area from 0.67 at 250 Myr to **0.11 at 500 Myr**; for the land's share it is 0.55 and for the middle land height 0.45. Three seeds only, so these are rough.

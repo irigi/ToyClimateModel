@@ -2035,3 +2035,7 @@ Even if both agreed changes worked perfectly, the first number would probably be
 - **`/code-review` medium:** four findings, all mended (the check of the name now also for trials, by the start of the history, and safe against a rebase; the selftest also runs with a name set).
 - **Baseline not started;** 411 to 450 not made; no plate rule touched.
 - **Question 202 (speckle where the coasts' warp folds), read only:** obsolete for `--fine`, which doesn't run the coasts step (`--coasts` is refused together with `--centres`); its own shift can't fold (steepness at most 0.77 to 0.88 on nine seeds in `relief/remap.json`, below 1; test `shift_does_not_fold`). It stays only for `world remap --coasts` on the older form.
+
+## 2026-12-31 (land-height-baseline) — P10: the height rule before its baseline: no verdict on the continental area alone (question 448; branch `land-height-baseline`)
+
+- **Row 9's upper side stays.** The continental area alone, given back completely, would leave 32.5 % land (estimate on nine worlds), more than the limit allows; so that change alone is information, and the tool refuses a verdict on it (selftest). Order of the verdicts: first the sea floor, then both together; if both together come out above the limit, the guard decides as written and that goes to the owner.
