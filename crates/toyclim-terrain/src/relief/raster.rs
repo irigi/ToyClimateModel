@@ -264,7 +264,13 @@ pub fn rasterise(m: &Moment, fine: FineGrid, s: RasterSettings, threads: usize) 
             let at: Vec<[f64; 3]> = look.iter().map(|l| l.at).collect();
             Beside::new(m, &g, fine, &at, threads)
         });
-        let (continental, totals) = wanted.hold_base(m, &g, fine, &mut z, &share, beside.as_ref());
+        let (continental, mut totals) =
+            wanted.hold_base(m, &g, fine, &mut z, &share, beside.as_ref());
+        // a world without sea: no ground below 0, where the steps after this one see sea
+        let raised = totals.wanted.raise_dry(&mut z);
+        if let Some(b) = &mut totals.beside {
+            b.dry_raised_m = raised;
+        }
         let areas = Areas::new(fine, m.level, &z, threads);
         // outside the world's lowest and highest cell value (the totals' factors may lead there)
         let (lo, hi) = (m.elevation.iter())

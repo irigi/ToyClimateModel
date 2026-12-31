@@ -375,7 +375,7 @@ pub fn remap_world(
         let mut totals = r.totals.map(|t| t.wanted);
         let b_volumes = totals.map(|t| t.hold(&mut z, fine));
         // without sea no ground may lie below the level the heights count from, where readers and the erosion see sea
-        let raised = totals.as_mut().and_then(|t| t.raise_dry(&mut z));
+        let mut raised = totals.as_mut().and_then(|t| t.raise_dry(&mut z));
         let b_means_moved = r.areas.as_mut().map(|a| a.take(&z, fine));
         write("detail.npy", &z)?;
         let wall_b = t1.elapsed().as_secs_f64();
@@ -384,6 +384,9 @@ pub fn remap_world(
             let (reg, target) = means::Regions::held(&r, &held);
             let mut e = erosion::erode(&z, fine, &reg, target, erosion, None);
             let c_volumes = totals.map(|t| t.hold_eroded(&mut e, fine, erosion.radius));
+            if let Some(up) = totals.as_mut().and_then(|t| t.raise_dry(&mut e.z)) {
+                raised = Some(raised.unwrap_or(0.0) + up);
+            }
             write("relief.npy", &e.z)?;
             let km2: Vec<f64> = e.drainage.area.iter().map(|a| a * 1e-6).collect();
             write("area.npy", &km2)?;
@@ -451,7 +454,7 @@ pub fn remap_world(
             json["b_detail"]["area_means_moved_max"] = b_means_moved.into();
         }
         if let Some(up) = raised {
-            // the whole world without sea by one number [m]: its lowest ground is 0 then
+            // the whole world without sea raised by one number [m] in steps b and c: no ground lies below 0
             json["b_detail"]["dry_world_raised_m"] = up.into();
         }
     }

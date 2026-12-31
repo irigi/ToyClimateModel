@@ -1241,6 +1241,16 @@ The volumes are exact in every case. **Known limit:** with land under about 5 % 
 
 **For the coordinator:** (1) Is the third way right, although the highest 1 % gets worse on seed 1? (2) Is false relief with exact totals the deciding row? (3) Judged with the texture of 8i, as written: right, or with today's if the owner decides against the switch-over?
 
+**Decided by the coordinator (31 December):** approved, one round. The third way, although the highest 1 % gets worse on seed 1; the row stays, a miss is recorded with its cause, the blend. **False relief ≤ 0.005 on all three seeds with exact water, land volume and continental area decides.** Judged with the texture of 8i; the same rows once with today's texture on seeds 1 to 3, as information. Means first, then the lows. 401 to 403 are now a second old group; **404, 405, 406 are the new seeds** (no use found in the work folders' documents, tools, code and output names), made only after the freeze.
+
+**Fixed before any seed was made** (key `--below-tops`; program `toyclim14`, sha256 73599d1e…, `tools/g2_plains.py` 0d4431bb…):
+- *Two details the text left open.* The highest and deepest tile are looked up at the shifted position, like the base's heights. A world without sea is one whose tiles all lie at 0 or above.
+- *Review (medium),* three findings, all mended, not reviewed again; two concern dry worlds: holding the sum could push ground below 0, where later steps see a sea. The whole dry world is now raised by one number until its lowest ground is 0, in the base and after the later steps; `remap.json` gives the number. The third: the page refuses maps it can't place.
+- *Water tested* on seed 1's tiles through all steps, largest relative error: half the water 5e-11, 1.2 times 1e-10. No sea: no water anywhere, sum of the heights right to 1e-6 m after the raising (4539 m, because the texture digs deep pits). Unit tests for the same.
+- *Without the key* seed 2 is byte-identical, with 8i (16 maps and `remap.json` but for the times) and with today's form (14 maps).
+- *Earth* (check of 8h 0.977, within 5 %). Earth's own map, 8i → new (ETOPO): ponds 0.45 → 0.42 (0.20), teeth 3.12 → 2.89 (1.91), notches 2.84 → 2.59 (1.89), highest 1 % 3318 → 3239 m (3322), false relief 0.0004 → 0. Land power 0.893: Earth's land needs far less putting back than our seeds'.
+- *Page:* four windows by a rule on the base alone: the flattest land; the coast range with the most ground above 3000 m; the high plateau with the most smooth ground above 3000 m, not over the coast range; sea floor of middle roughness.
+
 ## 9. Questions for the owner (at this checkpoint; question 120 in `docs/progress.md`)
 
 1. The raster's bounds (section 2): f = 0 (no invented extremes; hexagonal plateaus at local peaks until steps b–c), free

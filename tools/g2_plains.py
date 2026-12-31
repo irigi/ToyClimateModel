@@ -611,7 +611,7 @@ def overall(judged, *others):
 def spots(world):
     """Middles of four windows of 20 by 30 degrees within 60 degrees of the equator, by the base alone: a plain (land, the
     most ground flatter than 1 in 1000), a coast range (35 to 75 % land, the most ground above 3000 m), a high plateau (75 % land
-    or more, the most ground above 3000 m with a roughness below 200 m) and sea floor (no land, the one of middle roughness)."""
+    or more, the most ground above 3000 m with a roughness below 200 m; not over the coast range) and sea floor (no land, the one of middle roughness)."""
     z, rough = g.load(world, "raster"), g.load(world, "rough_base")
     flat, w, per = slope(z)[0] < 1e-3, g.areas(len(z)), len(z) // 180
     found = []
@@ -626,7 +626,9 @@ def spots(world):
     coast, high = [v for v in found if 0.35 <= v[0] <= 0.75], [v for v in found if v[0] >= 0.75]
     if not (land and sea and coast):
         raise SystemExit(f"{world}: no window that is all land, all sea or half and half")
-    return [max(land, key=lambda v: v[1])[5], max(coast, key=lambda v: v[3])[5], max(high, key=lambda v: v[4])[5], sea[len(sea) // 2][5]]
+    ridge = max(coast, key=lambda v: v[3])[5]
+    high = [v for v in high if abs(v[5][0] - ridge[0]) >= 20 or abs((v[5][1] - ridge[1] + 180) % 360 - 180) >= 30]
+    return [max(land, key=lambda v: v[1])[5], ridge, max(high, key=lambda v: v[4])[5], sea[len(sea) // 2][5]]
 
 
 def page(out, earth, remap, today, before, new):
@@ -634,6 +636,8 @@ def page(out, earth, remap, today, before, new):
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
     same_world(today, before, new)
+    if form(before) == "today":
+        raise SystemExit("--page finds its places with the base's roughness: BEFORE has to be made with --plains")
     maps = [("today", g.load(today, "relief")), (SHORT[form(before)], g.load(before, "relief")), (f"new ({SHORT[form(new)]})", g.load(new, "relief")),
             ("Earth", np.load(pathlib.Path(earth) / "etopo_q.npy").astype(float))]
     here, there = spots(before), spots(remap)

@@ -42,6 +42,9 @@ pub struct BesideReport {
     pub sea: bool,
     pub land_power: f64,
     pub sea_power: f64,
+    /// A world without sea: the number added to the whole base so that its lowest ground is 0 \[m\].
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub dry_raised_m: Option<f64>,
 }
 
 impl Beside {
@@ -181,7 +184,7 @@ impl Totals {
         hold_volumes(z, &rows, fine.nlon(), (self.land, self.water))
     }
 
-    /// A world without sea whose lowest ground `z` the texture dug below 0: all of it raised to 0 by one number, which
+    /// A world without sea whose lowest ground `z` lies below 0: all of it raised to 0 by one number, which
     /// the sum to hold takes along. None: nothing to do.
     pub fn raise_dry(&mut self, z: &mut [f64]) -> Option<f64> {
         let low = z.iter().fold(f64::INFINITY, |a: f64, &v| a.min(v));
@@ -262,6 +265,7 @@ impl Totals {
                 sea: !self.by_sum,
                 land_power: 1.0,
                 sea_power: 1.0,
+                dry_raised_m: None,
             };
             if r.sea {
                 r.land_power = b.side(z, 1.0, self.land, &area_of);

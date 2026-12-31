@@ -268,8 +268,15 @@ fn volumes_below_the_tops() {
         (0.0, false),
         (-250.0, false),
         (9000.0, true),
+        (f64::NAN, true),
     ] {
         let mut m = moment();
+        // NaN: a dry world whose lowest tile is 0, the level a world of no water has
+        let low = m
+            .elevation
+            .iter()
+            .fold(f64::INFINITY, |a: f64, &z| a.min(z));
+        let up = if up.is_nan() { -low } else { up };
         m.elevation.iter_mut().for_each(|z| *z += up);
         let s = RasterSettings {
             centres: Some(CentreSettings {
@@ -279,17 +286,20 @@ fn volumes_below_the_tops() {
             ..Default::default()
         };
         let r = rasterise(&m, FINE, s, 2);
-        let (t, want) = (r.totals.unwrap(), wanted(&m, &r));
+        let (t, mut want) = (r.totals.unwrap(), wanted(&m, &r));
         let b = t.beside.unwrap();
+        let raised = b.dry_raised_m.unwrap_or(0.0);
+        want[0] += raised * 4.0 * std::f64::consts::PI;
+        assert!(!dry || r.z.iter().all(|&z| z >= 0.0));
         assert_eq!(b.sea, !dry, "{up}");
         let exact = |z: &[f64], what: &str| {
             let have = sums(z, &r.continental);
-            assert!(
-                near(have[0], want[0], 1e-10),
-                "{up} {what}: {have:?} {want:?}"
-            );
+            let land = if dry { have[0] - have[1] } else { have[0] };
+            assert!(near(land, want[0], 1e-10), "{up} {what}: {have:?} {want:?}");
             if dry {
-                assert_eq!((have[1], want[1]), (0.0, 0.0));
+                assert_eq!(want[1], 0.0);
+                // the texture may dig below 0; the sum is what counts
+                assert!(what == "texture" || have[1] == 0.0);
             } else {
                 assert!(
                     near(have[1], want[1], 1e-10),
