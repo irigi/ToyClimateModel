@@ -14622,6 +14622,10 @@ What each letter means, as it was put to the owner:
 
 **Known fault, to be mended after the tuning (owner first):** in a fresh start the surface and the books receive the first step's rain one and a half times.
 
+**31 Dec 03:25, piece b (sea level, `--below-tops`), the one round: its deciding row met, the form as a whole NOT PASSED** (`coast-specks` 3c0ab4a, 8j "Piece b, measured"; tables and the picture of seed 1 opened by me). False relief 1.3 / 0.7 / 1.1 % -> 0, met almost by construction; water, land volume, continental area exact. Ponds met on all nine seeds (0.246 / 0.179 / 0.243). Missed rows of 27 on seeds 1 to 3: today 14 / 17 / 15, 8i 5 / 7 / 8, new 4 / 5 / 6. **Price: the highest 1 % is missed on six of nine seeds, on four of them (401, 403, 404, 406) today's map meets it**; largest miss 7 % (seed 1), the four 0.5 to 4 %; cause the blend at coast ranges. Lowest 1 % on seed 1 missed by 10 m, met in 8i. Key off, no second round.
+- **The switch-over question (432) now has the better candidate `--plains --height --below-tops`; asked of the owner anew. Question 435: the advisor's renewed advice.**
+- Next, text only: the shelf (piece e), with the coast's cross-section on both sides as one matter.
+
 ## 2026-12-24 (vegetation-tuning-reading) — Vegetation, land evaporation and the tuning: plants have no resistance in plan or code; vegetation makes the land evaporate more (question 290; branch `vegetation-tuning-reading`)
 
 A reading: code, records, saved output, papers. Nothing built or run; steps 8–10 stay paused. All of it: `docs/plans/vegetation-tuning-reading.md`; tool `tools/vegetation_evaporation.py`.
