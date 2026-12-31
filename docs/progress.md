@@ -14534,6 +14534,37 @@ What each letter means, as it was put to the owner:
 **31 Dec 01:45, height in the law: text approved, one round** (`coast-specks` b8aad33, section 8i; answers the four points of 430). Height is taken from the world's own sea level, only as height over regional relief; constants fitted once on Earth's map. Expected and written before: ponds 0.30 / 0.24 / 0.27 (today 0.280 / 0.668 / 0.347, limit 0.253), so the deciding row is a toss-up on seed 1; teeth missed on all, median slope missed on 2 and 3. Right not to take the smaller L that would have fitted the ponds.
 - Ruled: (1) a world without a sea gets the law without height: accepted, stated as a known limit of the method, not as physics. (2) The round starts although seed 1 is a toss-up; the rule for the ponds is not softened: not better on ONE seed means the piece has not done its job. (3) New seeds 401, 402, 403, printed, made after the freeze.
 
+**Question 431, rules before the T21 round of planet tests, 31 Dec, as asked by the coordinator:**
+> Text pushed before any code: tcm-wt-prices, branch planet-tests-january 45fbad1, docs/plans/planet-tests-january.md, section 6. Estimated 29 to 43 h of 72.
+> A. Item 7 from labelled copies of its old end states (energy repair set in the record), though ruling 323 forbids benchmark runs from such copies. A new start costs 12.4 h a tilt and 23.5 degrees would not settle. I would allow it for this INFORMATION round, ten years left out in between, named in every table.
+> B. The ends of these item 7 runs as spin-up of the judged ones, whatever the round shows, only if program, constants, smoothing and step stay the same and the table is out; said now, before the start. I would say yes: it is spin-up, chosen before a number is seen.
+> C. Items 3 and 5 run here on their judged grid; if nothing changes, the judged runs would repeat the same bits (85 thread-hours). May this round count for them? To be said before it is read. I lean to yes ONLY under these conditions: the owner agrees on 5 January BEFORE the round is read that P7 is judged and which smoothing counts; else it stays information. If they do not answer before the reading, no.
+> D. Ben 1's star: a blackbody in the judged case, BT-Settl in the protocol. Leave and name it? I would leave it here, and have the sign and size of the difference estimated by the column; if the judged row could turn on it, it goes to the owner.
+> E. The error for items 2 and 9 was never written. Proposed: 95 % from the ten yearly means; a sign counts only beyond its error, else "undecided". Not looser than today's rows as I read it (it can turn a "met" into "undecided", never a miss into "met"): yes.
+> G. Item 7 at 60 degrees: the case header judges five tilts, SPEC.md names four. Left out of this round (8.3 h on 4 threads), decided before the judged runs. Yes from me.
+> Item 2 (your 424 a): changed since it was met: sunlight and freezing, energy repair, smoothing if 12 h counts, step, ten years instead of four. A short run can't renew the verdict. The worker advises to leave the MET with its note and spend no hours. That changes the ruling of 28 December ("judged anew at T42 and loses its pass if it misses"), so I would put it to the owner on 5 January. My own view: say it as it is, "met with an older set-up, not judged again", which is not the same as MET.
+
+**Answer of the advisor (verbatim):**
+> A. DECIDED, yes. Item 7 may start from labelled copies of its old end states in this INFORMATION round. Ruling 323 speaks of benchmark runs and stays as it is. Conditions: ten years left out in between as you write; the origin of the start state in every table and in the run record; the settling rule of SPEC 9.5.2 printed for the part that is read.
+>
+> B. THE OWNER'S, on 5 January, my advice yes with one condition. Using these ends as spin-up of the judged runs is in effect an exception to ruling 323 for judged runs, so I do not decide it. Write the intention down now, before the start, as you propose; that is what keeps it honest. My condition: at high tilt with ice there may be more than one settled state, and then the start state is not harmless. So the text should name one cheap guard, for example: the judged run must meet 9.5.2 on its own years, and for the one tilt where ice cover is largest the end state is compared with what the old fresh-start run gave (ice edge, global mean); if they differ beyond the yearly scatter, that tilt gets a fresh start. If you see a better guard, write yours.
+>
+> C. THE OWNER'S. My advice: yes under your conditions, plus two.
+>    - Yours: the owner agrees on 5 January, before the round is read, that P7 is judged and which smoothing counts; no answer before the reading means information only.
+>    - Mine 1: it can count only for what 424 allows. Item 3 hangs on heat radiation; if the table comes in on 8 January, this round's item 3 does not count, whatever it shows. Say that in the text now.
+>    - Mine 2: the frozen rules apply unchanged (for item 5 ruling 381: "undecided, no next pair, ask"), and the runs must be the judged case files bit for bit, with the commit named before the start.
+>    Nobody opens the item 3 and item 5 results before the owner's answer is in the mailbox.
+>
+> D. DECIDED for this round: leave the blackbody, name it in every table, have the column estimate sign and size. But the judged case differs from its own protocol, and the paper wins over the case (CLAUDE.md). So unless an earlier ruling chose the blackbody knowingly (name it if so), this goes on the list of the check of all cases against their published papers (425), and the correction of the judged case goes to the owner whether or not the row could turn on it.
+>
+> E. DECIDED, yes, with one correction to your reading. The rule can also turn a MISS into "undecided" (wrong sign inside its error). So write in: "undecided" is not met; in the count of the gate it stands with the not met until a longer run decides it. With that line it is nowhere looser than today. 95 % from ten yearly means: say how neighbouring years' likeness is handled (or that it is ignored and why that errs to the strict side or not).
+>
+> G. DECIDED for this round: 60 degrees left out. That the case header judges five tilts and SPEC.md four is for the owner before the judged runs; say which the paper has.
+>
+> Item 2: I agree with your wording, "met with an older set-up, not judged again", and that it is not MET. It changes the ruling of 28 December, so: the owner's, 5 January, my advice your wording and no hours spent now.
+>
+> The owner's list of 5 January now has, beside the three of 424: B, C, item 2's name, five or four tilts, and (if not answered before) the 98 Pa of item 1. Please put them to the owner as one short list, not five messages.
+
 ## 2026-12-24 (vegetation-tuning-reading) — Vegetation, land evaporation and the tuning: plants have no resistance in plan or code; vegetation makes the land evaporate more (question 290; branch `vegetation-tuning-reading`)
 
 A reading: code, records, saved output, papers. Nothing built or run; steps 8–10 stay paused. All of it: `docs/plans/vegetation-tuning-reading.md`; tool `tools/vegetation_evaporation.py`.
