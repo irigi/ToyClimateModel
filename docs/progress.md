@@ -14700,3 +14700,13 @@ A calculation by hand brings the dark side of the slowly turning planet most of 
 ### In plain words
 One number in our copy of this planet was ten times too large, because we had copied it from an early version of the paper. With the right number the dark side comes much closer to the paper and the pole warms by 7 degrees.
 The coldest spot is still about 6 degrees colder than in the paper. Whether the planet passes can only be said after a full run from the start.
+
+## 2026-12-31 (item1-search, 4) — P7 item 1: the open differences sized; comment on p1 corrected (branch `item1-search`; documents and comments only)
+
+- **`gray.rs`:** the doc comment now gives p1 = 98 Pa (published, p. 3) and names 980 Pa as the manuscript's. Two tests keep 980 as a number for the formula and say so. No code line changed.
+- **The 0.22 in the sunlight** comes from O'Gorman & Schneider (2008, p. 3817, eq. 3) alone. The submitted M&S has no equation for sunlight; the published eq. 2.2 has no factor. By that equation the planet would absorb **294.0 instead of 237.5 W/m2** (substellar point 1175.9 instead of 950.1; calculated). The paper's own Fig. 1 has less than 260 (slow) and 290 W/m2 (fast) outgoing everywhere, so 294 cannot be its mean: the factor seems to be missing in print (inferred).
+- **Slab 5 m instead of 1 m:** warmer by at most about 0.1 K (globe), 0.3 K (ring) (estimate). **Mixing ratio:** vapour depth +0.9 % (measured), about +0.03 K (estimate).
+- Table and method: [merlis_schneider2010.md](papers/merlis_schneider2010.md), last section. No case, default or criterion changed, no run.
+
+### In plain words
+Three small differences to the printed paper were open. Two hardly matter: they shift temperatures by a few tenths of a degree at most. The third, how much sunlight the air swallows, would matter a lot, but the paper's own picture suggests that its authors did not use the formula as it is printed.

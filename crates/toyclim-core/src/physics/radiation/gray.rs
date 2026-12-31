@@ -9,9 +9,12 @@
 //! Optionally τ grows with column water vapour (`tau_q` per kg/m² of vapour above).
 //!
 //! `lw_form = "merlis_schneider"` (off by default; the default `"frierson"` is unchanged) is
-//! the form of Merlis & Schneider (2010, J. Adv. Model. Earth Syst. 2, 13, §2b, eqs. 2.2–2.3,
-//! arXiv:1001.5117): τ = τ₀ (p/p₀)⁴ + τ₁ (p/p₀), p₀ = 10⁵ Pa, τ₀ = (1/p₁) ∫₀^{p_s} q dp from
-//! the instantaneous column water, p₁ = 980 Pa, τ₁ = 1.2. Here p = σ p_s at half levels;
+//! the form of Merlis & Schneider (2010, J. Adv. Model. Earth Syst. 2, Art. 13,
+//! doi:10.3894/JAMES.2010.2.13, §2.2, eqs. 2.3–2.4): τ = τ₀ (p/p₀)⁴ + τ₁ (p/p₀), p₀ = 10⁵ Pa,
+//! τ₀ = (1/p₁) ∫₀^{p_s} q dp from the instantaneous column water, τ₁ = 1.2, and p₁ = 98 Pa as
+//! published (p. 3, below eq. 2.4). The submitted manuscript (arXiv:1001.5117v1, p. 3, there
+//! eqs. 2.2–2.3) prints p₁ = 980 Pa. Eq. 2.4 has the mixing ratio r where the manuscript and
+//! this code have the specific humidity q. Here p = σ p_s at half levels;
 //! the dry part is τ_e(φ) [f_l (p/p₀) + (1 − f_l)(p/p₀)⁴] (the paper: f_l = 1, τ_e = τ₁) and
 //! the water part `tau_q` W (p/p₀)⁴ with W = ∫ q dp/g \[kg m⁻²\] (the paper: `tau_q` = g/p₁).
 //! The water opacity is spread over the column as (p/p₀)⁴, not placed where the vapour is.
@@ -39,7 +42,7 @@ pub enum LwForm {
     /// Frierson et al. (2006) in σ, water as the vapour above each level (the default).
     #[default]
     Frierson,
-    /// Merlis & Schneider (2010) eq. 2.2 in p/p₀, water as the column total times (p/p₀)⁴.
+    /// Merlis & Schneider (2010) eq. 2.3 (manuscript: 2.2) in p/p₀, water as the column total times (p/p₀)⁴.
     MerlisSchneider,
 }
 
@@ -460,6 +463,7 @@ mod tests {
             st.t[k] = 210.0 + 80.0 * geo.sigma[k];
             st.q[k] = 0.018 * geo.sigma[k].powi(3);
         }
+        // p₁ is any number here, the test is of the formula: 980 Pa is the manuscript's, the paper has 98 Pa
         let (p0, p1, tau1) = (1.0e5, 980.0, 1.2);
         let gray = GrayRadiation {
             tau_eq: tau1,

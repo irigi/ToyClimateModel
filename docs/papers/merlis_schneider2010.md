@@ -13,7 +13,7 @@ acceptance). Cases: `cases/bench/merlis_schneider2010/`.
 |---|---|---|
 | Insolation | S_TOA = S0 max(0, cos φ cos(λ − λ0)), S0 = 1367 W m⁻², λ0 = 270°, no diurnal cycle, e = 0, obliquity 0 | M&S eq. 2.1 |
 | LW optical depth | τ = τ0 (p/p0)⁴ + τ1 (p/p0), τ1 = 1.2, p0 = 10⁵ Pa; τ0 = (1/p1) ∫₀^ps q dp, p1 = **98 Pa** (final version, p. 3; the submitted version prints 980 Pa) | M&S eqs. 2.2–2.3 |
-| SW | S = S_TOA exp(−τs σ²), τs = 0.22 | OGS08 eq. 3 |
+| SW | S = S_TOA exp(−τs σ²), τs = 0.22 | OGS08 eq. 3 (M&S do not print the 0.22, see the last section) |
 | Surface | uniform albedo 0.38; roughness 5×10⁻³ m (momentum), 10⁻⁵ m (heat, moisture); gustiness 1 m s⁻¹ | M&S §2; OGS08 §2 |
 | Slab ocean | 1 m, no horizontal transport | OGS08 §2 |
 | Convection | Frierson (2007) quasi-equilibrium, RH 70 %, 2 h relaxation, "shallower" shallow convection | M&S §2; OGS08 §2 |
@@ -183,5 +183,29 @@ Everything above was read in the *submitted* manuscript (arXiv:1001.5117v1). The
 - Eq. 2.2 (p. 2) gives the sunlight as S_TOA exp[-(p/p0)^2] without the factor 0.22; the paper's own outgoing longwave (new lower row of Fig. 1) does not fit that, so 0.22 of O'Gorman & Schneider (2008) is kept as the likely value.
 - Slab of 5 m of water (p. 2; ours 1 m); eq. 2.4 has the mixing ratio r (ours q); time step 200 s (ours 10 and 15 min at T42); 1 day = 86400 s as before. **Not decided, not changed.**
 - New: outgoing longwave maps (Fig. 1), equatorial wind averaged over the depth against rotation (Fig. 14; -7.1 m/s for the fast case), day-night contrast against rotation (Fig. 15).
+
+### The three open differences: where they come from and how large they are (2026-12-31; nothing changed)
+
+**The 0.22 in the sunlight comes from O'Gorman & Schneider (2008) alone.**
+
+| text | sunlight in the air |
+|---|---|
+| OGS08, p. 3817, eq. 3 | S = S_TOA exp(-tau_s sigma^2), "where tau_s = 0.22" |
+| M&S submitted (arXiv:1001.5117v1) | no equation; p. 2 sends the reader to OGS08 for "other model details" |
+| M&S published, p. 2, eq. 2.2 | S(p) = S_TOA exp[-(p/p0)^2], p0 = 10^5 Pa: no factor, so a depth of 1 at the ground |
+
+Absorbed sunlight = S_TOA [1 - 0.38 exp(-tau)] (albedo 0.38, reflected light leaves directly). Calculated, W/m2; the globe with 0.22 also **measured** in the T42 run with 98 Pa: 237.5 (air 67.5, ground 170.0), largest value 949.8.
+
+| | incoming | with 0.22: air + ground = total | published eq. 2.2: air + ground = total | change |
+|---|---|---|---|---|
+| globe | 341.75 | 67.5 + 170.0 = **237.5** | 216.0 + 77.9 = **294.0** | **+56.5** |
+| substellar point | 1367 | 270.0 + 680.2 = **950.1** | 864.1 + 311.8 = **1175.9** | **+225.8** |
+
+- **The case by the published eq. 2.2** would be `tau_sw = 1.0` instead of 0.22, no other key. The planet absorbs 24 % more, but the ground gets 54 % less: expected (not calculated): weaker evaporation and rain on the day side and more stable air. The planet's emission temperature rises from 254.4 to 268.3 K (calculated). What the ground does was not calculated.
+- **The paper's own figure speaks against it (inferred).** In a steady climate the outgoing longwave equals the absorbed sunlight. In Fig. 1 (published, by eye) the highest line is 250 W/m2 in the slow case and 280 in the fast one, with lines every 10. So no place reaches 260 and 290, and a mean of 294 is impossible; 237.5 fits. The factor seems to be missing in print. The authors have not confirmed this.
+
+**Slab, 5 m published (p. 2), 1 m ours (from OGS08, p. 3816):** the sunlight never changes, so the depth acts only through weather. Its adjustment time grows from about 9 to 15 days to 46 to 77 (estimate, radiation alone). Mean T_s: **warmer by at most about 0.1 K (globe) and 0.3 K (ring and coldest point)**. This is an estimate, 1.5 var(T_s)/T_s from the measured spread of 50 snapshots (4.7 K globe, 6.6 K ring); an effect through the exchange with the air is not in it.
+
+**Mixing ratio r (published eq. 2.4), specific humidity q ours:** r = q/(1 - q) is larger, so the depth of the vapour grows by **0.9 % over the globe, at most 1.7 %, 0.04 % in the ring** (measured on five saved states of the 98 Pa run). Warmer by **about 0.03 K** (estimate: ten times the depth gave the planet +6.3 K, taken as logarithmic).
 
 Tests and the run proposed: [investigation-item1.md](../plans/investigation-item1.md).

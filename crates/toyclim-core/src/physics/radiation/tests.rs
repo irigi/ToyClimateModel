@@ -280,6 +280,7 @@ fn solver_reproduces_gray_longwave_merlis_schneider() {
     let mk = || GrayRadiation {
         tau_eq: 1.2,
         f_linear: 1.0,
+        // any p₁ serves this comparison: 980 Pa is the manuscript's, the published paper has 98 Pa
         tau_q: planet.gravity / 980.0,
         lw_form: super::LwForm::MerlisSchneider,
         ..Default::default()
