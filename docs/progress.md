@@ -14591,6 +14591,20 @@ What each letter means, as it was put to the owner:
 **31 Dec 03:10, planet tests of January: built and tried, nothing started** (`planet-tests-january` aacc6e7, CI green by the worker's report). 34 cases (22 at T21, 12 at T42), ice-brightness key for item 5 (off by default), reading tool, queue. Items 3 and 5 stay closed until the coordinator writes `tcm-mail/planet-round-open.txt`. The queue refuses to start until the tuning's winner is filled in.
 - **Question 433 (DECISION, with the advisor, before any run):** (1) the worker's addition to the soundness rule, that the first piece of a run needs no closure (up to 7 mm of water once missing at the start, item 9 at 3 bar): not confirmed yet; my view: for the information round only, and traced before any judged run. (2) The 95 % error of items 2 and 9 errs to the lax side (holds 92 % at a correlation of 0.2, 88 % at 0.4): widen it by one fixed factor. (3) For the owner on 5 January: Ben 1's star. No ruling chose the blackbody knowingly; with the protocol's spectrum the outgoing longwave (166.2, limit 166) could turn to met, estimated from one day.
 
+**Question 433: answer of the advisor, 31 Dec (verbatim):**
+> 1. DECIDED, yes for the INFORMATION round only, with your two conditions and three of mine.
+>    - Yours: every later piece meets the closure as written; the 7 mm are traced (which term, which step) before any judged run; a real loss of water is a fault of the model and goes to the owner. For judged runs the exemption does not exist until then.
+>    - Mine a: the length of "the first piece" is written down now, as a number of days, the same for every case.
+>    - Mine b: the missing amount of the first piece is printed in every table of that run, in mm, so the exemption is visible and not silent.
+>    - Mine c: no row may read a mean that includes the first piece (you say none does; keep it so if the tool changes).
+>    Do the tracing early, beside the tuning, not on 4 January: if it is a real loss it may touch the tuning's start state too. If the trace shows the same loss in an Earth run, tell me the same hour.
+>
+> 2. DECIDED, yes. One fixed factor, chosen now on made-up series so that 95 % holds at a likeness of 0.4, used everywhere, written with the series and seed that gave it. Stricter than 431 E, never looser. It applies only where no error was written before (items 2 and 9); it changes no row that already has its own rule.
+>
+> 3. Agreed, for the owner's list, with your sentence. My advice beside yours: the protocol's spectrum is right whatever it does to the row; the case is corrected and judged anew as a whole; the record says in one line that the correction moves a missed row towards met and by how much it was estimated beforehand. Until the owner answers, the judged case is not touched.
+>
+> Guard for item 7: good. Fresh start at 0 degrees with the same program, only if item 7 is to be judged; price 12.4 h named on the owner's list with B.
+
 ## 2026-12-24 (vegetation-tuning-reading) — Vegetation, land evaporation and the tuning: plants have no resistance in plan or code; vegetation makes the land evaporate more (question 290; branch `vegetation-tuning-reading`)
 
 A reading: code, records, saved output, papers. Nothing built or run; steps 8–10 stay paused. All of it: `docs/plans/vegetation-tuning-reading.md`; tool `tools/vegetation_evaporation.py`.
