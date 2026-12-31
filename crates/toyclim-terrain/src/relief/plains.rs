@@ -1,4 +1,4 @@
-//! G2 step b, the size of the texture by place (a trial, off; design `docs/plans/p10-g2-relief.md`, section 8h). Only with
+//! G2 step b, the size of the texture by place (used by `generate --fine`; design `docs/plans/p10-g2-relief.md`, section 8h). Only with
 //! the base from the cell centres ([`super::centres`]).
 //!
 //! In place of a size by height, everywhere the same, the texture supplies what the base lacks of the roughness that
@@ -12,7 +12,7 @@
 //!   Lovejoy & Schertzer 2006, Nonlin. Processes Geophys. 13, 541, doi:10.5194/npg-13-541-2006; no constant of theirs is used).
 //! - **Texture** of root mean square √(R² − B²) / [`SEEN`], none where the base's own roughness B is larger already.
 //!
-//! With [`Height`] (a further trial, section 8i) the continental law also knows the height H above or below the world's own
+//! With [`Height`] (a section 8i) the continental law also knows the height H above or below the world's own
 //! sea level (mean of the base within [`RADIUS`]): the wanted roughness goes with (H / relief)^c, and the lows of the texture
 //! are held up on land ([`hold_up`]). A world without sea has no such level: its law gets no height, and the lows stay.
 //!

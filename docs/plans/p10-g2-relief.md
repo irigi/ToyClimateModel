@@ -696,6 +696,7 @@ the great range of seed 3 has saw-toothed flanks; island arcs are thinner and mo
 `tiles_round3_side_by_side.jpg` (first place of each seed; today, round one, round three, Earth): round three has round one's outlines without the straight step on the left of seed 3, and rougher plains.
 
 ### Decided (owner, 30 Dec 2026, 22:41): round three is the way `world generate --fine` is made
+*(Replaced on 31 December: 8i with 8j, see 8j, "Decided". This form stays as `--fine-form centres`.)*
 **Recorded as NOT PASSED.** No limit is moved, there is no fourth round. The misses, all of them: own outlines on land (1.103, 1.21, 1.25; limit 1.10), spectrum at d on land on seeds 2 and 3 (+0.096, +0.098; limit 0.08), land slope at 90 % on seed 2 (0.879 of today's; limit 0.9), highest 1 % on seeds 1 and 2 (−405, −581 m; limit −300), false relief on all seeds (1.28, 0.72, 1.09 % of the globe; limit 0.5).
 `--fine` itself stays off by default, and so do the finer coasts (`--coasts`, which works on the older form only). The older form stays as `--fine-form cells`; `world.json` names the form (`fine.form`), and a fine world without that entry was made before and has the older one. `world remap` keeps the older form unless `--centres` is given.
 Next: the coast specks, then the plains. The lift of the land by 6 to 7 % is decided with the sea level (step d).
@@ -958,7 +959,7 @@ How much is the base's: with the same law, Earth's own map reaches 0.00213 from 
 
 **Checks:** without `--plains` seed 2 is byte-identical to round three (all maps of the remap); with it, 1 and 2 threads give the same relief. 44 tests of the relief pass.
 
-**State:** `--plains` is a trial key of `world remap`, off; `world generate --fine` is unchanged. No second round.
+**State** (as of this round; part of `--fine` since the decision at the end of 8j's measurement): `--plains` is a trial key of `world remap`, off; `world generate --fine` is unchanged. No second round.
 
 ## 8i. Height in the law (question 430): text for the checkpoint, nothing built (2026-12-31)
 "Today": `generate --fine`. "8h": the plains form as measured above. Measured on saved maps, unless marked **[e]** estimated or **[g]** guessed. No map of a seed exists in the proposed form. The new numbers come from trial scripts that were not reviewed and are not in the repository (the coast counts in them are the reviewed ones); in the round they move into `tools/g2_plains.py` and are reviewed before they serve.
@@ -1144,7 +1145,7 @@ Putting the areas' means back after the lows are held up presses some land under
 **Checks:** without `--height` seed 2 is byte-identical to 8h (16 maps), without `--plains` to today (14 maps); 1 and 2 threads give the same relief. 46 tests of the relief pass.
 **Not smooth:** the new seeds were started once from the wrong folder and stopped before any world was made; then made once.
 
-**State:** `--height` is a trial key of `world remap` (needs `--plains`), off; `world generate --fine` is unchanged. No second round.
+**State** (as of this round; part of `--fine` since the decision at the end of 8j's measurement): `--height` is a trial key of `world remap` (needs `--plains`), off; `world generate --fine` is unchanged. No second round.
 
 ## 8j. Piece b: the sea level that keeps the water, and the lift of the land: text for the checkpoint, nothing built (2026-12-31)
 Measured on seeds 1 / 2 / 3 unless marked **[e]** estimated or **[g]** guessed. "Tiles": every pixel with the height of its plate tile. "Base": the map before texture. No map of a seed exists in the proposed form; the new numbers come from the saved bases and from trial scripts that were not reviewed. For two measurements (the parts of the base at a coast; the texture before and after the means) the frozen program was built once more with extra output. Its maps are byte-identical to the round's; that code is not in the repository.
@@ -1283,7 +1284,29 @@ The volumes are exact in every case. **Known limit:** with land under about 5 % 
 
 **Checks.** One and two threads give the same maps (seed 2, only the times in `remap.json` differ). No run above 5 minutes; no warning about the volume; p on land 0.68 to 0.82, at sea 0.89 to 0.96, never at the floor of 0.5. Not checked: the mends after the review by a second review; `scripts/check` (no pull request).
 
-**What stays:** the key `--below-tops` is off; `generate --fine` is unchanged.
+**What stays** (as of this round): the key `--below-tops` is off; `generate --fine` is unchanged. Changed since, next lines.
+
+### Decided (owner, 31 Dec 2026, 10:29, question 435): 8i with 8j together is the way `world generate --fine` is made
+**Recorded as NOT PASSED.** No limit is moved. It replaces round three (8f), whose decision of 30 December stays as recorded. `--fine` itself stays off by default.
+`generate --fine` is `remap --centres --plains --height --below-tops`, bit for bit. Round three's form stays as `--fine-form centres`, the one before it as `--fine-form cells`; `world.json` names the form (`fine.form`: `plains` for the new one).
+The new form is for a history of level 5 and the map of 0.25°, the ones its law is measured on; for others `--fine` refuses before the history starts and names `--fine-form centres`.
+
+**The misses, all of them** (27 rows; nine seeds; numbers in the tables below):
+
+| row (limit) | missed on seed: value |
+|---|---|
+| highest 1 % (within a limit from the tiles, the first table) | 1: 4274 of 4582 m; 2: 3474 of 3671; 401: 5358 of 5408; 403: 4393 of 4571; 404: 4294 of 4314; 406: 4952 of 5059. **On 401, 403, 404 and 406 round three met it: there the switch makes it worse** |
+| lowest 1 % | 1: −6126 of −6136 m; 3: −6351 of −6632; 403: −6310 of −6457; 404: −6192 of −6278; 405: −6702 of −7186. Round three met all five |
+| teeth (2.382) | 1: 2.397; 2: 2.453; 3: 2.661; 405: 2.448; 406: 2.417 |
+| notches (2.356) | 1: 2.362; 3: 2.497 |
+| steep on own outlines, land (1.1) | 2: 1.129; 3: 1.167; 401: 1.114; 405: 1.110 |
+| spectrum at d, land (0.08) | 2: 0.117; 3: 0.141; 402: 0.138; 403: 0.132. On 402 round three met it |
+| spectrum at d, sea (0.08) | 403: 0.110; 406: 0.090. Round three met both |
+| land slope 50 % (0.00219) | 2: 0.00174; 3: 0.00180; 405: 0.00157 |
+
+Rows missed per seed (1, 2, 3, 401 to 406): 4, 5, 6, 2, 1, 4, 2, 4, 3; round three on seeds 1 to 3: 14, 17, 15.
+**Not rows, but wrong too:** high plateaus are too smooth beside Tibet. The false-relief row is met almost by construction and says little about the form. No shelves.
+**Not built here:** the shelf (8k) comes with the plate rules. Sediment on thinned crust would be a third change of the plate rules and is not allowed by this decision.
 
 Seeds 1 to 3, judged:
 
@@ -1438,6 +1461,7 @@ Seeds 1 to 3 with today's texture, information ("8i" stands for nothing here, to
 | one-pixel islands | printed | 28.0; 154 → 154 → 153 | 38.0; 216 → 216 → 212 | 33.0; 182 → 182 → 178 |
 
 ## 8k. Piece e: the coast's cross-section, both sides: text for the checkpoint, nothing built (2026-12-31)
+**Decided (owner, 31 Dec): not built here; it comes with the plate rules.**
 Measured unless marked **[e]** estimated, **[g]** guessed or **[p]** published. Seeds 1 to 3 and 401 to 406; 407 to 409 not made. The numbers of the new form come from trial scripts and a trial build that were not reviewed and are not in the repository; the trial went through all steps (texture, erosion) on nine seeds and on Earth's map. Its emulation of 8j's base agrees with the saved maps to 5 m in the highest 1 %. **All nine seeds were seen while the form was chosen,** so only 407 to 409 can surprise.
 
 **In one paragraph.** At sea the piece works: our worlds have the crust of a shelf, but it lies 250 to 800 m deep; filled up to Earth's depth, the shelf goes from 1 % of the globe to about 4 (Earth 5.4), and the drop at the coast gets mostly a quarter to a third smaller than today (seed 2: a tenth). On land it hardly helps: the highest 1 % rises by 3 to 68 m against 8j. **The advisor's deciding row can't be reached, not even with a cliff at every coast.** The price at sea: the shelf pushes water away, and holding the water exactly makes the mid-ocean ridges 220 to 340 m deeper.

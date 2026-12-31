@@ -224,6 +224,9 @@ pub fn generate_world(
         ));
     }
     req.settings.check()?;
+    if let Some(fine) = req.fine {
+        fine.check(req.settings.level)?;
+    }
     let t0 = std::time::Instant::now();
     // earlier moments, written once the folder exists
     let mut early: Vec<(f64, String)> = Vec::new();
