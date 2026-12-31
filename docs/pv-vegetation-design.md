@@ -77,7 +77,7 @@ vegetation, "a century for boreal forests"). Knobs, not tuned.
 [vegetation]
 mode = "off"               # default; "prognostic"
 init = "diagnosed"         # default; "forest" | "desert" | "map:<file>"
-coupling = "asynchronous"  # or "synchronous"
+coupling = "asynchronous"  # or "synchronous" or "fixed" (the cover of `init` or of the restart is held; V4, 2026-12-30)
 # optional, asynchronous only (defaults shown):
 years = 2                  # orbits per iteration
 relaxation = 1.0           # w of step (c)
