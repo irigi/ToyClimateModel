@@ -14817,3 +14817,17 @@ Without `--fine` nothing changes. Worlds made before can be made again with one 
 - **Expected (estimated):** ponds 0.23 / 0.16 / 0.23 (limit 0.253), false relief met for the first time; missed: highest 1 % on 1 (worse) and 2, teeth, steep land on seed 2. Holds from a tenth of the water to 1.5 times; with land under 5 % of the globe today's factor comes back.
 - **Open faults named:** calmest tenth of high ground 66 m on seed 3 (Earth 189); the land spectrum at the tile's width on seed 403 isn't explained by the base.
 - **Waits** for the coordinator: `docs/plans/p10-g2-relief.md`, section 8j. The trial scripts were not reviewed.
+
+## 2026-12-31 (sea-level) — P10 G2, piece b: false relief gone, water exact; the piece has done its job, the form as a whole is not passed (branch `coast-specks`)
+
+**In plain words:** no summit is stretched above what the plate history made any more, and the world keeps its water, its land volume and its coastline exactly. The small lakes are now as rare as asked on all nine test worlds, for the first time. The price: the highest ranges are lower. On six of nine worlds they are now lower than asked, on four of those today's map is high enough. The reason is that ranges at a coast are blended with the sea beside them; the old stretching hid it. High plateaus still look too smooth. Everything stays switched off.
+
+- **No row is met on seeds 1 to 3 and missed on two of 404 to 406,** nor on two of 401 to 403.
+- **Deciding row, seeds 1 / 2 / 3:** false relief 0.0128 / 0.0072 / 0.0109 → 0 (limit 0.005); water and land volume exact to 1e-10, continental area to 2e-6. It is met almost by construction.
+- **Missed rows of 27, today → 8i → new:** 14 → 5 → 4, 17 → 7 → 5, 15 → 8 → 6; 401 to 403: 13 → 4 → 2, 13 → 3 → 1, 14 → 7 → 4; 404 to 406: 14 → 3 → 2, 15 → 5 → 4, 13 → 6 → 3.
+- **Ponds** (limit 0.253) 0.246 / 0.179 / 0.243; met on all nine.
+- **Highest 1 %, today → new [m]** (limit 4582 / 3671 / 4825): 4477 → 4274, 3390 → 3474, 5163 → 4966. Missed on 1, 2, 401, 403, 404, 406.
+- **Other misses on seeds 1 to 3:** teeth 2.40 / 2.45 / 2.66 (2.382); notches on 1 and 3; median slope and the land spectrum at the tile's width on 2 and 3; lowest 1 % on 1 (by 10 m, met in 8i) and 3.
+- **With today's texture** the piece works too, but steep land is then missed on seeds 1 and 3.
+- **Review (medium)** before the freeze: three findings, all mended, not reviewed again. Without the key everything byte-identical (seed 2).
+- **Next, not begun:** the coordinator's reading. Page: `docs/figures/P10/g2/tops_owner_seeds2_3.jpg`; tables and causes: `docs/plans/p10-g2-relief.md`, section 8j, "measured".

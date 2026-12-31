@@ -1251,6 +1251,192 @@ The volumes are exact in every case. **Known limit:** with land under about 5 % 
 - *Earth* (check of 8h 0.977, within 5 %). Earth's own map, 8i → new (ETOPO): ponds 0.45 → 0.42 (0.20), teeth 3.12 → 2.89 (1.91), notches 2.84 → 2.59 (1.89), highest 1 % 3318 → 3239 m (3322), false relief 0.0004 → 0. Land power 0.893: Earth's land needs far less putting back than our seeds'.
 - *Page:* four windows by a rule on the base alone: the flattest land; the coast range with the most ground above 3000 m; the high plateau with the most smooth ground above 3000 m, not over the coast range; sea floor of middle roughness.
 
+### Piece b, measured (seeds 1 to 3, one round; 401 to 406 as information; 2026-12-31)
+**No row is met on seeds 1 to 3 and missed on two of 404 to 406, nor on two of 401 to 403. By its deciding row the piece has done its job:** false relief falls from 1.3 / 0.7 / 1.1 % of the globe to none (at most 2e-6; 2e-5 on the other six), with water, land volume (1e-10) and continental area (2e-6) exact. **The form as a whole is not passed:** 4 / 5 / 6 of the 27 rows are missed (8i 5 / 7 / 8, today 14 / 17 / 15).
+
+*What that row proves and what not.* It is met almost by construction: the base can't rise above the highest tile beside it, and that is what the row counts. The round shows that texture and erosion don't bring it back, on nine seeds, and what it costs. It doesn't show that the summits have the right height.
+
+**The price is larger than seed 1 let expect.** The highest 1 % is missed on 1, 2, 401, 403, 404 and 406; **on the last four today's map meets it.** The first-line rule doesn't catch this, because seeds 1 and 2 miss the row too.
+
+| highest 1 % [m] | 1 | 2 | 3 | 401 | 402 | 403 | 404 | 405 | 406 |
+|---|---|---|---|---|---|---|---|---|---|
+| limit, at least | 4582 | 3671 | 4825 | 5408 | 3701 | 4571 | 4314 | 4734 | 5059 |
+| today | 4477 | 3390 | 5163 | 5630 | 3709 | 4599 | 4440 | 5043 | 5155 |
+| 8i | 4452 | 3411 | 5202 | 5584 | 3808 | 4508 | 4453 | 4985 | 5071 |
+| new | **4274** | **3474** | 4966 | **5358** | 3721 | **4393** | **4294** | 4774 | **4952** |
+
+- *Cause:* the blend between tiles lowers ranges at the coast; today's lift hid that. The new base alone already has 4294 / 3465 / 5002 m, and texture and erosion change it by −3 to +2 % (402: +5 %). Taken apart (blend alone, before any holding) only for seeds 1 to 3, section 2.
+- *Against the expected numbers:* false relief, ponds, highest and lowest 1 % as written, to within 40 m and 0.02. Better than expected: steep land on seed 2 is met (0.0163, limit 0.0161, expected 0.0157), notches on seed 2 are met. As expected: the lowest 1 % on seed 1 now missed by 10 m (met in 8i).
+
+**What got better against 8i.**
+- *Ponds* are met on all nine seeds: 0.246 / 0.179 / 0.243; 0.222 / 0.175 / 0.181; 0.162 / 0.196 / 0.238 (limit 0.253). In 8i five of the nine missed. On seed 1 it is now below today's map (0.280), the row that decided against 8i; that verdict stays as recorded.
+- *Teeth and notches* fall on every seed. Teeth still missed on 1, 2, 3, 405, 406 (2.397 to 2.661; limit 2.382), notches on 1 and 3 (2.362, 2.497; limit 2.356).
+- *Which part did it* isn't separated here: the new base and the order "means first, then the lows" came together.
+
+**Still missed for older reasons:** median slope on 2, 3 and 405 (their plate history); the land spectrum at the tile's width on 2, 3, 402 and 403, a little worse than 8i on 2, 402 and 403; at sea on 403 and 406 (0.110 and 0.090; limit 0.08); the lowest 1 % on 3, 403, 404, 405, as in 8i.
+
+**With today's texture** (information, should the owner decide against the switch-over; seeds 1 / 2 / 3): false relief also 0, totals exact. Ponds 0.280 → 0.249, 0.668 → 0.631, 0.347 → 0.309; highest 1 % 4477 → 4299, 3390 → 3464, 5163 → 4919. **The steep land is then missed on 1 and 3, where today meets it.** Missed rows 14 / 17 / 15 → 12 / 16 / 15.
+
+**For the climate model** (heights at T42): against today 84 / 71 / 82 m rms, largest −546 m (seed 1); against 8i 65 / 48 / 58 m, largest −489 m. On the new seeds against today 72 / 89 / 72 m, largest +676 m (405).
+
+**Pictures** (today, 8i, new, Earth; plain, coast range, high plateau, sea floor). Owner's page, seeds 2 and 3: `docs/figures/P10/g2/tops_owner_seeds2_3.jpg`; seed 1: `tops_seed1.jpg`; a new one: `tops_seed404.jpg`. 8i and new look almost alike. What can be seen: coast ranges a shade lower (seed 1: white becomes light brown), the land at their foot higher (seed 404, seed 3: green becomes yellow), a few ponds gone. Plain and sea floor the same. **The high plateaus stay too smooth beside Tibet,** plainest in seed 3's coast range and plateau and in 404's range: a smooth top with a few rough patches. That is the open fault of section 6, and it is 8i's, not this piece's. By the page's rule the window "high plateau" of seeds 2 and 404 shows a high block at a coast and much low land: those worlds have no larger plateau left beside the coast range.
+
+**Checks.** One and two threads give the same maps (seed 2, only the times in `remap.json` differ). No run above 5 minutes; no warning about the volume; p on land 0.68 to 0.82, at sea 0.89 to 0.96, never at the floor of 0.5. Not checked: the mends after the review by a second review; `scripts/check` (no pull request).
+
+**What stays:** the key `--below-tops` is off; `generate --fine` is unchanged.
+
+Seeds 1 to 3, judged:
+
+| row | limit | seed 1: base; today → 8i → new | seed 2 | seed 3 |
+|---|---|---|---|---|
+| land: roughness of 10 % [m] | 9.16 to 36.64 | 5.151; 143 → 20.2 → 20.0 met | 4.213; 103 → 13.7 → 13.3 met | 2.939; 123 → 14.4 → 13.7 met |
+| land: even | ≥ 8.188 | 50.4; 2.614 → 22.3 → 22.3 met | 37.2; 2.790 → 20.3 → 20.9 met | 74.0; 2.696 → 27.9 → 28.2 met |
+| land: patchy | ≥ 0.4494 | 0.827; 0.297 → 0.697 → 0.680 met | 0.716; 0.262 → 0.677 → 0.673 met | 0.792; 0.290 → 0.756 → 0.746 met |
+| sea: roughness of 10 % [m] | 14.14 to 56.57 | 5.335; 180 → 19.1 → 18.5 met | 2.129; 182 → 23.8 → 23.6 met | 1.430; 191 → 18.2 → 18.0 met |
+| sea: even | ≥ 8.993 | 70.3; 2.682 → 32.6 → 32.6 met | 260; 3.165 → 30.5 → 30.5 met | 371; 2.953 → 40.2 → 40.0 met |
+| sea: patchy | ≥ 0.5753 | 0.842; 0.276 → 0.821 → 0.827 met | 1.060; 0.332 → 0.910 → 0.910 met | 0.997; 0.296 → 0.904 → 0.908 met |
+| flat share of land | 0.139 to 0.5562 | 0.498; 0.014 → 0.219 → 0.213 met | 0.645; 0.024 → 0.353 → 0.352 met | 0.645; 0.019 → 0.348 → 0.347 met |
+| islets | ≤ 0.562 | 0.150; 0.721 → 0.285 → 0.259 met | 0.108; 0.994 → 0.343 → 0.304 met | 0.220; 0.996 → 0.497 → 0.451 met |
+| teeth | 0.953 to 2.382 | 2.111; 3.160 → 2.471 → 2.397 **missed** | 2.228; 4.314 → 2.657 → 2.453 **missed** | 2.322; 3.585 → 2.769 → 2.661 **missed** |
+| ponds | ≤ 0.253 | 0.137; 0.280 → 0.333 → 0.246 met | 0.118; 0.668 → 0.214 → 0.179 met | 0.108; 0.347 → 0.256 → 0.243 met |
+| notches | 0.943 to 2.356 | 2.034; 3.249 → 2.423 → 2.362 **missed** | 1.885; 4.213 → 2.433 → 2.269 met | 2.141; 3.551 → 2.719 → 2.497 **missed** |
+| winding | 1.418 to 2.216 | 1.748; 2.182 → 1.965 → 1.906 met | 1.739; 2.739 → 1.991 → 1.929 met | 1.776; 2.387 → 2.001 → 1.954 met |
+| land slope 50 % | ≥ 0.00219, no further from it than the older form | 0.00101; 0.00750 → 0.00379 → 0.00381 met | 0.00051; 0.00577 → 0.00173 → 0.00174 **missed** | 0.00049; 0.00633 → 0.00177 → 0.00180 **missed** |
+| land slope 90 % | ≥ 0.02173 / 0.01615 / 0.01821 | 0.018; 0.022 → 0.025 → 0.024 met | 0.011; 0.016 → 0.017 → 0.016 met | 0.014; 0.018 → 0.021 → 0.020 met |
+| steep on tile edges, all, land | ≤ 1.1 | 1.033; 1.045 → 1.022 → 1.024 met | 1.057; 1.044 → 1.015 → 1.029 met | 0.986; 0.995 → 0.962 → 0.973 met |
+| steep on own outlines, interior, land | ≤ 1.1 | 1.125; 1.103 → 1.062 → 0.994 met | 1.333; 1.208 → 1.145 → 1.129 missed as today | 1.343; 1.254 → 1.211 → 1.167 missed as today |
+| spectrum at d, land | within 0.08 | 0.021; 0.031 → 0.047 → 0.053 met | 0.122; 0.096 → 0.113 → 0.117 **missed**, worse | 0.151; 0.098 → 0.144 → 0.141 **missed**, worse |
+| spectrum at d/2, land | within 0.08 | 0.016; -0.035 → 0.00476 → 0.00785 met | 0.058; -0.00975 → 0.021 → 0.00912 met | 0.029; -0.026 → -0.013 → -0.015 met |
+| spectrum slope 56-470 km, land | ≥ 3.252 / 3.042 / 3.123 | 3.979; 3.759 → 3.750 → 3.681 met | 4.053; 3.525 → 3.613 → 3.571 met | 4.033; 3.591 → 3.682 → 3.554 met |
+| steep on tile edges, all, sea | ≤ 1.1 | 1.037; 1.037 → 1.032 → 1.037 met | 1.036; 1.039 → 1.025 → 1.026 met | 1.055; 1.053 → 1.038 → 1.036 met |
+| steep on own outlines, interior, sea | ≤ 1.1 | 0.638; 0.660 → 0.698 → 0.678 met | 0.659; 0.666 → 0.707 → 0.702 met | 0.519; 0.540 → 0.601 → 0.597 met |
+| spectrum at d, sea | within 0.08 | 0.044; 0.053 → 0.064 → 0.063 met | 0.054; 0.053 → 0.071 → 0.072 met | 0.050; 0.049 → 0.064 → 0.065 met |
+| spectrum at d/2, sea | within 0.08 | 0.022; -0.016 → 0.00535 → 0.00299 met | 0.040; 0.00116 → 0.00389 → 0.00357 met | 0.023; -0.00947 → 0.00963 → 0.00797 met |
+| spectrum slope 56-470 km, sea | ≥ 3.085 / 3.162 / 3.058 | 4.011; 3.600 → 3.736 → 3.712 met | 4.070; 3.750 → 3.757 → 3.746 met | 4.029; 3.676 → 3.768 → 3.750 met |
+| lowest 1 % [m] | ≤ -6136 / -6019 / -6632 | -5924; -6537 → -6157 → -6126 **missed**, was met, met in 8i | -5829; -6388 → -6166 → -6151 met | -6111; -7081 → -6375 → -6351 **missed**, was met |
+| highest 1 % [m] | ≥ 4582 / 3671 / 4825 | 4294; 4477 → 4452 → 4274 **missed**, worse | 3465; 3390 → 3411 → 3474 missed as today | 5002; 5163 → 5202 → 4966 met |
+| false relief, share of the globe | ≤ 0.005 | 7.7e-07; 0.013 → 0.013 → 7.7e-07 met | 1.5e-06; 0.00716 → 0.00716 → 1.5e-06 met | 0; 0.011 → 0.011 → 0 met |
+| land: roughness of 50 % [m] | printed | 26.8; 206 → 104 → 105 | 12.0; 167 → 45.1 → 45.2 | 11.9; 178 → 46.7 → 46.8 |
+| land: roughness of 90 % [m] | printed | 259; 375 → 450 → 445 | 157; 287 → 279 → 277 | 218; 331 → 403 → 387 |
+| sea: roughness of 50 % [m] | printed | 29.8; 260 → 91.3 → 89.9 | 57.8; 266 → 151 → 149 | 44.4; 305 → 119 → 117 |
+| sea: roughness of 90 % [m] | printed | 375; 483 → 623 → 605 | 554; 575 → 727 → 718 | 530; 565 → 731 → 721 |
+| land share | printed | 0.273; 0.278 → 0.274 → 0.275 | 0.313; 0.315 → 0.314 → 0.315 | 0.303; 0.307 → 0.303 → 0.304 |
+| one-pixel islands | printed | 28.0; 154 → 76.0 → 68.0 | 38.0; 216 → 95.0 → 94.0 | 33.0; 182 → 82.0 → 79.0 |
+
+Seeds 401 to 403, second old group, information:
+
+| row | limit | seed 401: base; today → 8i → new | seed 402 | seed 403 |
+|---|---|---|---|---|
+| land: roughness of 10 % [m] | 9.16 to 36.64 | 3.703; 135 → 16.8 → 16.0 met | 3.892; 146 → 17.8 → 17.5 met | 2.671; 120 → 15.6 → 15.1 met |
+| land: even | ≥ 8.188 | 77.5; 3.078 → 32.2 → 32.2 met | 59.5; 2.353 → 24.6 → 24.7 met | 73.2; 2.731 → 25.8 → 25.3 met |
+| land: patchy | ≥ 0.4494 | 0.973; 0.348 → 0.761 → 0.739 met | 0.878; 0.279 → 0.700 → 0.692 met | 0.780; 0.286 → 0.705 → 0.696 met |
+| sea: roughness of 10 % [m] | 14.14 to 56.57 | 0.930; 165 → 16.8 → 16.6 met | 2.403; 169 → 17.1 → 16.6 met | 8.562; 181 → 26.2 → 25.7 met |
+| sea: even | ≥ 8.993 | 437; 3.162 → 40.1 → 39.8 met | 158; 3.054 → 36.7 → 37.0 met | 58.8; 3.091 → 26.9 → 26.9 met |
+| sea: patchy | ≥ 0.5753 | 0.899; 0.294 → 0.868 → 0.872 met | 0.865; 0.291 → 0.860 → 0.865 met | 0.997; 0.309 → 0.862 → 0.864 met |
+| flat share of land | 0.139 to 0.5562 | 0.560; 0.015 → 0.280 → 0.275 met | 0.540; 0.014 → 0.258 → 0.249 met | 0.606; 0.019 → 0.308 → 0.305 met |
+| islets | ≤ 0.562 | 0.119; 0.703 → 0.229 → 0.256 met | 0.135; 0.667 → 0.279 → 0.262 met | 0.115; 0.886 → 0.308 → 0.290 met |
+| teeth | 0.953 to 2.382 | 2.083; 3.023 → 2.359 → 2.258 met | 1.901; 2.927 → 2.331 → 2.146 met | 1.939; 2.948 → 2.391 → 2.259 met |
+| ponds | ≤ 0.253 | 0.159; 0.261 → 0.259 → 0.222 met | 0.122; 0.221 → 0.183 → 0.175 met | 0.098; 0.317 → 0.258 → 0.181 met |
+| notches | 0.943 to 2.356 | 2.035; 3.170 → 2.422 → 2.356 met | 1.744; 3.001 → 2.078 → 1.980 met | 1.854; 3.265 → 2.350 → 2.250 met |
+| winding | 1.418 to 2.216 | 1.641; 2.051 → 1.802 → 1.771 met | 1.583; 1.971 → 1.751 → 1.703 met | 1.656; 2.216 → 1.881 → 1.837 met |
+| land slope 50 % | ≥ 0.00219, no further from it than the older form | 0.00068; 0.00712 → 0.00282 → 0.00290 met | 0.00080; 0.00732 → 0.00299 → 0.00300 met | 0.00054; 0.00641 → 0.00224 → 0.00227 met |
+| land slope 90 % | ≥ 0.02089 / 0.01895 / 0.01862 | 0.018; 0.021 → 0.025 → 0.024 met | 0.014; 0.018 → 0.022 → 0.021 met | 0.014; 0.019 → 0.022 → 0.021 met |
+| steep on tile edges, all, land | ≤ 1.1 | 1.021; 1.020 → 1.018 → 1.022 met | 1.022; 1.018 → 1.024 → 1.019 met | 1.007; 1.024 → 1.028 → 1.018 met |
+| steep on own outlines, interior, land | ≤ 1.1 | 1.234; 1.239 → 1.191 → 1.114 missed as today | 1.334; 1.270 → 1.134 → 1.079 met | 1.241; 1.174 → 1.076 → 1.029 met |
+| spectrum at d, land | within 0.08 | 0.062; 0.059 → 0.076 → 0.071 met | 0.080; 0.060 → 0.128 → 0.138 **missed**, was met | 0.050; 0.100 → 0.124 → 0.132 **missed**, worse |
+| spectrum at d/2, land | within 0.08 | 0.029; -0.022 → -0.010 → -0.026 met | 0.036; -0.029 → -0.037 → -0.038 met | 0.024; -0.040 → -0.00590 → -0.00254 met |
+| spectrum slope 56-470 km, land | ≥ 3.218 / 3.102 / 3.037 | 3.988; 3.833 → 3.821 → 3.724 met | 4.061; 3.610 → 3.637 → 3.610 met | 3.958; 3.469 → 3.551 → 3.525 met |
+| steep on tile edges, all, sea | ≤ 1.1 | 1.046; 1.040 → 1.041 → 1.035 met | 1.040; 1.028 → 1.016 → 1.017 met | 1.040; 1.035 → 1.024 → 1.022 met |
+| steep on own outlines, interior, sea | ≤ 1.1 | 0.398; 0.446 → 0.500 → 0.490 met | 0.391; 0.438 → 0.485 → 0.474 met | 0.517; 0.542 → 0.582 → 0.574 met |
+| spectrum at d, sea | within 0.08 | 0.023; 0.038 → 0.070 → 0.072 met | 0.045; 0.053 → 0.071 → 0.074 met | 0.080; 0.068 → 0.107 → 0.110 **missed**, was met |
+| spectrum at d/2, sea | within 0.08 | 0.032; -0.013 → 0.00341 → 0.00169 met | 0.035; -0.00338 → 0.00670 → 0.00570 met | 0.034; -0.00367 → 0.014 → 0.014 met |
+| spectrum slope 56-470 km, sea | ≥ 3.055 / 3.121 / 3.145 | 4.004; 3.564 → 3.607 → 3.586 met | 4.058; 3.627 → 3.686 → 3.672 met | 4.074; 3.708 → 3.754 → 3.729 met |
+| lowest 1 % [m] | ≤ -5514 / -5674 / -6457 | -5384; -5915 → -5673 → -5648 met | -5571; -6052 → -5862 → -5834 met | -6093; -6836 → -6337 → -6310 **missed**, was met |
+| highest 1 % [m] | ≥ 5408 / 3701 / 4571 | 5504; 5630 → 5584 → 5358 **missed**, was met, met in 8i | 3560; 3709 → 3808 → 3721 met | 4489; 4599 → 4508 → 4393 **missed**, was met |
+| false relief, share of the globe | ≤ 0.005 | 1.5e-06; 0.014 → 0.014 → 1.5e-06 met | 1.4e-06; 0.00790 → 0.00790 → 1.4e-06 met | 0; 0.00925 → 0.00925 → 0 met |
+| land: roughness of 50 % [m] | printed | 16.5; 198 → 75.8 → 77.1 | 25.4; 203 → 92.1 → 89.2 | 11.8; 174 → 55.7 → 56.9 |
+| land: roughness of 90 % [m] | printed | 287; 415 → 539 → 516 | 231; 343 → 438 → 432 | 195; 329 → 402 → 381 |
+| sea: roughness of 50 % [m] | printed | 38.3; 234 → 109 → 104 | 38.7; 246 → 102 → 101 | 59.1; 280 → 147 → 144 |
+| sea: roughness of 90 % [m] | printed | 406; 522 → 674 → 659 | 380; 516 → 628 → 614 | 504; 560 → 707 → 691 |
+| land share | printed | 0.304; 0.309 → 0.305 → 0.306 | 0.292; 0.297 → 0.293 → 0.293 | 0.281; 0.285 → 0.282 → 0.283 |
+| one-pixel islands | printed | 34.0; 195 → 88.0 → 84.0 | 32.0; 175 → 79.0 → 74.0 | 26.0; 218 → 74.0 → 67.0 |
+
+Seeds 404 to 406, new, information:
+
+| row | limit | seed 404: base; today → 8i → new | seed 405 | seed 406 |
+|---|---|---|---|---|
+| land: roughness of 10 % [m] | 9.16 to 36.64 | 2.496; 129 → 15.9 → 15.1 met | 3.124; 112 → 14.6 → 13.9 met | 4.360; 132 → 16.9 → 16.9 met |
+| land: even | ≥ 8.188 | 69.9; 2.416 → 22.8 → 22.4 met | 61.3; 2.995 → 24.0 → 24.4 met | 72.1; 3.246 → 31.4 → 30.7 met |
+| land: patchy | ≥ 0.4494 | 0.835; 0.260 → 0.746 → 0.724 met | 0.686; 0.290 → 0.675 → 0.664 met | 0.793; 0.284 → 0.676 → 0.677 met |
+| sea: roughness of 10 % [m] | 14.14 to 56.57 | 2.649; 179 → 22.0 → 21.9 met | 1.933; 194 → 19.9 → 19.7 met | 3.016; 178 → 19.3 → 19.0 met |
+| sea: even | ≥ 8.993 | 220; 3.411 → 34.9 → 34.7 met | 281; 3.170 → 37.6 → 37.7 met | 178; 3.085 → 37.8 → 37.8 met |
+| sea: patchy | ≥ 0.5753 | 1.077; 0.335 → 0.889 → 0.888 met | 0.996; 0.287 → 0.887 → 0.888 met | 1.046; 0.308 → 0.877 → 0.879 met |
+| flat share of land | 0.139 to 0.5562 | 0.584; 0.017 → 0.301 → 0.298 met | 0.676; 0.021 → 0.379 → 0.371 met | 0.523; 0.015 → 0.260 → 0.253 met |
+| islets | ≤ 0.562 | 0.114; 0.821 → 0.310 → 0.270 met | 0.176; 0.886 → 0.283 → 0.284 met | 0.117; 0.884 → 0.309 → 0.331 met |
+| teeth | 0.953 to 2.382 | 2.049; 3.246 → 2.447 → 2.299 met | 2.181; 3.188 → 2.568 → 2.448 **missed** | 2.142; 3.335 → 2.557 → 2.417 **missed** |
+| ponds | ≤ 0.253 | 0.103; 0.257 → 0.173 → 0.162 met | 0.088; 0.443 → 0.195 → 0.196 met | 0.146; 0.328 → 0.254 → 0.238 met |
+| notches | 0.943 to 2.356 | 1.882; 3.221 → 2.203 → 2.087 met | 1.810; 3.130 → 2.256 → 2.091 met | 1.941; 3.239 → 2.396 → 2.311 met |
+| winding | 1.418 to 2.216 | 1.627; 2.086 → 1.815 → 1.782 met | 1.657; 2.265 → 1.819 → 1.769 met | 1.615; 2.147 → 1.833 → 1.793 met |
+| land slope 50 % | ≥ 0.00219, no further from it than the older form | 0.00062; 0.00669 → 0.00229 → 0.00230 met | 0.00043; 0.00617 → 0.00152 → 0.00157 **missed** | 0.00087; 0.00730 → 0.00315 → 0.00319 met |
+| land slope 90 % | ≥ 0.01864 / 0.01695 / 0.02192 | 0.015; 0.019 → 0.022 → 0.021 met | 0.011; 0.017 → 0.018 → 0.017 met | 0.019; 0.022 → 0.025 → 0.025 met |
+| steep on tile edges, all, land | ≤ 1.1 | 0.983; 0.991 → 0.982 → 0.972 met | 1.055; 1.054 → 1.055 → 1.058 met | 1.032; 1.028 → 1.016 → 1.017 met |
+| steep on own outlines, interior, land | ≤ 1.1 | 1.259; 1.177 → 1.083 → 1.054 met | 1.310; 1.214 → 1.127 → 1.110 missed as today | 1.212; 1.156 → 1.140 → 1.092 met |
+| spectrum at d, land | within 0.08 | 0.072; 0.125 → 0.072 → 0.041 met | -0.00776; 0.057 → 0.040 → 0.079 met | 0.080; 0.032 → 0.058 → 0.072 met |
+| spectrum at d/2, land | within 0.08 | 0.029; -0.013 → -0.016 → -0.034 met | 0.029; -0.036 → 0.00115 → -0.011 met | 0.049; -0.00731 → 0.00932 → 0.018 met |
+| spectrum slope 56-470 km, land | ≥ 3.036 / 3.02 / 3.038 | 3.926; 3.493 → 3.548 → 3.540 met | 4.025; 3.517 → 3.796 → 3.718 met | 4.042; 3.592 → 3.629 → 3.573 met |
+| steep on tile edges, all, sea | ≤ 1.1 | 1.059; 1.053 → 1.047 → 1.051 met | 1.028; 1.022 → 1.023 → 1.024 met | 1.032; 1.034 → 1.034 → 1.033 met |
+| steep on own outlines, interior, sea | ≤ 1.1 | 0.506; 0.513 → 0.583 → 0.577 met | 0.478; 0.499 → 0.532 → 0.528 met | 0.560; 0.588 → 0.622 → 0.605 met |
+| spectrum at d, sea | within 0.08 | 0.058; 0.049 → 0.068 → 0.070 met | 0.070; 0.056 → 0.076 → 0.076 met | 0.066; 0.067 → 0.086 → 0.090 **missed**, was met |
+| spectrum at d/2, sea | within 0.08 | 0.029; 0.00168 → 0.00834 → 0.00701 met | 0.015; -0.019 → 0.00160 → 0.00073 met | 0.044; -0.00254 → 0.00813 → 0.00712 met |
+| spectrum slope 56-470 km, sea | ≥ 3.118 / 3.11 / 3.054 | 4.096; 3.718 → 3.751 → 3.734 met | 4.102; 3.602 → 3.736 → 3.725 met | 4.046; 3.611 → 3.653 → 3.634 met |
+| lowest 1 % [m] | ≤ -6278 / -7186 / -6083 | -5972; -6634 → -6210 → -6192 **missed**, was met | -6467; -7594 → -6720 → -6702 **missed**, was met | -5881; -6499 → -6157 → -6126 met |
+| highest 1 % [m] | ≥ 4314 / 4734 / 5059 | 4239; 4440 → 4453 → 4294 **missed**, was met, met in 8i | 4817; 5043 → 4985 → 4774 met | 4867; 5155 → 5071 → 4952 **missed**, was met, met in 8i |
+| false relief, share of the globe | ≤ 0.005 | 7.1e-06; 0.010 → 0.010 → 7.1e-06 met | 1.6e-05; 0.017 → 0.017 → 1.6e-05 met | 0; 0.00868 → 0.00868 → 0 met |
+| land: roughness of 50 % [m] | printed | 12.6; 181 → 54.2 → 54.7 | 9.989; 179 → 41.0 → 42.1 | 21.5; 204 → 82.8 → 82.5 |
+| land: roughness of 90 % [m] | printed | 174; 311 → 361 → 339 | 191; 335 → 352 → 339 | 314; 428 → 532 → 518 |
+| sea: roughness of 50 % [m] | printed | 57.1; 273 → 151 → 150 | 58.3; 350 → 137 → 136 | 48.5; 258 → 124 → 121 |
+| sea: roughness of 90 % [m] | printed | 582; 610 → 767 → 759 | 544; 614 → 749 → 742 | 536; 548 → 728 → 719 |
+| land share | printed | 0.285; 0.290 → 0.286 → 0.287 | 0.329; 0.330 → 0.329 → 0.330 | 0.298; 0.302 → 0.299 → 0.299 |
+| one-pixel islands | printed | 29.0; 226 → 75.0 → 71.0 | 28.0; 180 → 57.0 → 50.0 | 22.0; 182 → 73.0 → 69.0 |
+
+Seeds 1 to 3 with today's texture, information ("8i" stands for nothing here, today is printed twice):
+
+| row | limit | seed 1: base; today → today → below the tops | seed 2 | seed 3 |
+|---|---|---|---|---|
+| land: roughness of 10 % [m] | 9.16 to 36.64 | 5.151; 143 → 143 → 141 **missed** | 4.213; 103 → 103 → 102 **missed** | 2.939; 123 → 123 → 122 **missed** |
+| land: even | ≥ 8.188 | 50.4; 2.614 → 2.614 → 2.355 **missed** | 37.2; 2.790 → 2.790 → 2.646 **missed** | 74.0; 2.696 → 2.696 → 2.562 **missed** |
+| land: patchy | ≥ 0.4494 | 0.827; 0.297 → 0.297 → 0.271 **missed** | 0.716; 0.262 → 0.262 → 0.249 **missed** | 0.792; 0.290 → 0.290 → 0.277 **missed** |
+| sea: roughness of 10 % [m] | 14.14 to 56.57 | 5.335; 180 → 180 → 179 **missed** | 2.129; 182 → 182 → 179 **missed** | 1.430; 191 → 191 → 190 **missed** |
+| sea: even | ≥ 8.993 | 70.3; 2.682 → 2.682 → 2.603 **missed** | 260; 3.165 → 3.165 → 3.139 **missed** | 371; 2.953 → 2.953 → 2.865 **missed** |
+| sea: patchy | ≥ 0.5753 | 0.842; 0.276 → 0.276 → 0.272 **missed** | 1.060; 0.332 → 0.332 → 0.330 **missed** | 0.997; 0.296 → 0.296 → 0.295 **missed** |
+| flat share of land | 0.139 to 0.5562 | 0.498; 0.014 → 0.014 → 0.014 **missed** | 0.645; 0.024 → 0.024 → 0.025 **missed** | 0.645; 0.019 → 0.019 → 0.019 **missed** |
+| islets | ≤ 0.562 | 0.150; 0.721 → 0.721 → 0.644 **missed** | 0.108; 0.994 → 0.994 → 0.911 **missed** | 0.220; 0.996 → 0.996 → 0.985 **missed** |
+| teeth | 0.953 to 2.382 | 2.111; 3.160 → 3.160 → 2.865 **missed** | 2.228; 4.314 → 4.314 → 4.102 **missed** | 2.322; 3.585 → 3.585 → 3.515 **missed** |
+| ponds | ≤ 0.253 | 0.137; 0.280 → 0.280 → 0.249 met | 0.118; 0.668 → 0.668 → 0.631 **missed** | 0.108; 0.347 → 0.347 → 0.309 **missed** |
+| notches | 0.943 to 2.356 | 2.034; 3.249 → 3.249 → 3.101 **missed** | 1.885; 4.213 → 4.213 → 4.006 **missed** | 2.141; 3.551 → 3.551 → 3.496 **missed** |
+| winding | 1.418 to 2.216 | 1.748; 2.182 → 2.182 → 2.098 met | 1.739; 2.739 → 2.739 → 2.667 **missed** | 1.776; 2.387 → 2.387 → 2.314 **missed** |
+| land slope 50 % | ≥ 0.00219, no further from it than the older form | 0.00101; 0.00750 → 0.00750 → 0.00740 met | 0.00051; 0.00577 → 0.00577 → 0.00570 met | 0.00049; 0.00633 → 0.00633 → 0.00628 met |
+| land slope 90 % | ≥ 0.02173 / 0.01615 / 0.01821 | 0.018; 0.022 → 0.022 → 0.021 **missed**, met in today | 0.011; 0.016 → 0.016 → 0.015 **missed** | 0.014; 0.018 → 0.018 → 0.018 **missed**, met in today |
+| steep on tile edges, all, land | ≤ 1.1 | 1.033; 1.045 → 1.045 → 1.044 met | 1.057; 1.044 → 1.044 → 1.050 met | 0.986; 0.995 → 0.995 → 0.990 met |
+| steep on own outlines, interior, land | ≤ 1.1 | 1.125; 1.103 → 1.103 → 1.057 met | 1.333; 1.208 → 1.208 → 1.213 missed as today | 1.343; 1.254 → 1.254 → 1.242 missed as today |
+| spectrum at d, land | within 0.08 | 0.021; 0.031 → 0.031 → 0.032 met | 0.122; 0.096 → 0.096 → 0.098 missed as today | 0.151; 0.098 → 0.098 → 0.096 missed as today |
+| spectrum at d/2, land | within 0.08 | 0.016; -0.035 → -0.035 → -0.031 met | 0.058; -0.00975 → -0.00975 → -0.014 met | 0.029; -0.026 → -0.026 → -0.027 met |
+| spectrum slope 56-470 km, land | ≥ 3.252 / 3.042 / 3.123 | 3.979; 3.759 → 3.759 → 3.699 met | 4.053; 3.525 → 3.525 → 3.513 met | 4.033; 3.591 → 3.591 → 3.548 met |
+| steep on tile edges, all, sea | ≤ 1.1 | 1.037; 1.037 → 1.037 → 1.041 met | 1.036; 1.039 → 1.039 → 1.035 met | 1.055; 1.053 → 1.053 → 1.050 met |
+| steep on own outlines, interior, sea | ≤ 1.1 | 0.638; 0.660 → 0.660 → 0.637 met | 0.659; 0.666 → 0.666 → 0.656 met | 0.519; 0.540 → 0.540 → 0.530 met |
+| spectrum at d, sea | within 0.08 | 0.044; 0.053 → 0.053 → 0.052 met | 0.054; 0.053 → 0.053 → 0.053 met | 0.050; 0.049 → 0.049 → 0.049 met |
+| spectrum at d/2, sea | within 0.08 | 0.022; -0.016 → -0.016 → -0.018 met | 0.040; 0.00116 → 0.00116 → 0.00148 met | 0.023; -0.00947 → -0.00947 → -0.00899 met |
+| spectrum slope 56-470 km, sea | ≥ 3.085 / 3.162 / 3.058 | 4.011; 3.600 → 3.600 → 3.589 met | 4.070; 3.750 → 3.750 → 3.744 met | 4.029; 3.676 → 3.676 → 3.675 met |
+| lowest 1 % [m] | ≤ -6136 / -6019 / -6632 | -5924; -6537 → -6537 → -6426 met | -5829; -6388 → -6388 → -6328 met | -6111; -7081 → -7081 → -6988 met |
+| highest 1 % [m] | ≥ 4582 / 3671 / 4825 | 4294; 4477 → 4477 → 4299 **missed**, worse | 3465; 3390 → 3390 → 3464 missed as today | 5002; 5163 → 5163 → 4919 met |
+| false relief, share of the globe | ≤ 0.005 | 7.7e-07; 0.013 → 0.013 → 7.7e-07 met | 1.5e-06; 0.00716 → 0.00716 → 1.5e-06 met | 0; 0.011 → 0.011 → 0 met |
+| land: roughness of 50 % [m] | printed | 26.8; 206 → 206 → 201 | 12.0; 167 → 167 → 165 | 11.9; 178 → 178 → 175 |
+| land: roughness of 90 % [m] | printed | 259; 375 → 375 → 333 | 157; 287 → 287 → 270 | 218; 331 → 331 → 313 |
+| sea: roughness of 50 % [m] | printed | 29.8; 260 → 260 → 253 | 57.8; 266 → 266 → 261 | 44.4; 305 → 305 → 295 |
+| sea: roughness of 90 % [m] | printed | 375; 483 → 483 → 466 | 554; 575 → 575 → 563 | 530; 565 → 565 → 545 |
+| land share | printed | 0.273; 0.278 → 0.278 → 0.278 | 0.313; 0.315 → 0.315 → 0.315 | 0.303; 0.307 → 0.307 → 0.307 |
+| one-pixel islands | printed | 28.0; 154 → 154 → 153 | 38.0; 216 → 216 → 212 | 33.0; 182 → 182 → 178 |
+
 ## 9. Questions for the owner (at this checkpoint; question 120 in `docs/progress.md`)
 
 1. The raster's bounds (section 2): f = 0 (no invented extremes; hexagonal plateaus at local peaks until steps b–c), free
