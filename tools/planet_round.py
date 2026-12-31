@@ -1,0 +1,496 @@
+#!/usr/bin/env python3
+"""The planet round of January 2027 (docs/plans/planet-tests-january.md): start states, checks for the queue, and the reading. NO VERDICT.
+
+    P=/home/blue-whale/Projects/ToyClimateModel/.venv/bin/python
+    $P tools/planet_round.py states           labelled copies of the old end states for item 7 (question 431 A); checks them if they exist
+    $P tools/planet_round.py freeze           writes cases/bench/planets_jan/round.sha256: program, cases, spectra, start states, commit
+    $P tools/planet_round.py read [ITEM ...]  the rows of section 4; items 1 2 3 5 7 9 (default all)
+    $P tools/planet_round.py test             self-test
+  used by tools/planet_round.sh:  queue | ready | piece NAME N | ended NAME
+
+A run is a folder OUT/NAME with one folder yNN per piece, each with its own means; OUT is out/planets_jan or $PLANET_OUT.
+Items 3 and 5 stay CLOSED (question 431 C): nothing of them is printed, by any command here, before the coordinator's file DOOR has the
+line "item 3: open" (or 5). The queue learns only whether a run of item 5 has ended, not how.
+Errors: 95 % from the yearly (item 1: 500-day) pieces, Student t, widened for the likeness of neighbouring pieces (thai_hab1.widen).
+"""
+import hashlib
+import json
+import math
+import os
+import pathlib
+import shutil
+import subprocess
+import sys
+
+import numpy as np
+
+HERE = pathlib.Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE))
+import gray_bench  # noqa: E402
+import ms10_paper  # noqa: E402
+import obliquity_item7  # noqa: E402
+import own_settling  # noqa: E402
+import planet_cases as pc  # noqa: E402
+import planet_items  # noqa: E402
+from thai_hab1 import place, summary, t975, widen  # noqa: E402
+
+ROOT = HERE.parent
+OUT = pathlib.Path(os.environ.get("PLANET_OUT", ROOT / "out/planets_jan"))
+DOOR = pathlib.Path(os.environ.get("PLANET_DOOR", "/home/blue-whale/Projects/tcm-mail/planet-round-open.txt"))
+RECORD = ROOT / pc.HERE / "round.sha256"
+BIN = OUT / "bin/toyclim"
+PHYS = ROOT.parent / "tcm-wt-physfix/out/bench"
+STATES = {"i7_o00": "lin15_def_o00_t21_c4", "i7_o23p5": "lin15_def_o23p5_t21_c7", "i7_o54": "lin15_def_o54_t21_c2", "i7_o54_other": "lin15_def_o54_t21_c2", "i7_o90": "lin15_def_o90_t21_c1"}
+DAY = 86400.0
+# the order of section 3; what stands last is left out first
+QUEUE = [("i1_fast_98", 2), ("i1_fast_98_other", 2), ("i7_o54", 4), ("i7_o54_other", 4), ("i7_o23p5", 4), ("i7_o90", 4), ("i9_1bar", 2), ("i9_3bar", 2),
+         ("i5_sun", 4), ("i5_adleo", 4), ("i3_hab1", 4), ("i3_ben1", 2),
+         ("i1_fast_980", 2), ("i1_slow_98", 2), ("i1_slow_980", 2), ("i7_o00", 4),
+         ("i2_rot1", 2), ("i2_rot2", 2), ("i2_rot4", 4), ("i2_g16", 2), ("i2_s1000", 2), ("i2_s600", 2)]
+TRIAL = os.environ.get("PLANET_TRIAL") == "1" and OUT != ROOT / "out/planets_jan"  # never in the real folder
+if TRIAL and "PLANET_TRIAL_DAYS" in os.environ:  # short pieces, three of each
+    pc.CASES = {k: (c[0], int(os.environ["PLANET_TRIAL_DAYS"]), c[2], 3, *c[4:]) for k, c in pc.CASES.items()}
+READ = {"1": 1, "2": 10, "3": 10, "5": 10, "7": 10, "9": 10}  # pieces of a run that are read
+
+
+def sha(p):
+    return hashlib.sha256(pathlib.Path(p).read_bytes()).hexdigest()
+
+
+def seconds(s):
+    return float(s[:-1]) * {"h": 3600.0, "s": 1.0}[s[-1]]
+
+
+# ---------------------------------------------------------------- start states and record
+def wanted_record(name, win):
+    """restart.json of the labelled copy: the saved one with our step, smoothing and energy repair; the step count keeps the day."""
+    old, _, first, _, steps, _, _, other = pc.CASES[name]
+    src = PHYS / STATES[name] / "restart"
+    j = json.loads((src / "restart.json").read_text())
+    c, n = j["config"], j["scalars"]["steps"]
+    if n * c["dt"] != first * DAY:
+        raise SystemExit(f"{src} is of day {n * c['dt'] / DAY}, not {first}")
+    dt = steps[21] * 60.0
+    changed = {"dt": [c["dt"], dt], "tau": [c["diffusion"]["tau"], seconds(win["smoothing_other" if other else "smoothing"])],
+               "conserve_energy": [bool(c["diffusion"].get("conserve_energy")), True], "steps": [n, first * DAY / dt]}
+    c["dt"], c["diffusion"]["tau"], c["diffusion"]["conserve_energy"], j["scalars"]["steps"] = (v[1] for v in changed.values())
+    return src, j, {"what": "labelled copy of an old end state: its record alone is changed, no array", "from": str(src), "program": json.loads((src.parent / "meta.json").read_text())["git_hash"],
+                    "day": first, "changed [old, new]": {k: v for k, v in changed.items() if v[0] != v[1]}}
+
+
+def states():
+    win = pc.winner()
+    if win["open"] and not TRIAL:
+        raise SystemExit("the smoothing time is still open: the copies carry it in their record")
+    for name in STATES:
+        src, j, origin = wanted_record(name, win)
+        d = OUT / name
+        out = d / "state"
+        if not out.exists():
+            new = d / "state.new"
+            shutil.rmtree(new, ignore_errors=True)
+            d.mkdir(parents=True, exist_ok=True)
+            shutil.copytree(src, new)
+            (new / "restart.json").write_text(json.dumps(j, indent=2))
+            (d / "origin.json").write_text(json.dumps(origin, indent=2) + "\n")
+            new.rename(out)
+        a, b = ({p.name: sha(p) for p in q.iterdir() if p.name != "restart.json"} for q in (src, out))
+        if a != b or json.loads((out / "restart.json").read_text()) != j or json.loads((d / "origin.json").read_text()) != origin or {f"{n}.npy" for n in j["arrays"]} - set(b):
+            raise SystemExit(f"{name}: the copy differs from the plan")
+        print(f"{name}: {len(j['arrays'])} arrays equal to {src}; day {origin['day']}; changed: {origin['changed [old, new]']}")
+
+
+def spectrum(name):
+    for line in (ROOT / pc.HERE / f"{name}_t21.toml").read_text().splitlines():
+        if line.startswith("spectrum = "):
+            return [ROOT / line.split('"')[1]]
+    return []
+
+
+def rests_on():
+    """Every file the round rests on -> its checksum; a start state counts as one, all its files in order."""
+    x = {"program": sha(BIN)}
+    for name, _ in QUEUE:
+        x[f"case {name}_t21"] = sha(ROOT / pc.HERE / f"{name}_t21.toml")
+        for f in spectrum(name):
+            x[f"spectrum {f.relative_to(ROOT)}"] = sha(f)
+        if name in STATES:
+            x[f"state {name}"] = hashlib.sha256("".join(p.name + sha(p) for p in sorted((OUT / name / "state").iterdir())).encode()).hexdigest()
+    return x
+
+
+def git(*a):
+    return subprocess.run(["git", "-C", str(ROOT), *a], capture_output=True, text=True, check=True).stdout.strip()
+
+
+def freeze():
+    if RECORD.exists():
+        raise SystemExit(f"{RECORD} exists: the round is frozen")
+    pc_check()
+    if git("status", "--porcelain", "--", "cases", "tools", "crates"):
+        raise SystemExit("cases, tools or crates are not committed")
+    x = {"commit of cases and tools": git("rev-parse", "HEAD"), **rests_on()}
+    RECORD.write_text("".join(f"{v}  {k}\n" for k, v in x.items()))
+    print(f"{RECORD} written: commit and push it BEFORE the first start")
+
+
+def pc_check():
+    win = pc.winner()
+    if win["open"]:
+        raise SystemExit("open places: the winner's values are not in cases/bench/planets_jan/winner.toml.txt")
+    have = {f.name: f.read_text() for f in (ROOT / pc.HERE).glob("*.toml")}
+    if have != pc.files(win):
+        raise SystemExit("the cases are not those of tools/planet_cases.py")
+
+
+def ready():
+    """May the queue start? Open places, cases, checksums, record in git."""
+    pc_check()
+    if not RECORD.exists() or git("status", "--porcelain", "--", str(RECORD)):
+        raise SystemExit("round.sha256 is missing or not committed: planet_round.py freeze")
+    want = dict(reversed(line.split("  ", 1)) for line in RECORD.read_text().splitlines())
+    have = rests_on()
+    bad = [k for k in have.keys() | (want.keys() - {"commit of cases and tools"}) if have.get(k) != want.get(k)]
+    if bad:
+        raise SystemExit(f"a checksum differs: {', '.join(sorted(bad))}")
+
+
+# ---------------------------------------------------------------- for the queue
+def queue():
+    for name, threads in QUEUE:
+        _, days, first, pieces, *_ = pc.CASES[name]
+        print(name, threads, days, first, pieces)
+
+
+def piece(name, n):
+    """A finished piece: day, step, smoothing, repairs as in the case, and every file whole?"""
+    _, days, first, _, steps, changes, _, other = pc.CASES[name]
+    d, win = OUT / name / f"y{int(n):02d}", pc.winner()
+    try:
+        c, h = json.loads((d / "meta.json").read_text())["config"], json.loads((d / "run_health.json").read_text())
+        j = json.loads((d / "restart/restart.json").read_text())
+        for f in [d / f"restart/{a}.npy" for a in j["arrays"]] + sorted((d / "climatology").glob("*.npy")):
+            np.load(f, mmap_mode="r")
+        np.genfromtxt(d / "diagnostics.csv", delimiter=",", names=True)["ts"]
+    except (OSError, ValueError, EOFError, IndexError) as e:
+        raise SystemExit(f"{d}: not whole: {e}") from None
+    keys = {(s, k) for s, k, _ in changes}
+    is_ = {"day": h["model_day"], "step": c["dt"], "smoothing": c["diffusion"]["tau"], "energy repair": c["diffusion"].get("conserve_energy"),
+           "rain": bool((c["physics"].get("condensation") or {}).get("reevaporation")), "sea": c["physics"]["boundary_layer"].get("ocean_scalar_roughness") == "smooth"}
+    want = {"day": float(first + int(n) * days), "step": steps[21] * 60.0, "smoothing": seconds(win["smoothing_other" if other else "smoothing"]), "energy repair": True,
+            "rain": ("condensation", "reevaporation") in keys, "sea": ("boundary_layer", "ocean_scalar_roughness") in keys}
+    bad = [f"{k} {is_[k]} in place of {v}" for k, v in want.items() if is_[k] != v]
+    if bad:
+        raise SystemExit(f"{d}: NOT the run of the plan: {'; '.join(bad)}")
+
+
+def ended(name):
+    """Item 5's own end. Says only 10 (ended) or 0; which end it was stays behind the door."""
+    return 10 if planet_items.freeze_state(planet_items.Run(OUT / name))[0] != "neither" else 0
+
+
+# ---------------------------------------------------------------- reading
+def is_open(item):
+    if item not in ("3", "5"):
+        return True
+    return DOOR.exists() and f"item {item}: open" in [x.strip() for x in DOOR.read_text().splitlines()]
+
+
+class Joined:
+    """The finished pieces of a run; `view` is one folder with the last n of them, as the single-run tools want it."""
+
+    def __init__(self, folder, n, total):
+        self.name, self.n = folder.name, n
+        self.pieces = sorted(p for p in folder.glob("y[0-9][0-9]") if (p / "finished").exists())
+        have = [int(p.name[1:]) for p in self.pieces]
+        self.why = None
+        if have != list(range(1, len(have) + 1)):
+            self.why = "a piece is missing"
+        elif len(have) < total:
+            self.why = f"{len(have)} of {total} pieces are there"
+        if (folder / "failed").exists():
+            self.why = f"the model stopped itself or failed: {(folder / 'failed').read_text().strip()}"
+        if self.why:
+            return
+        self.read = self.pieces[-n:]
+        self.meta = json.loads((self.read[-1] / "meta.json").read_text())
+        self.w = np.array(self.meta["grid"]["weights"], float)
+        self.health = [json.loads((p / "run_health.json").read_text()) for p in self.pieces]
+        o = folder / "origin.json"
+        self.origin = json.loads(o.read_text()) if o.exists() else None
+        self.view = self.build(folder / "_joined")
+
+    def mean(self, p, name):
+        f = np.load(p / "climatology" / f"mean_{name}.npy").reshape(len(self.w), -1)
+        return float((f.mean(1) * self.w).sum() / self.w.sum())
+
+    def per(self, name):
+        return np.array([self.mean(p, name) for p in self.read])
+
+    def build(self, v):
+        shutil.rmtree(v, ignore_errors=True)
+        (v / "climatology").mkdir(parents=True)
+        (v / "fields").mkdir()
+        last = self.pieces[-1]
+        for p in self.pieces:
+            for f in (p / "fields").glob("*.npy"):
+                (v / "fields" / f.name).symlink_to(f.resolve())
+        rows = [(p / "diagnostics.csv").read_text().splitlines() for p in self.pieces]
+        if len({r[0] for r in rows}) != 1:
+            raise SystemExit(f"{self.name}: the pieces have other columns in diagnostics.csv")
+        (v / "diagnostics.csv").write_text("\n".join([rows[0][0]] + [x for r in rows for x in r[1:]]) + "\n")
+        (v / "meta.json").symlink_to((last / "meta.json").resolve())
+        (v / "restart").symlink_to((last / "restart").resolve())
+        h = dict(self.health[-1])
+        h["courant_max"] = max((x["courant_max"] for x in self.health), key=lambda c: c["value"])
+        h.pop("tested_range", None)  # that of one piece would mislead
+        (v / "run_health.json").write_text(json.dumps(h))
+        sums = [json.loads((p / "climatology/sums.json").read_text()) for p in self.read]
+        if len({s["count"] for s in sums}) != 1:
+            raise SystemExit(f"{self.name}: the pieces do not have the same number of samples")
+        # equal pieces: the mean of the means is the mean; the eddy products are not of this kind and are left out
+        for f in (self.read[0] / "climatology").glob("*.npy"):
+            if f.name.startswith(("mean_", "monthly_", "zonal_")) and "eddy" not in f.name:
+                a = [np.load(p / "climatology" / f.name).astype(float) for p in self.read]
+                np.save(v / "climatology" / f.name, np.mean(a, axis=0))
+        sums[0]["count"] *= len(sums)
+        (v / "climatology/sums.json").write_text(json.dumps(sums[0]))
+        return v
+
+    def head(self):
+        """Origin, soundness, settling; returns False if the rows may not be read."""
+        c = self.meta["config"]
+        e = max(abs(h["closure"]["energy_atm_W_m2"]) for h in self.health)
+        w = max(abs(h["closure"].get("water_system_mm_day", 0.0)) for h in self.health)
+        top = max(h["courant_max"]["value"] for h in self.health)
+        print(f"\n--- {self.name}: INFORMATION, T{self.meta['truncation']}, no verdict; {len(self.pieces)} pieces, the last {self.n} are read; step {c['dt']:g} s, smoothing {c['diffusion']['tau'] / 3600:g} h")
+        print(f"    start: {'the state of the case' if self.origin is None else 'LABELLED COPY of day %s of %s, changed in its record: %s' % (self.origin['day'], self.origin['from'], self.origin['changed [old, new]'])}")
+        sound = e <= 0.5 and w <= 1e-3
+        print(f"    {'sound' if sound else 'NOT SOUND: the rows are not read'}: largest closure error of a piece {e:.3f} W/m2 (0.5), {w:.1e} mm/day (1e-3); largest spectral Courant number {top:.2f}"
+              + (" ABOVE 0.8: a judged run needs a shorter step" if top > 0.8 else ""))
+        if self.name.startswith("i5"):
+            return sound
+        # sea ice: the state at the start of the ten years is the restart of the piece before them (item 1 has no ice)
+        prev = self.pieces[-11] if self.n == 10 and len(self.pieces) > 10 else None
+        try:
+            self.settled, lines = own_settling.check(self.view, prev)
+        except SystemExit as e:
+            self.settled, lines = None, [str(e)]
+        print("\n".join("    " + x.replace("_joined", self.name) for x in lines))
+        if not self.settled:
+            print("    NOT SETTLED: the rows below are printed with this word in front" if self.settled is False else "    NOT JUDGED for settling")
+        return sound
+
+
+def err_of_mean(x):
+    m, h, _, _ = summary(x)
+    return m, h
+
+
+def err_of_one(x):
+    """95 % half-width of ONE piece's value from the scatter of all of them (item 1: the last 500 days are read)."""
+    x = np.asarray(x, float)
+    return t975(len(x) - 1) * x.std(ddof=1) * widen(x - x.mean())
+
+
+def row(label, m, h, lo, hi, old="", paper=""):
+    word = "printed only" if lo is None and hi is None else place(m, h, -math.inf if lo is None else lo, math.inf if hi is None else hi)
+    lim = "" if word == "printed only" else f"[{'' if lo is None else f'{lo:g}'} .. {'' if hi is None else f'{hi:g}'}]"
+    print(f"    {label:46} {m:9.3f} +/- {h:6.3f} {lim:18} {word:12} | old {old} | paper {paper}")
+    return word
+
+
+def differ(a, b):
+    return b[0] - a[0], math.hypot(a[1], b[1])
+
+
+def item1(runs):
+    for name, r in runs.items():
+        ps = r.pieces[1:]  # days 500 to 4000 give the scatter; the last piece is what is read
+        s = [ms10_paper.summary(str(p)) for p in ps]
+        fast = "fast" in name
+
+        def one(f):
+            x = [f(q) for q in s]
+            return x[-1], err_of_one(x)
+
+        def mid(p):
+            u, half = planet_items.zonal_u(p, r.meta)
+            n = u.shape[1] // 2
+            return float(planet_items.layer(u, half, 0.3, 0.7)[n - 1:n + 1].mean())
+
+        print(f"    {'980 Pa: the old case' if name.endswith('_980') else '98 Pa: the published paper'} (question 425)")
+        row("lowest night T_s [K]", *one(lambda q: q["night_min_ts"][0]), 237, None, "213.6 at T21, 227.8 at T42" if fast else "238.5 at T42", ">= 240, 3 K allowed")
+        if fast:
+            x = [mid(p) for p in ps]
+            row("wind over the equator, sigma 0.3 to 0.7 [m/s]", x[-1], err_of_one(x), 0, None, "largest 32.7 at T42", "westerly")
+            row("latitude of the largest rain [deg]", *one(lambda q: abs(q["precip_max"][1])), None, None, "3 at T21, 15 at T42", "near 15")
+        else:
+            row("largest rain on the map [mm/day]", *one(lambda q: q["precip_max"][0]), 40, None, "71.4 at T42", ">= 40 by the substellar point")
+            print(f"      it lies at latitude {s[-1]['precip_max'][1]:.1f}, longitude {s[-1]['precip_max'][2]:.1f} (substellar point: 0, 270)")
+            row("scatter of T at 500 hPa [K]", *one(lambda q: q["t500_std"]), None, None, "0.42 at T42", "weak")
+
+
+def gray(r):
+    """Yearly values and the ten-year mean of the rows of items 2 and 9."""
+    y = [gray_bench.summary(str(p)) for p in r.read]
+    full = gray_bench.summary(str(r.view))
+    v = {k: err_of_mean([q[k] for q in y]) for k in ("eq_pole_rows", "hadley_edge", "global_ts", "eq_ts")}
+    print("    " + ", ".join(f"{k} {m:.2f} +/- {h:.2f}" for k, (m, h) in v.items()) + f"; jets {len(full['jets'])} at " + " ".join(f"{abs(a):.0f}" for a, _ in full["jets"])
+          + " (year by year " + " ".join(str(len(q["jets"])) for q in y) + ")")
+    return v, len(full["jets"])
+
+
+def steps(runs, names, key, sign, label, old, paper, v):
+    for a, b, o, p in zip(names, names[1:], old, paper):
+        if a in runs and b in runs:
+            d, h = differ(v[a][0][key], v[b][0][key])
+            row(f"{label}, {a[3:]} to {b[3:]}", d, h, 0 if sign > 0 else None, None if sign > 0 else 0, o, p)
+
+
+def item2(runs):
+    v = {}
+    print("\nItems 2 and 9: evaporation of falling rain is off; not stated in the paper.")
+    for name, r in runs.items():
+        print(f"    {name}{'' if r.settled else ' (NOT SETTLED)'}")
+        v[name] = gray(r)
+    rot = ["i2_rot1", "i2_rot2", "i2_rot4"]
+    steps(runs, rot, "eq_pole_rows", +1, "equator less pole [K]", ["+6.5", "+11.5"], ["+7", "+12"], v)
+    steps(runs, rot, "hadley_edge", -1, "Hadley edge [deg]", ["-7.3", "-3.0"], ["-7", "-5"], v)
+    if all(n in runs for n in rot):
+        j = [v[n][1] for n in rot]
+        print(f"    jets {j}: {'inside' if j == sorted(j) and j[-1] > j[0] else 'outside'} (never fewer, more at the end) | old [1, 1, 2] | paper [1, 2, 3]")
+    if "i2_rot1" in runs:
+        row("equator less pole, Earth's rotation [K]", *v["i2_rot1"][0]["eq_pole_rows"], 37, 43, "41.6", "40")
+        row("Hadley edge, Earth's rotation [deg]", *v["i2_rot1"][0]["hadley_edge"], 22, 28, "25.2", "25")
+        print(f"    jets at Earth's rotation: {v['i2_rot1'][1]} ({'inside' if v['i2_rot1'][1] == 1 else 'outside'}: 1)")
+    steps(runs, ["i2_rot1", "i2_g16"], "eq_pole_rows", +1, "equator less pole, gravity 9.8 to 16 [K]", ["+5.7 at T21"], ["+7"], v)
+    steps(runs, ["i2_s1000", "i2_rot1"], "eq_pole_rows", -1, "equator less pole, sunlight 1000 to 1360 [K]", ["-6.7 at T21"], ["falls"], v)
+    if "i2_s600" in runs and "i2_s1000" in runs:
+        row("equator less pole, sunlight 600 to 1000 [K]", *differ(v["i2_s600"][0]["eq_pole_rows"], v["i2_s1000"][0]["eq_pole_rows"]), None, None, "-4.8 at T21", "+1, below its reading error")
+
+
+def item9(runs):
+    v = {n: gray(r) for n, r in runs.items() if not print(f"    {n}{'' if r.settled else ' (NOT SETTLED)'}")}
+    pair = ["i9_1bar", "i9_3bar"]
+    steps(runs, pair, "global_ts", +1, "global T_s, 1 to 3 bar [K]", ["+6.0 at T21"], ["rises"], v)
+    steps(runs, pair, "eq_pole_rows", -1, "equator less pole, 1 to 3 bar [K]", ["-0.1 at T21, -2.6 at T42"], ["-5 +/- 2"], v)
+
+
+def item3(runs):
+    if "i3_ben1" in runs:
+        r = runs["i3_ben1"]
+        print("    Ben 1, BLACKBODY STAR of 2600 K; the protocol's is BT-Settl (question 431 D)")
+        asr, rsdt = r.per("asr"), r.per("rsdt")
+        row("T_s [K]", *err_of_mean(r.per("ts")), 209.5, 223.5, "228.3", "four models")
+        row("albedo", *err_of_mean(1 - asr / rsdt), 0.255, 0.315, "0.2635", "four models")
+        row("outgoing longwave [W/m2]", *err_of_mean(r.per("olr")), 158, 166, "166.2", "four models")
+    if "i3_hab1" in runs:
+        print("    Hab 1, the paper's BT-Settl star; old run: 248.6, 267.1, 230.1 K, 0.528, 0.231", flush=True)
+        subprocess.run([sys.executable, str(HERE / "thai_hab1.py"), str(runs["i3_hab1"].view), "--info"], check=True)
+
+
+def item5(folders):
+    for name in folders:
+        r = planet_items.Run(OUT / name)
+        word, ice, why = planet_items.freeze_state(r)
+        ts = r.per_year(lambda y: r.grid.mean(r.map(y, "ts")))
+        alb = r.per_year(lambda y: 1 - r.grid.mean(r.map(y, "asr")) / r.grid.mean(r.map(y, "rsdt")))
+        sfc = r.meta["config"]["surface"]
+        ours = "OUR ice and snow" if not sfc.get("ice_albedo") else f"the paper's ice {sfc['ice_albedo']} and snow {sfc['snow_albedo']}"
+        print(f"    {name}, 1122 W/m2, {ours}: {word} ({why})")
+        for i in range(len(r.years)):
+            print(f"      year {i + 1:2d}: ice {ice[i]:.3f}  T_s {ts[i]:.2f} K  albedo {alb[i]:.3f}")
+    print("    expected sign: Sun frozen, AD Leo open. Rule of question 381: undecided, no next pair, ask.")
+
+
+def item7(runs):
+    d = {}
+    for name, r in runs.items():
+        if name.endswith("_other"):
+            print(f"    {name}: the twin with the other smoothing")
+        eps = float(name.split("_")[1][1:].replace("p", "."))
+
+        def gap(p):
+            lat, ts = np.array(r.meta["grid"]["lat"]), np.load(p / "climatology/mean_ts.npy").reshape(len(r.w), -1).mean(1)
+            return (ts[lat.argmax()] + ts[lat.argmin()]) / 2 - ts[np.argsort(abs(lat))[:2]].mean()
+
+        old, paper = {0: ("-61.5", "-90"), 23.5: ("-25.2", ""), 54: ("+16.2", ""), 90: ("+32.1", "+21")}[eps]
+        x = err_of_mean([gap(p) for p in r.read])
+        lo, hi = (None, 0) if eps < 30 else (0, None) if eps == 90 else (None, None)
+        row(f"pole less equator at {eps:g} deg [K]", *x, lo, hi, old, paper)
+        row(f"mean ice cover at {eps:g} deg", *err_of_mean(r.per("sic")), None, None, "0.160" if eps == 0 else "0.000", "")
+        if eps == 90:
+            lat, _, _, mon, _ = obliquity_item7.load(r.view)
+            print(f"      yearly range on the outermost rows: {np.ptp(mon[:, lat.argmax()]):.1f} / {np.ptp(mon[:, lat.argmin()]):.1f} K | old 18.7 / 19.2 | paper about 15 (recorded)")
+        if not name.endswith("_other"):
+            d[eps] = x
+    if len(d) == 4:
+        e = sorted(d)
+        c = [obliquity_item7.crossing(e, [d[k][0] + s * d[k][1] for k in e]) for s in (0, 1, -1)]
+        if all(len(x) == 1 for x in c):
+            m, a, b = (x[0] for x in c)
+            row("tilt where the sign changes [deg]", m, max(abs(a - m), abs(b - m)), 48, 60, "42.1", "54")
+        else:
+            print(f"    tilt where the sign changes: none or several ({c[0]})")
+    print("    60 deg was not run: its sign row is not read. The paper itself ran 0, 60 and 90 deg.")
+
+
+def read(items):
+    print("THE PLANET ROUND, T21: INFORMATION, NO VERDICT (docs/plans/planet-tests-january.md). Rows: inside, outside or undecided beyond the 95 % error;\n"
+          "\"undecided\" is not met and stands with the not met in any count of the gate.")
+    print(RECORD.read_text() if RECORD.exists() else "NO round.sha256: not the frozen round, a trial")
+    skip = (OUT / "skip").read_text().split() if (OUT / "skip").exists() else []
+    for item in items:
+        if not is_open(item):
+            print(f"\n=== item {item}: CLOSED until the coordinator's file {DOOR} has the line \"item {item}: open\" (question 431 C)")
+            continue
+        print(f"\n=== item {item}")
+        if item in ("3", "5"):
+            print(f"the coordinator's file says:\n{DOOR.read_text().rstrip()}")
+        runs = {}
+        for name in (n for n, _ in QUEUE if n.startswith(f"i{item}_")):
+            if name in skip or not (OUT / name).exists():
+                print(f"--- {name}: not run")
+                continue
+            total = pc.CASES[name][3]
+            if item == "5":  # ends by its own rule
+                total = max(1, len(list((OUT / name).glob("y[0-9][0-9]/finished"))))
+            r = Joined(OUT / name, READ[item] if item != "5" else 1, total)
+            if r.why:
+                print(f"--- {name}: NOT READ: {r.why}")
+            elif r.head():
+                runs[name] = r
+        if runs:
+            {"1": item1, "2": item2, "3": item3, "5": item5, "7": item7, "9": item9}[item](runs)
+
+
+def self_test():
+    assert sorted(n for n, _ in QUEUE) == sorted(pc.CASES)
+    assert place(-1.0, 0.5, -math.inf, 0) == "inside" and place(-1.0, 1.5, -math.inf, 0) == "undecided" and place(1.0, 0.5, -math.inf, 0) == "outside"
+    assert seconds("2.4h") == 8640.0 and seconds("1200s") == 1200.0
+    assert err_of_one([1.0, 2.0, 1.0, 2.0]) > err_of_mean([1.0, 2.0, 1.0, 2.0])[1]
+    assert is_open("1") and differ((1, 3), (5, 4)) == (4, 5)
+    planet_items.self_test()
+
+
+def main():
+    a = sys.argv[1:]
+    self_test()
+    if a == ["test"]:
+        print("self-test passed")
+    elif a in (["states"], ["freeze"], ["queue"], ["ready"]):
+        globals()[a[0]]()
+    elif len(a) == 3 and a[0] == "piece":
+        piece(a[1], a[2])
+    elif len(a) == 2 and a[0] == "ended":
+        return ended(a[1])
+    elif a and a[0] == "read" and set(a[1:]) <= set(READ):
+        read(a[1:] or list(READ))
+    else:
+        raise SystemExit(__doc__)
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

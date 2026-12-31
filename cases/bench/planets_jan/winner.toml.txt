@@ -1,0 +1,15 @@
+# The open places of the planet round (docs/plans/planet-tests-january.md, section 2): filled from the winner of the Earth tuning after it is
+# fixed and pushed, by hand, then `python3 tools/planet_cases.py write`, commit. Not a case (hence .txt: the viewer reads every .toml here).
+open = true                    # false only when every value below is the winner's; the queue refuses to start while true
+source = "none yet: today's values stand in"   # where the values come from: file, section, commit
+smoothing = "2.4h"             # one value for all: 12h if it passes its T21 trial, else 2.4h
+smoothing_other = "12h"        # the two twins
+
+[clouds]                       # today's constants (x81, the defaults)
+rh_crit_surface = 0.9473738955755964
+rh_crit_upper = 0.8761819654197203
+water_ratio = 0.04057426202681413
+water_max = 0.00011013853443072603
+conv_coef = 0.18579130170456581
+conv_max = 0.5243114218124721
+lts_intercept = -0.5976315328184689

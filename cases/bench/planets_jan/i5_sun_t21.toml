@@ -1,0 +1,89 @@
+# Planet tests of January 2027, i5_sun: Shields et al. (2013), T21 L26, 49 pieces of 365 d from day 0.
+# WRITTEN BY tools/planet_cases.py, do not edit. Rules, rows and limits: docs/plans/planet-tests-january.md.
+# From cases/bench/info46/i5_sun_t21.toml, where the paper's constants and what we do otherwise are named. Changed: grid, step, length, output;
+#   boundary_layer.ocean_scalar_roughness, condensation.reevaporation, surface.ice_albedo, surface.snow_albedo; [diffusion]; [clouds].
+# OPEN PLACES (smoothing time, cloud constants): today's values stand in until the winner is there. Not to be run.
+schema = 2
+description = "Planet tests of January 2027, i5_sun: Shields et al. (2013), T21 L26, 49 pieces of 365 d from day 0"
+model = "primitive"
+truncation = 21
+levels = "L26"
+length = "17885day"
+output_every = "365day"
+diagnostics_every = "1day"
+output_fields = ["ts", "sic", "sit"]
+initial_condition = { case = "jw06", perturbed = true }
+dt = "1200s"
+
+[star]
+t_eff = 5772.0
+spectrum = "cases/data/spectra/sun_tsis1_hsrs.txt"
+luminosity = 0.824394
+mass = 1.0
+
+[orbit]
+semi_major_axis = 1.0
+eccentricity = 0.0
+obliquity = 23.0
+spin = "free"
+diurnal = true
+year = "365day"
+instellation = 1122.0
+
+[planet]
+preset = "earth"
+name = "info46-shields"
+
+[atmosphere]
+surface_pressure = 100000.0
+composition = { N2 = 0.7808, O2 = 0.2095, Ar = 0.0093, CO2 = 0.0004 }
+
+[moisture]
+condensable = "water"
+initial = "tj16"
+
+[radiation]
+scheme = "semigray"
+
+[clouds]
+scheme = "diagnostic"
+rh_crit_surface = 0.9473738955755964
+rh_crit_upper = 0.8761819654197203
+water_ratio = 0.04057426202681413
+water_max = 0.00011013853443072603
+conv_coef = 0.18579130170456581
+conv_max = 0.5243114218124721
+lts_intercept = -0.5976315328184689
+
+[boundary_layer]
+scheme = "kprofile"
+ocean_scalar_roughness = "smooth"  # repair 1
+
+[convection]
+scheme = "sbm"
+
+[surface]
+geography = "aquaplanet"
+ice_albedo = [0.67, 0.30]  # visible, near-infrared; Shields et al. (2013), p. 719: cold bare ice
+snow_albedo = [0.80, 0.68]  # same place: cold dry snow
+
+[surface.ocean]
+model = "slab"
+mixed_layer_depth = 50.0
+initial = "tj16"
+
+[surface.sea_ice]
+enabled = true
+
+[climatology]
+start = "0day"
+every = "6h"
+maps = ["ts", "tas", "precip", "evap", "pw", "olr", "asr", "olr_cs", "asr_cs", "rsdt", "clt", "clwvi", "sic", "uas", "vas", "sfc_net", "t850", "v850", "u850", "u250", "v250"]
+
+[condensation]
+reevaporation = true  # repair 2
+
+[diffusion]
+order = 4
+tau = "2.4h"
+conserve_energy = true  # repair 3

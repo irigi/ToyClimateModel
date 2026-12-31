@@ -1,0 +1,92 @@
+# Planet tests of January 2027, i3_hab1: THAI, Fauchez et al. (2020), T21 L26, 20 pieces of 366 d from day 0.
+# WRITTEN BY tools/planet_cases.py, do not edit. Rules, rows and limits: docs/plans/planet-tests-january.md.
+# From cases/bench/thai/hab1_info_t21.toml, where the paper's constants and what we do otherwise are named. Changed: grid, step, length, output;
+#   condensation.reevaporation; [diffusion]; [clouds].
+# OPEN PLACES (smoothing time, cloud constants): today's values stand in until the winner is there. Not to be run.
+schema = 2
+description = "Planet tests of January 2027, i3_hab1: THAI, Fauchez et al. (2020), T21 L26, 20 pieces of 366 d from day 0"
+model = "primitive"
+truncation = 21
+levels = "L26"
+length = "7320day"
+output_every = "6day"
+diagnostics_every = "1day"
+output_fields = ["ts", "clt", "olr", "asr", "rsdt", "sic", "sit", "ice_cap_flux"]
+initial_condition = { case = "isothermal", temperature = 300.0 }
+dt = "1200s"
+
+[star]
+t_eff = 2600.0
+spectrum = "reference/spectra/trappist1_btsettl_2600.txt"
+luminosity = 5.6693e-4
+mass = 0.0900
+
+[orbit]
+semi_major_axis = 0.02928
+eccentricity = 0.0
+obliquity = 0.0
+spin = "synchronous"
+substellar_lon = 180.0
+months = ["all"]
+instellation = 900.0
+year = "6.1day"
+
+[planet]
+preset = "earth"
+name = "trappist-1e"
+radius = 5797000.0
+gravity = 9.12
+
+[atmosphere]
+surface_pressure = 100000.0
+composition = { N2 = 0.9996, CO2 = 0.0004 }
+
+[moisture]
+condensable = "water"
+initial = "tj16"
+
+[radiation]
+scheme = "semigray"
+
+[clouds]
+scheme = "diagnostic"
+rh_crit_surface = 0.9473738955755964
+rh_crit_upper = 0.8761819654197203
+water_ratio = 0.04057426202681413
+water_max = 0.00011013853443072603
+conv_coef = 0.18579130170456581
+conv_max = 0.5243114218124721
+lts_intercept = -0.5976315328184689
+
+[boundary_layer]
+scheme = "kprofile"
+z0_ocean = [0.01, 0.001]
+
+[convection]
+scheme = "sbm"
+
+[surface]
+geography = "aquaplanet"
+ice_snow_albedo = 0.25
+
+[surface.ocean]
+model = "slab"
+mixed_layer_depth = 1.0
+albedo = 0.06
+initial = 300.0
+
+[surface.sea_ice]
+enabled = true
+
+[climatology]
+start = "0day"
+every = "6h"
+maps = ["ts", "tas", "precip", "evap", "pw", "olr", "asr", "olr_cs", "asr_cs", "rsdt", "rsds", "clt", "clwvi", "sic", "shf", "lhf", "rlus", "rlds", "sfc_net", "t850", "u850", "v850", "u200", "v200", "uas", "vas"]
+
+[condensation]
+reevaporation = true  # repair 2
+
+[diffusion]
+order = 4
+tau = "2.4h"
+conserve_energy = true  # repair 3

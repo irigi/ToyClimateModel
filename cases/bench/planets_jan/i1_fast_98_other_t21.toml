@@ -1,0 +1,87 @@
+# Planet tests of January 2027, i1_fast_98_other: Merlis & Schneider (2010), T21 L26, 8 pieces of 500 d from day 0.
+# WRITTEN BY tools/planet_cases.py, do not edit. Rules, rows and limits: docs/plans/planet-tests-january.md.
+# From cases/bench/merlis_schneider2010/ms10_fast_paper_t21.toml, where the paper's constants and what we do otherwise are named. Changed: grid, step, length, output;
+#   radiation.tau_q; [diffusion].
+# Twin: the smoothing time that was not chosen.
+# OPEN PLACES (smoothing time): today's values stand in until the winner is there. Not to be run.
+schema = 2
+description = "Planet tests of January 2027, i1_fast_98_other: Merlis & Schneider (2010), T21 L26, 8 pieces of 500 d from day 0"
+model = "primitive"
+truncation = 21
+levels = "L26"
+dt = "1200s"
+length = "4000day"
+output_every = "10day"
+diagnostics_every = "1day"
+output_fields = ["ts", "precip", "pw", "ps"]
+initial_condition = { case = "jw06", perturbed = true }
+
+[star]
+t_eff = 3000.0
+luminosity = 8.258e-5
+mass = 0.1
+
+[orbit]
+semi_major_axis = 0.0090674
+eccentricity = 0.0
+obliquity = 0.0
+spin = "synchronous"
+substellar_lon = 270.0
+months = ["all"]
+instellation = 1367.0
+
+[planet]
+preset = "earth"
+name = "ms10-fast"
+
+[atmosphere]
+surface_pressure = 100000.0
+composition = { N2 = 0.7808, O2 = 0.2095, Ar = 0.0093, CO2 = 0.0004 }
+
+[moisture]
+condensable = "water"
+initial = "tj16"
+saturation = "liquid_exact"
+phases = "vapour_liquid"
+
+[radiation]
+scheme = "gray"
+tau_eq = 1.2
+f_linear = 1.0
+tau_q = 0.1001  # 98 Pa: published paper (J. Adv. Model. Earth Syst. 2, 13, p. 3); question 425
+tau_sw = 0.22
+sw_path = "vertical"
+reflectance = 0.0
+lw_form = "merlis_schneider"
+
+[boundary_layer]
+scheme = "kprofile"
+z0_ocean = [5e-3, 1e-5]
+
+[convection]
+scheme = "sbm"
+shallow = "shallower"
+deep_closure = "lengthen_tau_q"
+bl_trigger_rh = 0.0
+
+[surface]
+geography = "aquaplanet"
+
+[surface.ocean]
+model = "slab"
+mixed_layer_depth = 1.0
+albedo = 0.38
+initial = "tj16"
+
+[surface.sea_ice]
+enabled = false
+
+[climatology]
+start = "0day"
+every = "6h"
+maps = ["ts", "tas", "precip", "evap", "pw", "olr", "asr", "shf", "lhf", "rlus", "rlds", "sfc_net", "t850", "t500", "u850", "v850", "u200"]
+
+[diffusion]
+order = 4
+tau = "12h"
+conserve_energy = true  # repair 3
