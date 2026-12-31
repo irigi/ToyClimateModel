@@ -1924,6 +1924,10 @@ Named late by the worker: earlier T42 years with 2.4 h and 15 min had already re
 
 **31 Dec, 19:30, open with the owner (put by the advisor):** is a climate at 4 to 6 times the price wanted at all if its longwave is accurate; and may steps 1 and 2 of the unshrunk-table paper (form written, made-up air, one practice reading; the sealed columns asked separately) start as a side piece. The coordinator's conditions: at most 2 threads, pausing for the coupled run and the planets; rule committed before any number, no repair after the reading; an end by the evening of 3 January; nothing in the model. Nothing starts before the answer.
 
+**31 Dec, 19:47, order to the merger: #209** (land-height baseline, head 66ab349, checks green, documents and one tool; read by the coordinator).
+
+**Question 451 (31 Dec, to the advisor), the first plate-rule change, plan on paper** (`plate-sea-floor-plan` 63ca98e): fourteen plates instead of seven (Bird 2003, plates above 0.1 sr). Earth's seven largest plates, the small ones joined to their neighbours, would make 2.13 km2/a of sea floor, fourteen 2.67, all 3.11; our worlds 2.12. Asked: (A) fourteen; (B) stop below 2.4 on the trial seeds; (C) does "both together" follow if the continental crust breaks its guard; (D) trials only for the sea floor alone and the forty worlds kept for both together, which would change the order of question 448. Advice: yes to all. Nothing is built.
+
 ## 2026-12-30 (coast-specks) — P10 G2: coast specks and frayed teeth: count, cause, form and limits written; nothing built (branch `coast-specks`, on `world-tiles`)
 
 **In plain words:** we now have a count for small islands, ponds and frayed teeth along coasts, the same for Earth and for our worlds. Our coasts have 1.4 to 3.3 times too many. The cause is the fine bumpiness added everywhere: near sea level it is about three times stronger than on Earth, so it pushes land under water and sea floor above it. The plan is to use Earth's own measured strength there.
