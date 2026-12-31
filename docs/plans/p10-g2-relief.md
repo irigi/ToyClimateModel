@@ -1146,6 +1146,101 @@ Putting the areas' means back after the lows are held up presses some land under
 
 **State:** `--height` is a trial key of `world remap` (needs `--plains`), off; `world generate --fine` is unchanged. No second round.
 
+## 8j. Piece b: the sea level that keeps the water, and the lift of the land: text for the checkpoint, nothing built (2026-12-31)
+Measured on seeds 1 / 2 / 3 unless marked **[e]** estimated or **[g]** guessed. "Tiles": every pixel with the height of its plate tile. "Base": the map before texture. No map of a seed exists in the proposed form; the new numbers come from the saved bases and from trial scripts that were not reviewed. For two measurements (the parts of the base at a coast; the texture before and after the means) the frozen program was built once more with extra output. Its maps are byte-identical to the round's; that code is not in the repository.
+
+**In one paragraph.** The water is already exact. What it costs is the lift: every coast becomes a slope, the slope eats 5 to 7 % of the land's volume, and one factor on all land puts it back, summits included. The proposal puts it back **below the summits**: ground is raised only as far as the highest tile beside it. Water, land volume and coastline stay as they are; the false relief goes from 1.3 / 0.7 / 1.1 % of the globe to none. The price is a lower highest 1 % on seeds 1 and 3.
+
+**1. Today.**
+- *Sea level:* the plate history solves it for its water; it is height 0. The fine map never moves it. The sentence of `world.json`, "the sea level is not solved again for the world's water", is out of date since round three.
+- *Where the water is held:* three times (base, after the texture, after the erosion), by one factor on all depths and one on all land heights. Both volumes are exact to 1e-9; the coastline doesn't move.
+- *Where it moves:* in the base. Before the factors it holds 1.0 / 0.6 / 0.7 % less water and **6.6 / 6.7 / 5.3 % less land** than the tiles. The sum of the heights changes by only +3 / −8 / −2 m: rock goes from the coast into the sea beside it. After texture and erosion the factors are only 0.996 to 1.0006.
+- *Where the land is lost:* all of it within the strip where sea tiles mix into the land (16 to 22 % of the land) and where tile land became sea. The coast moves both ways, by 2.1 to 2.2 % of the globe to sea and 1.6 to 1.9 % to land.
+- *The lift:* 1.071 / 1.071 / 1.056. The highest point becomes 6058 / 6177 / 5774 m; the highest tile has 5677 / 5769 / 5488.
+
+**2. The ways.**
+
+| base alone | water | land volume | highest [m] | highest 1 % [m] | false relief | |
+|---|---|---|---|---|---|---|
+| today: exact land volume | exact | exact | 6058 / 6177 / 5774 | 4537 / 3415 / 5247 | 0.0128 / 0.0072 / 0.0109 | tops too high |
+| exact tops: no factor, the sea level solved | exact | **−9.4 / −8.7 / −7.5 %** | 5613 / 5741 / 5435 | 4193 / 3164 / 4936 | 0 | the sea rises 41 / 32 / 34 m; land 0.2 % of the globe less |
+| volume put back at the coast, where it was lost | exact | exact / **−0.2 %** / exact | 5657 / 5768 / 5487 | 4348 / 3717 / 5009 | 0 | every coast a cliff of nearly the tile's height; on seed 2 even that is not enough |
+| **third way: up to the highest tile beside it** | exact | exact | 5663 / 5766 / 5467 | 4293 / 3466 / 5002 | 0 | raises slopes and basins between the summits |
+
+*The rule behind it:* a coast that is a slope, exact tops and an exact land volume can't all hold. The third way gives up none of the three, but the shape of the ground between: it is 30 m higher in the middle and 320 to 390 m at the 95 % mark than before the holding (today's factor gives the summits the most).
+*The owner's words* (30 Dec: "water, total height, continental area stay exact") would allow the second way too: it keeps the total height and the water. It breaks the row for the land's volume, so it is not proposed.
+
+**3. The lows and the means (finding of 8i).** Ponds after step b, before the erosion; information, no form is judged by it:
+
+| | seed 1 | seed 2 | seed 3 |
+|---|---|---|---|
+| base | 32 | 24 | 22 |
+| lows held up, means not yet put back | 77 | 60 | 61 |
+| **as built: then the means** | **99** | 57 | 61 |
+| the other order: means first, then the lows | 85 | 53 | 56 |
+| after the erosion, as built | 76 | 43 | 52 |
+
+- Putting the means back adds 22 ponds on seed 1, −3 and 0 on seeds 2 and 3. It presses 0.16 / 0.14 / 0.15 % of the globe under the sea and lifts 0.10 / 0.08 / 0.08 % out.
+- **Right is: means first, then the lows.** The rule about the sea has to come last, or a later step breaks it. It costs nothing exact: the world's volumes are held afterwards anyway, by factors that don't move the coast, and the erosion takes the means it finds. The land then has 0.6 to 0.8 % too much volume before that factor (as built 0.3 to 0.4 %).
+- It would not have saved the round by itself: 85 of 99 is about 0.29 on seed 1 after the erosion **[e]**, today 0.280.
+
+**4. The form (one).**
+1. *Land.* For a pixel of the base at height h > 0, M is the height of the highest tile among the nearest one and its neighbours, blended between the tiles with the smooth weights of 8h (never below h). New height: M · (h / M)^p. One p for the world, so that the land's volume is exact: 0.726 / 0.713 / 0.746. At h = 0 and h = M nothing changes.
+2. *Sea.* The same with the depth and the deepest tile beside it: 0.884 / 0.950 / 0.933. A factor would do on our seeds, but not on a world with little water (below).
+3. *Little land.* p is not taken below 0.5 **[choice]**, or coasts become cliffs. What is still missing is made up by today's factor and reported; beyond 15 % the program warns as today.
+4. *No sea.* There is no land volume then. Only the sum of the heights is held, by adding one number (as above: −3 / +8 / +2 m). `remap.json` says which way was used.
+5. *Means first, then the lows* (section 3), where `--height` is on.
+6. After texture and erosion the small factors stay as they are. The outdated sentence in `world.json` is corrected **only for worlds made with the key**.
+
+Nothing is fitted; p follows from the world's own volumes. No threshold in metres.
+
+**More or less water,** tried on the three bases with the level solved on the tiles for 0.1 to 2 times the water:
+
+| water | land share of the tiles | p land | p sea | rest factor | false relief: today's way → new |
+|---|---|---|---|---|---|
+| 0.1 × | 0.61 to 0.63 | 0.89 to 0.92 | 0.50 (floor) | sea 1.02 to 1.04 | 0.066 to 0.111 → 0 |
+| 0.5 × | 0.34 to 0.39 | 0.73 to 0.79 | 0.74 to 0.79 | none | 0.061 to 0.087 → 0 |
+| 1.2 × | 0.20 to 0.24 | 0.63 to 0.68 | 0.93 to 0.98 | none | 0.009 to 0.013 → 0 |
+| 1.5 × | 0.04 to 0.05 | 0.50 (floor) | 0.96 to 1.00 | land 1.06 to 1.07 | 0.006 to 0.014 → 0.003 to 0.009 |
+| 2 × | 0.01 to 0.03 | 0.50 (floor) | 0.98 to 1.00 | land 1.22 to 1.32, warned | 0.005 to 0.012 → 0.005 to 0.012 |
+
+The volumes are exact in every case. **Known limit:** with land under about 5 % of the globe the factor comes back.
+
+**5. Limits and expected numbers [e].** All rows of 8i, none wider. Judged: seeds 1 to 3 with `--plains --height` and the new key.
+
+| row | limit | today's `--fine` | 8i | expected |
+|---|---|---|---|---|
+| water, land volume; continental area | 1e-6; 1e-5 | met | met | met |
+| false relief | ≤ 0.005 | 0.0128 / 0.0072 / 0.0109 | the same | **0, met** (missed in every form so far) |
+| highest 1 % [m] | ≥ 4582 / 3671 / 4825 | 4477 / 3390 / 5163 | 4452 / 3411 / 5202 | **4240** / 3450 / 4940: seed 1 **missed, worse**; 2 missed, better; 3 met |
+| lowest 1 % [m] | ≤ −6136 / −6019 / −6632 | −6537 / −6388 / −7081 | −6157 / −6166 / −6375 | −6100 / −6130 / −6330: seed 1 **probably missed, was met**; 3 missed |
+| ponds | ≤ 0.253 | 0.280 / 0.668 / 0.347 | 0.333 / 0.214 / 0.256 | **0.23 / 0.16 / 0.23**, met |
+| teeth | ≤ 2.382 | 3.16 / 4.31 / 3.59 | 2.47 / 2.66 / 2.77 | 2.4 / 2.5 / 2.8, open / missed / missed |
+| notches | ≤ 2.356 | 3.25 / 4.21 / 3.55 | 2.42 / 2.43 / 2.72 | 2.4 / 2.3 / 2.7, open / open / missed |
+| land slope 50 % | ≥ 0.00219 | 0.0075 / 0.0058 / 0.0063 | 0.0038 / 0.0017 / 0.0018 | 0.0037 / 0.0017 / 0.0017, missed on 2 and 3 |
+| land slope 90 % | ≥ 0.0217 / 0.0161 / 0.0182 | 0.0220 / 0.0158 / 0.0182 | 0.0251 / 0.0167 / 0.0206 | 0.0235 / **0.0157** / 0.0196: seed 2 **missed, was met in 8i** |
+
+- *How:* the saved texture of 8i (means first, lows held up) on the new base, counted after step b, then scaled by what the erosion changed in 8i. The sea's part of the form is not in the coast rows. For ponds the error may be a quarter.
+- *Which part helps the ponds:* on seed 1, of 99 before the erosion the order takes 14 and the new base another 17.
+- *Heights at T42 against today's base:* 64 / 48 / 55 m rms (largest −487 m). The climate model sees lower ranges and higher ground beside them.
+- **Expected verdict: not passed,** by the highest 1 %, teeth, and the slopes on seed 2.
+- *The job of this piece,* proposed as its deciding row: **false relief ≤ 0.005 on all three seeds with exact water, land volume and continental area.** Ponds are listed, but not its purpose.
+
+**What may fight.**
+1. *False relief against the highest 1 %.* Today's lift hides that the blend lowers ranges at a coast: land above 3000 m in the tiles has a mean of 4423 m there, 3166 m in the base, 3404 m today, 3320 m in the new form (seed 1). Without lifting summits the row gets worse. The cause is the blend, not the water.
+2. *Slopes against volume.* Raised ground between summits makes steep land less steep (90 %: 5 to 6 % lower).
+3. *Deepest sea.* The factor deepened the abyss by 20 to 60 m; without it the row "lowest 1 %" loses that.
+
+**6. Open faults, named, not work of this piece** (advisor, question 432):
+- *High plateaus too smooth.* On ground above 3000 m the calmest tenth has a roughness of 66 m on seed 3, on Earth 189 m. On seeds 1 and 2 (191, 260) and in the median of all six seeds (407 to 614 m, Earth 324) it is not too smooth: the fault is flat patches inside plateaus, not high ground as a whole.
+- *Land spectrum at the tile's width* (2, 3, 402, 403). Most likely not the hexagon: the tiles' own outlines are weaker than today on all four (403: 1.174 → 1.076). On seeds 2 and 3 it is the base's own step, no longer hidden (base 0.118 and 0.144, new 0.113 and 0.144). **On 403 that doesn't explain it:** the base has 0.029, today 0.100, new 0.124, so there it appears only together with a texture; cause not found. Earth's own map made from tiles has 0.084 too (its base 0.103, ETOPO 0.018).
+
+**7. Seeds.** Judged 1 to 3; 401 to 403 printed beside them, their maps in the new form made only after the freeze. For the text only bases of seeds 1 to 3 were used. *Caution:* 401 to 403 have been seen in 8i (one page, all rows), so for a choice of forms they are no longer quite unseen.
+
+**Price [g]:** 1 to 1.5 h at 2 threads, nice 19, review (medium) included; the histories of 401 to 403 exist. No single run above 5 minutes. Trial key, off, one round, `generate --fine` unchanged.
+
+**For the coordinator:** (1) Is the third way right, although the highest 1 % gets worse on seed 1? (2) Is false relief with exact totals the deciding row? (3) Judged with the texture of 8i, as written: right, or with today's if the owner decides against the switch-over?
+
 ## 9. Questions for the owner (at this checkpoint; question 120 in `docs/progress.md`)
 
 1. The raster's bounds (section 2): f = 0 (no invented extremes; hexagonal plateaus at local peaks until steps b–c), free

@@ -14806,3 +14806,14 @@ Without `--fine` nothing changes. Worlds made before can be made again with one 
 - **Earth's check** 0.979 (within 5 %), nothing corrected; constants in `docs/tuning.md`. A world without sea gets the law without height (known limit); `relief/remap.json` says which form was used.
 - **Review (medium)** before the seeds: four findings, three mended (not reviewed again), one left as approved. Without the key nothing changes.
 - **Next, not begun:** the coordinator's reading, then the owner on the switch-over. Page: `docs/figures/P10/g2/height_owner_seeds2_3.jpg`; table and causes: `docs/plans/p10-g2-relief.md`, section 8i, "measured".
+
+## 2026-12-31 (sea-level-text) — P10 G2, piece b: the water is exact already; the lift of the land could go below the summits (text only, branch `coast-specks`)
+
+**In plain words:** when tiles become smooth land, every coast turns into a slope, and the slope eats 5 to 7 % of the land's volume. Today all land is stretched upwards to make up for it, summits too. The proposal fills in the ground between the summits instead. Water, land volume and coastline stay exact, and no summit gets higher than the plate history made it.
+
+- **Today:** land before the holding 6.6 / 6.7 / 5.3 % short, water 1.0 / 0.6 / 0.7 %; all of the land's loss at the coast. The sea level is never moved.
+- **Ways, base alone, seeds 1 / 2 / 3:** exact tops with the sea level solved: land volume −9.4 / −8.7 / −7.5 %, sea +41 / +32 / +34 m. Back at the coast alone: cliffs. Up to the highest tile beside it: everything exact, false relief 1.3 / 0.7 / 1.1 % → 0; highest 1 % 4537 / 3415 / 5247 → 4293 / 3466 / 5002 m.
+- **Lows and means:** putting the means back after the lows adds 22 ponds on seed 1, −3 and 0 on 2 and 3. Right order: means first, then lows.
+- **Expected (estimated):** ponds 0.23 / 0.16 / 0.23 (limit 0.253), false relief met for the first time; missed: highest 1 % on 1 (worse) and 2, teeth, steep land on seed 2. Holds from a tenth of the water to 1.5 times; with land under 5 % of the globe today's factor comes back.
+- **Open faults named:** calmest tenth of high ground 66 m on seed 3 (Earth 189); the land spectrum at the tile's width on seed 403 isn't explained by the base.
+- **Waits** for the coordinator: `docs/plans/p10-g2-relief.md`, section 8j. The trial scripts were not reviewed.
