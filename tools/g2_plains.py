@@ -412,6 +412,23 @@ def form(world):
     return "today" if p is None else "height" if "height" in p else "plains"
 
 
+FROZEN = dict(law=dict(at_300=72.7, power=1.075, spread=0.858), power=0.551, middle=2.302, range=[0.653, 5.214], lows=0.556)
+
+
+def same_world(today, plains, new):
+    """Refuses maps of different worlds or bases, in another order, or made with trial constants."""
+    if [form(w) for w in (today, plains, new)] != ["today", "plains", "height"]:
+        raise SystemExit(f"{today}, {plains}, {new}: only the second has to be made with --plains, only the third with --height")
+    p = json.loads((pathlib.Path(new) / "relief" / "remap.json").read_text())["b_detail"]["plains"]
+    if p["height"] != FROZEN or p["seen"] != 0.5965 or not p["form"].startswith("relief and height"):
+        raise SystemExit(f"{new}: not made with the constants of section 8i, or a world without sea")
+    for w in (today, plains):
+        if (pathlib.Path(w) / "moment.csv").read_bytes() != (pathlib.Path(new) / "moment.csv").read_bytes():
+            raise SystemExit(f"{w} and {new}: not the same world")
+        if not (g.load(w, "raster") == g.load(new, "raster")).all():
+            raise SystemExit(f"{w} and {new} have different bases")
+
+
 def check(earth, new):
     """The one number of section 8h: roughness after step b over what the law and the base make expected."""
     if form(new) == "today":
@@ -530,14 +547,9 @@ def rows(out, earth, worlds):
     for t in worlds:
         old, today, plains, new = t.split(",")
         cell, crust = g.load(old, "cell").astype(np.int64), g.continental(old)
-        tiles = [(pathlib.Path(w) / "moment.csv").read_bytes() for w in (old, today, plains, new)]
-        if any(v != tiles[0] for v in tiles):
-            raise SystemExit(f"{t}: not the same world")
-        if [form(w) for w in (old, today, plains, new)] != ["today", "today", "plains", "height"]:
-            raise SystemExit(f"{t}: only PLAINS has to be made with --plains, only NEW with --height")
-        for w in (today, plains):
-            if not (g.load(w, "raster") == g.load(new, "raster")).all():
-                raise SystemExit(f"{w} and {new} have different bases")
+        same_world(today, plains, new)
+        if (pathlib.Path(old) / "moment.csv").read_bytes() != (pathlib.Path(new) / "moment.csv").read_bytes() or form(old) != "today":
+            raise SystemExit(f"{old} is not the older form of {new}")
         limits = judge(e, g.numbers(g.load(old, "relief"), cell, crust, g.areas(len(cell))))
         base = values(g.load(new, "raster"), new, circles, q, near)
         a, p, b = (values(g.load(w, "relief"), w, circles, q, near) for w in (today, plains, new))
@@ -596,8 +608,7 @@ def page(out, earth, remap, today, plains, new):
     import matplotlib
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
-    if [form(w) for w in (today, plains, new)] != ["today", "plains", "height"]:
-        raise SystemExit("TODAY, PLAINS and NEW in this order")
+    same_world(today, plains, new)
     maps = [("today", g.load(today, "relief")), ("plains (8h)", g.load(plains, "relief")), ("new, with height (8i)", g.load(new, "relief")),
             ("Earth", np.load(pathlib.Path(earth) / "etopo_q.npy").astype(float))]
     here, there = spots(new), spots(remap)

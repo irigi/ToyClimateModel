@@ -420,7 +420,7 @@ pub fn remap_world(
                 "continental": rows(&amp.continental), "oceanic": rows(&amp.oceanic)}});
         if ds.size.is_some() {
             json["b_detail"]["plains"] = serde_json::json!({"what": "trial (section 8h): size of the texture by place, in place of the table by height",
-                "continental": plains::CONTINENTAL, "oceanic": plains::OCEANIC, "radius_rad": plains::RADIUS,
+                "continental": plains::CONTINENTAL, "oceanic": plains::OCEANIC, "seen": s.centres.and_then(|c| c.plains), "radius_rad": plains::RADIUS,
                 "form": match sea {
                     None => "relief only (section 8h)",
                     Some(true) => "relief and height above the world's sea level, lows held up (section 8i)",

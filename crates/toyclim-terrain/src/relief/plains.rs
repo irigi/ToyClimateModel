@@ -80,6 +80,11 @@ impl Height {
         let r = h.abs() / relief.clamp(RELIEF.0, RELIEF.1);
         (r.clamp(self.range.0, self.range.1) / self.middle).powf(self.power)
     }
+
+    /// Wanted roughness \[m\]; the largest roughness bounds the product, as in the fit.
+    pub fn at(&self, relief: f64, patch: f64, factor: f64) -> f64 {
+        (self.law.free(relief, patch) * factor).min(ROUGHEST)
+    }
 }
 
 /// Height of a pixel of land `h` > 0 with the texture `d` added; its lows held up. A low of u h becomes
@@ -117,8 +122,13 @@ const REACH: f64 = 1.7;
 
 impl Law {
     pub fn at(&self, relief: f64, patch: f64) -> f64 {
+        self.free(relief, patch).min(ROUGHEST)
+    }
+
+    /// Without the largest roughness.
+    fn free(&self, relief: f64, patch: f64) -> f64 {
         let r = relief.clamp(RELIEF.0, RELIEF.1) / 300.0;
-        (self.at_300 * r.powf(self.power) * (self.spread * patch).exp()).min(ROUGHEST)
+        self.at_300 * r.powf(self.power) * (self.spread * patch).exp()
     }
 }
 
@@ -296,7 +306,7 @@ pub fn sizes(
                         Some(true) => h.factor(mean[w], relief),
                         _ => 1.0,
                     };
-                    (h.law.at(relief, n) * by_height).min(ROUGHEST)
+                    h.at(relief, n, by_height)
                 }
                 (true, None) => CONTINENTAL.at(relief, n),
                 (false, _) => OCEANIC.at(relief, n),
@@ -478,6 +488,9 @@ mod tests {
         assert_eq!(h.factor(-500.0, 200.0), h.factor(500.0, 200.0));
         assert_eq!(h.factor(500.0, 100.0), h.factor(1000.0, 200.0));
         assert_eq!(h.factor(0.0, 200.0), h.factor(0.6 * 200.0, 200.0));
+        // 2229 m before the bound, which comes after the factor
+        assert_eq!(h.at(1469.0, 2.0, 0.5), ROUGHEST);
+        assert!((h.at(1469.0, 2.0, 0.3) - 669.0).abs() < 5.0);
         assert!(h.factor(0.0, 200.0) > 0.49 && h.factor(1e5, 200.0) < 1.58);
 
         let m = moment(4);

@@ -1022,6 +1022,18 @@ How much is the base's: with the same law, Earth's own map reaches 0.00213 from 
 
 **For the coordinator:** (1) Is the reference for a dry world right as named, "no height there"? (2) Does the round start although the deciding row is a toss-up on seed 1?
 
+**Decided by the coordinator (31 December):** approved as written. A dry world gets the law without height; that is a **known limit of the method**, and `relief/remap.json` says which form was used (`b_detail.plains.form`). The round starts although seed 1 is a toss-up; the pond rule stays; L stays at 0.556.
+
+**Fixed before any seed was made** (`world remap --centres --plains --height`, `plains::HEIGHT`; program `toyclim13`, sha256 9e504416…, `tools/g2_plains.py` 12d9025f…):
+- *Constants* as above, logged in `docs/tuning.md`. The tool, reviewed, gives the same fit. It isn't sharp: other random numbers give 77.7 m, 1.050, 0.785 and 0.507.
+- *A sea* is there when the base lies below 0 anywhere. The program can't know if a map without any such ground was measured from some other level.
+- *The lows' rule* works on land of continental crust, as the headline of "The form" says; the trial had used it on all land.
+- *Review (medium),* four findings. Three mended, not reviewed again: the largest roughness was applied before the height factor and not only after it as in the fit; the table took maps with trial constants; the page took maps of different worlds. One left as it is, because totals and means are "as in 8h": after the lows are held up, the means of the areas are put back, which presses some lows under the sea again.
+- *Check on Earth* (5 %): 0.979, passed (continental 0.906, oceanic 1.007). Rough low land under water: 0.94 ± 0.10 % (ETOPO 0.80 ± 0.10, 8h 1.95), so the program holds the lows up a little less than the trial did. Nothing corrected.
+- *Earth's own map, finished,* 8h → new (ETOPO): ponds 1.04 → 0.45 (0.20), teeth 4.43 → 3.12 (1.91), notches 4.57 → 2.84 (1.89), islets 1.04 → 0.73 (0.45), winding 2.83 → 2.16 (1.77); flat share 0.294 → 0.297 (0.278); land slope 50 % 0.00213 → 0.00207 (0.00219), 90 % 0.0121 → 0.0111 (0.0126); land roughness 10 / 50 / 90 % 17 / 68 / 270 m (18 / 66 / 300).
+- **The expectation for ponds gets worse by this.** On Earth's finished map 0.39 of what 8h added stays, not 0.31. The same reckoning gives **0.34 / 0.27 / 0.30** on seeds 1 / 2 / 3: seed 1 is now more likely above today's 0.280 than below, seed 3 close to today's 0.347.
+- *Page for the owner:* four windows per world, found by a rule on the base alone, Earth's by the same rule: the flattest land; the roughest coast with 35 to 65 % land; the highest land; sea floor of middle roughness.
+
 ## 9. Questions for the owner (at this checkpoint; question 120 in `docs/progress.md`)
 
 1. The raster's bounds (section 2): f = 0 (no invented extremes; hexagonal plateaus at local peaks until steps b–c), free
