@@ -14867,3 +14867,13 @@ Even if both agreed changes worked perfectly, the first number would probably be
 - **Guards** (rows 4, 5, 6, 9) get their limits from today's rules on seeds 411 to 420, run once: 12 min at 2 threads (estimated from saved times). The script prints only the guards and shuts the folder. **Not started.**
 - **Found on the way, for the advisor:** by chance alone a harmless change breaks at least one of the four guards in 46 % of the cases (12 to 14 % each), because the changed worlds scatter as well. And the wanted change itself lowers the land's share to about 28.4 to 29.4 % (estimate), near the limit.
 - No history run, no plate rule touched, seeds 411 to 420 not made.
+
+## 2026-12-31 (coast-specks) — P10: the height rule's guards widened so that chance does not break them; what they can see (question 439; branch `coast-specks`)
+
+**In plain words:** the four "must not get worse" numbers would have failed every second time by pure chance. Now all four together fail by chance about once in twenty. The price: they only see a large worsening. The highest ground would have to rise by about 1500 metres before the rule surely notices.
+
+- **Allowance** for the difference of two middles of ten, all four guards together, computed from the baseline's ten worlds (random seed 1, 200 000 draws). Tried on the nine known worlds: a harmless change breaks a guard in 4.9 to 5.6 % (before: 46 %), the fixed limits of the land's share included. Changed before any world of 411 to 420 existed.
+- **Sizes on the nine:** highest 1 % +1159 m, its share at the sea +31 points, continental crust −2.8 points, land's share ±2.6 points. **Seen in 80 % of cases:** 1.5 km, 43 points, 3.7 points, 3.3 down / 2.4 up.
+- **Land's share** never below 25.5 %; if today's middle lies outside 25.5 to 31.7 %, it must come between 28.9 % and the limit on that side.
+- **Same seed, changed rule:** not comparable one by one at 500 Myr. One row of random numbers serves all events; in the saved trials of 17 December (12 variants, 3 seeds) the likeness is 0.11 for the continental area, 0.55 for the land's share, 0.45 for the middle height. Rows 4 and 5 were never saved in pairs.
+- **Tool:** `chance` added, selftest passes, `/code-review` medium of the difference: two findings, mended (the chance now counts the fixed limits; an untried chance is refused). Baseline **not started**; it refuses until the rows are marked decided.

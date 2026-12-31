@@ -34,8 +34,8 @@ On the tiles, by area (areas and common edges of the Voronoi cells of the tiles'
 Limits from today's rules (guards; question 439): the middle of the baseline's ten worlds plus an allowance for the
 DIFFERENCE of two middles of ten. Two sets of ten whole worlds are drawn, with repeats, from the baseline's ten, again
 and again; the allowances of all guarded sides have the same rank among their differences, and one draw in
-`drawn_one_in` breaks any of them. That number is smaller than the wanted chance (`one_in`) because ten worlds drawn from
-ten scatter less than the ten that will come: `chance` tries it out, with baselines that are drawn themselves.
+`drawn_one_in_for` breaks any of them. That is rarer than the wanted chance (`one_in`) because ten worlds drawn from
+ten scatter less than the ten that will come, and because fixed limits break too: `chance` tries it out.
 Where a row has a fixed limit too, the stricter one holds. If today's middle itself lies outside the fixed limits,
 today's limits fall away for that row, and it must come to lie between Earth's own number and the fixed limit there.
 """
@@ -189,6 +189,7 @@ def allowances(values, sides, a, seen=0.8):
     """[(allowance, extra worsening seen in `seen` of cases)] per side, from the worlds' numbers {key: [per world]}."""
     keys = sorted({k for k, _ in sides})
     v = np.array([values[k] for k in keys]).T
+    asked = a["drawn_one_in_for"][str(a["one_in"])]
     r = np.random.default_rng(a["random_seed"])
 
     def middles():  # whole worlds are drawn, so that what goes together in a world stays together
@@ -200,7 +201,7 @@ def allowances(values, sides, a, seen=0.8):
     lo, hi = 0, len(d) - 1
     while lo < hi:  # the lowest common rank at which the sides together are broken no more often than asked
         m = (lo + hi) // 2
-        if (d > s[m]).any(axis=1).mean() <= 1 / a["drawn_one_in"]:
+        if (d > s[m]).any(axis=1).mean() <= 1 / asked:
             hi = m
         else:
             lo = m + 1
@@ -288,6 +289,8 @@ def limits_of(path):
             sys.exit(f"{path}: row {r['row']} judges without a limit")
         if r["kind"] == "decides" and (len({"low", "high"} & r.keys()) != 1 or "from_today" in r):
             sys.exit(f"{path}: row {r['row']}: a deciding row has one side, from Earth")
+    if str(d["allowance"]["one_in"]) not in d["allowance"]["drawn_one_in_for"]:
+        sys.exit(f"{path}: one in {d['allowance']['one_in']} was not tried out: find its number with 'chance' and add it to drawn_one_in_for")
     return d
 
 
@@ -574,7 +577,7 @@ def selftest(limits, earth, today):
         got = bounds(row, {"baseline": {"values": {"land": [v]}, "allowance": {"land": dict(zip(("low", "high"), lim))}}})[:2]
         print(f"  today {v}, allowance {lim}: {got}")
         assert got == want
-    al = {"draws": 100000, "worlds": 10, "random_seed": 1, "drawn_one_in": 20}
+    al = {"draws": 100000, "worlds": 10, "random_seed": 1, "one_in": 20, "drawn_one_in_for": {"20": 20}}
     v = {"a": np.random.default_rng(5).normal(0, 1, 4000).tolist()}
     one, more = allowances(v, [("a", 1)], al)[0]
     # middles of ten from a normal spread have the deviation 0.372; their difference 0.526
@@ -618,6 +621,8 @@ def selftest(limits, earth, today):
         undecided = {**limits, "rows": [{**k, "status": "with the owner"} for k in limits["rows"]]}
         (d / "undecided.json").write_text(json.dumps(undecided))
         refused("a baseline before the owner's yes", baseline, d / "undecided.json", "selftest", d / "b", 1, d / "program")
+        (d / "untried.json").write_text(json.dumps({**limits, "allowance": {**limits["allowance"], "one_in": 10}}))
+        refused("a chance that was not tried out", limits_of, d / "untried.json")
         refused("no word", baseline, lf, " ", d / "b", 1, d / "program")
         import contextlib
         import io

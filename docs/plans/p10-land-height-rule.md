@@ -19,7 +19,7 @@ The worlds do not start that way. In the first 100 million years the sea falls, 
 The limits are looser than Earth's own numbers on purpose. Africa is a normal continent and has only 46 % low land. A generated world may be as different from Earth as Earth's own continents are from each other, but not more.
 Four more numbers must not get worse than today: the height of the highest ground, how much of it stands directly at the sea, the area of the continents, and how much of the globe is land. The last one stops a false success: if the sea simply drowned the land, what is left would also be low.
 "Today" will be measured on the same ten worlds, once, before anything is changed. Beside every middle number we show the worst of the ten worlds. Two numbers are only shown.
-**These four guards are coarse.** Ten worlds differ so much from each other by chance that only a large worsening is surely seen: the highest ground would have to rise by about 1400 metres, or the continents to lose a tenth of their area. A small worsening would pass unnoticed by the rule; it would only show in the printed numbers.
+**These four guards are coarse.** Ten worlds differ so much from each other by chance that only a large worsening is surely seen: the highest ground would have to rise by about 1500 metres, or the continents to lose a tenth of their area. A small worsening would pass unnoticed by the rule; it would only show in the printed numbers.
 
 **What I expect.** Much better, but probably not a full pass. If both causes were removed completely, the low land would come to about 41 %, and the limit is 46. The real changes will remove less than everything. I say so now so that nobody moves the limit later.
 Two faults will stay whatever we do here: the highest ground is too high, and too much of it stands at the coast. Neither of the two changes is aimed at that.
@@ -117,10 +117,10 @@ This is the most the two could give: no real rule takes a cause away completely.
 | 1 | land below 500 m, at 250 **and** at 500 Myr | ≥ 46 % (Africa) | 54.9 | 8.8 (at 250 Myr 3 / 18 / 15) | **decides** |
 | 2 | land above 1000 m | ≤ 28 % (Earth, sea +220 m) | 25.1 | 61.7 | **decides** |
 | 3 | T42: land below 500 m | ≥ 42 % (Africa) | 52.4 | 22.2 | **decides** |
-| 4 | highest 1 % of the globe starts at | ≤ today's on seeds 411 to 420 plus the allowance (on the nine known worlds: 4815 + 1064 = 5879 m); beside it Earth's 4090 | 3261 | 4815 | must not get worse |
+| 4 | highest 1 % of the globe starts at | ≤ today's on seeds 411 to 420 plus the allowance (on the nine known worlds: 4815 + 1159 = 5974 m); beside it Earth's 4090 | 3261 | 4815 | must not get worse |
 | 5 | of the highest 1 %, touching the sea | ≤ the same (50 + 31 = 81 %) | 3.7 | 50 | must not get worse |
-| 6 | continental crust, share of the globe | ≥ today's less the allowance (34.8 − 2.6 = 32.2 %) | 38.2 | 34.8 | must not get worse |
-| 9 | land, share of the globe | today's on both sides with the allowance (30.0 ± 2.35 %), **never below 25.5 %** and never above Earth's 31.7 % (27.7 to 31.7 on the nine) | 28.9 | 30.0 | must not get worse |
+| 6 | continental crust, share of the globe | ≥ today's less the allowance (34.8 − 2.8 = 32.0 %) | 38.2 | 34.8 | must not get worse |
+| 9 | land, share of the globe | today's on both sides with the allowance (30.0 ± 2.6 %), **never below 25.5 %** and never above Earth's 31.7 % (27.4 to 31.7 on the nine) | 28.9 | 30.0 | must not get worse |
 | 7 | width of the highest tenth of the land | – | 328 (no ice sheets) | 277 km | printed |
 | 8 | fine map with `--fine`: sea of 0 to −200 m; middle distance to −200 m; drop across the coast, middle and 90 % | – (2.7 to 10.8 %; ≥ 38 km; ≤ 174 and ≤ 1250 m) | 5.4 %; 77 km; 87 and 625 m | 0.9 to 1.4 %; 0 to 19 km; 425 to 654 and 2160 to 3149 m | printed |
 
@@ -129,7 +129,7 @@ This is the most the two could give: no real rule takes a cause away completely.
   The allowance is computed, no hand in it: two sets of ten whole worlds are drawn with repeats from those ten, 200 000 times (random seed 1), and the four guards (five sides) share one rank, so that **all of them together** break by chance in about one case in twenty.
   The numbers in brackets are the same method on the nine known worlds, so that the size is known; they are not limits.
 - **The allowance was widened once, on 31 December, before any world of 411 to 420 existed.** The first one covered the scatter of one middle only, and by chance at least one guard would have broken in 46 % of the cases (question 439).
-- **One number in it was set by trying.** Ten worlds drawn from ten scatter less than ten new ones will. Asked for one in twenty, the draw really gives 10 %; asked for one in fifty, it gives 4.9 to 6.1 %. So the file asks for one in fifty (`drawn_one_in`). With Earth's fixed upper limit of the land's share it is 6.1 to 7.1 %.
+- **One number in it was set by trying.** Ten worlds drawn from ten scatter less than ten new ones will. Asked for one in twenty, the draw really gives 10 %; and the fixed limits of the land's share break a little oftener still. Asked for one in a hundred (`drawn_one_in_for`), a harmless change breaks a guard in **4.9 to 5.6 %** of the cases, the fixed limits included. Another chance than one in twenty needs its own number in the file; without it the tool refuses.
 - **The land's share has a floor of 25.5 %,** whatever the draw gives: above the 24 % that drowning leaves, below the 28.4 % that the wanted change may bring (question 439).
 - **If today's middle land share itself lies outside 25.5 to 31.7 %,** today's limits fall away for row 9, and the share must come to lie between Earth's own 28.9 % and the fixed limit on that side. The baseline writes the limits that then hold into the file (`limits_now`), and that file is committed before the deciding rows of any trial are opened.
 - **Beside every middle the worst of the worlds,** without a limit.
@@ -144,10 +144,10 @@ This is the most the two could give: no real rule takes a cause away completely.
 
 | | allowance | seen in 80 % of cases only when it gets worse by |
 |---|---|---|
-| highest 1 % starts at | 1064 m | **1.4 km** |
-| of it at the sea | 31 points | 42 points (from 50 to 92 %) |
-| continental crust | 2.6 points | 3.5 points (a tenth of the continents) |
-| land's share, down / up | 2.35 points / 1.7 to Earth's limit | 3.1 / 2.4 points |
+| highest 1 % starts at | 1159 m | **1.5 km** |
+| of it at the sea | 31 points | 43 points (from 50 to 93 %) |
+| continental crust | 2.8 points | 3.7 points (a tenth of the continents) |
+| land's share, down / up | 2.6 points / 1.7 to Earth's limit | 3.3 / 2.4 points |
 
 That is coarse, and it comes from the worlds, not from the method: single worlds differ by 2 km in row 4. More worlds would sharpen it only slowly: four times as many for half the allowance.
 
