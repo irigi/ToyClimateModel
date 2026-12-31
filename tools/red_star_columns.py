@@ -37,6 +37,10 @@ TERMS = ("light, clear", "light, clouds", "heat, clear", "heat, clouds")
 # ---- columns of a saved year end ------------------------------------------------------------------------------------------
 def sun(orbit, rate, time):
     """Declination and longitude under the sun for a circular orbit that starts at longitude 0 (system/orbit.rs)."""
+    if orbit["tidally_locked"]:
+        if orbit["eccentricity"] or orbit["obliquity"]:
+            raise SystemExit("a locked planet only with a circular orbit and no tilt")
+        return 0.0, math.radians(orbit["substellar_lon"])
     if orbit["eccentricity"] or orbit["start_solar_longitude"]:
         raise SystemExit("only a circular orbit from longitude 0")
     eps, ls = math.radians(orbit["obliquity"]), 2 * math.pi * time / orbit["year"]
@@ -77,8 +81,8 @@ def year_end(folder):
     floe_snow = np.where(sic > 0, snow / np.where(sic > 0, sic, 1.0), 0.0)
     cover = floe_snow / (floe_snow + 6.6)
     warm = np.clip(t_ice - 272.15, 0.0, 1.0)  # albedo.rs: loss per kelvin above one below melting
-    alb = []
-    for ice, ice_loss, sn, sn_loss in ((0.73, 0.075, 0.96, 0.10), (0.33, 0.075, 0.68, 0.15)):
+    alb, fixed = [], cfg["surface"].get("ice_snow_albedo")
+    for ice, ice_loss, sn, sn_loss in [(a, 0.0, a, 0.0) for a in fixed] if fixed else ((0.73, 0.075, 0.96, 0.10), (0.33, 0.075, 0.68, 0.15)):
         a = (1 - cover) * (ice - ice_loss * warm) + cover * (sn - sn_loss * warm)
         alb.append((1 - sic) * 0.06 + sic * a)
     ts = ((1 - sic) * t_sea**4 + sic * np.where(sic > 0, t_ice, 0.0) ** 4) ** 0.25  # one temperature with the tiles' emission
@@ -94,7 +98,7 @@ def year_end(folder):
         for i in range(NLON):
             cols.append({"p_half": (half * ps[j, i]).tolist(), "t": t[:, j, i].tolist(), "q": q[:, j, i].tolist(), "ts": float(ts[j, i]),
                          "albedo": [float(alb[0][j, i]), float(alb[1][j, i])], "s0": float(cfg["orbit"]["instellation"] * cz[j, i]),
-                         "mu0": float(max(cz[j, i], 0.05)), "t_eff": star["t_eff"], "co2_ppm": 400.0, "mu_min": 0.05,
+                         "mu0": float(max(cz[j, i], 0.05)), "t_eff": star["t_eff"], "co2_ppm": 400.0, "mu_min": 0.05, "gravity": meta["planet"]["gravity"],
                          "spectrum": star["spectrum"], "cloud": mem[j * NLON + i].tolist()})
     return cols, np.repeat(w, NLON) / (w.sum() * NLON), last
 

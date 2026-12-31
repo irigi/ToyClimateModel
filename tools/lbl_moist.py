@@ -72,15 +72,18 @@ class Moist:
         x, g = np.polynomial.legendre.leggauss(4)
         self.mu, self.wt = 0.5 * (x + 1), 0.25 * g * (x + 1)
 
-    def fluxes(self, ph, t, q, ts, co2=4e-4, g=G):
+    def fluxes(self, ph, t, q, ts, co2=4e-4, g=G, m_dry=28.965e-3, cloud=None):
+        """Up and down at the half levels [W/m2]. m_dry: molar mass of the dry air [kg/mol]. cloud: gray vertical optical depth per
+        layer; then a second pair of fluxes, the same column with that cloud over its whole area, is returned too."""
         L = len(t)
+        eps = 0.622 if m_dry == 28.965e-3 else 18.015e-3 / m_dry
         p = 0.5 * (ph[1:] + ph[:-1])
         air = np.diff(ph) / g  # kg m-2
-        vm = q / 0.622 / (1 + q * (1 / 0.622 - 1))
+        vm = q / eps / (1 + q * (1 / eps - 1))
         nw = air * q / 18.015e-3 * NA / 1e4
-        nd = air * (1 - q) / 28.965e-3 * NA / 1e4
+        nd = air * (1 - q) / m_dry * NA / 1e4
         dens = p * (1 - vm) / (KB * t) / 1e6
-        up, dn = np.zeros(L + 1), np.zeros(L + 1)
+        parts = [(np.zeros(L + 1), np.zeros(L + 1), None if x is None else np.float32(x)[:, None]) for x in ([None] if cloud is None else [None, cloud])]
         for a in range(0, NU.size, 40000):
             s = slice(a, a + 40000)
             nu = NU[s]
@@ -103,18 +106,20 @@ class Moist:
                     tau[k] += np.interp(nu, np.arange(0, 700, 0.5), (1 - f) * self.cia[j] + f * self.cia[j + 1], right=0) * dens[k] * nd[k]
             b = np.stack([planck(nu, x) for x in t]).astype(np.float32)
             bs = planck(nu, ts).astype(np.float32)
-            for mu, w in zip(self.mu, self.wt):
-                tr = np.exp(-tau / mu)
-                i = np.zeros_like(bs)
-                for k in range(L):
-                    i = i * tr[k] + b[k] * (1 - tr[k])
-                    dn[k + 1] += 2 * w * DNU * i.sum(dtype=float)
-                i = bs.copy()
-                up[L] += 2 * w * DNU * i.sum(dtype=float)
-                for k in range(L - 1, -1, -1):
-                    i = i * tr[k] + b[k] * (1 - tr[k])
-                    up[k] += 2 * w * DNU * i.sum(dtype=float)
-        return up + SB * ts**4 - up[L], dn
+            for up, dn, gray in parts:
+                for mu, w in zip(self.mu, self.wt):
+                    tr = np.exp(-(tau if gray is None else tau + gray) / mu)
+                    i = np.zeros_like(bs)
+                    for k in range(L):
+                        i = i * tr[k] + b[k] * (1 - tr[k])
+                        dn[k + 1] += 2 * w * DNU * i.sum(dtype=float)
+                    i = bs.copy()
+                    up[L] += 2 * w * DNU * i.sum(dtype=float)
+                    for k in range(L - 1, -1, -1):
+                        i = i * tr[k] + b[k] * (1 - tr[k])
+                        up[k] += 2 * w * DNU * i.sum(dtype=float)
+        out = [(up + SB * ts**4 - up[L], dn) for up, dn, _ in parts]
+        return out[0] if cloud is None else out
 
 
 if __name__ == "__main__":

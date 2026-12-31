@@ -42,3 +42,53 @@ How wrong RRTMG becomes there is not known; that is the reason to stop, not a pr
 *Where they come from:* a ground at 230 K gives off 2.8 W/m² more per kelvin (4σT³), so 5.9 K are worth about 16 W/m²; two thirds of that is "most", and 5 is the reference's own error downward. The globe at 248.6 K loses about 2.9 W/m² more per kelvin (4σT³ times 0.83, the clear-sky share let out), so 3.0 K are worth about 9; two thirds is 6, and 2 is the reference's error at the top. **Both steps from W/m² to K are estimates: air, vapour, clouds and motion are held, which they would not be.**
 
 **In plain words.** We wanted to test our heat radiation on this planet against a well-known finer program. That program was made for the Earth. The air above this planet's night side is far colder than anything in its tables, so on just the side we care about it would be guessing. We stopped before computing. A slower, exact program that covers such cold is already here and was used once before for a similar planet; with a small addition for clouds it can answer the question.
+
+---
+# Second part: line by line for heat, RRTMG for light (ordered 1 Jan 2027; written before any flux)
+The limits above are confirmed for both rows. Tool `tools/hab1_columns.py`; code review before the checks, then checks, then one reading. *Known before:* everything above; the temperatures of this planet against its four models; for Ben 1, the dry sister planet, our heat radiation sends 33.6 W/m² too much to the night ground.
+
+**Columns.** Two sets of 128 places from the run's one saved state. Set 1: 4 longitudes a quarter turn apart in each of the 32 rows, the first shifted from row to row. Set 2: half-way between them. Weight = area; a cell on the terminator counts half to each side. Each set has about 64 columns for the night. **The number given is the mean of both sets; "places" is the difference between them.** There is no measure of chance in time.
+
+**Heat.** Line by line (`tools/lbl_moist.py`): N₂, 400 ppm CO₂, vapour, N₂–N₂, gravity 9.12, molar mass of N₂. Clouds as in our model: a clear part and one cloudy part with the same total cover and paths and the same gray absorption (liquid 0.0904, ice 0.0383 m²/g). So the error is the gases and the way of summing, not the clouds' own properties.
+**Light.** RRTMG, bands weighted to the case's 2600 K spectrum, no O₂, ozone, CH₄, N₂O. Gases scaled to this planet's mass per layer. Left at Earth's: the air's scattering mass, 7 % too small, of little weight at this red star.
+
+**Time.** One column takes 3 to 4 s; all 256 about 20 minutes. Nothing has to be cut.
+
+**Checks; one miss stops the reading**
+
+| | limit, W/m² |
+|---|---|
+| A. all 2048 columns with our own radiation against the run's last row: light arriving; light taken and heat lost, clear and cloudy; heat down | 0.5; 1.5 each |
+| B. RRTMG's light: all bands' factors 1 = untouched; light arriving with this star | 0.01; 0.1 |
+| C. **reach of RRTMG's light tables:** all air outside the table moved to its edge changes the day half's light at the top and at the ground by less than | 1.0 each |
+| D. added cloud: without water = clear; black cloud in the lowest layer = that layer's full radiation | 0; 0.5 |
+| E. line by line against RRTMG, mean size of the difference: heat lost; heat down, clear and with made-up clouds | 2; 5 |
+
+*To E:* no column of Hab 1 lies wholly inside RRTMG's absorption table: the thin air at the top is outside everywhere. So 12 warm Earth columns (ground above 280 K) are taken from those the two codes were already compared on in December. They too are not wholly inside: more than 99 % of their air is.
+
+**How it is read**
+
+| W/m², ours less reference | most | a part | not | opposite sign: not the cause |
+|---|---|---|---|---|
+| night half, heat down at the ground, with clouds | 11 or more | 5 to 11 | −5 to 5 | below −5 |
+| globe, heat kept at the top, light and heat | 6 or more | 2 to 6 | −2 to 2 | below −2 |
+
+- If the number plus or minus "places" reaches over a limit, it is reported as **between** the two classes.
+- The night row answers for the night half only, the globe row for the globe only. If they disagree, both are said.
+- **This is an instant error with air, vapour, clouds and motion held. "Most" means large enough to explain the warmth, not shown to be its cause.**
+- Printed without a limit: night half, heat down at the ground without clouds; night half, heat lost at the top.
+
+**What the single terms would mean** (named, not judged)
+
+| term | outcome | meaning |
+|---|---|---|
+| heat, clear, night ground | +5 or more | the dry-air error of Ben 1 also acts in this slightly moist air |
+| | −5 to 5 | the vapour here is enough to hide it |
+| heat, clear, top | night ground wrong, top right | the error moves heat between air and ground, it does not warm the planet as a whole |
+| | top wrong too | the planet as a whole keeps too much or too little |
+| heat, clouds, night ground | sign opposite to the clear term | clouds cover up part of the gas error, as expected: beneath a cloud the gas matters less |
+| | same sign, above 3 | clouds make it worse; not expected |
+| light, clear | within ±1.5 | red light in vapour is right here too, as in the older checks |
+| light, clouds | above +3 | our clouds send back too little red light |
+| day and night | errors of like size | they cannot explain why our night half is further off than our globe |
+| | night larger by 5 or more | they can add to the too small contrast between day and night |
