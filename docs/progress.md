@@ -14641,6 +14641,13 @@ What each letter means, as it was put to the owner:
 
 **31 Dec, planet round, rules finished** (`planet-tests-january` fd9781d, worker's report). Heat is not booked twice (0.00 J/m2 in step 2; 0.0004 W/m2 over the first piece): the energy closure is asked of every piece, the exemption is for water only. No case starts fresh with land or snow under oversaturated air. First piece 350 days for all; excused only items 1, 2, 9, fresh, T21; never T42, restarts, items 3 and 5. Error factor of items 2 and 9: 1.42. Regress identical on six cases, Earth T42 skipped for want of input files. Code review of the changed reading tool ordered before the start. **Question 436 (DECISION):** the exact sum (rain 1 - rain 2) + (evaporation 2 - evaporation 1) in place of "half of step 1's rain"; "at the start or after step 2" for snow and ice.
 
+**Question 436: answer of the advisor, 31 Dec (verbatim):**
+> 1. YES. The exact sum replaces "half of step 1's rain". Two things: the allowance is ONE number, written down before any judged run is read (0.01 mm, or a larger one only with the rounding shown that forces it, and then that number for all cases); and the sum is checked on every case of the information round first, with the worst difference printed. A case that does not fit gets no exemption.
+> 2. YES. "No land, snow or sea ice at the start or after step 2."
+>
+> Noted and good: heat is not booked twice, the energy closure is asked of every piece; the exemption is for water only; first piece 350 days; factor 1.42.
+> One question for the owner's text, not for me to rule: 350 days is nearly a year for a fault that happens in step 2. Say in one sentence why the piece is that long (I suppose pieces are fixed lengths and cannot be cut shorter), or the owner will ask.
+
 ## 2026-12-24 (vegetation-tuning-reading) — Vegetation, land evaporation and the tuning: plants have no resistance in plan or code; vegetation makes the land evaporate more (question 290; branch `vegetation-tuning-reading`)
 
 A reading: code, records, saved output, papers. Nothing built or run; steps 8–10 stay paused. All of it: `docs/plans/vegetation-tuning-reading.md`; tool `tools/vegetation_evaporation.py`.
