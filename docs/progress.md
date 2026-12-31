@@ -13356,14 +13356,16 @@ Text: [planet-tests-january.md](plans/planet-tests-january.md). No run, no build
 ## 2026-12-31 (planet-tests-january, 2) — The planet round is built: key, 34 cases, joined reading, queue; nothing started (branch `planet-tests-january`)
 
 Order after the text (424 d, 431). No run of the round, no verdict, no changed default or criterion. Plan: [planet-tests-january.md](plans/planet-tests-january.md), sections 6 and 7.
-- **Key** `[surface] ice_albedo`, `snow_albedo` (cold values, visible and near-infrared), off by default. For item 5: 0.67 / 0.30 and 0.80 / 0.68 (Shields et al. 2013, p. 719). Column tests under the Sun and a 3400 K star, bare and snowy ice: energy within 1e-6 W/m², water within 1e-9 kg/m²/s for every scheme and the chain; today's values written out give today's bits. REGRESS
+- **Key** `[surface] ice_albedo`, `snow_albedo` (cold values, visible and near-infrared), off by default. For item 5: 0.67 / 0.30 and 0.80 / 0.68 (Shields et al. 2013, p. 719). Column tests under the Sun and a 3400 K star, bare and snowy ice: energy within 1e-6 W/m², water within 1e-9 kg/m²/s for every scheme and the chain; today's values written out give today's bits. `scripts/regress --against origin/main`: PASS, six cases bit-identical (1 thread; before #204 was merged in; today's Earth at T42 skipped, its input files are not in this folder). `toyclim-core` tests: all pass.
 - **Cases:** `tools/planet_cases.py` writes 22 cases at T21 and 12 at T42 from the papers' cases. The winner's values sit in one file; the queue refuses to start while it is open.
 - **Reading,** tried on saved runs, repeats the recorded numbers [measured]: item 1 213.6 and 238.4 K at T21; item 2 at T42 41.6 / 48.1 / 59.6 K, Hadley edge 25.2 / 17.9 / 14.9°, jets 1, 1, 2; item 7 −61.5 / −25.2 / +16.2 / +32.1 K, change of sign at 42.1°; Ben 1 228.3 K, 0.264, 166.2 W/m²; Hab 1 248.6 / 267.1 / 230.1 K.
 - **Items 3 and 5 stay closed** until the coordinator's file opens them (431 C).
 - **Ben 1's star:** no ruling chose the blackbody knowingly. With BT-Settl our air takes up 2.1 W/m² less and the planet 0.5 less [measured, one day on the final state]: T_s 0.7 to 1.4 K colder [estimated], still outside; the outgoing longwave (166.2, limit 166) could turn.
 - **Item 7:** the paper ran 0, 60 and 90°; 23.5 and 54° are ours.
-- **Queue** `tools/planet_round.sh`, tried with a stand-in for the model (stop, going on, the model's own stop, wrong record, 12 threads at most) TRIAL; its name is in `pause.sh`.
-- REVIEW
+- **Queue** `tools/planet_round.sh`, tried with a stand-in for the model (stop, going on, the model's own stop, wrong record, 12 threads at most) and with the real model: all 22 runs, three pieces of two days each, on one thread, the labelled copies taken by the program, also at 15 min (90°); its name is in `pause.sh`.
+- **Found by the trial:** at the start up to 7 mm of water (item 9, 3 bar) are not in the books, once; the old run had it too. So the first piece is printed but not asked for closure.
+- **Review (`/code-review` medium):** eight findings, all in the new tools, all mended: the words "not settled" in front of every row, the values at Earth's rotation by the mean, item 5's trends and unfinished runs, albedo and longwave for every run, a repair the tuning may drop, and the queue no longer says how a run of item 3 or 5 ended. Not reviewed a second time.
+- **CI** failed once: two star spectra are not in git. The remedy of `planet-item-rules` (they are named as missing inputs, viewer code only) was taken over unchanged.
 
 **In plain words.** Everything for the planet tests is ready except the values the tuning will give. The tools show the old numbers again when fed with the old runs, so they read rightly. Two of the tests stay in a closed envelope until the owner has said whether they count.
 

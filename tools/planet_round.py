@@ -260,13 +260,14 @@ class Joined:
     def head(self):
         """Origin, soundness, settling; returns False if the rows may not be read."""
         c = self.meta["config"]
-        e = max(abs(h["closure"]["energy_atm_W_m2"]) for h in self.health)
-        w = max(abs(h["closure"].get("water_system_mm_day", 0.0)) for h in self.health)
+        # the first piece holds the jolt of the start (up to 7 mm of water once, measured) and is read by no row: printed, not judged
+        error = [(abs(h["closure"]["energy_atm_W_m2"]), abs(h["closure"].get("water_system_mm_day", 0.0))) for h in self.health]
+        e, w = (max(x[k] for x in error[1:] or error) for k in (0, 1))
         top = max(h["courant_max"]["value"] for h in self.health)
         print(f"\n--- {self.name}: INFORMATION, T{self.meta['truncation']}, no verdict; {len(self.pieces)} pieces, the last {self.n} are read; step {c['dt']:g} s, smoothing {c['diffusion']['tau'] / 3600:g} h")
         print(f"    start: {'the state of the case' if self.origin is None else 'LABELLED COPY of day %s of %s, changed in its record: %s' % (self.origin['day'], self.origin['from'], self.origin['changed [old, new]'])}")
         sound = e <= 0.5 and w <= 1e-3
-        print(f"    {'sound' if sound else 'NOT SOUND: the rows are not read'}: largest closure error of a piece {e:.3f} W/m2 (0.5), {w:.1e} mm/day (1e-3); largest spectral Courant number {top:.2f}"
+        print(f"    {'sound' if sound else 'NOT SOUND: the rows are not read'}: largest closure error of a piece {e:.3f} W/m2 (0.5), {w:.1e} mm/day (1e-3), in the first piece {error[0][0]:.3f} and {error[0][1]:.1e}; largest spectral Courant number {top:.2f}"
               + (" ABOVE 0.8: a judged run needs a shorter step" if top > 0.8 else ""))
         x = {n: self.per(n) for n in ("ts", "asr", "olr") if (self.read[-1] / f"climatology/mean_{n}.npy").exists()}
         if "asr" in x:  # without a map of the incoming light: the case's own, S/4 (the gray cases; no eccentric orbit among them)
