@@ -341,6 +341,7 @@ A new question or entry gets its line here when it is moved to the archive.
 | 451 | closed | first plate change: fourteen plates; the forty worlds judge both changes together | progress.md |
 | 452 | closed | tuning, round 1: third lane x787 instead of x104 | progress.md |
 | 453 | closed | radiation side piece: C1's stop for growth doesn't apply | progress.md |
+| 454 | closed | radiation side piece ended after its miss on made-up air | progress.md |
 
 Numbers without a question found in the notes of main: 57–79, 93–100, 136–139, 152–159, 171–179, 184–189, 205–229, 258, 267–269, 276, 298–304, 308–309, 319, 333–339, 346–349, 354, 357–364, 382–384. Blocks were handed out to sessions and not all used up.
 
