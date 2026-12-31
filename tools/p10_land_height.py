@@ -444,7 +444,7 @@ def table(limits, names, verdict_run, named=None):
         all_ = [w[q][r["key"]] for w in its if q in w]
         lim = " ".join(f"{s} {shown(r['key'], x)}" for s, x in ((">=", lo), ("<=", hi)) if np.isfinite(x))
         few = f" ({len(all_)} of {len(its)} worlds have it)" if len(all_) < len(its) else f" ({len(its)} worlds)"
-        print(f"{r['row']:3s} {KEYS[r['key']][0]:27s} {q:4g} {r['earth']:7g} {r['today'].get(str(q), '-'):>7} {shown(r['key'], v):>8} "
+        print(f"{r['row']:3s} {KEYS[r['key']][0]:27s} {q:4g} {r['earth']:7g} {todays(limits, r, q):>7} {shown(r['key'], v):>8} "
               f"{worst(r, all_):>17}  {lim:18s} {word}{few} [{r['status']}]")
     print("the tried change:", limits.get("tried_change") or "none named")
     print("the rule:", verdict)
@@ -453,6 +453,15 @@ def table(limits, names, verdict_run, named=None):
             print("%-14s %3g Myr  " % (pathlib.Path(n).name, q) + "  ".join(f"{k} {w[q][k]:.{KEYS[k][1]}f}" for k in KEYS))
     return {"worlds": {str(n): {str(q): v for q, v in w.items()} for n, w in zip(names, worlds.values())}, "verdict": verdict,
             "tried_change": limits.get("tried_change"), "middles": {f"{k} {q:g}": v for (k, q), v in middles.items()}}
+
+
+def todays(limits, row, q):
+    """What stands in the table's column 'today': for a guard the baseline's middle, which its limit starts from, once there
+    is one; else the middle of the nine known worlds. Written with the row's digits."""
+    b = limits.get("baseline")
+    if b and "from_today" in row and q == limits["history_myr"]:
+        return shown(row["key"], b["today"][row["key"]])
+    return str(row["today"].get(str(q), "-"))
 
 
 def guards_said(limits):
@@ -817,6 +826,10 @@ def selftest(limits, earth, today):
             assert e["sea_floor"] < made["baseline"]["today"]["land"] < e["continental_area"], e
             assert "values" not in made["baseline"], "numbers of single worlds outside the closed folder"
             assert set(made["baseline"]["today"]) == {r["key"] for r in limits["rows"] if "from_today" in r}
+            for r in limits["rows"]:  # the table's column 'today': the baseline for the guards, the nine known worlds for the rest
+                old = str(r["today"].get("500", "-"))
+                b = made["baseline"]["today"].get(r["key"])
+                assert todays(limits, r, 500) == old and todays(made, r, 500) == (old if b is None else shown(r["key"], b)), r["key"]
             refused("a second baseline", baseline, lf, "selftest", d / "c", 1, d / "program")
         finally:
             if (d / "b").exists():
