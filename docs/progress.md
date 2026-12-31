@@ -1884,6 +1884,29 @@ Item 1, which rows count (SPEC.md P7 item 1; for the owner's question of 5 Janua
 Everything else holds: rain of the driest land 203 mm/yr (limit 210), no P4/P5 row lost, made energy -0.032 W/m2. J 17.01 (12 h: 15.63; 3a: 16.98). By the plan: "If that fails too: stop, no tuning." The owner's yes of today was tied to this run holding. No check of the constants, no screen, no candidate has been started, no limit is moved.
 Named late by the worker: earlier T42 years with 2.4 h and 15 min had already reached 0.799, so the limit 0.8 left the fallback almost no room; that wasn't said when it was fixed. The humidity limit has no margin for chance. **Question 450 (advice of the advisor, decision of the owner):** what now.
 
+**Question 450: advice of the advisor, 31 Dec (verbatim); the owner decides:**
+> Not mine: a stop written beforehand and approved by the owner is lifted only by the owner.
+> 
+> MY ADVICE: C, with conditions, and with its weak points told as plainly as its grounds.
+> 
+> Why not A: the two misses do not say the start state is unfit to tune from. The Courant number was a two-day shock in the left-out year right after a switch (no step above 1, later never above 0.75, sound by the plan's own row). The humidity is at its limit to the third digit with years 0.018 apart. Ending the one tuning of January for these would be the rule obeyed and its purpose missed.
+> Why not B: it writes a milder humidity limit right after a miss and costs 8 to 14 h plus half as much on every later run. That is the thing CLAUDE.md forbids, however cleanly it is written.
+> Why C: the stop guarded against tuning from an unsound state; the limits guard the product. C keeps every limit on the product.
+> 
+> Your question, does "winner against start" suffer: no, as long as the winner is held to the limits as numbers and not to "no worse than the start". Check the plan's text for any row of the kind "not worse than the start run" and say which reading applies; where the start misses, the written limit decides, never the start's own value.
+> 
+> Flaws in C that the owner must hear:
+> 1. A stop written beforehand is lifted after the result. It is the second time in two days (table, way B), and the table then failed anyway.
+> 2. The two rows have no room. The start sits at the humidity limit (0.341, 0.349, 0.348 in three readings), and normal years had reached 0.799 of 0.8. So a good candidate can be thrown out by chance, and each candidate may get its own small shock when its constants are switched in. My guess: the chance that NO candidate holds every limit is somewhere between one in three and one in two. Then the tuning ends without a winner and today's constants stay.
+> 3. If that happens it must be final for January. No third way then.
+> 
+> Conditions I attach to C:
+> - Both misses stay recorded as misses of the start run.
+> - Every limit as written for candidates and winner, 0.8 and 0.347 included, over the same days and years as the plan writes; nothing re-read, no margin added.
+> - Written down NOW, before the screen runs: no winner means the tuning is ended, today's constants stay, and the planet round starts with the start state as in A.
+> - The planet round's preparation goes on meanwhile so that A's path loses no day.
+> - In the report, beside each candidate thrown out by one of the two rows, its distance from the limit against the scatter between years, so the owner sees whether it was chance. Printed only; it changes no verdict.
+
 ## 2026-12-30 (coast-specks) — P10 G2: coast specks and frayed teeth: count, cause, form and limits written; nothing built (branch `coast-specks`, on `world-tiles`)
 
 **In plain words:** we now have a count for small islands, ponds and frayed teeth along coasts, the same for Earth and for our worlds. Our coasts have 1.4 to 3.3 times too many. The cause is the fine bumpiness added everywhere: near sea level it is about three times stronger than on Earth, so it pushes land under water and sea floor above it. The plan is to use Earth's own measured strength there.
