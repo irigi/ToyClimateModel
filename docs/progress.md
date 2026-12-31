@@ -1878,6 +1878,12 @@ Item 1, which rows count (SPEC.md P7 item 1; for the owner's question of 5 Janua
 
 **31 Dec, 18:49, the tuning's fallback run (2.4 h, 15 min step) has ended with code 0,** three whole years; it is being read once by the plan's limits.
 
+**31 Dec, 18:55, THE TUNING STOPS: the fallback run (T42, 2.4 h, 15 min) does not hold its limits** (`tuning-rounds` 8da59ab; read once; the Courant number and the limits checked by the coordinator). Two of fourteen limits are broken:
+- horizontal Courant number 0.858, limit 0.8 at any step: 38 steps, all on days 2 and 3 of the left-out first year, none after that above 0.75;
+- humidity of the driest land on rainless days 0.3481, limit 0.347 (years 0.357 and 0.339; 12 h had 0.349, 3a 0.341).
+Everything else holds: rain of the driest land 203 mm/yr (limit 210), no P4/P5 row lost, made energy -0.032 W/m2. J 17.01 (12 h: 15.63; 3a: 16.98). By the plan: "If that fails too: stop, no tuning." The owner's yes of today was tied to this run holding. No check of the constants, no screen, no candidate has been started, no limit is moved.
+Named late by the worker: earlier T42 years with 2.4 h and 15 min had already reached 0.799, so the limit 0.8 left the fallback almost no room; that wasn't said when it was fixed. The humidity limit has no margin for chance. **Question 450 (advice of the advisor, decision of the owner):** what now.
+
 ## 2026-12-30 (coast-specks) — P10 G2: coast specks and frayed teeth: count, cause, form and limits written; nothing built (branch `coast-specks`, on `world-tiles`)
 
 **In plain words:** we now have a count for small islands, ponds and frayed teeth along coasts, the same for Earth and for our worlds. Our coasts have 1.4 to 3.3 times too many. The cause is the fine bumpiness added everywhere: near sea level it is about three times stronger than on Earth, so it pushes land under water and sea floor above it. The plan is to use Earth's own measured strength there.
