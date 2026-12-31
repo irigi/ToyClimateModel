@@ -1944,6 +1944,8 @@ Named late by the worker: earlier T42 years with 2.4 h and 15 min had already re
 
 **31 Dec, 20:05: round 1 of the tuning has started** (x706, x596, x787; years 15 to 17; `tuning-rounds` a2c9911). **20:08: the sea-floor plan is complete on paper** (`plate-sea-floor-plan` b4cab12, question 451 written in): the tool refuses a verdict on the sea floor alone, trials on other than the known seeds and a second opening of the forty worlds. The random-sphere estimate is now 1.36 to 1.38 times the floor made (about 2.9 km2/a), Bird's numbers unchanged. Building waits for the coordinator's word after the tuning's long runs.
 
+**31 Dec, 20:15, order to the merger: #210** (these notes, head 48edd46, checks green, documents only).
+
 ## 2026-12-30 (coast-specks) — P10 G2: coast specks and frayed teeth: count, cause, form and limits written; nothing built (branch `coast-specks`, on `world-tiles`)
 
 **In plain words:** we now have a count for small islands, ponds and frayed teeth along coasts, the same for Earth and for our worlds. Our coasts have 1.4 to 3.3 times too many. The cause is the fine bumpiness added everywhere: near sea level it is about three times stronger than on Earth, so it pushes land under water and sea floor above it. The plan is to use Earth's own measured strength there.
