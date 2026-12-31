@@ -1,0 +1,308 @@
+#!/usr/bin/env python3
+"""Take main's docs/progress.md into a branch and put the branch's own entries at its end.
+
+    git merge origin/main              # if docs/progress.md conflicts: solve every other file as usual, then
+    scripts/progress_port              # writes docs/progress.md; then: git add docs/progress.md && git commit
+    scripts/progress_port --self-test  # a tiny repository in a temporary folder; about 1 s
+
+Options: --main REF (default origin/main, or what a merge under way brings in, if that is part of origin/main),
+--check (write nothing), --force (overwrite uncommitted changes of the file).
+
+An entry is a heading `## YYYY-MM-DD ...` with all lines up to the next `## ` heading, or a heading
+`### YYYY-MM-DD — ...`. The branch's version (HEAD) is compared with the point where it left main:
+- an entry new on the branch goes unchanged to the end of main's file;
+- lines the branch added at the end of an old entry go to the end of that entry, if main still has the entry as it was;
+- everything else (lines changed or added inside older text, in the question section or in an archived entry, a new
+  title, a section without a date) is NOT written but printed with its place, to be entered by hand.
+Exit code: 0 done; 3 written, but something is left for the hand; 1 error, nothing written.
+"""
+import argparse
+import difflib
+import os
+import pathlib
+import re
+import subprocess
+import sys
+import tempfile
+from collections import Counter
+
+FILE = "docs/progress.md"
+ARCHIVE = "docs/progress"
+DATED = re.compile(r"^(## \d{4}-\d\d-\d\d|### \d{4}-\d\d-\d\d — )")
+
+
+class PortError(Exception):
+    pass
+
+
+def git(root, *args):
+    r = subprocess.run(["git", "-C", str(root), *args], capture_output=True)
+    if r.returncode:
+        raise PortError(f"git {' '.join(args)}: {r.stderr.decode(errors='replace').strip()}")
+    return r.stdout.decode("utf-8")
+
+
+def exists(root, ref):
+    return subprocess.run(["git", "-C", str(root), "rev-parse", "-q", "--verify", ref], capture_output=True).returncode == 0
+
+
+def split(text):
+    """[(heading, lines)]: the lines before the first heading have the heading ''. Joined they give the text again."""
+    parts = [("", [])]
+    for line in text.split("\n"):
+        if line.startswith("## ") or DATED.match(line):
+            parts.append((line, []))
+        parts[-1][1].append(line)
+    return parts
+
+
+def strip(lines):
+    """Without blank lines at either end."""
+    a, b = 0, len(lines)
+    while a < b and not lines[a].strip():
+        a += 1
+    while b > a and not lines[b - 1].strip():
+        b -= 1
+    return lines[a:b]
+
+
+def by_heading(parts):
+    out = {}
+    for head, lines in parts:
+        out.setdefault(head, []).append(strip(lines))
+    return out
+
+
+def takes_from(lines, old, now):
+    """Does this new entry hold lines that the section above it lost? Then it was put into the middle of that section."""
+    lost = Counter(x for x in old if x.strip()) - Counter(x for x in now if x.strip())
+    return any(x in lost for x in lines[1:])
+
+
+def port(base, ours, main, archive):
+    """base, ours, main: texts of FILE; archive: {path: text}. Returns (new text, notes, by hand)."""
+    mine, parts = split(ours), split(main)
+    b, o, m = by_heading(split(base)), by_heading(mine), by_heading(parts)
+    archived = {}
+    for path, text in archive.items():
+        for head, bodies in by_heading(split(text)).items():
+            archived.setdefault(head, []).extend((path, x) for x in bodies)
+    gone = [(h, x) for h in b if h not in o for x in b[h]]
+    notes, hand, new, grown = [], [], [], {}
+    above = None
+    for head, lines in mine:
+        now = strip(lines)
+        old = b.get(head, [])
+        if now in old:
+            above = (now, now)
+            continue
+        there = [(FILE, x) for x in m.get(head, [])] + archived.get(head, [])
+        same = [path for path, x in there if x == now]
+        place = there[0][0] if there else "no file of main"
+        if same:
+            notes.append(f"already in {same[0]}: {head}")
+        elif not old:
+            twin = next((h for h, x in gone if difflib.SequenceMatcher(None, x[1:], now[1:], False).ratio() > 0.6), None)
+            if there:
+                hand.append((f"{place} has an entry of this heading with other text: {head}", now))
+            elif not DATED.match(head):
+                hand.append((f"new section without a date: {head}", now))
+            elif twin:
+                hand.append((f"old entry with a new title: {head}  [was: {twin}]", now))
+            elif above and takes_from(now, *above):
+                hand.append((f"new entry in the middle of an old one: {head}", now))
+            else:
+                new.append(now)
+                notes.append(f"new entry: {head}")
+        elif len(old) > 1 or len(o[head]) > 1 or len(m.get(head, [])) > 1:
+            hand.append((f"changed or new, and the heading stands more than once: {head}", now))
+        elif DATED.match(head) and now[: len(old[0])] == old[0] and m.get(head) == old:
+            grown[head] = now
+            notes.append(f"continued entry, {len(now) - len(old[0])} lines: {head}")
+        else:
+            diff = [x for x in difflib.unified_diff(old[0], now, "", "", "", n=1)][2:]
+            hand.append((f"changed text under: {head or '(top of the file)'}  [now in {place}]", diff))
+        above = (old[0] if len(old) == 1 else now, now)
+    for head, _ in gone:
+        hand.append((f"the branch took this section away: {head}", []))
+    result = []
+    for head, lines in parts:
+        if head in grown:
+            blanks = next((i for i, x in enumerate(reversed(lines)) if x.strip()), 0)
+            lines = grown[head] + [""] * blanks
+        result += lines
+    result = strip(result) if new else result
+    for lines in new:
+        result += ["", *lines]
+    if new:
+        result.append("")
+    check(main, result, new, grown)
+    return "\n".join(result), notes, hand
+
+
+def check(main, result, new, grown):
+    """Every line of main as often as before, and every ported entry as one block."""
+    want, have = Counter(x for x in main.split("\n") if x.strip()), Counter(x for x in result if x.strip())
+    if want - have:
+        raise PortError(f"lines of main would be lost: {list(want - have)[:3]}")
+    text = "\n" + "\n".join(result) + "\n"
+    for lines in [*new, *grown.values()]:
+        if "\n" + "\n".join(lines) + "\n" not in text:
+            raise PortError(f"entry not whole in the result: {lines[0]}")
+
+
+def run(root, main_ref=None, write=True, force=False, out=sys.stdout):
+    root = pathlib.Path(root)
+    if main_ref is None:
+        main_ref = "origin/main"
+        if exists(root, "MERGE_HEAD"):
+            theirs = git(root, "rev-parse", "MERGE_HEAD").strip()
+            if git(root, "merge-base", "MERGE_HEAD", main_ref).strip() != theirs:
+                raise PortError("the merge under way does not bring in origin/main; name main's side with --main")
+            main_ref = "MERGE_HEAD"
+    bases = git(root, "merge-base", "--all", "HEAD", main_ref).split()
+    if len(bases) != 1:
+        raise PortError(f"{len(bases)} common ancestors of HEAD and {main_ref}; port by hand")
+    if bases[0] == git(root, "rev-parse", main_ref + "^{commit}").strip():
+        print(f"{main_ref} is in HEAD already; nothing to do", file=out)
+        return 0
+    base, ours, main = (git(root, "show", f"{r}:{FILE}") for r in (bases[0], "HEAD", main_ref))
+    names = git(root, "ls-tree", "-r", "--name-only", main_ref, ARCHIVE + "/").split("\n")
+    archive = {n: git(root, "show", f"{main_ref}:{n}") for n in names if n.endswith(".md")}
+    if "<<<<<<< " in ours or "\n>>>>>>> " in ours:
+        raise PortError("the branch's committed file holds conflict marks")
+    if write and not force and exists(root, "MERGE_HEAD") and not git(root, "ls-files", "-u", "--", FILE):
+        print(f"{FILE} has no open conflict in this merge; nothing to do", file=out)
+        return 0
+    text, notes, hand = port(base, ours, main, archive)
+    there = (root / FILE).read_text(encoding="utf-8") if (root / FILE).exists() else ours
+    if write and not force and there not in (ours, main, text) and "\n<<<<<<< " not in "\n" + there:
+        raise PortError(f"{FILE} has changes that are in no commit; they would be lost (--check only lists, --force writes)")
+    print(f"{main_ref} into HEAD, common ancestor {bases[0][:10]}", file=out)
+    for n in notes:
+        print("  " + n, file=out)
+    for what, lines in hand:
+        print(f"BY HAND: {what}", file=out)
+        for x in lines:
+            print("    " + x, file=out)
+    if write:
+        (root / FILE).write_bytes(text.encode("utf-8"))
+        print(f"written: {FILE}, {text.count(chr(10))} lines (main {main.count(chr(10))})", file=out)
+    return 3 if hand else 0
+
+
+def self_test():
+    for name in [x for x in os.environ if x.startswith("GIT_")]:
+        del os.environ[name]  # inside a git hook they would point at the real repository
+    top = "# Log\n\n## Status\n\nold state\n\n"
+    e1, e2 = "## 2026-01-01 — one\n\ntext one\n\n", "## 2026-01-02 — two\n\ntext two\n\n"
+    quest = "## Open questions for the owner\n\n1. **A?** open\n\n"
+    e3 = "## 2026-01-03 (a) — three\n\ntext three\n\n- same line\n"
+    e4 = "### 2026-01-04 — four\n\ntext four\n- same line\n"
+    base = top + e1 + quest + e2
+    with tempfile.TemporaryDirectory() as tmp:
+        root = pathlib.Path(tmp)
+        who = ["git", "-C", tmp, "-c", "user.name=t", "-c", "user.email=t@invalid"]
+        g = lambda *a: git(root, "-c", "user.name=t", "-c", "user.email=t@invalid", "-c", "commit.gpgsign=false", *a)
+
+        def commit(files):
+            for name, text in files.items():
+                (root / name).parent.mkdir(parents=True, exist_ok=True)
+                (root / name).write_text(text, encoding="utf-8")
+            g("add", "-A")
+            g("commit", "-q", "-m", "x")
+
+        def branch(name, text):
+            g("switch", "-q", "-c", name, "start")
+            commit({FILE: text})
+
+        g("init", "-q", "-b", "main")
+        commit({FILE: base})
+        g("tag", "start")
+        branch("whole", top + e1 + e4 + "\n" + quest + e2 + e3)  # one in the middle, one at the end
+        branch("grown", base.rstrip("\n") + "\n- more of two\n")
+        branch("inside", base.replace("text one", "text 1").replace("1. **A?** open\n", "1. **A?** open\n2. **B?** open\n"))
+        branch("same", base + e3)
+        branch("title", base.replace("— two", "— zwei"))
+        branch("twice", base.replace(e2, "## 2026-01-02 — two\n\nanother\n\n" + e2) + "## Notes\n\nno date\n")
+        branch("middle", base.replace(e2, "## 2026-01-02 — two\n\n" + e4 + "\ntext two\n"))
+        g("switch", "-q", "main")
+        main = top.replace("old", "new") + quest + e2 + "\n" + e3  # entry one archived, entry three already there
+        commit({FILE: main, ARCHIVE + "/P1.md": "# Archive\n\n" + e1})
+        g("update-ref", "refs/remotes/origin/main", "main")
+
+        def go(name, merge=False):
+            g("switch", "-q", name)
+            if merge:
+                r = subprocess.run([*who, "merge", "main"], capture_output=True)
+                assert r.returncode, "the test wants a conflict here"
+            log = open(root / "log", "w+", encoding="utf-8")
+            code = run(root, None if merge else "main", out=log)
+            log.seek(0)
+            text, said = (root / FILE).read_text(encoding="utf-8"), log.read()
+            log.close()
+            (root / "log").unlink()
+            g("add", "-A") if merge else g("restore", FILE)
+            if merge:
+                g("commit", "-q", "-m", "merged")
+            return code, text, said
+
+        code, text, said = go("whole", merge=True)
+        assert code == 0 and text == main + "\n" + e4, (code, text)
+        assert "already in docs/progress.md: ## 2026-01-03" in said, said
+        code, again, said = go("whole")  # a second run, after the merge
+        assert code == 0 and again == text and "nothing to do" in said, said
+        code, text, _ = go("grown")
+        assert code == 0 and text == main.replace("text two\n", "text two\n- more of two\n"), (code, text)
+        code, text, said = go("inside")
+        assert code == 3 and text == main and "+text 1" in said and "P1.md" in said and "+2. **B?** open" in said, said
+        code, text, said = go("same")
+        assert code == 0 and text == main, (code, text)
+        cases = {"title": ["new title"], "twice": ["more than once", "without a date"], "middle": ["in the middle"]}
+        for name, words in cases.items():
+            code, text, said = go(name)
+            assert code == 3 and text == main and all(w in said for w in words), (name, said)
+        g("switch", "-q", "grown")
+        (root / FILE).write_text(base + "typed by hand\n", encoding="utf-8")
+        try:
+            run(root, out=open(os.devnull, "w"))
+        except PortError as e:
+            assert "in no commit" in str(e), e
+        else:
+            raise AssertionError("uncommitted text would have been overwritten")
+        assert "typed by hand" in (root / FILE).read_text(encoding="utf-8")
+        g("restore", FILE)
+        g("switch", "-q", "main")
+        subprocess.run([*who, "merge", "inside"], capture_output=True)  # the wrong way round
+        try:
+            run(root, out=open(os.devnull, "w"))
+        except PortError as e:
+            assert "--main" in str(e), e
+        else:
+            raise AssertionError("a branch was taken for main")
+        try:
+            check("a\nb\n", ["a"], [], {})
+        except PortError:
+            pass
+        else:
+            raise AssertionError("a lost line was not noticed")
+    print("self-test: OK")
+
+
+def main():
+    p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    p.add_argument("--main", metavar="REF")
+    p.add_argument("--check", action="store_true", help="write nothing")
+    p.add_argument("--force", action="store_true", help="overwrite uncommitted changes of the file")
+    p.add_argument("--self-test", action="store_true")
+    a = p.parse_args()
+    if a.self_test:
+        return self_test()
+    return run(git(".", "rev-parse", "--show-toplevel").strip(), a.main, not a.check, a.force)
+
+
+if __name__ == "__main__":
+    try:
+        sys.exit(main())
+    except PortError as e:
+        sys.exit(f"progress_port: {e}")

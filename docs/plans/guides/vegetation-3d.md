@@ -14,7 +14,7 @@ numbers count only with the defaults the owner has accepted.
 
 | Item | State | Where |
 |---|---|---|
-| 1 column tests | pass | `docs/progress.md:58`, entry at 554 |
+| 1 column tests | pass | `docs/progress/PV.md`, entry "2026-12-13 — Owner decision on question 34, step 7" |
 | 2 `mode = "off"` bitwise | pass | same |
 | 3–6 | nothing built; the 3-D model refuses `prognostic` | `primitive/setup.rs:477-484` |
 
