@@ -14605,6 +14605,8 @@ What each letter means, as it was put to the owner:
 >
 > Guard for item 7: good. Fresh start at 0 degrees with the same program, only if item 7 is to be judged; price 12.4 h named on the owner's list with B.
 
+**31 Dec, the 7 mm traced (worker's measurement, every step written): the air loses nothing; rain is booked too high in step 2 of a fresh start.** Step 1 goes forward by one dt, step 2 by two dt from the same start state, so the same oversaturated air is rained out twice; the books take all of step 1 and half of it again. Item 9 at 3 bar: +7.004 mm in step 2, 7.010 after two days. Other fresh starts: 2.11 (item 9 at 1 bar), 1.34 (item 1 slow, 98 Pa), 0.35 and 0.12 (item 2). Earth: fresh start T21 at most 0.013, restart 0.012, the tuning's start run at most 0.018 (T21) and 0.003 (T42), seams 0.005 mm, no growth. **The tuning's start state is not touched.** On land or snow the ground would get the booked rain as real extra water, once (read from the code, not run). Nothing mended. Question 434 with the advisor.
+
 ## 2026-12-24 (vegetation-tuning-reading) — Vegetation, land evaporation and the tuning: plants have no resistance in plan or code; vegetation makes the land evaporate more (question 290; branch `vegetation-tuning-reading`)
 
 A reading: code, records, saved output, papers. Nothing built or run; steps 8–10 stay paused. All of it: `docs/plans/vegetation-tuning-reading.md`; tool `tools/vegetation_evaporation.py`.
