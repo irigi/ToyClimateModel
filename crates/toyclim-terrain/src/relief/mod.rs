@@ -244,6 +244,9 @@ pub fn remap_world(
             m.level
         ));
     }
+    if s.centres.is_some_and(|c| c.plains.is_some()) && fine != FineGrid::DEFAULT {
+        return Err("--plains: its law is measured on the grid of 0.25 degrees (720 rows)".into());
+    }
     if s.centres.is_some() && m.level == 0 {
         return Err("the form from the cell centres needs a level of 1 or more".into());
     }

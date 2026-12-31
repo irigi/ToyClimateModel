@@ -217,6 +217,21 @@ fn level_zero_is_refused() {
     );
     assert!(e.unwrap_err().contains("level"));
     assert!(!dir.join("relief").exists());
+    // the law of the plains holds for tiles of one level only
+    let mut s = s;
+    s.centres.as_mut().unwrap().plains = Some(super::plains::SEEN);
+    let e = super::remap_world(
+        &dir,
+        None,
+        FineGrid { nlat: 60 },
+        s,
+        super::Steps::Ab,
+        &Default::default(),
+        &ErosionSettings::default(),
+        1,
+    );
+    assert!(e.unwrap_err().contains("tiles of level 5"));
+    assert!(!dir.join("relief").exists());
     std::fs::remove_dir_all(&dir).ok();
 }
 

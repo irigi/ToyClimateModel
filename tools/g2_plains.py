@@ -354,8 +354,14 @@ def estimate(world, tiles, laws, top, q, circles):
 
 # ---- the round ----
 
+def made_with_plains(world):
+    return "plains" in json.loads((pathlib.Path(world) / "relief" / "remap.json").read_text()).get("b_detail", {})
+
+
 def check(earth, new):
     """The one number of section 8h: roughness after step b over what the law and the base make expected."""
+    if not made_with_plains(new):
+        raise SystemExit(f"{new}: its last remap was not made with --plains")
     z, x, near, crust = moment(earth)
     q = places()
     base, detail, wanted = (g.load(new, f) for f in ("raster", "detail", "wanted"))
@@ -404,15 +410,20 @@ def values(z, world, circles, q, near):
         out[f"spectrum slope 56-470 km, {side}"] = n["beta"][side]
     out["lowest 1 % [m]"], out["highest 1 % [m]"] = n["heights"]
     out["false relief, share of the globe"] = sum(g.false_relief(world, "shifted_cell"))
+    want = g.totals(g.tiles(world)[0][cell], crust[cell], w)
+    have = g.totals(z, g.load(world, "continental") > 0.5, w)
+    for k, name in zip(("water", "land", "continental"), TOTALS):
+        out[name] = abs(have[k] / want[k] - 1)
+    out["mean height of the world, error [m]"] = abs(have["mean"] - want["mean"])
     out["land share"], out["one-pixel islands"] = n["land"], n["islands"][0]
     return out
 
 
 def judge(earth, older, false_limit=0.005):
-    """Row -> (words of the limit, test). `earth`: the counts of ETOPO, `older`: the older form's numbers."""
-    between = lambda a, b: (f"{a:.4g} to {b:.4g}", lambda v: a <= v <= b)
-    least = lambda a: (f">= {a:.4g}", lambda v: v >= a)
-    most = lambda a: (f"<= {a:.4g}", lambda v: v <= a)
+    """Row -> (words of the limit, test, how far a value lies outside of it, for the rows of round three). `earth`: the counts of ETOPO, `older`: the older form's numbers."""
+    between = lambda a, b: (f"{a:.4g} to {b:.4g}", lambda v: a <= v <= b, lambda v: max(a - v, v - b))
+    least = lambda a: (f">= {a:.4g}", lambda v: v >= a, lambda v: a - v)
+    most = lambda a: (f"<= {a:.4g}", lambda v: v <= a, lambda v: v - a)
     out = {}
     for side in ("land", "sea"):
         ten = earth[side]["rough"][0]
@@ -425,20 +436,24 @@ def judge(earth, older, false_limit=0.005):
             "winding": between(1.418, 2.216)}
     floor, top = earth["slope"][0], older["slope"][0]
     out["land slope 50 %"] = (f">= {floor:.5f} and no further from it than the older form ({top:.5f})",
-                              lambda v: v >= floor and abs(v - floor) <= abs(top - floor))
+                              lambda v: v >= floor and abs(v - floor) <= abs(top - floor), None)
     out["land slope 90 %"] = least(0.9 * older["slope"][1])
     for side in ("land", "sea"):
         out[f"steep on tile edges, all, {side}"] = most(1.10)
         out[f"steep on own outlines, interior, {side}"] = most(1.10)
         for d in ("d", "d/2"):
-            out[f"spectrum at {d}, {side}"] = ("within 0.08", lambda v: abs(v) <= 0.08)
+            out[f"spectrum at {d}, {side}"] = ("within 0.08", lambda v: abs(v) <= 0.08, lambda v: abs(v) - 0.08)
         out[f"spectrum slope 56-470 km, {side}"] = least(0.9 * older["beta"][side])
     out["lowest 1 % [m]"], out["highest 1 % [m]"] = most(older["heights"][0] + 300), least(older["heights"][1] - 300)
     out["false relief, share of the globe"] = most(false_limit)
+    for k, top in TOTALS.items():
+        out[k] = most(top)
     return out
 
 
-OLD_RULE = ("steep on", "spectrum", "lowest", "highest", "false relief")  # rows of round three
+TOTALS = {"water volume, relative error": 1e-6, "land volume, relative error": 1e-6,
+          "continental area, relative error": 1e-5, "mean height of the world, error [m]": 0.01}
+OLD_RULE = ("steep on", "spectrum", "lowest", "highest", "false relief", *TOTALS)  # rows of round three
 
 
 def verdict(row, limit, today, new):
@@ -449,9 +464,7 @@ def verdict(row, limit, today, new):
         return "MISSED"
     if limit[1](today):
         return "MISSED, was met"
-    # every such row is better when nearer to its limit: small shares, small excess, high mountains
-    size = lambda v: -v if row.startswith("highest") else abs(v)
-    return "missed as today" if size(new) <= size(today) + 0.02 * abs(today) else "MISSED, worse"
+    return "missed as today" if limit[2](new) <= limit[2](today) + 0.02 * abs(today) else "MISSED, worse"
 
 
 def rows(out, earth, triples):
@@ -463,7 +476,11 @@ def rows(out, earth, triples):
     for t in triples:
         old, today, new = t.split(",")
         cell, crust = g.load(old, "cell").astype(np.int64), g.continental(old)
-        assert (cell == g.load(new, "cell")).all() and (cell == g.load(today, "cell")).all(), "other tiles"
+        tiles = [(pathlib.Path(w) / "moment.csv").read_bytes() for w in (old, today, new)]
+        if tiles[0] != tiles[1] or tiles[0] != tiles[2]:
+            raise SystemExit(f"{t}: not the same world")
+        if made_with_plains(old) or made_with_plains(today) or not made_with_plains(new):
+            raise SystemExit(f"{t}: only NEW has to be made with --plains")
         assert (g.load(today, "raster") == g.load(new, "raster")).all(), f"{today} and {new} have different bases"
         limits = judge(e, g.numbers(g.load(old, "relief"), cell, crust, g.areas(len(cell))))
         base = values(g.load(new, "raster"), new, circles, q, near)
@@ -474,18 +491,14 @@ def rows(out, earth, triples):
         w = g.areas(len(cell))
         x, y = g.load(today, "relief"), g.load(new, "relief")
         t42 = g.differences(x, y, w, np.ones(x.shape, bool))
-        want = g.totals(g.tiles(old)[0][cell], crust[cell], w)
-        have = g.totals(y, g.load(new, "continental") > 0.5, w)
-        kept = {k: abs(have[k] / want[k] - 1) for k in ("water", "land", "continental")}
-        res[new] = dict(rows=table, t42=t42, totals=kept)
+        res[new] = dict(rows=table, t42=t42)
         print(f"\n| {new}: row | limit | base | today | new | |\n|---|---|---|---|---|---|")
-        f = lambda v: f"{v:.5f}" if abs(v) < 0.1 else f"{v:.3f}" if abs(v) < 20 else f"{v:.0f}"
+        f = lambda v: f"{v:.1e}" if 0 < abs(v) < 1e-4 else f"{v:.5f}" if abs(v) < 0.1 else f"{v:.3f}" if abs(v) < 20 else f"{v:.0f}"
         for v in table:
             star = lambda k: "" if v.get(k + "_met", True) else " x"
             print(f"| {v['row']} | {v['limit']} | {f(v['base'])}{star('base')} | {f(v['today'])}{star('today')} "
                   f"| {f(v['new'])} | {v.get('verdict', '')} |")
-        print(f"T42 heights against today: rms {t42['rms']:.1f} m, largest {t42['largest']:.0f} m; totals off by",
-              {k: f"{v:.1e}" for k, v in kept.items()})
+        print(f"T42 heights against today: rms {t42['rms']:.1f} m, largest {t42['largest']:.0f} m")
     pathlib.Path(out).write_text(json.dumps(res, indent=1) + "\n")
 
 
