@@ -13314,6 +13314,17 @@ Only the text of item 4 in SPEC.md changed; no other criterion, no code, no run,
 
 **In plain words.** We compare how the wind blows on three planets that always show the same side to their star. The scientific papers disagree on the details, so the rule asks only for what they share: the wind blows eastward over the equator, it gets stronger the faster the planet turns, and on the middle planet it is not stronger than 59 m/s. For the fastest planet no paper gives an upper number, so there is none here either.
 
+## 2026-12-31 (planet-tests-january) — The T21 round of the planet tests, 5 to 7 January: text fixed before any code; answer to 424 a (branch `planet-tests-january`) — CHECKPOINT
+
+Text: [planet-tests-january.md](plans/planet-tests-january.md). No run, no build, no case, no verdict; nothing in criteria, defaults or SPEC.md changed.
+- **Price** [estimated]: 340 thread-hours, about 29 h on 12 threads, 36 h with a quarter added; no run near 24 h. More than the 279 + 38 of 30 December: item 1 with both constants (+11), item 7 at 90° with a 15 min step (+11).
+- **Repairs:** all three in items 5 and 7; the energy repair and drying rain in Hab 1; only the energy repair in 1, 2, 9 and Ben 1 (their papers fix the roughness, item 1's says that rain doesn't dry up).
+- **Found:** item 7 at 90° ran with a spectral Courant number of 0.87 and 0.86 at 20 min [measured], above the 0.8 of SPEC.md 9.8.
+- **424 a:** sunlight, freezing, perhaps smoothing, energy repair, step and the length asked have changed for item 2. A short run could show it unmoved as information (rule written, 60 thread-hours), not renew the verdict. Advice: leave the MET with its note.
+- **Open before the start:** section 6, A to G.
+
+**In plain words.** Before the planet tests run once for information, we wrote down what runs, for how long and how it is read, so that nothing can be bent afterwards. The simple tests keep to their papers; the others get everything the tuned Earth has. One passed test (item 2) had better be left alone: a short run can't renew its pass, a full one costs days.
+
 ## Open questions for the owner
 
 294. **What is "the strength of the trigger as in the source" inside our convection, and is it still wanted?** (`docs/plans/convection-trigger.md`; entries "2026-12-25 (convection-trigger)".) **Decided 2026-12-25 by the advisor in the owner's place: the repair is NOT built, no form R1 to R3, no rule.** Reason: in the cloudy column the upper layer closes the trigger, and for that layer the source has an on/off too. **Read since (section 7, no switch proposed):** with the trigger off the cloudy column loses 105 W/m² of sunlight, and the convective cloud carries all of it; without that cloud nothing is lost (+9). Two published candidates are listed with their risks: a cover linear in the strength of convection (GA8), a slower boundary layer in convection (Betts & Miller 1993). **Decided 2026-12-25 (advisor in the owner's place): no repair now, neither of the two; "showers and convective cloud" goes to the owner with the tuning decision.** **Size on the globe (section 8, 60 days without the trigger):** convective cloud takes −14 W/m² of sunlight, the other clouds give +14 to +16 back; net −0.9 ± 1.4 and −0.5 ± 0.8 at 15 and 7.5 min, within chance. Convective rain 0.5 → 2.1 mm/day. Showers become hours long but still shorten with the time step.
