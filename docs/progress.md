@@ -14783,3 +14783,14 @@ Without `--fine` nothing changes. Worlds made before can be made again with one 
 - **Cause of the ponds:** the law knows how much neighbouring tiles differ, but not how high the land stands.
 - **Review (medium) before the seeds:** five findings in the table and in what is refused, all mended, not reviewed again. Without `--plains` nothing changes (seed 2 byte-identical).
 - Next, not begun: the coordinator's reading. Table, causes, pictures: section 8h, "The plains, measured".
+
+## 2026-12-31 (height-text) — P10 G2: height in the law of the plains (question 430): text only, nothing built (branch `coast-specks`)
+
+**In plain words:** the plains form makes lakes in land a few hundred metres high, because it doesn't know how high the land stands. On Earth, land near the sea is calmer, high land rougher, and the lows of rough coastal land rarely reach below the water. The text adds both, measured on Earth and compared with the world's own sea level. The lakes should fall to about half or less. Whether that beats today's map on world 1 is a toss-up, and that decides the piece.
+
+- **Form:** size times (height / relief / 2.302)^0.551, kept to 0.653 to 5.214; a 72.7 m, b 1.075, s 0.858; a low must be 1.8 times as deep as the land is high to be flooded (L 0.556). Continental crust only. Fitted once on Earth; the misfit over classes of relief and height falls from 0.30 to 0.21. A world without sea gets the law without height.
+- **Earth's own map, 8h → proposed (ETOPO), per 1000 km:** ponds 1.17 → 0.42 (0.20), teeth 4.49 → 2.97 (1.91), notches 4.54 → 2.80 (1.89).
+- **Expected, seeds 1 / 2 / 3 (estimated):** ponds 0.30 / 0.24 / 0.27 (limit 0.253; today 0.280 / 0.668 / 0.347); teeth 2.5 / 2.7 / 2.8, missed; notches 2.4 / 2.3 / 2.6; median slope missed on seeds 2 and 3.
+- **Not meant to mend:** knobs without direction, too smooth high plateaus.
+- **New seeds 401, 402, 403,** no use found in the record; printed beside 1 to 3, not judged, not made before the program is frozen.
+- **Waits** for the coordinator: `docs/plans/p10-g2-relief.md`, section 8i. The trial scripts were not reviewed.

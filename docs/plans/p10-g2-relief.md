@@ -960,6 +960,68 @@ How much is the base's: with the same law, Earth's own map reaches 0.00213 from 
 
 **State:** `--plains` is a trial key of `world remap`, off; `world generate --fine` is unchanged. No second round.
 
+## 8i. Height in the law (question 430): text for the checkpoint, nothing built (2026-12-31)
+"Today": `generate --fine`. "8h": the plains form as measured above. Measured on saved maps, unless marked **[e]** estimated or **[g]** guessed. No map of a seed exists in the proposed form. The new numbers come from trial scripts that were not reviewed and are not in the repository (the coast counts in them are the reviewed ones); in the round they move into `tools/g2_plains.py` and are reviewed before they serve.
+
+**In one paragraph.** On Earth, ground that stands high compared with the relief around it is rougher than 8h makes it, and ground near sea level is calmer. And where rough ground does lie near the sea, its lows are held up: they rarely go below the water. The proposal adds both to the continental law. On the estimate it halves the ponds of 8h or better. **On seed 1 it is open whether that is enough to beat today, and that decides the piece.**
+
+**1. What height is measured from.**
+- *With a sea:* the world's own sea level. Height is the mean height of the base within 120 km, above or below that level, without its sign.
+- *No threshold in metres.* The law uses only height / regional relief, both of the world itself. A pure number, the same for another sea level or a planet with higher mountains. (The limits of relief, 60 to 1469 m, and of roughness, 878 m, stay from 8h. They are Earth's, in metres, and not new.)
+- *Without a sea* the named reference is **the place's own level: 2.30 × its regional relief below its mean height**, 2.30 being Earth's median ratio. The height factor is then exactly 1 and the second part (the lows) is off: there is no water to hold them up. In plain words: a dry world gets the law without height.
+- *Tried and dropped as a stand-in:* the mean height of continental tiles that touch oceanic crust. It lies at −504 m on Earth and at +856 / +505 / +539 m on seeds 1 / 2 / 3, so it does not stand for a sea level.
+- *Tried on Earth with the sea 150 m lower and higher,* same constants (after step b, before erosion), ponds per 1000 km: ETOPO 0.17 / 0.20 / 0.42 (−150, 0, +150 m); 8h 0.91 / 1.17 / 0.99; proposed 0.40 / 0.42 / 0.33. The gain holds at each level; the rise at +150 m is not followed.
+
+**2. The form (one).** Continental crust only. On oceanic crust height explains 0.02 of the variance, so that law stays as in 8h.
+1. *Size.* R = a · (relief / 300 m)^b · e^(s·n) · (H / 2.302)^c, H = |height| / relief, kept to 0.653 to 5.214 (Earth's 12.5 and 87.5 %). The last factor so runs from 0.50 to 1.57.
+   Fitted on Earth (2326 places away from the borders between the crusts): **a = 72.7 m, b = 1.075, s = 0.858, c = 0.551.** Misfit over 19 classes of relief and height 0.21, with the law of 8h 0.30 (in the logarithm).
+2. *Lows.* On land of the base, height h above the sea, a low of depth u·h in the texture becomes h · [1 − (1 − L·u)^(1/L)] deep while L·u < 1; beyond that it goes below the sea by (u − 1/L) · h. **L = 0.556:** a low must be 1.8 times as deep as the land is high before it is flooded; in 8h, once. Small lows and all highs stay as they are; there is no step at sea level.
+   Measured on Earth: share of a circle of 120 km that lies under water, on land whose roughness is 0.2 to 1 times its mean height and whose tilt is less than its height: ETOPO 0.80 ± 0.10 %, 8h 2.03 %, the size factor alone 1.79 %, with L = 0.6 0.84 %, with L = 0.5 0.75 %. L is read off between the last two. ETOPO's heights lean the same way there (skewness +0.38 to +0.70; 8h about 0).
+   That rivers cut no deeper than the sea is my reading of it, not tested.
+3. Patches, share seen by the circle (0.5965), sea floor, shift, totals, erosion: as in 8h.
+
+**Constants:** the five numbers (a, b, s, c, L), with 2.302 and the two ends of H, are fitted once, now, on Earth. They go into `docs/tuning.md` in the commit that puts them into the code, before any seed is made. After that they are never changed, on our seeds least of all. *One check on Earth:* the 5 % check of 8h is repeated and printed; if it fails, the round stops and I report; nothing is corrected.
+*Not taken, so that it is known:* L near 0.3 would bring the ponds of Earth's map close to ETOPO's (0.27 against 0.20). But that would fit the row that judges the piece, so L comes from the flooded share instead.
+
+**Earth's own map in this form** (after step b), per 1000 km: ETOPO; 8h → proposed: islets 0.45; 1.07 → 0.76. Teeth 1.91; 4.49 → 2.97. Ponds 0.20; 1.17 → 0.42. Notches 1.89; 4.54 → 2.80. Winding 1.77; 2.91 → 2.15. All better, and still above every limit but winding's. Flat share 31.2 → 31.5 % (27.8), median slope 0.00206 → 0.00199 (0.00219), 90 % 0.0124 → 0.0112 (0.0126: further away).
+
+**3. Expected numbers [e], before the round.**
+
+| row | limit | today, seeds 1 / 2 / 3 | 8h | expected |
+|---|---|---|---|---|
+| **ponds (decides)** | ≤ 0.253 | 0.280 / 0.668 / 0.347 | 0.628 / 0.550 / 0.544 | **0.30 / 0.24 / 0.27** (low end 0.25 / 0.20 / 0.21) |
+| teeth | 0.953 to 2.382 | 3.160 / 4.314 / 3.585 | 2.994 / 3.228 / 3.480 | 2.5 / 2.7 / 2.8, missed |
+| notches | 0.943 to 2.356 | 3.249 / 4.213 / 3.551 | 2.902 / 2.960 / 3.344 | 2.4 / 2.3 / 2.6, open / open / missed |
+| islets | ≤ 0.562 | 0.721 / 0.994 / 0.996 | 0.310 / 0.431 / 0.544 | 0.26 / 0.34 / 0.44 |
+| winding | 1.418 to 2.216 | 2.182 / 2.739 / 2.387 | 2.200 / 2.278 / 2.260 | about 2.0 on each |
+| flat share of land | 0.139 to 0.556 | 0.014 / 0.024 / 0.019 | 0.264 / 0.403 / 0.405 | 0.22 / 0.35 / 0.34 |
+| land: roughness of 10 % [m] | 9.16 to 36.6 | 143 / 103 / 123 | 15.1 / 11.9 / 11.0 | 20 / 14 / 14 |
+| land slope 50 % | ≥ 0.00219 | 0.0075 / 0.0058 / 0.0063 | 0.0034 / 0.0014 / 0.0015 | 0.0039 / **0.0018 / 0.0019 missed** |
+| land slope 90 % | ≥ 0.0217 / 0.0161 / 0.0182 | 0.0220 / 0.0158 / 0.0182 | 0.0262 / 0.0176 / 0.0217 | 0.025 / 0.017 / 0.020, seed 2 close |
+
+- *How:* the chance that the texture carries a pixel of the saved base across sea level, in the new form over that in 8h, scales what 8h added to the base's count. On Earth this gives too large a gain: for ponds it leaves 0.21 of what 8h added, the map counted 0.31. So the expected column is multiplied up by Earth's ratio; the low end is without that. The error may still be a quarter, as in 8h.
+- **The deciding row on seed 1 is a toss-up:** 0.25 to 0.30 against today's 0.280. Seeds 2 and 3 should beat today. By the rule, 0.281 on seed 1 alone means "has not done its job".
+- *Which part does it:* with the size factor alone, 0.56 / 0.50 / 0.47 of the land's crossings of 8h stay; with the lows 0.23 / 0.19 / 0.24.
+- **Expected verdict: not passed,** by teeth on all seeds and the median slope on seeds 2 and 3.
+- *Plains rows met now must stay met.* On the estimate they do. Even and patchy were not estimated for the seeds; on Earth they move from 14.7 to 15.6 and from 0.65 to 0.63 (limits 8.19 and 0.449).
+- *Not estimated:* spectrum, own outlines, highest and lowest 1 %. The lowest 1 % of seed 3 will most likely stay missed, as the sea floor's law doesn't change.
+
+**4. What it is not meant to mend.**
+- *Knobs and pits without direction.* They stay; the texture still has no valleys and no ranges.
+- *High plateaus too smooth beside Tibet:* **no visible improvement is to be expected.** The factor does go up there, but only a little shows. On ground above 3000 m the wanted roughness of the calmest tenth goes from 124 / 235 / 25 m to 166 / 280 / 36 m, the median from 534 / 746 / 547 to 603 / 789 / 580 m. Earth has 184 and 293 m there, and Earth's own map in this form gets too rough (median 319 in 8h, 398 now). So a smooth plateau afterwards is no surprise, and a rougher one is no success of the piece.
+- *Teeth and notches that stand in the base* (half of them), the flat land of the plate history, the 6 to 7 % lift, islets and the coast from the sea's side (the lows' rule works on land only).
+
+**5. Rows, seeds, verdict.**
+- Rows and limits of 8h unchanged. Judged are seeds 1, 2, 3. New rows met in 8h have to stay met.
+- **Ponds decide:** if they are not below today (0.280 / 0.668 / 0.347) on all three seeds, the piece is recorded as not having done its job, whatever else it met.
+- **New seeds: 401, 402, 403.** Searched for in the documents, tools and code of all work folders and in the 107 saved world and plate files found there: never used (saved worlds have seeds 0, 1, 2, 3, 7; tests go up to 320). Deleted runs can't be checked.
+- From this round on every row is printed for them beside seeds 1 to 3, as information. They are made (base, today's form, new form) only after program and tools are frozen; until then nobody makes or looks at their maps. If a row is met on the old three and missed on two of the new three, the report says so in its first line.
+- One form, one round, trial key, off. `generate --fine` and `--plains` without the new key stay byte-identical. Review (medium) before the first seed.
+
+**Price [g]:** 1.5 to 2 h at 2 threads, nice 19: six seeds instead of three, and the three new worlds need their plate history first. No single run above 5 minutes is expected; if a plate history takes longer, I stop and report.
+
+**For the coordinator:** (1) Is the reference for a dry world right as named, "no height there"? (2) Does the round start although the deciding row is a toss-up on seed 1?
+
 ## 9. Questions for the owner (at this checkpoint; question 120 in `docs/progress.md`)
 
 1. The raster's bounds (section 2): f = 0 (no invented extremes; hexagonal plateaus at local peaks until steps b–c), free
