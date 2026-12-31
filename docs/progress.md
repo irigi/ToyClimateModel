@@ -14529,6 +14529,8 @@ What each letter means, as it was put to the owner:
 >
 > Recorded as you wrote it: plains piece NOT PASSED; three rows met for the first time; ponds worse on seeds 1 and 3; seed 3 two new misses.
 
+**31 Dec, vegetation side line V4 and V5 done** (`vegetation-side-line` 1239c13, CI green): switch `[vegetation] coupling = "fixed"`, off by default, everything bit-identical without it; runs of steps 8 to 10 prepared with the winner's settings, the stopping rule and the owner's yes left open. Water closure in 3-day windows up to 1.6e-3 mm/day (limit 1e-3 for longer runs), both signs, not explained. No number of V1 to V3 changed by the review. PR to be opened; the side line then rests. The same worker prepares the planet tests of January (424 d): text first, checkpoint.
+
 ## 2026-12-24 (vegetation-tuning-reading) — Vegetation, land evaporation and the tuning: plants have no resistance in plan or code; vegetation makes the land evaporate more (question 290; branch `vegetation-tuning-reading`)
 
 A reading: code, records, saved output, papers. Nothing built or run; steps 8–10 stay paused. All of it: `docs/plans/vegetation-tuning-reading.md`; tool `tools/vegetation_evaporation.py`.
