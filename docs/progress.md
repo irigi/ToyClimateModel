@@ -14682,3 +14682,21 @@ A calculation by hand brings the dark side of the slowly turning planet most of 
 
 **B. The other planet cases (items 2 to 9, Ben 1, Hab 1, columns):** table in `docs/papers/published-versions.md`. No constant differs between the version we used and the published one, so **item 2's MET does not rest on a preprint's number.** Item 7 could only be compared with the accepted manuscript. Read only; no case changed.
 
+## 2026-12-31 (item1-search, 3) — P7 item 1: the case corrected to the published 98 Pa (question 425); the information run read once: "the constant is the main cause" (branch `item1-search`)
+
+**Decided by the owner on 31 Dec (question 425):** the judged case gets the published p1 = 98 Pa (lifts ruling 6 of 22 December for this constant); the slow case is marked "met with a wrong constant, to be judged again". Not decided, so unchanged: slab 5 m, step 200 s, mixing ratio.
+- **Cases:** `ms10_{fast,slow}_paper_{t21,t42}.toml`: `tau_q` 0.01001 -> 0.1001 (JAMES 2, Art. 13, p. 3), checked by script to be the only changed key. The old settings are kept as `ms10_{fast,slow}_paper_980pa_{t21,t42}.toml`. No other judged case, no default and no criterion was touched; the older test cases of item 1 keep 0.01001.
+- **Records:** `docs/benchmarks.md` (both rows marked, their numbers unchanged), `docs/papers/merlis_schneider2010.md`. The corrected cases have not been run or judged.
+
+**Information run, fast case, no verdict** (table: [investigation-item1.md](plans/investigation-item1.md), section 7). All 20 pieces ended without an error.
+- **T42:** ring 233.54 -> **240.68 K** (+7.15 +- 1.70). Night below 70 degrees 12.8 -> **4.3 K** below the paper's lines. By the limits fixed before: "the constant is the main cause". Closure at most 0.064 W/m2.
+- **Still off at T42:** night minimum **234.0 K** (paper about 240, the criterion passes from 237); equatorial wind +10.6 m/s (paper -7.1).
+- **Equator less ring** (added after the reading, no limit): 27.9 -> **32.3 K**; the paper about 19 to 29, estimated from its Fig. 1.
+- **T21: not read**, not steady (halves differ by 0.39 K, limit 0.3); closure at most 0.016 W/m2. My added script printed its numbers once before it had that rule; they are used nowhere.
+
+**A judged run would need** fast and slow at T42 from the start, 4000 days: about 17 h side by side on 6 threads, and first a decision on the three open differences.
+**Checks:** loading test of all case files passed; no Rust code changed; no new run. The doc comment and tests of `physics/radiation/gray.rs` still name 980 Pa. No figure made.
+
+### In plain words
+One number in our copy of this planet was ten times too large, because we had copied it from an early version of the paper. With the right number the dark side comes much closer to the paper and the pole warms by 7 degrees.
+The coldest spot is still about 6 degrees colder than in the paper. Whether the planet passes can only be said after a full run from the start.

@@ -1,5 +1,5 @@
 # Benchmark item 1 (SPEC.md §9, P7), the paper's printed set-up. Merlis & Schneider (2010), J. Adv. Model. Earth
-# Syst. 2, 13, doi:10.3894/JAMES.2010.2.13 (M&S; read as arXiv:1001.5117v1); model details in O'Gorman & Schneider
+# Syst. 2, 13, doi:10.3894/JAMES.2010.2.13 (M&S; read as arXiv:1001.5117v1, p1 from the final version); model details in O'Gorman & Schneider
 # (2008), J. Climate 21, 3815-3832, doi:10.1175/2007JCLI2065.1 (OGS08). SLOWLY ROTATING case, Omega = Omega_E / 365 = 1.998e-7 s^-1.
 # Comparison of every printed choice with ours, with pages: docs/papers/merlis_schneider2010.md, "Set-up comparison".
 #
@@ -10,6 +10,11 @@
 # convection scheme (D6), finite-volume vapour advection (D7), exponential cutoff filter above wavenumber 40 (D8),
 # T85 with 30 levels (D10; here T42 L26). Not printed as a formula, ours kept: the gustiness (A1), the exchange under stable air.
 # No change to this case and no extra run after the four runs, whatever they show. The T42 pair judges the item.
+# LIFTED FOR ONE CONSTANT (owner, 2026-12-31, question 425): [radiation] tau_q = g/p1 is 9.80616 / 98 Pa = 0.1001, no longer 0.01001 (980 Pa).
+#   p1 = 98 Pa: M&S, final version, p. 3, below eq. 2.4; the submitted manuscript (arXiv:1001.5117v1, p. 3) prints 980 Pa.
+#   The runs of 2026-12-22/23 and their verdicts were made with 980 Pa: ms10_slow_paper_980pa_t42.toml. This file has not been run and judged yet.
+# NOT DECIDED, so unchanged; the final version prints: slab of 5 m (p. 2; here 1 m, OGS08), time step 200 s, mixing ratio r in eq. 2.4
+#   (here specific humidity q), and eq. 2.2 without the factor 0.22 in the sunlight's depth (here 0.22, OGS08 p. 3817).
 #
 # Time step 15min: the model's default at T42.
 # STEADINESS CHECK, fixed before the run (tools/ms10_paper.py): steady if all three hold for the averaging window, days
@@ -67,7 +72,8 @@ phases = "vapour_liquid"
 scheme = "gray"
 tau_eq = 1.2
 f_linear = 1.0
-tau_q = 0.01001
+# g/p1 with p1 = 98 Pa (M&S final version, J. Adv. Model. Earth Syst. 2, Art. 13, p. 3)
+tau_q = 0.1001
 tau_sw = 0.22
 # S = S_TOA exp(-tau_s sigma^2), no zenith angle (OGS08 eq. 3)
 sw_path = "vertical"

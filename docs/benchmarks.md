@@ -35,8 +35,13 @@ Entry "2026-12-23 (4)" in `docs/progress.md`; figure `docs/figures/P7/item1_pape
 
 | Item | Case | Measured (T42; T21 in brackets) | Paper | Verdict |
 |---|---|---|---|---|
-| 1 fast (Ω_E) | `ms10_fast_paper_t42` (10 min step) | night min T_s **227.8 K** (213.6) at the pole row; night mean 240.3 (236.7); day max 306.2 (316.5); equatorial wind 32.7 m/s at σ 0.43 (93.6 at σ 0.10); rain max 51.6 mm/day at 15° (26.7 at 3°) | ≥ ~240 K (pass from 237 K); superrotation in the middle troposphere; rain maximum near 15° | **NOT MET** (night minimum); item 1 stays one counted failure |
-| 1 slow (Ω_E/365) | `ms10_slow_paper_t42` | night min T_s **238.5 K** (238.4); night mean 238.9 (238.9); day max 309.3 (308.7); rain max **71.4 mm/day** (71.9) beside the substellar point; T at 500 hPa: standard deviation 0.42 K (0.38) | ≥ ~240 K (pass from 237 K); ≥ 40 mm/day; weak free-troposphere gradients | **MET**, the night minimum only through the ±3 K tolerance |
+| 1 fast (Ω_E) | `ms10_fast_paper_t42` (10 min step) | night min T_s **227.8 K** (213.6) at the pole row; night mean 240.3 (236.7); day max 306.2 (316.5); equatorial wind 32.7 m/s at σ 0.43 (93.6 at σ 0.10); rain max 51.6 mm/day at 15° (26.7 at 3°) | ≥ ~240 K (pass from 237 K); superrotation in the middle troposphere; rain maximum near 15° | **NOT MET** (night minimum); item 1 stays one counted failure. Measured with the 980 Pa case, see below |
+| 1 slow (Ω_E/365) | `ms10_slow_paper_t42` | night min T_s **238.5 K** (238.4); night mean 238.9 (238.9); day max 309.3 (308.7); rain max **71.4 mm/day** (71.9) beside the substellar point; T at 500 hPa: standard deviation 0.42 K (0.38) | ≥ ~240 K (pass from 237 K); ≥ 40 mm/day; weak free-troposphere gradients | **Met with a wrong constant, to be judged again** (owner, 2026-12-31, question 425). Until then recorded as MET, the night minimum only through the ±3 K tolerance |
+
+**Constant corrected on 2026-12-31 (owner, question 425; lifts ruling 6 of 2026-12-22 for this constant).** Both rows above, and every other item 1 run before that day, were made with p1 = 980 Pa (`tau_q` 0.01001), from the submitted manuscript. The
+published paper prints **98 Pa** (J. Adv. Model. Earth Syst. 2, Art. 13, p. 3): `tau_q` = 0.1001. The cases `ms10_{fast,slow}_paper_{t21,t42}` now have it and **have not been run or judged**; the case as judged is kept as
+`ms10_{fast,slow}_paper_980pa_{t21,t42}` ("the 980 Pa case"). The numbers above are not changed. Not decided, so unchanged: slab 5 m (ours 1 m), time step 200 s, mixing ratio in eq. 2.4 (ours specific humidity).
+An information run of the fast case with 98 Pa (no verdict) is in [investigation-item1.md](plans/investigation-item1.md), section 7.
 
 Remaining printed differences, not named as causes: virtual temperature, finite-volume vapour advection, the cutoff filter, resolution (T85 L30). With the 10 min step of the fast case the physics call (15 → 10 min), the time
 filter (96 → 144 times a day) and the Courant abort (6 → 4 h) change too; their effect was not measured.

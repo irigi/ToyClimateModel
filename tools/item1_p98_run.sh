@@ -17,7 +17,7 @@ fail() { say "$* - STOPPED $(date '+%F %T')"; exit 1; }
 ctl() { [ "$1" = t21 ] && echo "$P/item1_paper/ms10_fast_paper_t21" || echo "$P/polar_air/runs/ms10_fast_polar_t42/b4500"; }
 disk() { [ "$(df --output=avail -BG "$O" | tail -1 | tr -dc 0-9)" -ge 10 ]; }
 sums() { (cd "$O" && sha256sum -c --quiet SHA256) && [ "$(sha256sum "$BIN" | cut -c1-64)" = $SHA ]; }
-cases() { for g in t21 t42; do python3 tools/item1_p98_check.py case $K/ms10_fast_p98_$g.toml $K/ms10_fast_paper_$g.toml || return 1; done; }
+cases() { for g in t21 t42; do python3 tools/item1_p98_check.py case $K/ms10_fast_p98_$g.toml $K/ms10_fast_paper_980pa_$g.toml || return 1; done; }
 
 # model THREADS NICE CASE RESTART LENGTH OUT: one run; a signal to the script ends the program too
 model() {

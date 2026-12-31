@@ -12,7 +12,7 @@ acceptance). Cases: `cases/bench/merlis_schneider2010/`.
 | Item | Value | Source |
 |---|---|---|
 | Insolation | S_TOA = S0 max(0, cos φ cos(λ − λ0)), S0 = 1367 W m⁻², λ0 = 270°, no diurnal cycle, e = 0, obliquity 0 | M&S eq. 2.1 |
-| LW optical depth | τ = τ0 (p/p0)⁴ + τ1 (p/p0), τ1 = 1.2, p0 = 10⁵ Pa; τ0 = (1/p1) ∫₀^ps q dp, p1 = 980 Pa | M&S eqs. 2.2–2.3 |
+| LW optical depth | τ = τ0 (p/p0)⁴ + τ1 (p/p0), τ1 = 1.2, p0 = 10⁵ Pa; τ0 = (1/p1) ∫₀^ps q dp, p1 = **98 Pa** (final version, p. 3; the submitted version prints 980 Pa) | M&S eqs. 2.2–2.3 |
 | SW | S = S_TOA exp(−τs σ²), τs = 0.22 | OGS08 eq. 3 |
 | Surface | uniform albedo 0.38; roughness 5×10⁻³ m (momentum), 10⁻⁵ m (heat, moisture); gustiness 1 m s⁻¹ | M&S §2; OGS08 §2 |
 | Slab ocean | 1 m, no horizontal transport | OGS08 §2 |
@@ -51,7 +51,7 @@ acceptance). Cases: `cases/bench/merlis_schneider2010/`.
 ## What the model can and cannot do (scouting)
 
 - `scheme = "gray"` has τ = τ_eq [f_l σ + (1 − f_l) σ⁴] + `tau_q`·(vapour above, kg m⁻²). With f_l = 1,
-  τ_eq = 1.2 and tau_q = g/p1 = 0.01001 the surface optical depth equals the paper's; the vertical shape of
+  τ_eq = 1.2 and tau_q = g/p1 = 0.01001 (980 Pa; 0.1001 with the published 98 Pa) the surface optical depth equals the paper's; the vertical shape of
   the vapour term follows the model's own humidity, not σ⁴ times the column. Closest approximation, not
   the paper's scheme.
   **Built 2026-12-18** (owner ruling 1, guide step C(2)): `[radiation] lw_form = "merlis_schneider"` (off by
@@ -96,7 +96,7 @@ code paths are under `crates/toyclim-core/src/`. This table was made by reading 
 | Choice | Printed (page) | Ours, code |
 |---|---|---|
 | Insolation | S0 max(0, cos φ cos(λ − 270°)), 1367 W m⁻², e = 0, obliquity 0 (M&S p. 2, eq. 2.1) | same: `system/orbit.rs:205` |
-| Longwave optical depth | eqs. 2.2–2.3, τ₁ 1.2, p₀ 10⁵ Pa, p₁ 980 Pa (M&S p. 3) | same: `lw_form = "merlis_schneider"`; `tau_q` 0.01001 against g/p₁ = 0.010006 (0.04 %) |
+| Longwave optical depth | eqs. 2.2–2.3, τ₁ 1.2, p₀ 10⁵ Pa, p₁ **98 Pa** (final version, p. 3; submitted version 980 Pa) | same since 2026-12-31: `lw_form = "merlis_schneider"`; `tau_q` 0.1001 against g/p₁ = 0.10006 (0.04 %); before, 0.01001 |
 | Shortwave optical depth | τ_s = 0.22, σ² (OGS08 p. 3817) | same value (the path is D1) |
 | Surface albedo | 0.38, reflected light leaves directly (M&S p. 2; OGS08 p. 3817) | same |
 | Roughness | 5e-3 m momentum, 1e-5 m heat and moisture (M&S p. 2) | same: `z0_ocean` |
@@ -178,9 +178,10 @@ the same ones on the stable side is **not established** by what these papers pri
 ## The published version differs from the one we transcribed (added 2026-12-30)
 
 Everything above was read in the *submitted* manuscript (arXiv:1001.5117v1). The *final* paper (J. Adv. Model. Earth Syst. 2, Art. 13, in final form 14 June 2010; open copy at the Caltech repository, record vhdgr-khw60) was read on 2026-12-30:
-- **p1 = 98 Pa** (p. 3, below eq. 2.4), not 980 Pa. `tau_q` = g/p1 would be 0.1001 per kg m^-2; all `ms10_*` cases have 0.01001. No case was changed.
+- **p1 = 98 Pa** (p. 3, below eq. 2.4), not 980 Pa. `tau_q` = g/p1 would be 0.1001 per kg m^-2; all `ms10_*` cases had 0.01001 on that day.
+  **Corrected on 2026-12-31** (owner, question 425) in the judged cases `ms10_{fast,slow}_paper_{t21,t42}`. The old settings are kept as `ms10_{fast,slow}_paper_980pa_{t21,t42}`, "the 980 Pa case". The older test cases (`_t21`, `_z0_`, `_lwms_`, `_heat_`, `_night_*`) keep 0.01001: they document runs that were made with it.
 - Eq. 2.2 (p. 2) gives the sunlight as S_TOA exp[-(p/p0)^2] without the factor 0.22; the paper's own outgoing longwave (new lower row of Fig. 1) does not fit that, so 0.22 of O'Gorman & Schneider (2008) is kept as the likely value.
-- Slab of 5 m of water (p. 2); eq. 2.4 has the mixing ratio r, not q; time step 200 s; 1 day = 86400 s as before.
+- Slab of 5 m of water (p. 2; ours 1 m); eq. 2.4 has the mixing ratio r (ours q); time step 200 s (ours 10 and 15 min at T42); 1 day = 86400 s as before. **Not decided, not changed.**
 - New: outgoing longwave maps (Fig. 1), equatorial wind averaged over the depth against rotation (Fig. 14; -7.1 m/s for the fast case), day-night contrast against rotation (Fig. 15).
 
 Tests and the run proposed: [investigation-item1.md](../plans/investigation-item1.md).

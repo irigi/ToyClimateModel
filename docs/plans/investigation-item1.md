@@ -127,3 +127,32 @@ From the restart of day 4000 (`ms10_fast_paper_t21`, `ms10_fast_paper_t42`; the 
 
 ### 6.2 If a verdict is wanted later
 Fast and slow at T42 from the start, 4000 days, with everything the final version prints (98 Pa, slab 5 m, mixing ratio), criteria unchanged: about 15 h (fast, 4 threads) and 17 h (slow, 2 threads) by the runs of 23 December, 58 and 34 thread-hours. Not proposed now.
+
+## 7. The information run, read once (2026-12-31)
+
+Both grids ended on 31 Dec at 10:28, all 20 pieces without an error. Read once with `tools/item1_p98_read.py` as committed in 90202ca. **Information, no verdict**, also now that the case is corrected.
+Closure 0.056 to 0.064 W/m2 at T42 and 0.008 to 0.016 at T21 (limit 0.3), largest Courant number 0.587 and 0.716 (limit 0.8).
+
+**T42 (counts): steady (halves differ by 0.09 K). In the words of section 6.1: "the constant is the main cause".** Both conditions hold: ring +7.15 +- 1.70 K (at least +5, significant from 4.76), night below 70 degrees 4.3 K from the paper's lines (at most 5).
+
+| T42, K unless said | 980 Pa (control, days 4000-4500) | 98 Pa (days 4500-5000) | paper |
+|---|---|---|---|
+| ring T_s, whole circle | 233.54 +- 0.78 | **240.68 +- 1.51** | 240 to 250 (no line beyond 80 degrees; the last one is 250) |
+| night minimum, not judged | 226.7 | **234.0** | "does not fall below ~240" |
+| night, mean | 240.2 | 248.7 | |
+| less the lines of Fig. 1: night 0-40, 40-70, 70-80 | -12.7, -12.9, -10.0 | -2.6, -6.8, -1.0 | 0 |
+| less the lines of Fig. 1: day below 70, 70-80 | -7.6, -5.7 | -4.6, +0.1 | 0 |
+| planet's T_s | 259.6 | 265.9 | |
+| outgoing longwave, ring, W/m2 | 150.6 | 166.8 | below 170 beyond about 80 degrees (final Fig. 1, by eye) |
+| equatorial wind over the depth, m/s | 15.4 | 10.6 | -7.1 |
+| *added after the reading, no limit:* equator less ring, whole circle | 27.9 +- 1.0 | **32.3 +- 1.1** | 19 to 29 (estimated) |
+| *added:* equator less ring, night half | 8.4 +- 1.0 | 16.3 +- 1.3 | 3 to 13 (estimated) |
+| *added:* day less night, latitudes 0-30, 30-60 | 64.9, 58.5 | 56.6, 54.2 | about 51, 53 (Fig. 15, by eye) |
+
+- **T21: not read.** Its two halves differ by 0.39 K (limit 0.3), and by section 6.1 T21 is not extended. The control at T21 has ring 225.2 K and equator less ring 47.6 K.
+- **What is left:** the night minimum stays below 240 K, and below the 237 K at which the criterion passes. The equatorial wind keeps the wrong sign. The contrast from equator to pole grew: the equator warmed by 11.6 K, more than the ring; it is now about 4 K warmer than the paper's (estimated).
+- **The paper's equator is an estimate**: linear between the few lines of Fig. 1 that cross it, 268.6 K for the circle and 252.9 K at night. The same estimate made from our own map misses its true mean by 0.1 and 1.3 K. The range for the paper comes from its pole, 240 to 250 K.
+- **Deviation, disclosed:** the added script (`tools/item1_p98_contrast.py`) first had no steadiness rule and printed T21 numbers with 98 Pa. They were seen, are used nowhere, and the script now refuses them.
+- The first 500 days after the change are left out; days before 4000 ran with 980 Pa. A run from the start with 98 Pa has not been made, nor any slow run.
+
+**What a judged run would need:** fast and slow at T42 from the start, 4000 days, last 500 averaged, criteria unchanged. Fast 12 to 15 h on 4 threads (this run: 1090 to 1325 s for 100 days), slow about 17 h on 2 threads (run of 23 December): side by side **about 17 h on 6 threads**, 80 to 95 thread-hours. Before its start the three open differences (slab 5 m, step 200 s, mixing ratio) need a decision; a 200 s step would take about 3 (fast) and 4.5 times (slow) as many steps.
