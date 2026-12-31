@@ -14,6 +14,7 @@ Line data and tables stay outside git; only fluxes are written. --lock FILE is h
 import argparse
 import contextlib
 import fcntl
+import hashlib
 import json
 import pathlib
 import sys
@@ -187,7 +188,8 @@ def checks(a):
     test("light taken by the ground", diff[:, 1] @ wt, 1.0)
 
     m = lines_of(a)
-    c = cols[int(np.argmax(night * (w > 0) * np.array([k["ts"] for k in cols])))]
+    dark = sorted((k for k, x in zip(cols, night) if x > 0), key=lambda k: k["t"][-1])
+    c = dark[len(dark) // 2]  # cold enough that the light beyond 2200 cm-1, which the code leaves out, is nothing
     whole = lambda k, paths: k | {"cloud": np.concatenate([(np.array(paths) > 0).astype(float), paths, none]).tolist()}  # noqa: E731
     with turn(a.lock):
         clear, zero = heat(m, whole(c, none), M_N2)
@@ -216,16 +218,27 @@ def checks(a):
     print("all held")
 
 
+def mark(a, cols):
+    """Fingerprint of everything the saved reference fluxes hang on: columns, code, tables."""
+    h = hashlib.sha256(json.dumps(cols).encode())
+    for f in ("hab1_columns.py", "red_star_columns.py", "lbl_moist.py", "lbl_dry.py", "hot_top_columns.py", "cloud_optics_cause.py"):
+        h.update((ROOT / "tools" / f).read_bytes())
+    for f in sorted(pathlib.Path(a.lines[0]).glob("*.npy")):
+        h.update(f"{f.name} {f.stat().st_size} {f.stat().st_mtime_ns}".encode())
+    return h.hexdigest()
+
+
 def fluxes(a):
     if not (a.out / "checks_held").exists():
         raise SystemExit("run the checks first")
     cols, *_ = load(a)
     idx = np.concatenate(places())
-    store = a.out / "fluxes.npz"
-    z = dict(np.load(store)) if store.exists() else {"idx": idx, "ref": np.full((len(idx), 2, 4), np.nan)}
-    if not np.array_equal(z["idx"], idx):
-        raise SystemExit("saved fluxes belong to other places")
     pick = [cols[i] for i in idx]
+    now = mark(a, pick)
+    store = a.out / "fluxes.npz"
+    z = dict(np.load(store)) if store.exists() else {"idx": idx, "ref": np.full((len(idx), 2, 4), np.nan), "mark": now}
+    if not np.array_equal(z["idx"], idx) or str(z["mark"]) != now:
+        raise SystemExit("saved fluxes belong to other places, columns, code or tables: move the file away")
     z["ours"] = np.stack([r.ours(a.bin, pick, False), r.ours(a.bin, pick, True)], axis=1)
     fac, m = r.factors(cols[0]["spectrum"]), lines_of(a)
     t0 = time.time()

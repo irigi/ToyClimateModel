@@ -92,3 +92,5 @@ The limits above are confirmed for both rows. Tool `tools/hab1_columns.py`; code
 | light, clouds | above +3 | our clouds send back too little red light |
 | day and night | errors of like size | they cannot explain why our night half is further off than our globe |
 | | night larger by 5 or more | they can add to the too small contrast between day and night |
+
+**After the code review, before any flux of this planet:** two faults mended. (1) In the line-by-line code the ground's heat beyond 2200 cm⁻¹ passed straight through clouds; now the cloud stops it (up to about 1 W/m² over warm, thickly covered ground). (2) Saved fluxes of an older code could have been mixed with new ones; now refused. Also check D now uses a middling cold night column. On a made-up column a black cloud gives exactly the full radiation of its layer, and a cloud without water changes nothing.

@@ -118,7 +118,26 @@ class Moist:
                     for k in range(L - 1, -1, -1):
                         i = i * tr[k] + b[k] * (1 - tr[k])
                         up[k] += 2 * w * DNU * i.sum(dtype=float)
-        out = [(up + SB * ts**4 - up[L], dn) for up, dn, _ in parts]
+        out = []
+        for up, dn, gray in parts:
+            rest = SB * ts**4 - up[L]  # beyond NUMAX: the gases are transparent there, a cloud is not
+            if gray is None:
+                out.append((up + rest, dn))
+                continue
+            nu = np.arange(0.5, NUMAX)
+            more = [SB * x**4 - planck(nu, x).sum() for x in t]
+            for mu, w in zip(self.mu, self.wt):
+                tr = np.exp(-gray[:, 0].astype(float) / mu)
+                i = 0.0
+                for k in range(L):
+                    i = i * tr[k] + more[k] * (1 - tr[k])
+                    dn[k + 1] += 2 * w * i
+                i = rest
+                up[L] += 2 * w * i
+                for k in range(L - 1, -1, -1):
+                    i = i * tr[k] + more[k] * (1 - tr[k])
+                    up[k] += 2 * w * i
+            out.append((up, dn))
         return out[0] if cloud is None else out
 
 
