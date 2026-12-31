@@ -1859,9 +1859,9 @@ Item 1, which rows count (SPEC.md P7 item 1; for the owner's question of 5 Janua
 > 
 > None of this touches a criterion, a default or SPEC.md, so I do not send it to the owner; I tell them in two lines.
 
-**31 Dec, 18:20, the machine stood still from 11:41 to 17:33.** No program was cut; the wall times of the running ones include it. The tuning's fallback run is in its last year and ends at about 18:50.
+**31 Dec, 18:14, the machine stood still from 11:41 to 17:33.** No program was cut; the wall times of the running ones include it. The tuning's fallback run is in its last year and ends at about 18:50.
 
-**31 Dec, 18:20, merge order: #208, head 41f4e67** (`coast-specks`: the new `--fine`, NOT PASSED with every miss named, off by default, the owner's decision of 31 December; the rule for the land's height and its tool). Checks green, changes read by the coordinator. Merge commit, keep the branch. Question 202: obsolete for the new `--fine` (it can't fold); it remains for `world remap --coasts` on the older form and is closed with that note.
+**31 Dec, 18:14, merge order: #208, head 41f4e67** (`coast-specks`: the new `--fine`, NOT PASSED with every miss named, off by default, the owner's decision of 31 December; the rule for the land's height and its tool). Checks green, changes read by the coordinator. Merge commit, keep the branch. Question 202: obsolete for the new `--fine` (it can't fold); it remains for `world remap --coasts` on the older form and is closed with that note.
 
 **Question 448 (to the advisor), before the baseline:** the continental area alone, given back completely, would bring 32.5 % land, above row 9's upper side (31.3 %, and Earth's fixed 31.7 %).
 
