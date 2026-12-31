@@ -13379,7 +13379,7 @@ Orders 433 and 434. No run of the round, no verdict, nothing mended in the model
 - **Rules built:** first piece = 350 days; its missing mm in every table; the tool refuses a mean that includes it; energy asked of every piece; no exception at T42, from a restart, or for items 3 and 5.
 - **Error of items 2 and 9:** times 1.42, from 400,000 made-up series, seed 433 (`tools/planet_error_factor.py`): 95.1 % at a likeness of 0.4, before 86.9 %.
 - **Found:** the condition "agrees with half of step 1's rain" holds for items 1, 2 and 9 (within 0.09 mm), not for items 4 and 6 (0.11 to 0.44 mm off). Before judged runs of those two.
-- **Checks:** REGRESS_LINE
+- **Checks:** `scripts/regress --against origin/main` repeated with #204 in the branch: PASS, six cases bit-identical (1 thread; today's Earth at T42 skipped, input files not in this folder). Self-test of the reading tool passes; it was tried again on saved runs. The changed lines were reviewed by their author only.
 
 **In plain words.** The missing water was never missing. The model writes down the very first rain one and a half times, when a planet starts with air that is too moist. Earth starts with drier air, so the tuning isn't affected. The planet tests don't read the first year, so none of their numbers changes.
 
