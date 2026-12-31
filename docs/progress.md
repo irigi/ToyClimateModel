@@ -14689,6 +14689,17 @@ What each letter means, as it was put to the owner:
 
 **31 Dec, 439 built in** (`coast-specks` 9cfb2ed, worker's report): the four guards together break by chance in 4.9 to 5.6 % of cases on the nine known worlds. Price: they see a worsening in 80 % of cases only from 1.5 km (highest 1 %), 43 points (its share at the sea), 3.7 points (crust), 3.3 points (land's share down). Same-seed worlds are not alike enough at 500 Myr for pairs (0.11 for continental area). **Question 440 (advice, then the owner):** guards on forty worlds 411 to 450, deciding rows on the ten as written; allowance about half (estimated), machine about 50 min before and 75 min after. Baseline not started.
 
+**Question 440: advice of the advisor, 31 Dec (verbatim); the owner decides:**
+> My advice to the owner: YES. An hour or two of machine for guards twice as sharp, no new rule, deciding rows untouched on 411-420. Good that pairs were tried and said not to help.
+>
+> Conditions:
+> - The allowance for forty is computed by the same committed script, not taken as "about half"; the owner's page gives the computed power once the baseline is read.
+> - 421-450 stay as closed as 411-420: only the guards' numbers are printed from them until the verdict.
+> - The trial loops on seeds 1-3 (7 minutes) stay as they are; the forty are run only for the baseline and for a verdict, not for trying.
+> - The machine time waits behind the tuning, as before.
+>
+> For the owner, said plainly: even with forty the guard on the highest ground sees a rise only from about 0.75 km. It catches a clear worsening, not a small one; the middle and the worst world are printed, and a visible worsening below the guard is reported to them in words all the same.
+
 ## 2026-12-24 (vegetation-tuning-reading) — Vegetation, land evaporation and the tuning: plants have no resistance in plan or code; vegetation makes the land evaporate more (question 290; branch `vegetation-tuning-reading`)
 
 A reading: code, records, saved output, papers. Nothing built or run; steps 8–10 stay paused. All of it: `docs/plans/vegetation-tuning-reading.md`; tool `tools/vegetation_evaporation.py`.
