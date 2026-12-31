@@ -159,3 +159,26 @@ The limits above are confirmed for both rows. Tool `tools/hab1_columns.py`; code
 **A row is "between"** if number ± "places", or the number against the older continuum, or the number against layers with varying temperature, falls into another class.
 
 **Time.** One column is timed first. At most 8 hours in all on 1 thread. If it does not fit, places are left out before any flux: every second one of both sets, then every fourth, never under 32 for the night half.
+
+## Checks of the third part (1 Jan 2027): all held, both rows may be read (written before the reading)
+*Code review, medium, before the checks:* four findings, all mended: a missed check A to C no longer blocked the reading; the fingerprint did not cover all data files; a row not to be read would still have been written to a file; the figure could lose its legend. A first start of the checks stopped on a fault in that fingerprint; it was cut off before any number of E was printed, mended and started again. A to C were repeated for the new record: same numbers as before.
+
+| | result | limit | |
+|---|---|---|---|
+| D. against the code it was taken from; empty cloud; black cloud | 0.000 each | 0.01; 10⁻⁶; 0.5 | held |
+| **E. heat lost, clear / clouds** | **0.18 / 0.60** | 2 | **held** |
+| **heat down, clear / clouds** | **0.63 / 0.22** | 5 | **held** |
+
+**What made up the old miss** (mean difference to RRTMG, W/m²; information only):
+
+| line by line with | lost, clear | lost, clouds | down, clear | down, clouds |
+|---|---|---|---|---|
+| older continuum, temperature varying in the layer (judged) | −0.08 | +0.52 | +0.63 | −0.07 |
+| older continuum, one temperature per layer | +1.39 | +3.01 | +1.02 | −1.46 |
+| newer continuum, temperature varying | +0.96 | +0.91 | −3.97 | −1.43 |
+| newer continuum, one temperature per layer | +2.41 | +3.41 | −3.56 | −2.88 |
+| the code missed before | +3.9 | not kept as a mean | −5.4 | not kept as a mean |
+
+- **Both suspects count:** the revised continuum (down: 4.6; top: 1.0) and the way a layer is treated (top: 1.5, with clouds 2.5). With both alike the two codes agree within about 0.6 on average. What is left to the old code's other faults, among them the missing self-broadening, is about 1.5 at the top and 1.9 down.
+- Older less newer continuum, clear, by vapour: 10–20 kg/m² (1 column) −0.17 at the top, +1.9 down; 20–40 (6) −0.8, +4.5; above 40 (5) −1.6, +5.2. The stage A table found +1.3 / +3.4 / +5.8 down on other columns.
+- **Time:** 17 s for a column, about 75 minutes for all 256. Nothing is cut.
