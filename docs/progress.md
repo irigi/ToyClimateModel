@@ -1907,6 +1907,17 @@ Named late by the worker: earlier T42 years with 2.4 h and 15 min had already re
 > - The planet round's preparation goes on meanwhile so that A's path loses no day.
 > - In the report, beside each candidate thrown out by one of the two rows, its distance from the limit against the scatter between years, so the owner sees whether it was chance. Printed only; it changes no verdict.
 
+**31 Dec, 19:20, QUESTION 450 DECIDED BY THE OWNER (through the advisor): the tuning goes on tonight, with two limits corrected.** The owner: rules that were recommended may be changed; what counts is a model that works for Earth and for the exoplanets.
+1. 2.4 h, 15 min at T42, from the end of year 14, as way C describes.
+2. Two limits are corrected, for the start run, every candidate and the winner alike. **(a) Desert humidity on rainless days:** the limit stays 0.347; the row is missed only if the mean of the years read lies above it by more than its own uncertainty (standard deviation between years, from T42 years that exist tonight and are named, over the root of the number of years read; one such error, one-sided). The formula and its number are committed before the screen runs. **(b) Horizontal Courant number:** 0.8 for the years that are read, 1 in the left-out settling year. Every other limit and every value stays; nothing else is re-read.
+3. **As it was:** the start run MISSED two limits under the wording of 30 December. The wording was corrected on 31 December, AFTER the result, by the owner, with the reasons: 0.001 against 0.018 between the years; two days in a year that no result reads; no step above 1. Under the corrected wording the start run holds. Not "it held".
+4. Rules may change, but before the results they judge are seen. A row that looks badly written during the tuning goes to the advisor and the owner before the next thing it judges is read.
+5. No winner: back to the owner with what was learned.
+6. Known mild fault: with the allowance, desert air a hair too moist can pass (the three readings 0.341, 0.349, 0.348 sit at the limit).
+7. Not reopened tonight: the 12 h smoothing (its miss in desert rain was within chance too, its score better). It gets a fair look later, with more years.
+8. Planet tests start as soon as the winner is known, beside the coupled run; the owner's list of 5 January comes before anything of them is read.
+9. Radiation, on paper only: what running the unshrunk table in the model would cost and need. Nothing is built or judged; a new attempt would be a new line with its own rule and the owner's word.
+
 ## 2026-12-30 (coast-specks) — P10 G2: coast specks and frayed teeth: count, cause, form and limits written; nothing built (branch `coast-specks`, on `world-tiles`)
 
 **In plain words:** we now have a count for small islands, ponds and frayed teeth along coasts, the same for Earth and for our worlds. Our coasts have 1.4 to 3.3 times too many. The cause is the fine bumpiness added everywhere: near sea level it is about three times stronger than on Earth, so it pushes land under water and sea floor above it. The plan is to use Earth's own measured strength there.
