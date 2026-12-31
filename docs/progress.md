@@ -14772,3 +14772,14 @@ Without `--fine` nothing changes. Worlds made before can be made again with one 
 - **What explains Earth's roughness:** height differences to neighbour tiles of the same crust 0.58 (land and shelves), 0.36 (ocean floor); height 0.39 and 0.02; distance to a range 0.32 and 0.01; age of the ocean floor 0.05.
 - **Expected (estimated):** flat land 34 / 47 / 47 %; the median slope on seeds 2 and 3 about 0.0012, below the owner's floor of 0.0022, so a miss there is expected beforehand.
 - **Waits:** form, limits and two questions, `docs/plans/p10-g2-relief.md`, section 8h, for the coordinator. Picture: `docs/figures/P10/g2/plains_roughness.jpg`.
+
+## 2026-12-31 (plains) — P10 G2: the plains, the one round: not passed, but the even bumps are gone (branch `coast-specks`)
+
+**In plain words:** the fine bumpiness now goes where Earth has it. Plains are plains, rough regions are rough, on land and at sea, and small islands became as rare as on Earth. Three things fail: rough patches punch lakes into land a few hundred metres high, coasts still have too many teeth, and the plains of two worlds are flatter than Earth's, because their plate history made them so. By the limits it fails. It stays switched off.
+
+- **Form and limits** as approved (`docs/plans/p10-g2-relief.md`, section 8h); expected miss written before any map. Law fitted on Earth, share of the texture corrected once there (0.63 to 0.5965, then settled, 0.992). Earth's own map in this form: flat land 29 % (28), median slope 0.0021 (0.0022).
+- **Seeds 1 / 2 / 3, today → new:** land flatter than 1 in 1000: 1.4 / 2.4 / 1.9 → 26 / 40 / 41 %; calmest tenth of the land 143 / 103 / 123 → 15 / 12 / 11 m (Earth 18); islets 0.72 / 0.99 / 1.00 → 0.31 / 0.43 / 0.54 (limit 0.562). All seven new rows met on all seeds.
+- **Missed:** teeth 2.99 / 3.23 / 3.48 (2.382), notches 2.90 / 2.96 / 3.34 (2.356), ponds 0.63 / 0.55 / 0.54 (0.253; worse than today on seeds 1 and 3); winding on seeds 2 and 3; median land slope on seeds 2 and 3, 0.0014 and 0.0015 (0.0022), as expected, about nine tenths of it the base's; on seed 3 also the spectrum at the tile's width (+0.141) and the lowest 1 %.
+- **Cause of the ponds:** the law knows how much neighbouring tiles differ, but not how high the land stands.
+- **Review (medium) before the seeds:** five findings in the table and in what is refused, all mended, not reviewed again. Without `--plains` nothing changes (seed 2 byte-identical).
+- Next, not begun: the coordinator's reading. Table, causes, pictures: section 8h, "The plains, measured".
