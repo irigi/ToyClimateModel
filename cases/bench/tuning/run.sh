@@ -3,6 +3,8 @@
 #   run.sh start [LANE ...]   the lanes side by side; without a name: t42_12h (4 threads), t21_12h and t21_2p4h (1 thread each)
 #   run.sh stop               ends all lanes; a year that is not finished is lost, finished years stay
 #   run.sh status             finished years, computing time, disk
+# With TUNING_SET=r1, r2 or more in front: the lanes that tools/tuning_rounds.py planned (candidates; winner and start), in out/tuning/SET;
+# `start` without a name then starts all of them.
 # LANE: t42_12h, t42_2p4h (the fallback: only if 12 h does not hold), t21_12h, t21_2p4h. One piece (own folder yNN) a year, the first is
 # left out. After a stop, a kill or a break of the computer the same `start` goes on with the first year that is not finished; its folder is
 # kept under another name. A year in which the MODEL stopped itself gets yNN.done with its code and is never tried again: that is a result.
@@ -11,25 +13,31 @@
 # Return codes: 0 all years, 1 the model stopped itself or a check failed, 7 usage, 8 at work already, 9 a checksum, 10 disk, 13 ended by a
 # signal, 14 the 24 h are reached; else the program's own.
 ROOT=$(cd "$(dirname "$0")/../../.." && pwd) && cd "$ROOT" || exit 7
-O=${TUNING_START:-$ROOT/out/tuning/start}  # another folder: trial with a stand-in for the model, no checksums
+SET=${TUNING_SET:-start}
+O=${TUNING_START:-$ROOT/out/tuning/$SET}  # another folder: trial with a stand-in for the model, no checksums
 SELF=cases/bench/tuning/run.sh
 PY=/home/blue-whale/Projects/ToyClimateModel/.venv/bin/python
 BIN=$O/bin/toyclim_0e78bc8
-LANES="t42_12h t42_2p4h t21_12h t21_2p4h"
+LANES="t42_12h t42_2p4h t21_12h t21_2p4h" ALL="t42_12h t21_12h t21_2p4h" TOOL=tools/tuning_start.py SUMS=cases/bench/tuning/run.sha256
+if [ "$SET" != start ]; then
+  TOOL=tools/tuning_rounds.py SUMS=$O/run.sha256
+  PLAN=$("$PY" $TOOL lanes) && [ -n "$PLAN" ] || { echo "no plan for the set $SET"; exit 7; }  # lines: lane, first year, last year, threads
+  LANES=$(awk '{printf "%s ", $1}' <<<"$PLAN") ALL=$LANES
+fi
 FREE=12 DAY=${TUNING_DAY:-86400} NAP=${TUNING_NAP:-5}
 say() { echo "$(date '+%F %T') $lane $*" | tee -a "$O/$lane/done.txt"; }
 free() { df --output=avail -BG "$O" | tail -1 | tr -dc 0-9; }
 note() { printf "%s\n" "$1" >"$2.new" && sync "$2.new" && mv "$2.new" "$2"; }  # whole or not at all
 code() { grep -xE '[0-9]+' "$1.done" 2>/dev/null; }                              # an empty or broken .done is no end of a year
 computed() { local f s=0; for f in "$O/$lane"/y??.seconds "$O/$lane"/y??.unfinished_*.seconds; do [ -s "$f" ] && s=$((s + $(cat "$f"))); done; echo $s; }  # all attempts
-threads() { case $1 in t42_*) echo 4 ;; *) echo 1 ;; esac; }
-years() { case $1 in t42_12h) echo 14 16 ;; t42_2p4h) echo 12 14 ;; *) echo 13 18 ;; esac; }  # the first is left out
+threads() { [ "$SET" = start ] || { awk -v l="$1" '$1 == l {print $4}' <<<"$PLAN"; return; }; case $1 in t42_*) echo 4 ;; *) echo 1 ;; esac; }
+years() { [ "$SET" = start ] || { awk -v l="$1" '$1 == l {print $2, $3}' <<<"$PLAN"; return; }; case $1 in t42_12h) echo 14 16 ;; t42_2p4h) echo 12 14 ;; *) echo 13 18 ;; esac; }  # the first is left out
 
 run_lane() {
   exec 9>"$O/$lane/lock"
   flock -n 9 || { echo "$lane is at work already"; exit 8; }
   ! pgrep -f -- "--out $O/$lane/y" >/dev/null || { say "a model of an earlier start is still at work"; exit 8; }
-  [ -n "$TUNING_START" ] || sha256sum -c --quiet cases/bench/tuning/run.sha256 || { say "a checksum differs"; exit 9; }
+  [ -n "$TUNING_START" ] || sha256sum -c --quiet "$SUMS" || { say "a checksum differs"; exit 9; }
   read -r first last <<<"$(years "$lane")"
   before=$O/$lane/state p= stopped=
   trap 'stopped=13; [ -z "$p" ] || kill "$p" 2>/dev/null' TERM INT HUP
@@ -37,7 +45,7 @@ run_lane() {
     d=$O/$lane/y$y c=$(code "$O/$lane/y$y")
     if [ -n "$c" ]; then
       [ "$c" = 0 ] || { say "y$y: the model stopped itself with code $c; not tried again"; exit 1; }
-      "$PY" tools/tuning_start.py after "$d" "$lane" "$y" || { say "y$y is marked as done but is not whole"; exit 1; }
+      "$PY" $TOOL after "$d" "$lane" "$y" || { say "y$y is marked as done but is not whole"; exit 1; }
       before=$d/restart
       continue
     fi
@@ -49,7 +57,7 @@ run_lane() {
     old=$d.unfinished_$(date +%s)
     [ ! -e "$d" ] || mv "$d" "$old" || exit 7
     [ ! -e "$d.seconds" ] || mv "$d.seconds" "$old.seconds" || exit 7
-    "$PY" tools/tuning_start.py case "$lane" "$y" "$d.toml" || { say "the case of y$y"; exit 1; }
+    "$PY" $TOOL case "$lane" "$y" "$d.toml" || { say "the case of y$y"; exit 1; }
     [ -z "$stopped" ] || { say "ended by a signal"; exit 13; }
     say "y$y: start, $(free) GB free"
     (
@@ -72,7 +80,7 @@ run_lane() {
     p=
     note $n "$d.seconds"
     if [ $rc = 0 ]; then  # finished, also if a signal came in the last seconds
-      "$PY" tools/tuning_start.py after "$d" "$lane" "$y" 2>&1 | tee -a "$O/$lane/done.txt"
+      "$PY" $TOOL after "$d" "$lane" "$y" 2>&1 | tee -a "$O/$lane/done.txt"
       [ "${PIPESTATUS[0]}" = 0 ] || { say "y$y: not as planned"; exit 1; }
       sync -f "$d" && note 0 "$d.done" || { say "could not write the end of y$y"; exit 10; }
       say "y$y: done, $n s of computing"
@@ -95,7 +103,7 @@ lane)
   mkdir -p "$O/$lane" && run_lane ;;
 start)
   shift
-  [ $# -gt 0 ] || set -- t42_12h t21_12h t21_2p4h
+  [ $# -gt 0 ] || set -- $ALL
   for lane; do case " $LANES " in *" $lane "*) ;; *) echo "no lane $lane"; exit 7 ;; esac; done
   exec 8>"$O/lock"
   flock -n 8 || { echo "at work already"; exit 8; }
@@ -121,5 +129,5 @@ status)
     for f in "$O/$lane"/y??.log; do [ -e "${f%.log}.done" ] || grep -a "  day " "$f" | tail -1 | cut -c1-90; done
   done
   echo "$(free) GB free" ;;
-*) sed -n 2,14p "$0"; exit 7 ;;
+*) sed -n 2,16p "$0"; exit 7 ;;
 esac

@@ -1,0 +1,155 @@
+#!/usr/bin/env python3
+"""The runs of the Earth tuning after its start run: candidates of rounds 1 and 2, then the three more years of winner and start with the
+winner's T21 Earth (docs/plans/earth-tuning.md, sections 5 and 6, branch tuning-plan). Smoothing 2.4 h on both grids (question 441).
+
+    P=/home/blue-whale/Projects/ToyClimateModel/.venv/bin/python
+    $P tools/tuning_rounds.py plan r1 SCREEN.json READING.txt     # one lane for each pick of the screen; READING: output of tuning_limits.py t42
+    $P tools/tuning_rounds.py plan r2 SCREEN.json READING.txt     # the same for round 2 (at most two)
+    $P tools/tuning_rounds.py plan more LANE|start                # winner (a lane of r1 or r2) and start: 3 more years, winner at T21
+    TUNING_SET=r1 bash cases/bench/tuning/run.sh start            # then; also status, stop
+
+`plan` writes out/tuning/SET/{lanes.json, run.sha256}, copies the program and the restarts and makes every case once; it starts nothing and
+never overwrites. The run script asks this tool for `lanes`, `case` and `after` with TUNING_SET in the environment; `after` also checks the
+constants the model says it used. All restarts are only read. A case differs from the start run's in the five constants and the dates alone.
+Threads: at most 9 for a set (12 on the machine, 3 are left to the other lines).
+"""
+import json
+import os
+import pathlib
+import re
+import shutil
+import sys
+import tomllib
+
+import tuning_start as ts
+
+ROOT = ts.ROOT
+START = ROOT.parent / "tcm-wt-screen/out/tuning/start"
+SCREEN = "dc58f41581d8df28859f383b9731c2e6450cf01b5f0c783fb4f2d49e9d6e6526"  # the frozen program of the screen
+SEED, THREADS = 20261230, 9
+TURNED = ("rh_crit_upper", "water_ratio", "water_max", "lts_intercept", "r_liquid")
+HOLDS = "2.4 h WITH A STEP OF 15 min AT T42: HOLDS"
+T42, T21 = ("start_t42_2p4h_15min", 8640.0, 900.0), ("start_t21_2p4h", 8640.0, 1200.0)
+
+
+def out(name):
+    return ROOT / "out/tuning" / name
+
+
+def lane(kind, src, last, n, left_out, threads, knobs):
+    return {"case": kind[0], "tau": kind[1], "dt": kind[2], "restart": str(src), "last": last, "years": [last + 1, last + n], "left_out": left_out,
+            "threads": threads, "knobs": knobs}
+
+
+def lanes(name):
+    """The lanes of a set; tells tuning_start.py about them."""
+    if not (out(name) / "lanes.json").is_file():
+        raise SystemExit(f"no plan in {out(name)}")
+    d = json.loads((out(name) / "lanes.json").read_text())
+    ts.O = out(name)
+    ts.LANES = {k: (v["case"], pathlib.Path(v["restart"]), v["last"], v["tau"], v["dt"], True) for k, v in d.items()}
+    return d
+
+
+def candidates(name, screen, reading):
+    """{lane: ...} of the screen's picks. Refused unless the start run held and the screen is the one of the plan."""
+    if pathlib.Path(reading).read_text().strip().splitlines()[-1] != HOLDS:
+        raise SystemExit(f"{reading} does not end with \"{HOLDS}\": no round")
+    s = json.loads(pathlib.Path(screen).read_text())
+    first = json.loads((START / "start_2p4h.json").read_text())["run"]
+    if s["exe_sha256"] != SCREEN or s["seed"] != SEED or len(s["sets"]) != 1041 or len(s["steps"]) != 37:
+        raise SystemExit(f"{screen} is not the screen of the plan")
+    if (s["run"], s["start"]) != (first, None) if name == "r1" else s["start"] != first:
+        raise SystemExit(f"{screen} screened {s['run']} against {s['start']}, not the start run {first}")
+    if name == "r2" and not any(pathlib.Path(s["run"]).is_relative_to(out("r1") / k) for k in json.loads((out("r1") / "lanes.json").read_text())):
+        raise SystemExit(f"{screen} screened {s['run']}, no candidate of round 1")
+    picks = [n for n, _ in s["picks"]][: {"r1": 3, "r2": 2}[name]]
+    if not picks:
+        raise SystemExit("the screen has no allowed set: stop and ask (plan, section 5)")
+    by = {e["name"]: e["knobs"] for e in s["sets"]}
+    held = {k: v for k, v in by["own"].items() if k not in TURNED}
+    if any(by[n][k] != v for n in picks for k, v in held.items()):
+        raise SystemExit("a pick changes a constant that is held")
+    return {f"{name}_{n}": lane(T42, START / "t42_2p4h/y14/restart", 14, 3, True, min(4, THREADS // len(picks)), {k: by[n][k] for k in TURNED}) for n in picks}
+
+
+def more(winner):
+    """Years 4 to 6 of the start run and of the winner, and the winner's T21 Earth of 1 + 5 years."""
+    d = {"start_more": lane(T42, START / "t42_2p4h/y14/restart", 14, 3, False, 4, None)}
+    if winner != "start":
+        w = json.loads((out(winner[:2]) / "lanes.json").read_text())[winner]
+        d["win_more"] = lane(T42, out(winner[:2]) / winner / "y17/restart", 17, 3, False, 4, w["knobs"])
+        d["win_t21"] = lane(T21, START / "t21_2p4h/state", 12, 6, True, 1, w["knobs"])
+    return d
+
+
+def case(d, name, year, file):
+    """The case of one year: tuning_start.py sets the dates, here the constants; nothing else may differ."""
+    v = d[name]
+    ts.case(name, year, file, trial=not v["left_out"])
+    f = pathlib.Path(file)
+    before = tomllib.loads(f.read_text())
+    if v["knobs"] is None:
+        return
+    t, n = re.subn(r"(?m)^\[clouds\]\n", "[clouds]\n" + "".join(f"{k} = {float(v['knobs'][k])!r}  # set {name}\n" for k in TURNED), f.read_text())
+    for k in TURNED:  # the start run's own line goes
+        t = re.sub(rf"(?m)^{k} = [^#\n]*\n", "", t)
+    after = tomllib.loads(t)
+    if n != 1 or after != before | {"clouds": before["clouds"] | {k: float(v["knobs"][k]) for k in TURNED}}:
+        raise SystemExit(f"{name}: the case is not the start run's with other constants")
+    f.write_text(t)
+
+
+def after(d, piece, name, year):
+    ts.after(piece, name, year)
+    c = json.loads((pathlib.Path(piece) / "meta.json").read_text())["config"]["physics"]["clouds"]
+    want = d[name]["knobs"] or {k: v for k, v in tomllib.loads((ROOT / f"cases/bench/tuning/{d[name]['case']}.toml").read_text())["clouds"].items() if k in TURNED}
+    bad = [f"{k} {c.get(k)} in place of {v}" for k, v in want.items() if c.get(k) != v]
+    if bad:
+        raise SystemExit(f"{piece}: NOT the constants of the plan: {'; '.join(bad)}")
+
+
+def plan(name, make):
+    o = out(name)
+    if o.exists():
+        raise SystemExit(f"{o} is there already; nothing is overwritten")
+    d = make()  # first, so that a refusal leaves nothing behind
+    for v in d.values():
+        if not (pathlib.Path(v["restart"]) / "restart.json").is_file():
+            raise SystemExit(f"no restart in {v['restart']}")
+    (o / "bin").mkdir(parents=True)
+    (o / "lanes.json").write_text(json.dumps(d, indent=1))
+    shutil.copy2(START / "bin/toyclim_0e78bc8", o / "bin")
+    lanes(name)
+    sums = [q.split() for q in (ROOT / "cases/bench/tuning/run.sha256").read_text().splitlines()]
+    prog = next(s for s, p in sums if p.endswith("/toyclim_0e78bc8"))
+    files = {f"out/tuning/{name}/bin/toyclim_0e78bc8": prog} | {p: s for s, p in sums if not p.startswith("out/")}
+    for k, v in d.items():
+        (o / k).mkdir()
+        ts.state(k)
+        case(d, k, v["years"][0], o / k / "try.toml")
+        files[f"out/tuning/{name}/{k}/state/restart.json"] = ts.sha(o / k / "state/restart.json")
+        print(f"{k}: years {v['years'][0]} to {v['years'][1]}, {v['threads']} threads, " + (", ".join(f"{a} {b:.6g}" for a, b in v["knobs"].items()) if v["knobs"] else "today's constants"))
+    for p in (f"out/tuning/{name}/lanes.json", "tools/tuning_rounds.py"):
+        files[p] = ts.sha(ROOT / p)
+    bad = [p for p, s in files.items() if ts.sha(ROOT / p) != s]
+    if bad:
+        raise SystemExit(f"checksums differ: {bad}")
+    (o / "run.sha256").write_text("".join(f"{s}  {p}\n" for p, s in files.items()))
+
+
+if __name__ == "__main__":
+    a, name = sys.argv[1:], os.environ.get("TUNING_SET", "")
+    if a[:1] == ["plan"] and len(a) == 4 and a[1] in ("r1", "r2"):
+        plan(a[1], lambda: candidates(*a[1:]))
+    elif a[:2] == ["plan", "more"] and len(a) == 3:
+        plan("more", lambda: more(a[2]))
+    elif a == ["lanes"]:
+        for k, v in lanes(name).items():
+            print(k, *v["years"], v["threads"])
+    elif len(a) == 4 and a[0] == "case":
+        case(lanes(name), *a[1:])
+    elif len(a) == 4 and a[0] == "after":
+        after(lanes(name), *a[1:])
+    else:
+        raise SystemExit(__doc__)
