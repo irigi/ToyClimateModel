@@ -51,6 +51,13 @@ TRIAL = os.environ.get("PLANET_TRIAL") == "1" and OUT != ROOT / "out/planets_jan
 if TRIAL and "PLANET_TRIAL_DAYS" in os.environ:  # short pieces, three of each
     pc.CASES = {k: (c[0], int(os.environ["PLANET_TRIAL_DAYS"]), c[2], 3, *c[4:]) for k, c in pc.CASES.items()}
 READ = {"1": 1, "2": 10, "3": 10, "5": 10, "7": 10, "9": 10}  # pieces of a run that are read
+# question 433. THE FIRST PIECE: this many days after the start, the same number for every case. No row may read a mean with any of them in it.
+FIRST = 350
+# In a fresh start the books take the first step's rain one and a half times (plan, section 8). Only these runs of the information round are
+# excused for it, and only for water; a judged run, a restart and items 3 and 5 (which may come to count) never are.
+EXEMPT = ("i1_", "i2_", "i9_")
+# Items 2 and 9: fixed factor on the error of a ten-year mean, from tools/planet_error_factor.py (made-up series, seed 433, likeness 0.4 -> 95 %).
+FACTOR = 1.42
 
 
 def sha(p):
@@ -219,6 +226,42 @@ class Joined:
         o = folder / "origin.json"
         self.origin = json.loads(o.read_text()) if o.exists() else None
         self.view = self.build(folder / "_joined")
+        self.day, self.missing = self.water()
+        self.refuse(self.begin(self.read[0]))
+
+    def water(self):
+        """Days since the start of the run, and what the water books miss up to each saved row [mm]."""
+        d = np.genfromtxt(self.view / "diagnostics.csv", delimiter=",", names=True)
+        area = 4 * math.pi * self.meta["planet"]["radius"] ** 2
+        wet = "latent_energy" in d.dtype.names  # Ben 1 is dry
+        x = d["latent_energy"] / 2.5e6 + sum(d[k] for k in ("surface_water", "cum_runoff", "cum_ocean_uptake") if k in d.dtype.names) if wet else 0 * d["time_s"]
+        return d["time_s"] / DAY - (self.origin["day"] if self.origin else 0), (x - x[0]) / area
+
+    def begin(self, p):
+        """Day since the start of the run on which piece p begins."""
+        i = self.pieces.index(p)
+        return 0.0 if i == 0 else float(np.genfromtxt(self.pieces[i - 1] / "diagnostics.csv", delimiter=",", names=True)["time_s"][-1] / DAY) - (self.origin["day"] if self.origin else 0)
+
+    def refuse(self, day):
+        if day < FIRST - 0.01:
+            raise SystemExit(f"{self.name}: REFUSED: a mean from day {day:.0f} on has days of the first piece in it (the first {FIRST} days, question 433)")
+
+    def missed(self, a, b):
+        """Water missing from the books between two days [mm]."""
+        i, j = (int(np.argmin(abs(self.day - x))) for x in (a, b))
+        return float(self.missing[j] - self.missing[i])
+
+    def exempt(self):
+        return self.name.startswith(EXEMPT) and self.origin is None and self.meta["truncation"] == 21
+
+    def closures(self):
+        """Largest closure errors: energy of every piece; water of every piece, or, where the start is excused, of all that follows day FIRST."""
+        c = [h["closure"] for h in self.health]
+        e, w = max(abs(x["energy_atm_W_m2"]) for x in c), [abs(x.get("water_system_mm_day", 0.0)) for x in c]
+        if self.exempt():
+            end = float(self.day[-1]) if len(self.pieces) < 3 else self.begin(self.pieces[2])
+            w = [abs(self.missed(FIRST, end)) / (end - FIRST)] + w[2:]
+        return e, max(w)
 
     def mean(self, p, name):
         f = np.load(p / "climatology" / f"mean_{name}.npy").reshape(len(self.w), -1)
@@ -260,21 +303,21 @@ class Joined:
     def head(self):
         """Origin, soundness, settling; returns False if the rows may not be read."""
         c = self.meta["config"]
-        # the first piece holds the jolt of the start (up to 7 mm of water once, measured) and is read by no row: printed, not judged
-        error = [(abs(h["closure"]["energy_atm_W_m2"]), abs(h["closure"].get("water_system_mm_day", 0.0))) for h in self.health]
-        e, w = (max(x[k] for x in error[1:] or error) for k in (0, 1))
+        e, w = self.closures()
         top = max(h["courant_max"]["value"] for h in self.health)
         print(f"\n--- {self.name}: INFORMATION, T{self.meta['truncation']}, no verdict; {len(self.pieces)} pieces, the last {self.n} are read; step {c['dt']:g} s, smoothing {c['diffusion']['tau'] / 3600:g} h")
         print(f"    start: {'the state of the case' if self.origin is None else 'LABELLED COPY of day %s of %s, changed in its record: %s' % (self.origin['day'], self.origin['from'], self.origin['changed [old, new]'])}")
         sound = e <= 0.5 and w <= 1e-3
-        print(f"    {'sound' if sound else 'NOT SOUND: the rows are not read'}: largest closure error of a piece {e:.3f} W/m2 (0.5), {w:.1e} mm/day (1e-3), in the first piece {error[0][0]:.3f} and {error[0][1]:.1e}; largest spectral Courant number {top:.2f}"
+        print(f"    {'sound' if sound else 'NOT SOUND: the rows are not read'}: largest closure error of a piece {e:.3f} W/m2 (0.5), {w:.1e} mm/day (1e-3); largest spectral Courant number {top:.2f}"
               + (" ABOVE 0.8: a judged run needs a shorter step" if top > 0.8 else ""))
+        print(f"    MISSING WATER of the first piece (days 0 to {FIRST}): {self.missed(0, FIRST):+.3f} mm; "
+              + ("excused in this information round only (question 433), read by no row" if self.exempt() else "not excused: the water closure is asked of every piece"))
         x = {n: self.per(n) for n in ("ts", "asr", "olr") if (self.read[-1] / f"climatology/mean_{n}.npy").exists()}
         if "asr" in x:  # without a map of the incoming light: the case's own, S/4 (the gray cases; no eccentric orbit among them)
             sun = self.per("rsdt") if (self.read[-1] / "climatology/mean_rsdt.npy").exists() else c["orbit"]["instellation"] / 4
             x["albedo"] = 1 - x.pop("asr") / sun
         if len(self.read) > 1:
-            print("    global means: " + ", ".join("%s %.3f +/- %.3f" % (n, *err_of_mean(v)) for n, v in x.items()))
+            print("    global means: " + ", ".join("%s %.3f +/- %.3f" % (n, *(err_fixed if self.name.startswith(("i2_", "i9_")) else err_of_mean)(v)) for n, v in x.items()))
         else:
             print("    global means of the last piece: " + ", ".join(f"{n} {v[0]:.3f}" for n, v in x.items()))
         self.tag = ""
@@ -296,6 +339,12 @@ class Joined:
 def err_of_mean(x):
     m, h, _, _ = summary(x)
     return m, h
+
+
+def err_fixed(x):
+    """Items 2 and 9 (question 433): the error as before times one fixed factor; never narrower than before."""
+    m, h = err_of_mean(x)
+    return m, FACTOR * h
 
 
 def err_of_one(x):
@@ -348,7 +397,7 @@ def gray(r):
     """Yearly values and the ten-year mean of the rows of items 2 and 9."""
     y = [gray_bench.summary(str(p)) for p in r.read]
     full = gray_bench.summary(str(r.view))
-    v = {k: err_of_mean([q[k] for q in y]) for k in ("eq_pole_rows", "hadley_edge", "global_ts", "eq_ts")}
+    v = {k: err_fixed([q[k] for q in y]) for k in ("eq_pole_rows", "hadley_edge", "global_ts", "eq_ts")}
     print("    " + ", ".join(f"{k} {m:.2f} +/- {h:.2f}" for k, (m, h) in v.items()) + f"; jets {len(full['jets'])} at " + " ".join(f"{abs(a):.0f}" for a, _ in full["jets"])
           + " (year by year " + " ".join(str(len(q["jets"])) for q in y) + ")")
     return v, len(full["jets"])
@@ -416,7 +465,10 @@ def item5(folders):
             print(f"      NOT FINISHED: {len(r.years)} of at most {pc.CASES[name][3]} pieces; this is not the rule's \"undecided\"")
         if len(r.years) > 10:  # question 381 c: the first pass counts, the trends of all years stand beside it
             print("      ten-year trends from year 11 on [K/yr]: " + " ".join(f"{summary(ts[e - 10:e])[2] * 365.25 / r.block:+.3f}" for e in range(11, len(ts) + 1)))
-        for i in range(len(r.years)):
+        if ice[0] >= 0.99:
+            raise SystemExit(f"{name}: REFUSED: the first year is ice-covered, so the frozen rule would read the first piece (question 433)")
+        print("      year 1 holds the first piece and is not shown")
+        for i in range(1, len(r.years)):
             print(f"      year {i + 1:2d}: ice {ice[i]:.3f}  T_s {ts[i]:.2f} K  albedo {alb[i]:.3f}")
     print("    expected sign: Sun frozen, AD Leo open. Rule of question 381: undecided, no next pair, ask.")
 
@@ -504,6 +556,24 @@ def self_test():
     assert place(-1.0, 0.5, -math.inf, 0) == "inside" and place(-1.0, 1.5, -math.inf, 0) == "undecided" and place(1.0, 0.5, -math.inf, 0) == "outside"
     assert seconds("2.4h") == 8640.0 and seconds("1200s") == 1200.0
     assert err_of_one([1.0, 2.0, 1.0, 2.0]) > err_of_mean([1.0, 2.0, 1.0, 2.0])[1]
+    assert abs(err_fixed([1.0, 2.0, 1.5, 3.0])[1] / err_of_mean([1.0, 2.0, 1.5, 3.0])[1] - FACTOR) < 1e-12 and FACTOR >= 1
+    j = Joined.__new__(Joined)
+    j.name, j.origin, j.meta = "i9_3bar", None, {"truncation": 21}
+    assert j.exempt() and FIRST <= min(c[1] for c in pc.CASES.values())
+    for k, v in (("name", "i5_sun"), ("origin", {"day": 1}), ("meta", {"truncation": 42})):
+        old = getattr(j, k)
+        setattr(j, k, v)
+        assert not j.exempt()
+        setattr(j, k, old)
+    j.day, j.missing = np.array([0.0, 1, 350, 730]), np.array([0.0, 7, 7, 7.38])
+    assert abs(j.missed(0, FIRST) - 7) < 1e-12 and abs(j.missed(FIRST, 730) - 0.38) < 1e-9
+    j.refuse(350.0)
+    try:
+        j.refuse(0.0)
+    except SystemExit:
+        pass
+    else:
+        raise AssertionError("a mean with the first piece in it was not refused")
     assert is_open("1") and differ((1, 3), (5, 4)) == (4, 5)
     lat = np.arange(-85.0, 90.0, 10.0)
     assert abs(ice_edge(np.clip((abs(lat) - 45) / 20, 0, 1), lat) - 55) < 1e-9 and ice_edge(0 * lat, lat) == 90.0 and ice_edge(0 * lat + 1, lat) == 5.0

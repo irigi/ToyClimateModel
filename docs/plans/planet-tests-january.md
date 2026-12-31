@@ -13,7 +13,11 @@ All planet tests that can run are run once on the coarse grid with the tuned mod
 4. **Rows and limits are the frozen ones,** quoted in section 4. The words "met" and "not met" are not used; the tools print "inside", "outside" or "undecided", with "information, T21" in the same line.
 5. **Settled** (SPEC.md 9.5.2, 28 December): over the last ten "years" the trend of the yearly mean T_s is below 0.02 K/yr, and the balance at the top, less the closure residual and with the heat of growing ice, snow and ice removed above a cap counted, is within 0.3 W/m². The error of the trend is printed and judged for nothing. Ice removed at more than 0.3 W/m² stands in the same line. Item 5 has its own end.
    **No run of the round is prolonged,** settled or not; the rows are printed with the word "not settled" in front.
-6. **Sound:** exit code 0, energy closure within 0.5 W/m², water closure within 1e-3 mm/day (the limits of the tuning plan), nothing non-finite. Asked of every piece but the first, which no row reads: at the start air and water settle with a jolt that the books do not carry (item 9 at 3 bar: once 7 mm [m], also in the old run); its numbers are printed. *Added 31 December, before the start.* Otherwise "not sound" is printed and the rows are not read. An abort for too much vapour (above 0.1 kg/kg) is a result: "outside what the model can do".
+6. **Sound:** exit code 0, energy closure within 0.5 W/m², water closure within 1e-3 mm/day (the limits of the tuning plan), nothing non-finite. Asked of every piece, with one exception for this information round (question 433, *31 December, before the start*):
+   - **The first piece is the first 350 days after the start, the same number for every case.** In items 1, 2 and 9 its water is not asked for closure; from day 350 on it is, as written. The energy is asked of every piece.
+   - The water it misses is printed in every table, in mm. **No row reads a mean with one of these days in it; the tool refuses.**
+   - No exception for a run at T42, for a run from a restart (item 7), or for items 3 and 5, which may come to count. **For judged runs there is none:** the owner's, 5 January (section 8).
+   Otherwise "not sound" is printed and the rows are not read. An abort for too much vapour (above 0.1 kg/kg) is a result: "outside what the model can do".
 7. **Step:** 20 min, the T21 default, except where the record already demands a shorter one (section 3). If the spectral Courant number passes 0.8 in a run (SPEC.md 9.8), the run ends as planned, the number stands beside its rows, and a judged run of that case takes 15 min.
 8. **What is printed for every run:** program, case and input checksums; settled or not with both numbers and the error; closures; largest Courant numbers; T_s, albedo, outgoing longwave; every row of section 4 with its 95 % error from the ten yearly means (Student t, widened for correlation), its limit, the old value and the paper's.
 
@@ -79,6 +83,8 @@ All planet tests that can run are run once on the coarse grid with the tuned mod
 
 **Error for 2 and 9, fixed here because none was written** (the ruling of 28 December asks for it beforehand). *Decided (431 E):* the 95 % error of rule 8, for differences both runs' errors in quadrature; a sign counts only beyond its error, otherwise "undecided"; the values at Earth's rotation are inside or outside by the mean, the error printed. This is the habit of items 4 and 6. The number of jets has no error; it is counted on the ten-year mean and printed for each year.
 
+*Added (433):* the error of items 2 and 9 is multiplied by **1.42** (section 6, E). No other row changes.
+
 **Known weakness of the grid:** items 1, 2 and 9 are judged at T42. At T21 item 1's night was 14 K colder than at T42, item 9's change −0.1 instead of −2.6 K, and the jets at rotation 4 were not resolved. A T21 number of these three says little about the judged run. Items 3, 5 and 7 run here on their judged grid.
 
 ## 5. Question 424 a: item 2
@@ -93,7 +99,7 @@ All planet tests that can run are run once on the coarse grid with the tuned mod
 - **A. Item 7 from labelled copies: yes, for this information round.** Ruling 323 stays for benchmark runs. Ten years are left out in between; the origin of the start stands in every table and beside the run (`origin.json`); the settling rule is printed for the ten years that are read.
 - **B. The ends of item 7's runs as start of the judged ones: the owner's, 5 January.** *Intention, written now:* the judged piece is the next ten years from there, whatever this round shows; only if program, constants, smoothing and step are the same and the table is out.
   - *Guard as ruled:* the judged run meets 9.5.2 on its own years; for the tilt with the most ice (0°: 16 % ice, the other three none [m]) the end state is compared with the old run from a fresh start: ice edge 57.3°, global mean 286.4 K [m].
-  - *A weakness of it, and a better one:* the old run has other constants and no repairs, so it will differ even where the start does no harm. **Proposed:** at 0° a second run from the case's own warm start with the *same* program and constants, 20 + 10 years (12.4 h on 4 threads [e]), only if the item is to be judged. If ice edge and global mean of the two ten-year means differ by more than their 95 % errors in quadrature, the fresh start is the judged one. The guard as ruled is printed as well.
+  - *A weakness of it, and a better one:* the old run has other constants and no repairs, so it will differ even where the start does no harm. **Proposed:** at 0° a second run from the case's own warm start with the *same* program and constants, 20 + 10 years (12.4 h on 4 threads [e]), only if the item is to be judged. If ice edge and global mean of the two ten-year means differ by more than their 95 % errors in quadrature, the fresh start is the judged one. The guard as ruled is printed as well. *(433: good, but only if item 7 is to be judged; the 12.4 h stand on the owner's list with B.)*
 - **C. Items 3 and 5 as judged runs: the owner's, 5 January, before the round is read.** No answer before the reading: information only. Fixed now:
   - they can count only if the owner has said that P7 is judged and which smoothing counts;
   - **item 3 does not count if the longwave table comes in (8 January), whatever it shows;**
@@ -103,8 +109,10 @@ All planet tests that can run are run once on the coarse grid with the tuned mod
 - **D. Ben 1's star stays a blackbody in this round,** named in every table. Searched: SPEC.md P-5, `docs/`, the progress file and its archive. **No ruling chose it knowingly.** It was the only choice when the case was written (`docs/papers/thai.md`: "BT-Settl not available"); a tabulated star became possible on 16 December, the judged run of 19 December kept the blackbody without a word. So it goes to the owner as a correction of the judged case (list of 425).
   - *Sign and size:* our own program on the final state of the judged run, one day with each star [m]: with BT-Settl the air takes up 19.7 instead of 21.8 W/m², the ground 145.5 instead of 143.8; albedo 0.2656 instead of 0.2635, absorbed sunlight 0.46 W/m² less. Line by line the air's share is 3.9 to 4.2 W/m² (23 December).
   - *What it means for the rows* [e]: T_s about 0.7 K colder (1.4 K with the line-by-line number; 0.33 K per W/m², from the split of 23 December). It was 4.8 K too warm, so **that row does not turn on it.** The outgoing longwave would fall by about 0.5 W/m², and it was 0.2 above its limit of 166: **that row could turn.**
+  - *For the owner's list (433):* if it is corrected, the case is judged anew as a whole, and the record says in one line that the correction moves a missed row (longwave 166.2, limit 166) towards met, by about 0.5 W/m² as estimated beforehand. The judged case is not touched before the answer.
 - **E. The error for items 2 and 9: as proposed in section 4.** **"Undecided" is not met and stands with the not met in the count of the gate** until a longer run decides it.
   - *Neighbouring years:* the error is widened by the correlation from one year to the next, found from the ten values themselves, and never made smaller. Ten values find too little of it. Tried on made-up series: the 95 % error really holds 96 % without correlation, 92 % at 0.2, 88 % at 0.4. So it **errs to the lax side** when years are alike: a sign may count a little too early. Unwidened it would be 82 % at 0.4.
+  - *Mended (433), before any number:* **one fixed factor, 1.42, on top of that error,** so that it holds in 95 % at a likeness of 0.4. Made-up series: 400,000 of ten values, x(t) = r x(t−1) + normal noise, seed 433; the exact factor is 1.4162, rounded up; code `tools/planet_error_factor.py`. Held before and after: 95.8 and 99.1 % at 0; 92.3 and 97.8 % at 0.2; 86.9 and 95.1 % at 0.4; 79.0 and 89.5 % at 0.6. For the difference of two runs at 0.4: 90.5 and 97.2 %. Never narrower than before; it touches items 2 and 9 only, and at Earth's rotation only the printed error, because those rows go by the mean.
 - **G. Item 7 at 60° is left out.** The paper ran **0°, 60° and 90°** (Linsenmeier et al. 2015, Tables 1 and 2); 23.5° and 54° are ours. SPEC.md names 0, 23.5, 54 and 90°, the case header adds 60°. So of the paper's three, this round has two, and 60° is the one next to the change of sign. Four or five tilts: the owner's, before the judged runs. Its sign row is not read; a crossing above 54° would be a straight line over 36°, too coarse to trust.
 - **Item 2 at T42: no hours now** (section 5). Its name is the owner's, 5 January; proposed: "met with an older set-up, not judged again".
 - **F. Item 1's constant** (425) and the three questions of 5 January (smoothing that counts, whether P7 is judged, the run of 27 h): the owner's.
@@ -117,3 +125,40 @@ All planet tests that can run are run once on the coarse grid with the tuned mod
 - *Item 1's error:* the last 500 days are read, so the error is that of one piece of 500 days, from the scatter of the seven pieces from day 500 on. "Middle troposphere" is the mean of sigma 0.3 to 0.7 over the two rows beside the equator.
 
 **Steps to the start:** winner pushed → fill `winner.toml.txt`, `open = false` → `planet_cases.py write` → program built, copied to `out/planets_jan/bin/toyclim` → star spectra into `reference/spectra/` → commit → `planet_round.py states`, `freeze` → commit and push → the coordinator's word → `start`.
+
+## 8. The water missing at the start: traced on 31 December (questions 433, 434)
+**The air loses no water. In a fresh start the books, and the ground, get the first step's rain one and a half times.** Nothing is mended; the mend waits until after the tuning and goes to the owner first.
+
+**How it happens.** The time stepping leaps over two steps; only step 1 goes one step, dt. Step 2 leaps 2 dt, again from the state at the start (`crates/toyclim-core/src/primitive/physics_step.rs`: `dtp` line 13, physics on the state before, line 32). Air that starts oversaturated rains out its whole excess X in both. The air loses X once, as it should. But the rain rate, X/dt and then X/(2 dt), is booked times dt each time (`area`, line 71; `budget.precip`): X + X/2. The surface gets the same through `apply_physics` (line 35).
+
+**Item 9 at 3 bar, every step saved [m]:** rain 13.832 mm in step 1 and 6.836 in step 2; missing 0.000 after step 1, **7.004 mm after step 2**, 7.010 after two days.
+- *7.004 against half of step 1's rain, 6.916:* 0.080 mm because step 2 rained less than half as much, 0.008 mm because dew was booked in the same way. Of the 0.080, about 0.067 is water that went to the ground as dew, which over 2 dt takes twice as much [e]; the last 0.013 is not traced.
+- The exact sum is (rain of step 1 − rain of step 2) + (evaporation of step 2 − that of step 1). It gave the missing water within 0.0001 mm in nearly all starts tried; the largest departure was 0.001 mm.
+
+**Heat: not booked twice in any amount that matters.**
+- The energy books of the air count what passes the top and the ground. Condensation happens inside the air and isn't an entry. Rain carries no heat to the ground in the model.
+- *Item 9 at 3 bar [m]:* **the ground's energy books miss 0.00 J/m² in step 2.** Radiation, sensible heat and dew are rates and are booked rightly; their small change between the two steps leaves 1.4 · 10⁴ J/m², **0.0004 W/m² over a first piece of 365 days.** The air's whole gap is 0.4 to 0.9 · 10⁵ J/m² after two days, 0.003 W/m² over that piece. If the heat of the 7 mm had been booked, it would be 1.75 · 10⁷ J/m² or 0.56 W/m², above the limit of 0.5: it is not there.
+- *Snow is the exception* [read in the code, `physics/driver.rs` line 640]: its melting heat is part of the ground's flux, so it is booked like the rain. In the starts of items 5 and 7 the first step's snow is 0.0004 mm [m], so about 70 J/m² too much [e]: nothing.
+
+**Which cases start fresh with land or snow and oversaturated air? None** [m: one start of each of the 62 kinds among the 282 moist cases, four steps]. All with land (Earth, test world) rain at most 0.0004 mm in step 1, so the ground gets at most 0.0002 mm too much. Two test-only cases were not tried (their map is not kept). Not counted: columns, the archive, dry cases.
+
+| fresh start [m] | missing after step 2, mm | half of step 1's rain |
+|---|---|---|
+| **item 9**, 3 bar / 1 bar | 7.003 / 2.110 (T42 7.003 / 2.111) | 6.915 / 2.090 (6.936 / 2.096) |
+| **item 1 slow**, 980 Pa | 1.354 (T42 1.348) | 1.347 (1.346) |
+| **item 2**, rotation 4 / 2 | 0.332 / 0.111 (T42 0.342 / 0.112) | 0.345 / 0.123 (0.353 / 0.119) |
+| item 2, others; item 1 fast | at most 0.003 | at most 0.006 |
+| items 5, 7 (no ice at first; snow already lies after step 2) | 0.0005 | 0.0002 |
+| item 3 Hab 1 | −0.005 | 0.000 |
+| *held:* item 4 | 0.42 to 0.84 | 0.65 to 1.29 |
+| *held:* item 6 | 0.47 to 0.48 | 0.58 to 0.59 |
+
+Earth: fresh start 0.013, restart 0.012, the tuning's start run at most 0.018 mm, wobbling without growth. **The tuning's start is not touched.**
+
+**Proposed for judged runs: the owner's, 5 January; nothing of it is built, and until then the tool gives a judged run no exception.**
+1. The water closure is not asked of the first piece (350 days) of a **fresh start over a slab ocean: no land, no snow and no sea ice at the start.** *To add to 434:* nor after step 2. Items 5 and 7 start without ice, yet snow already lies on the ground in step 2 [m]. The energy closure is asked of it: the heat is not booked twice.
+2. With any land, snow or ice at the start or after step 2, the extra water is below 0.1 mm, **shown by a run.** (Items 5 and 7: 0.0005 mm, shown.)
+3. The missing mm agree with half of step 1's rain **within 0.1 mm**, from a run with every step saved; else there is no exception for that run. (Number chosen after seeing the table; items 1, 2 and 9 keep it, the largest is 0.09.) **Items 4 and 6 would fail it** (0.11 to 0.44 mm off): there step 2 rains more than half of step 1, why is not traced. The exact sum above fits them too; whether it may stand in place of the half is not decided.
+4. A run from a restart needs no exception and gets none.
+
+**For the owner, in two sentences.** *What is exempt:* in tests that start new over open water, the water books of the first 350 days, because the model writes down the very first rain one and a half times. *Why it changes no judged number:* the air itself loses the right amount, open water takes no harm from the extra rain and gets no extra heat, and no result reads these days; over land, snow or ice it would be real extra water, so there it is not exempt.

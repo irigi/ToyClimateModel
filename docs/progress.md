@@ -13369,6 +13369,20 @@ Order after the text (424 d, 431). No run of the round, no verdict, no changed d
 
 **In plain words.** Everything for the planet tests is ready except the values the tuning will give. The tools show the old numbers again when fed with the old runs, so they read rightly. Two of the tests stay in a closed envelope until the owner has said whether they count.
 
+## 2026-12-31 (planet-tests-january, 3) — The 7 mm at the start traced: rain booked one and a half times, no water lost; rules of 433 built (branch `planet-tests-january`)
+
+Orders 433 and 434. No run of the round, no verdict, nothing mended in the model. All of it: [planet-tests-january.md](plans/planet-tests-january.md), section 8.
+- **Cause:** step 2 leaps two steps from the start state and rains the same excess out again; the air loses it once, books and ground get it one and a half times. Item 9 at 3 bar: 7.004 mm in step 2 [measured]; half of step 1's rain is 6.916, the rest is less rain in step 2 (0.080) and dew (0.008).
+- **Heat:** not booked twice. The ground's energy books miss 0.00 J/m²; what is left is 0.0004 W/m² over the first piece [measured].
+- **Earth:** at most 0.018 mm in a fresh start, a restart and the tuning's start run, no growth. The tuning's start is not touched.
+- **Fresh starts with land or snow and oversaturated air: none** among 62 kinds of start (282 moist cases) [measured]; at most 0.0002 mm extra on land. Two test-only cases not tried.
+- **Rules built:** first piece = 350 days; its missing mm in every table; the tool refuses a mean that includes it; energy asked of every piece; no exception at T42, from a restart, or for items 3 and 5.
+- **Error of items 2 and 9:** times 1.42, from 400,000 made-up series, seed 433 (`tools/planet_error_factor.py`): 95.1 % at a likeness of 0.4, before 86.9 %.
+- **Found:** the condition "agrees with half of step 1's rain" holds for items 1, 2 and 9 (within 0.09 mm), not for items 4 and 6 (0.11 to 0.44 mm off). Before judged runs of those two.
+- **Checks:** REGRESS_LINE
+
+**In plain words.** The missing water was never missing. The model writes down the very first rain one and a half times, when a planet starts with air that is too moist. Earth starts with drier air, so the tuning isn't affected. The planet tests don't read the first year, so none of their numbers changes.
+
 ## Open questions for the owner
 
 294. **What is "the strength of the trigger as in the source" inside our convection, and is it still wanted?** (`docs/plans/convection-trigger.md`; entries "2026-12-25 (convection-trigger)".) **Decided 2026-12-25 by the advisor in the owner's place: the repair is NOT built, no form R1 to R3, no rule.** Reason: in the cloudy column the upper layer closes the trigger, and for that layer the source has an on/off too. **Read since (section 7, no switch proposed):** with the trigger off the cloudy column loses 105 W/m² of sunlight, and the convective cloud carries all of it; without that cloud nothing is lost (+9). Two published candidates are listed with their risks: a cover linear in the strength of convection (GA8), a slower boundary layer in convection (Betts & Miller 1993). **Decided 2026-12-25 (advisor in the owner's place): no repair now, neither of the two; "showers and convective cloud" goes to the owner with the tuning decision.** **Size on the globe (section 8, 60 days without the trigger):** convective cloud takes −14 W/m² of sunlight, the other clouds give +14 to +16 back; net −0.9 ± 1.4 and −0.5 ± 0.8 at 15 and 7.5 min, within chance. Convective rain 0.5 → 2.1 mm/day. Showers become hours long but still shorten with the time step.
