@@ -16496,3 +16496,5 @@ Item 1, which rows count (SPEC.md P7 item 1; for the owner's question of 5 Janua
 **31 Dec, 11:16, question 446 DECIDED by the owner (through the advisor): b, with the advisor's conditions.** Lower limit of row 9 = the smaller of today's middle and the middle expected from the change actually tried, less the same allowance, never below 25.5 %; the expected middle comes from the committed script on the baseline and is written down before any trial is read; the upper side is unchanged. Still open: the owner's word on the steeper coasts of the new `--fine`; the pull request is held.
 
 **31 Dec, 11:20, land-height baseline: `--history 500` is added to its call** (coordinator; output only). Without it the worlds' start isn't saved and the expected middle of 446 b can't be computed. Proof first on a known seed: same world byte for byte with and without it.
+
+**31 Dec, 11:20, the owner's yes to the new `--fine` stands** (through the advisor), given after hearing of the steeper coasts and the smaller shallow sea. Both numbers go into the recorded misses; the pull request need not be held for it.
