@@ -12,6 +12,10 @@
 //! before the loop; sums run serially in pixel order. The result therefore does not depend on the
 //! thread count.
 
+pub mod areas;
+#[cfg(test)]
+mod areas_tests;
+pub mod centres;
 pub mod coasts;
 #[cfg(test)]
 mod coasts_tests;
@@ -26,6 +30,7 @@ pub mod means;
 pub mod raster;
 #[cfg(test)]
 mod raster_tests;
+pub mod totals;
 
 use crate::grid::Icosphere;
 use crate::plates::{PlateMoment, Plates};
@@ -231,6 +236,9 @@ pub fn remap_world(
     let path = dir.join(&name);
     let text = std::fs::read_to_string(&path).map_err(|e| format!("{}: {e}", path.display()))?;
     let m = Moment::from_csv(&text)?;
+    if s.centres.is_some() && m.level == 0 {
+        return Err("the form from the cell centres needs a level of 1 or more".into());
+    }
     let seed = std::fs::read_to_string(dir.join("world.json"))
         .ok()
         .and_then(|t| serde_json::from_str::<serde_json::Value>(&t).ok())
@@ -244,6 +252,16 @@ pub fn remap_world(
             .map_err(|e| e.to_string())
     };
     let t0 = std::time::Instant::now();
+    let mut s = s;
+    if let Some(c) = &mut s.centres {
+        if coast.on {
+            return Err(
+                "the coasts step works on the raster that keeps the cell means, not on --centres"
+                    .into(),
+            );
+        }
+        c.seed = seed;
+    }
     let mut r = raster::rasterise(&m, fine, s, threads);
     let wall_a = t0.elapsed().as_secs_f64();
     write("raster.npy", &r.z)?;
@@ -259,6 +277,23 @@ pub fn remap_world(
         "a_raster": {"what": "raster (Tobler 1979), means of the icosphere cells kept, bounded",
                      "wall_s": wall_a, "report": r.report},
     });
+    if let Some(c) = &r.centres {
+        json["a_raster"]["what"] =
+            "round three (questions 413 to 416; not passed): values at the cell centres, shifted, noise on the distances; the world's totals held, no means put back".into();
+        json["a_raster"]["centres"] = serde_json::to_value(c).map_err(|e| e.to_string())?;
+        json["a_raster"]["totals"] = serde_json::to_value(r.totals).map_err(|e| e.to_string())?;
+        if let Some(t) = r.totals.and_then(|t| t.warning()) {
+            json["a_raster"]["warning"] = t.into();
+        }
+        // the base before the totals, and the crust type
+        write("base.npy", &r.free)?;
+        let c: Vec<f64> = (r.continental.iter())
+            .map(|&v| f64::from(u8::from(v)))
+            .collect();
+        write("continental.npy", &c)?;
+        let k: Vec<f64> = r.shifted_cell.iter().map(|&c| c as f64).collect();
+        write("shifted_cell.npy", &k)?;
+    }
     if coast.on {
         let t = std::time::Instant::now();
         let rep = coasts::shift_coasts(&m, &mut r, coast, seed, threads);
@@ -273,7 +308,8 @@ pub fn remap_world(
             "seed": seed, "wall_s": t.elapsed().as_secs_f64(), "report": rep,
             "files": {"coast.npy": "m, the raster after the step", "continental.npy": "1 continental crust"}});
     }
-    // what steps b and c keep: the cell means of the relief the coasts step left (the history's without it)
+    // what steps b and c keep: the cell means of the relief the coasts step left (the history's without it);
+    // with the base from the cell centres the means of its areas instead (`Regions::held`)
     let held = Moment {
         elevation: if coast.on {
             means::Regions::new(&r, m.elevation.len()).means(&r.z)
@@ -288,15 +324,25 @@ pub fn remap_world(
             seed,
             beta_land: detail::BETA_LAND,
             beta_sea: detail::BETA_SEA,
-            amplitude: detail::earth_amplitude(),
+            amplitude: match &s.centres {
+                Some(c) => detail::earth_amplitude().times(c.texture),
+                None => detail::earth_amplitude(),
+            },
+            first: if s.centres.is_some() { 1.0 } else { 2.0 },
         };
-        let (z, rep) = detail::add_detail(&held, &r, &ds, threads);
+        let (mut z, rep) = detail::add_detail(&held, &r, &ds, threads);
+        // the world's totals again after the step. The erosion holds the means this leaves, not the base's: it moves
+        // land only, and a sliver of land would have to make up for the sea of its whole area
+        let totals = r.totals.map(|t| t.wanted);
+        let b_volumes = totals.map(|t| t.hold(&mut z, fine));
+        let b_means_moved = r.areas.as_mut().map(|a| a.take(&z, fine));
         write("detail.npy", &z)?;
         let wall_b = t1.elapsed().as_secs_f64();
         if steps == Steps::Abc {
             let t2 = std::time::Instant::now();
-            let reg = means::Regions::new(&r, m.elevation.len());
-            let e = erosion::erode(&z, fine, &reg, &held.elevation, erosion, None);
+            let (reg, target) = means::Regions::held(&r, &held);
+            let mut e = erosion::erode(&z, fine, &reg, target, erosion, None);
+            let c_volumes = totals.map(|t| t.hold_eroded(&mut e, fine, erosion.radius));
             write("relief.npy", &e.z)?;
             let km2: Vec<f64> = e.drainage.area.iter().map(|a| a * 1e-6).collect();
             write("area.npy", &km2)?;
@@ -328,6 +374,10 @@ pub fn remap_world(
                 "wall_s": t2.elapsed().as_secs_f64(), "report": e.report,
                 "files": {"relief.npy": "m", "area.npy": "drainage area km2", "lakes.npy": "lake depth m",
                           "basin.npy": "outlet pixel index", "flowlen.npy": "longest flow path upstream km", "ocean.npy": "1 ocean", "rslope.npy": "slope to receiver m/m", "mouth.npy": "1 at a land pixel draining into an outlet"}});
+            if let Some(v) = c_volumes {
+                json["c_erosion"]["volumes"] =
+                    serde_json::to_value(v).map_err(|e| e.to_string())?;
+            }
         }
         // the relief inside the cells that step b made, in the table's form (compare Earth's)
         let amp = earth::measure_amplitude(&z, &r, 500.0);
@@ -338,6 +388,11 @@ pub fn remap_world(
             "seed": seed, "wall_s": wall_b, "report": rep,
             "rms_inside_cells": {"columns": ["raster_m", "rms_m", "area_share"],
                 "continental": rows(&amp.continental), "oceanic": rows(&amp.oceanic)}});
+        if let Some(v) = b_volumes {
+            json["b_detail"]["volumes"] = serde_json::to_value(v).map_err(|e| e.to_string())?;
+            // the largest change of an area's mean by these factors [m]
+            json["b_detail"]["area_means_moved_max"] = b_means_moved.into();
+        }
     }
     std::fs::write(
         out.join("remap.json"),

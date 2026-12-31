@@ -1,0 +1,220 @@
+//! Tests of the areas (`areas.rs`) and of steps b and c on them.
+
+use super::centres::CentreSettings;
+use super::detail::{add_detail, earth_amplitude, DetailSettings};
+use super::erosion::{erode, ErosionSettings};
+use super::means::Regions;
+use super::raster::{rasterise, Raster, RasterSettings};
+use super::{FineGrid, Moment};
+use crate::grid::{Icosphere, Rng};
+
+const FINE: FineGrid = FineGrid { nlat: 180 };
+
+/// Land and sea with rough heights, a high range and a one-cell island.
+fn moment() -> Moment {
+    let g = Icosphere::new(3);
+    let mut rng = Rng::new(3);
+    let land: Vec<bool> = g.pos.iter().map(|p| p[0] + 0.3 * p[1] > 0.2).collect();
+    let mut elevation: Vec<f64> = land
+        .iter()
+        .map(|&l| {
+            let r = rng.uniform();
+            if l {
+                300.0 + 4000.0 * r.powi(4)
+            } else {
+                -5000.0 + 1500.0 * r
+            }
+        })
+        .collect();
+    let far = land.iter().position(|&l| !l).unwrap();
+    elevation[far] = 800.0;
+    Moment {
+        level: 3,
+        elevation,
+        continental: land,
+        thickness: vec![3e4; g.len()],
+        age: vec![100.0; g.len()],
+        belt_since: vec![f64::NAN; g.len()],
+    }
+}
+
+fn base(m: &Moment, threads: usize) -> Raster {
+    let s = RasterSettings {
+        centres: Some(CentreSettings::default()),
+        ..Default::default()
+    };
+    rasterise(m, FINE, s, threads)
+}
+
+fn worst(reg: &Regions, z: &[f64], target: &[f64]) -> f64 {
+    (reg.means(z).iter().zip(target))
+        .map(|(a, b)| (a - b).abs())
+        .fold(0.0, f64::max)
+}
+
+/// Land and water volume and the continental area of a map on the unit sphere.
+fn sums(z: &[f64], cont: &[bool]) -> [f64; 3] {
+    let mut s = [0.0; 3];
+    for (w, v) in z.iter().enumerate() {
+        let a = FINE.row_area(w / FINE.nlon());
+        s[0] += a * v.max(0.0);
+        s[1] += a * (-v).max(0.0);
+        s[2] += if cont[w] { a } else { 0.0 };
+    }
+    s
+}
+
+/// The sums over the pixels with the values of their nearest cells.
+fn wanted(m: &Moment, r: &Raster) -> [f64; 3] {
+    let z: Vec<f64> = r.cell.iter().map(|&c| m.elevation[c as usize]).collect();
+    let c: Vec<bool> = (r.cell.iter())
+        .map(|&c| m.continental[c as usize])
+        .collect();
+    sums(&z, &c)
+}
+
+fn near(a: f64, b: f64, by: f64) -> bool {
+    (a / b - 1.0).abs() < by
+}
+
+/// The base has the world's volumes, sum of heights and continental area (to one pixel); nothing but one factor on land
+/// and one at sea was applied; the areas hold the base's own means.
+#[test]
+fn totals_are_exact() {
+    let m = moment();
+    let r = base(&m, 2);
+    let (t, want) = (r.totals.unwrap(), wanted(&m, &r));
+    let have = sums(&r.z, &r.continental);
+    assert!(near(have[0], want[0], 1e-10) && near(have[1], want[1], 1e-10));
+    assert!((have[0] - have[1] - want[0] + want[1]).abs() < 1e-7);
+    assert!((have[2] - want[2]).abs() <= FINE.row_area(FINE.nlat / 2));
+    assert!(t.level > 0.1 && t.level < 0.9, "{t:?}");
+    for (z, f) in r.z.iter().zip(&r.free) {
+        let by = if *f > 0.0 {
+            t.volumes.land_factor
+        } else {
+            t.volumes.water_factor
+        };
+        assert_eq!(*z, f * by);
+    }
+    assert!(near(t.exact_cells.water, want[1], 0.02));
+    let (reg, target) = Regions::held(&r, &m);
+    assert_eq!(reg.len(), 162);
+    assert!(worst(&reg, &r.z, target) < 1e-9);
+}
+
+/// The texture and the erosion keep the means of the areas; the threads do not matter; after the erosion the totals are
+/// exact again, and lakes and slopes fit the new heights.
+#[test]
+fn texture_and_erosion_keep_the_areas() {
+    let m = moment();
+    let mut r = base(&m, 1);
+    let s = DetailSettings {
+        seed: 7,
+        beta_land: 3.26,
+        beta_sea: 3.17,
+        amplitude: earth_amplitude().times([0.5, 2.0]),
+        first: 1.0,
+    };
+    let (mut z, _) = add_detail(&m, &r, &s, 1);
+    let (reg, target) = Regions::held(&r, &m);
+    assert!(worst(&reg, &z, target) < 1e-6);
+    assert!(z == add_detail(&m, &base(&m, 8), &s, 8).0);
+    // as `remap_world` runs them: the totals after the texture, then the erosion with the means that leaves
+    let mean = reg.global_mean(&r.z);
+    r.totals.unwrap().wanted.hold(&mut z, FINE);
+    let moved = r.areas.as_mut().unwrap().take(&z, FINE);
+    assert!(moved > 0.0 && moved < 100.0, "{moved}");
+    let (reg, target) = Regions::held(&r, &m);
+    let es = ErosionSettings::default();
+    let mut e = erode(&z, FINE, &reg, target, &es, None);
+    assert!(worst(&reg, &e.z, target) < 1.0);
+    assert!(
+        (reg.global_mean(&e.z) - mean).abs() < 1e-3 && (reg.global_mean(&z) - mean).abs() < 1e-7
+    );
+
+    let (before, lakes, slope) = (e.z.clone(), e.lakes.clone(), e.slope.clone());
+    let v = r
+        .totals
+        .unwrap()
+        .wanted
+        .hold_eroded(&mut e, FINE, es.radius);
+    let (have, want) = (sums(&e.z, &r.continental), wanted(&m, &r));
+    assert!(near(have[0], want[0], 1e-10) && near(have[1], want[1], 1e-10));
+    let mut seen = 0;
+    for w in 0..e.z.len() {
+        assert_eq!(e.z[w] > 0.0, before[w] > 0.0);
+        assert_eq!(e.lakes[w] > 0.0, lakes[w] > 0.0);
+        if before[w] > 0.0 {
+            seen += usize::from(lakes[w] > 0.0);
+            assert!((e.lakes[w] - v.land_factor * lakes[w]).abs() < 1e-9);
+        }
+        // a slope from land to land or to the sea's level goes with the land's factor
+        let down = e.drainage.receiver[w] as usize;
+        if before[w] > 0.0 && (e.ocean[down] || before[down] > 0.0) {
+            assert!((e.slope[w] - v.land_factor * slope[w]).abs() < 1e-12);
+        }
+    }
+    assert!(seen > 0);
+}
+
+#[test]
+fn factors_scale_the_table() {
+    let (a, b) = (earth_amplitude(), earth_amplitude().times([0.5, 2.0]));
+    assert_eq!(b.at(300.0, true), 0.5 * a.at(300.0, true));
+    assert_eq!(b.at(-4000.0, false), 2.0 * a.at(-4000.0, false));
+}
+
+/// One high island in a deep sea: the blend leaves little of it, the factor is large and that is said; with no land left
+/// the missed volume is said. A usual world has no warning.
+#[test]
+fn little_land_is_reported() {
+    assert_eq!(base(&moment(), 2).totals.unwrap().warning(), None);
+    let mut m = moment();
+    let island = |m: &mut Moment, high: f64| {
+        for (k, z) in m.elevation.iter_mut().enumerate() {
+            *z = if k == 200 { high } else { -5000.0 };
+        }
+    };
+    island(&mut m, 1000.0);
+    let w = base(&m, 2).totals.unwrap();
+    assert!(w.volumes.land_factor > 1.5, "{w:?}");
+    assert!(w.warning().unwrap().contains("multiplied"));
+    island(&mut m, 1e-3);
+    let w = base(&m, 2).totals.unwrap();
+    assert!(w.volumes.land_error > 0.5, "{w:?}");
+    assert!(w.warning().unwrap().contains("could not be held"));
+}
+
+/// A history of twelve cells has no coarser areas: an error, not a panic.
+#[test]
+fn level_zero_is_refused() {
+    let dir = std::env::temp_dir().join(format!("toyclim_level0_{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let m = Moment {
+        level: 0,
+        elevation: vec![-4000.0; 12],
+        continental: vec![false; 12],
+        thickness: vec![7e3; 12],
+        age: vec![50.0; 12],
+        belt_since: vec![f64::NAN; 12],
+    };
+    std::fs::write(dir.join("moment.csv"), m.to_csv()).unwrap();
+    let s = RasterSettings {
+        centres: Some(CentreSettings::default()),
+        ..Default::default()
+    };
+    let e = super::remap_world(
+        &dir,
+        None,
+        FineGrid { nlat: 60 },
+        s,
+        super::Steps::A,
+        &Default::default(),
+        &ErosionSettings::default(),
+        1,
+    );
+    assert!(e.unwrap_err().contains("level"));
+    assert!(!dir.join("relief").exists());
+    std::fs::remove_dir_all(&dir).ok();
+}

@@ -33,6 +33,13 @@ pub struct Amplitude {
 }
 
 impl Amplitude {
+    /// All values times a factor for continental and one for oceanic crust.
+    pub fn times(mut self, [land, sea]: [f64; 2]) -> Self {
+        self.continental.iter_mut().for_each(|x| x.1 *= land);
+        self.oceanic.iter_mut().for_each(|x| x.1 *= sea);
+        self
+    }
+
     pub fn at(&self, z: f64, continental: bool) -> f64 {
         let t = if continental {
             &self.continental
@@ -114,6 +121,8 @@ pub struct DetailSettings {
     pub beta_land: f64,
     pub beta_sea: f64,
     pub amplitude: Amplitude,
+    /// Lattice of the first octave in the cells' largest spacings: 2 where the cells' means are held.
+    pub first: f64,
 }
 
 /// What step b did.
@@ -206,7 +215,7 @@ pub fn add_detail(
     // octaves: lattice spacing from twice the cells' largest spacing down to one pixel (gradient noise
     // of lattice spacing L has its power at wavelengths of about L to 2L, so the shortest wavelength of
     // the grid, two pixels, needs a lattice of one pixel)
-    let first = 2.0 * g.max_edge();
+    let first = s.first * g.max_edge();
     let last_allowed = r.grid.step();
     let mut spacing = vec![first];
     while spacing[spacing.len() - 1] / 2.0 >= last_allowed {
@@ -265,8 +274,8 @@ pub fn add_detail(
         .collect();
     // the noise is normalised in the statistic of the amplitude table: relief inside the cells. Its
     // own region means are removed first (smoothly), then its RMS is brought to 1.
-    let reg = Regions::new(r, g.len());
-    let zero = vec![0.0; g.len()];
+    let (reg, target) = Regions::held(r, m);
+    let zero = vec![0.0; reg.len()];
     let noise_keep = reg.keep_means(&mut noise, &zero, None);
     let sq: Vec<f64> = noise.iter().map(|v| v * v).collect();
     let noise_rms = reg.global_mean(&sq).sqrt();
@@ -274,7 +283,7 @@ pub fn add_detail(
     for (w, v) in z.iter_mut().enumerate() {
         *v += s.amplitude.at(r.z[w], r.continental[w]) * noise[w] / noise_rms;
     }
-    let keep = reg.keep_means(&mut z, &m.elevation, None);
+    let keep = reg.keep_means(&mut z, target, None);
     (
         z,
         DetailReport {

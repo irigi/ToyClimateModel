@@ -235,7 +235,7 @@ pub(crate) struct CoastFields {
 
 /// The level ℓ of `x` (per pixel) so that the continental area, `fixed` pixels keeping `fixed_cont`,
 /// equals `target` (serial, ranks with ties by index; to within one pixel).
-fn choose_level(
+pub(super) fn choose_level(
     x: &[f64],
     fixed: &[bool],
     fixed_cont: &[bool],

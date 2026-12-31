@@ -91,6 +91,7 @@ fn sweeps_converge() {
             RasterSettings {
                 iterations: n,
                 bound: None,
+                ..Default::default()
             },
             2,
         )

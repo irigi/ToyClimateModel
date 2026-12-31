@@ -202,8 +202,8 @@ pub struct GenerateRequest {
     pub snapshots_myr: Vec<f64>,
     /// Keep the history's moments every so many Myr in `history/` ([`crate::history`], SPEC.md G5).
     pub history_myr: Option<f64>,
-    /// Put the fine relief of the last moment, on so many rows, in place of the heightmap ([`crate::fine`]).
-    pub fine: Option<usize>,
+    /// Put the fine relief of the last moment in place of the heightmap ([`crate::fine`]).
+    pub fine: Option<crate::fine::Fine>,
 }
 
 /// Run the history, write its last moment through the import path ([`import_world`], format
@@ -328,8 +328,8 @@ pub fn generate_world(
     if let Some(r) = recorder {
         r.finish(&h, req.seed).write(&files.dir)?;
     }
-    if let Some(nlat) = req.fine {
-        crate::fine::refine_world(&files, &mut report, nlat, req.threads)?;
+    if let Some(fine) = req.fine {
+        crate::fine::refine_world(&files, &mut report, fine, req.threads)?;
     }
     Ok((files, report))
 }

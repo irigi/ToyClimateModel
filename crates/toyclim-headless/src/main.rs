@@ -239,10 +239,21 @@ enum WorldCmd {
         /// plate-history mode (2.5 is one plate cell of the fastest plate; 66 MB for 500 Myr).
         #[arg(long, value_name = "MYR")]
         history: Option<f64>,
-        /// Fine relief as the world's heightmap: 0.25° with detail and erosion (as `world remap`), in place of
-        /// the map of the history's 235 km cells, which stays as heightmap_cells.npy (about 40 s more).
+        /// Fine relief as the world's heightmap: 0.25° with detail and erosion (as `world remap --centres`), in
+        /// place of the map of the history's 235 km cells, which stays as heightmap_cells.npy (about 40 s more).
+        /// Known to be wrong: on two of three test worlds the highest land is 400 to 580 m too low, and plateaus are
+        /// raised by 6 to 7 % so that the volume of the land stays exact. Some lakes and islands of one cell are lost.
         #[arg(long)]
         fine: bool,
+        /// How --fine is made: "centres" (the plate cells' outlines do not show), or "cells", the form used until
+        /// 2026-12-30, to make a world of that time again.
+        #[arg(
+            long,
+            value_name = "FORM",
+            requires = "fine",
+            default_value = "centres"
+        )]
+        fine_form: toyclim_terrain::fine::Form,
     },
     /// Remap a saved moment to fine relief (G2). Built: step a, the raster that keeps the area
     /// mean of every icosphere cell; writes <world>/relief/raster.npy and raster.json.
@@ -299,6 +310,12 @@ enum WorldCmd {
         /// factors (default: the global factors).
         #[arg(long)]
         coast_hold_width: Option<f64>,
+        /// The form `world generate --fine` uses (questions 413 to 416, round three; not passed), off by default here: the cell values at the cell centres, looked up at shifted
+        /// positions with noise on the distances, in place of the raster that keeps every cell's mean; only the
+        /// world's totals are held. Optional, for the fit on Earth: factors on the texture's amplitude,
+        /// continental and oceanic crust ("1,1").
+        #[arg(long, value_name = "TEXTURE", num_args = 0..=1, default_missing_value = "")]
+        centres: Option<String>,
         /// Diagnostic: do not restore the cell means during step c.
         #[arg(long)]
         no_restore_means: bool,
@@ -484,12 +501,13 @@ fn main() -> Result<()> {
                     coast_amplitude,
                     coast_sigma,
                     coast_hold_width,
+                    centres,
                     threads,
                 },
         } => {
             use toyclim_terrain::relief::{
-                coasts::CoastSettings, erosion::ErosionSettings, raster::RasterSettings,
-                remap_world, FineGrid, Steps,
+                centres::CentreSettings, coasts::CoastSettings, erosion::ErosionSettings,
+                raster::RasterSettings, remap_world, FineGrid, Steps,
             };
             let mut cs = CoastSettings {
                 on: coasts,
@@ -536,6 +554,10 @@ fn main() -> Result<()> {
                 anyhow::ensure!(v.len() == 2, "--keep-basin lat,lon");
                 es.keep_basins.push([v[0], v[1]]);
             }
+            let centres = centres
+                .map(|t| t.parse::<CentreSettings>())
+                .transpose()
+                .map_err(|e| anyhow::anyhow!("--centres: {e}"))?;
             let r = remap_world(
                 &world,
                 moment.as_deref(),
@@ -543,6 +565,7 @@ fn main() -> Result<()> {
                 RasterSettings {
                     iterations,
                     bound: (!free).then_some(bound),
+                    centres,
                 },
                 steps,
                 &cs,
@@ -770,6 +793,7 @@ fn main() -> Result<()> {
                     snapshots,
                     history,
                     fine,
+                    fine_form,
                 },
         } => {
             use toyclim_terrain::{generate::GenerateSettings, world};
@@ -794,7 +818,10 @@ fn main() -> Result<()> {
                 threads,
                 snapshots_myr: snapshots,
                 history_myr: history,
-                fine: fine.then_some(toyclim_terrain::fine::NLAT),
+                fine: fine.then_some(toyclim_terrain::fine::Fine {
+                    nlat: toyclim_terrain::fine::NLAT,
+                    form: fine_form,
+                }),
             };
             let (w, r) = world::generate_world(&req).map_err(anyhow::Error::msg)?;
             eprintln!(
