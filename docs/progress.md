@@ -1937,6 +1937,8 @@ Named late by the worker: earlier T42 years with 2.4 h and 15 min had already re
 > 
 > Viewer: the plate-history view (G5) will show fourteen plates; nothing to do, but tell the owner when they look.
 
+**31 Dec, #209 is merged** (932509c, main's check passed). Correction to its record: the coordinator's word for the baseline is noted there as "18:25"; that was the coordinator's wrong clock time. By the machine's clock it reached the worker at about 18:15, before the start at 18:18.
+
 ## 2026-12-30 (coast-specks) — P10 G2: coast specks and frayed teeth: count, cause, form and limits written; nothing built (branch `coast-specks`, on `world-tiles`)
 
 **In plain words:** we now have a count for small islands, ponds and frayed teeth along coasts, the same for Earth and for our worlds. Our coasts have 1.4 to 3.3 times too many. The cause is the fine bumpiness added everywhere: near sea level it is about three times stronger than on Earth, so it pushes land under water and sea floor above it. The plan is to use Earth's own measured strength there.
