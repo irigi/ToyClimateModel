@@ -14687,6 +14687,8 @@ What each letter means, as it was put to the owner:
 >
 > The three deciding rows untouched: noted, and that is what matters most.
 
+**31 Dec, 439 built in** (`coast-specks` 9cfb2ed, worker's report): the four guards together break by chance in 4.9 to 5.6 % of cases on the nine known worlds. Price: they see a worsening in 80 % of cases only from 1.5 km (highest 1 %), 43 points (its share at the sea), 3.7 points (crust), 3.3 points (land's share down). Same-seed worlds are not alike enough at 500 Myr for pairs (0.11 for continental area). **Question 440 (advice, then the owner):** guards on forty worlds 411 to 450, deciding rows on the ten as written; allowance about half (estimated), machine about 50 min before and 75 min after. Baseline not started.
+
 ## 2026-12-24 (vegetation-tuning-reading) — Vegetation, land evaporation and the tuning: plants have no resistance in plan or code; vegetation makes the land evaporate more (question 290; branch `vegetation-tuning-reading`)
 
 A reading: code, records, saved output, papers. Nothing built or run; steps 8–10 stay paused. All of it: `docs/plans/vegetation-tuning-reading.md`; tool `tools/vegetation_evaporation.py`.
