@@ -13201,6 +13201,17 @@ Paper: Shields et al. (2013), Fig. 8, p. 51, read from the drawing (about 1 K, 1
 
 **In plain words.** We checked whether our planet at the red star is too warm because our model handles light and heat rays wrongly. It is not: against a much finer program the error is only a tenth of what would be needed, and it is the same at the Sun. Two errors of about three watts each cancel almost completely. So the cause lies elsewhere: in the clouds our model makes, in the winds, or in the study itself. There is a hint for the last: the older radiation program behind the study is known to be too cold at red stars.
 
+## 2027-01-01 (planet-item-rules, 5) — Hab 1's columns through RRTMG: stopped, its tables do not reach the night half's cold air
+
+**Information; no flux computed, no run, no verdict.** Everything: `docs/plans/hab1-columns.md`.
+
+- **Coldest air 152 K.** On the night half 38 % of the air, 22 % of the vapour and the lowest layer everywhere lie below RRTMG's absorption table (day half 23 %, 4 %, 44 % of the area). The order's stop condition is met; the same was found for Ben 1 on 23 Dec.
+- **So the −0.2 W/m² for Hab 1 in `red-star-warmth.md` must not be used to clear the longwave on the night half.**
+- **Item 5's red star planet, checked afterwards:** 8 % of its air, none of its vapour; probably little effect on its +1.7 W/m² [estimate]. Its control, the Sun's planet in year 1, 29 % and 3 %.
+- **Proposed, not begun:** heat with the line-by-line code of Ben 1 (tables 150 to 325 K), limits drafted in the plan.
+
+**In plain words.** The comparison program has no data for air as cold as on this planet's night side, so we did not use it there. A slower exact one can do it, if ordered.
+
 ## 2026-12-29 (planet-item-rules, 4) — The paper's red star planet beside ours at equal temperature: the open 18 W/m² sit in air and clouds, not in the ice
 
 **Reading and saved files only; no run, no verdict, no criterion touched, nothing here is a reference value.** Everything with pages: `docs/plans/red-star-warmth.md`, last part. Tool `tools/red_star_clouds.py` (reads no wind).

@@ -77,7 +77,7 @@ Where our extra warmth sits (ground's emission temperature, K): clear greenhouse
    - *Item 5:* in 24 columns of our own Earth, the nearest thing to this planet (289 K, 30 kg/m²), our clear-sky outgoing longwave is **6.0 W/m² too small** on average, and 3.8 in moist adiabats. This is known, not new. The earlier column estimate for a whole Earth with a better longwave was +3.8.
    - *So:* 4 to 6 of the about 20 W/m² needed, **about a quarter** [estimate].
 
-*Where the −6.0 and −0.2 come from:* `out/lowco2/means.txt` of branch `lw-low-co2`; mean error at 0 ppm plus the difference of the two changes from 0 to 348 ppm (Earth 3.0 − 33.1 + 24.1; Hab 1 8.1 − 25.9 + 17.6). They fit the rms there, 6.3 and 2.1. The columns are at 348 ppm, not 400, and one per latitude, not weighted by area.
+*Where the −6.0 and −0.2 come from:* `out/lowco2/means.txt` of branch `lw-low-co2`; mean error at 0 ppm plus the difference of the two changes from 0 to 348 ppm (Earth 3.0 − 33.1 + 24.1; Hab 1 8.1 − 25.9 + 17.6). They fit the rms there, 6.3 and 2.1. The columns are at 348 ppm, not 400, and one per latitude, not weighted by area. **Added 1 Jan 2027:** RRTMG's tables do not reach the cold air of Hab 1's night half (`hab1-columns.md`); the −0.2 does not clear the longwave there.
 
 **What stays open:** about 14 W/m². The paper's model has errors of its own, which we cannot see. **Three explanations read: stop, as ordered.**
 
@@ -166,7 +166,7 @@ Beside it, last year, top (sum): RRTMG without CH₄ +3.1 (Sun +3.2); with CH₄
 
 All of it cools, and the part in light only at a red star. The authors say it too: CAM3 has the smallest absorption of light and the weakest greenhouse of the seven (pp. 7, 8). Shields et al. used CAM4 (p. 11); its radiation is CAM3's by a reply on NCAR's user forum (https://bb.cgd.ucar.edu/cesm/threads/radiation-parameterization-in-cam-3-and-cam4.1467), read there: "The radiative scheme is basically the same in CAM3 and CAM4", from the atmosphere group's liaison, 15 March 2011; the CAM4 description itself was not read. **If that holds, a good part of the open 18 may be the paper's model being too cold at red stars** [guess in size: clear air only, a brighter ground than water, clouds would weaken it]. It is no proof that our planet is right.
 
-*Limits:* one moment of the year (equinox, 0 h); within a band the light keeps the Sun's shape; RRTMG is a reference, not the truth; the push is counted with all else held.
+*Limits:* (added 1 Jan 2027) 8 % of the air of the red star's planet and 29 % of the Sun's in year 1 are colder than RRTMG's absorption table, not checked at the time; one moment of the year (equinox, 0 h); within a band the light keeps the Sun's shape; RRTMG is a reference, not the truth; the push is counted with all else held.
 
 *Figure `docs/figures/red_star_columns.png`:* left, at the top: red star (dots) and Sun (diamonds) lie almost on each other in every row; clear-sky heat to the right (+3), clouds and heat to the left (−3 and −2), the sums at +1.7 and +1.4. Right, at the ground: clouds send down 2 to 3 W/m² too little heat in both, the sums are −2.3 and −4.4.
 
