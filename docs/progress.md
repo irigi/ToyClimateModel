@@ -14662,6 +14662,18 @@ What each letter means, as it was put to the owner:
 
 **31 Dec 04:35, pass rule for the land's height written (owner's condition of 30 Dec), text only** (`coast-specks` 6063d80, `docs/plans/p10-land-height-rule.md`, read by me to the rows). Today, middle of nine worlds, against Earth: land below 500 m 8.8 % (54.9), above 1000 m 61.7 % (25.1), T42 below 500 m 22.2 % (52.4), highest 1 % from 4815 m (3261), of it at the sea 50 % by area (3.7). Decides, middle of ten unseen worlds 411 to 420: >= 46 % at 250 and 500 Myr, <= 28 %, >= 42 %; three guards; the rest printed. At most 41.5 % expected if both causes were taken away completely: row 1 probably missed, limit stays. Machine: 7 min for a trial, 19 min for the ten worlds, about an hour in all before a verdict. Sea floor to aim at 3.04 km2/a, not 3.41. **With the owner now: yes or no to the deciding rows.** Question 438 (advice): highest 1 % as guard only; a guard on the land's share of the globe is missing. No plate rule is touched before the owner's yes and while the tuning needs the machine.
 
+**Question 438: advice of the advisor, 31 Dec (verbatim); the owner decides on the rule:**
+> Read: your message and the owner's page and section 1 of docs/plans/p10-land-height-rule.md.
+>
+> My advice to the owner: YES to the three deciding numbers and their limits. The limits come from Earth's own spread (Africa), are fixed before anything is built, and stand although the text itself expects row 1 to be missed (41.5 at best against 46). That is the right way round.
+>
+> 1. Highest 1 % as a guard, not deciding: agreed. Neither agreed change aims at it; a deciding row with no cure aimed at it would only be a known miss.
+> 2. The missing guard: agreed, add it. Land's share of the globe, limits from Earth by the same method (sea -120 to +220 m), measured before the freeze. Without it the low land could be had by drowning it.
+> 3. One thing of mine, on the three "must not get worse" numbers. As I read them (5060 m, 59 %, 34.2 %) they come from the old seeds, but the verdict is the middle of ten unseen worlds. A limit taken from other worlds' extremes is loose for a middle (today's middle of nine is 4815 m and 50 %). Proposal: run today's rules once on 411-420 BEFORE any plate rule is touched and take the guards from there, the middle of the same ten worlds, with an allowance named now (for example Earth-continent spread or the scatter between worlds, your choice, but a number). Seven minutes of machine. Then "not worse than today" means what it says. If the numbers already are from 411-420, tell me and this point falls.
+> 4. Print beside each middle the worst of the ten worlds. A middle hides one bad world; no limit on it, only printed.
+>
+> For the owner I will say: three deciding numbers, yes; one guard added (land's share); guards measured on the same ten worlds; probably not a full pass and the limit does not move; sediment is a separate third change that needs their own yes and is not asked today.
+
 ## 2026-12-24 (vegetation-tuning-reading) — Vegetation, land evaporation and the tuning: plants have no resistance in plan or code; vegetation makes the land evaporate more (question 290; branch `vegetation-tuning-reading`)
 
 A reading: code, records, saved output, papers. Nothing built or run; steps 8–10 stay paused. All of it: `docs/plans/vegetation-tuning-reading.md`; tool `tools/vegetation_evaporation.py`.
