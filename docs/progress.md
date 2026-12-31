@@ -2049,3 +2049,12 @@ Even if both agreed changes worked perfectly, the first number would probably be
 | redraws of the columns with any row broken | 6.4 | 82.0 | 15 % |
 
 The carried vapour above 7.3 hPa is not the cause; what remains is the adding of the gases itself. Better than before: every row at low CO2 is within its limits now, also the three that stage B missed (outgoing heat at 348 ppm, `adiabat` rms 9.27 -> 2.68 W/m2). The vapour law above 7.3 hPa is not shown by this. Consequences fixed on 30 December: the table is out, today's formula stays, no second tuning; the unseen columns stay sealed; C2 isn't started. Branch and raw numbers are kept, local only. **Question 449 (to the advisor):** what follows for the calendar and the record.
+
+**Question 449: answer of the advisor, 31 Dec (verbatim):**
+> The verdict stands as read: one reading, stop reached, the line is ended. Two of the four misses are narrow (1.55 against 1.51, 2.31 against 2.08); that changes nothing and nobody argues with it. No second reading, no repair of this form.
+> 
+> 1. YES. Branch stays local with its raw numbers; into main a page in words only, no table, no strengths. In that page please: what held (all low-CO2 rows, the three rows stage B missed), what failed and by how much, the cause as far as known (the adding of the gases), the 7.3 hPa range, the slope fault and its mend, and the licence position of the sources, so a later line starts from the facts. A new line is a new plan with its own rule and the owner's word.
+> 2. YES. Calendar for "table out" as fixed. Freed worker and threads to item 1's judged pair from 8 January and to shelf and plate rules once the tuning is over; nothing new in the physics. Items 4 and 6 stay held; item 3 is judged on 14 to 15 January with today's longwave and its known fault named.
+> 3. YES, the question to the owner on 5 January loses that condition.
+> 
+> For the hand-over of 16 January: the longwave stays the model's largest known fault (no ozone, faulty below 348 ppm, weak in hot moist air), with two ended attempts and what each showed. I tell the owner now in my window as well.
