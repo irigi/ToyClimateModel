@@ -1920,6 +1920,8 @@ Named late by the worker: earlier T42 years with 2.4 h and 15 min had already re
 
 **31 Dec, 19:22, land-height rule: the baseline on seeds 411 to 450 has run once, 40 of 40 worlds** (`land-height-baseline` df29206; the limits committed first, f3eb7d3; no single world opened, no plate rule touched). Middle today and limit: highest 1 % from 5121 m, at most 5841; of it at the sea 44.2 %, at most 54.0; continental crust 34.3 %, at least 32.75; land 29.3 %, at most 31.0, at least 25.8 (sea floor tried; expected 27.5) or 27.2 (both; expected 28.9). Coarser than estimated for the highest ground and the land's share, sharper for the ground at the sea. Next: the plan of the first change (sea floor) on paper; no plate rule is touched while the tuning needs the machine.
 
+**31 Dec, 19:30, the paper on the unshrunk radiation table is read and accepted** (`docs/plans/longwave-unshrunk-cost.md`; point 9 of question 450). Stage B's form (128 terms) would make a T42 year 4 to 6 times as long (7 to 11 h instead of 1.8, estimated from one timing with made-up numbers). It cured the moist Earth air on practice columns, but missed 3 of 42 rows at every CO2 amount; the form that might meet all of them has never been computed. With a new Earth tuning it would end on 16 to 20 January at the earliest and would replace the running tuning. Coordinator's advice: not begun now; the longwave stays the largest named fault in the hand-over. The advisor is told; a new line needs the owner's word.
+
 ## 2026-12-30 (coast-specks) — P10 G2: coast specks and frayed teeth: count, cause, form and limits written; nothing built (branch `coast-specks`, on `world-tiles`)
 
 **In plain words:** we now have a count for small islands, ponds and frayed teeth along coasts, the same for Earth and for our worlds. Our coasts have 1.4 to 3.3 times too many. The cause is the fine bumpiness added everywhere: near sea level it is about three times stronger than on Earth, so it pushes land under water and sea floor above it. The plan is to use Earth's own measured strength there.
@@ -2114,3 +2116,11 @@ The carried vapour above 7.3 hPa is not the cause; what remains is the adding of
 - **Held:** all 42 rows at each of seven CO2 amounts from 0 to 348 ppm, all outgoing heat, air without absorbers, ozone, the planets of P4 to P6. On seen columns only; the unseen ones stay sealed.
 - **Cause:** by exclusion, the adding of the gases one by one. Which band isn't known.
 - **Open:** a new try needs a new plan, its own rule and the owner's word. No code changed.
+
+## 2026-12-31 (longwave-unshrunk-cost) — What an unshrunk heat-radiation table would cost: paper only (branch `longwave-unshrunk-cost`)
+
+**In plain words:** using the published table in full would make an Earth year on the fine grid 4 to 6 times longer, and it could not be ready and tuned by 16 January. Page: [longwave-unshrunk-cost.md](plans/longwave-unshrunk-cost.md). Nothing built, nothing judged, no column read.
+
+- **Measured** (one thread, busy machine, made-up numbers, 26 layers, three passes): 283 µs a column for 128 terms, 308 with vapour aloft, 923 for 826 terms.
+- **Estimated, hours per model year on 4 threads:** T42 7.3 to 10.1, 7.8 to 10.8, 20 to 29 (today 1.8 measured); T21 1.4 to 1.9, 1.5 to 2.1, 3.8 to 5.5 (today 0.4 measured). The ended line's limit was 2.3 times today's step.
+- **Stage B on the rows already read:** moist Earth air met; "nothing baked in" and 3 of 42 rows at each CO2 amount missed. Stage B with the vapour carried on aloft has never been computed.
