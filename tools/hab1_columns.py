@@ -285,7 +285,7 @@ def mark(a, cols):
     for f in sorted(pathlib.Path(a.lines[0]).glob("*.npy")):
         h.update(f"{f.name} {f.stat().st_size} {f.stat().st_mtime_ns}".encode())
     d = pathlib.Path(a.lines[1])
-    for f in (*sorted(d.glob("ckd/*/data/*.nc")), d / "N2-N2_2021.cia", d / "CO2-CO2_2024.cia", a.lines[2], a.bin, *sorted(a.run.glob("restart*"))):
+    for f in (*sorted(d.glob("ckd/*/data/*.nc")), d / "N2-N2_2021.cia", d / "CO2-CO2_2024.cia", a.lines[2], a.bin, *sorted(f for f in (a.run / "restart").rglob("*") if f.is_file())):
         h.update(pathlib.Path(f).read_bytes())
     return h.hexdigest()
 
