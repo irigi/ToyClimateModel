@@ -129,3 +129,33 @@ The limits above are confirmed for both rows. Tool `tools/hab1_columns.py`; code
 **What could be done (needs a decision; nothing begun).** The December numbers above are known, so a new check on them is not blind; that would have to be said with any result.
 1. *Night row only:* replace check E by Earth columns with the night half's vapour, 0.4 to 7 kg/m². By December's numbers they lie within 2 and 5. In the driest of them RRTMG itself is partly outside its table, so the class 5 to 10 is the cleanest evidence. The globe row is not read.
 2. *Both rows:* first add the self-broadening of the vapour lines (the line files hold the numbers), compute new vapour tables, and repeat check E unchanged. If it holds, read both rows. This repairs the reference and leaves limits and check as they are.
+
+---
+# Third part: a better reference, and check E changed after its miss (ordered 1 Jan 2027; written before any new flux). LAST attempt
+**Check E is changed after it was missed. That needs a reason, and this is it.** It compared two things that differ on purpose. Water vapour absorbs also between its lines, and the published numbers for that (the "continuum") were revised at the end of 2023. RRTMG carries an older one, our line-by-line code the newer one. The work on the radiation table measured the size in our own line by line (`longwave-table-stage-a.md`, branch `longwave-table-design`, "Why the moist rows fail"): the older sends **+1.3 / +3.4 / +5.8 W/m²** more to the ground at 10–20 / 20–40 / above 40 kg/m². So a miss downward says little about our code. The miss at the top (3.9) is not explained by that. Two candidates, untested here: vapour lines broadened by vapour (left out in the code used so far), and each layer taken at one temperature, which RRTMG does not do.
+
+**Not blind.** Known before this was written: December's numbers and the table above; the missed check E; and that the better code below, with the older continuum, came within 0.7 (down) and about 1 (top) of RRTMG on 12 moist standard atmospheres (`lw-dry-repair.md`, 9.2). So I expect the new check to hold. No flux of Hab 1 against any reference has been seen.
+
+**The reference: the one of the longwave repair**, `tools/lbl_ref.py` and `tools/lbl_columns.py` of branch `longwave-ozone`, taken over unchanged. *Checked in the code and in its files:* self-broadening of vapour and CO₂ is in; tables 130 to 350 K, 0.5 hPa to 13 bar, all 205 files there; both continua there (the files name themselves 4.1.1 and 4.3); N₂–N₂ follows the N₂ share, gravity is an argument. *Two things it lacks and a new file adds* (`tools/lbl_cloudy.py`): the molar mass of the dry air (it has Earth's built in) and our gray cloud. It reaches to 3000 instead of 2200 cm⁻¹.
+
+**Checks.** A, B, C: code unchanged, they stand. D: again, with one more line. E: new.
+
+| | limit, W/m² |
+|---|---|
+| D1. the new file without cloud, with Earth's air, against the code it was taken from, one Earth column, both continua, both ways of treating layers | 0.01 |
+| D2. cloud without water = clear; black cloud in the lowest layer = that layer's full radiation (one temperature per layer) | 10⁻⁶; 0.5 |
+| **E. line by line with the OLDER continuum against RRTMG,** the same 12 Earth columns and made-up clouds, mean size of the difference: heat lost, clear and with clouds | **2** (unchanged) |
+| heat down, clear and with clouds | **5** (unchanged) |
+
+- *Like against like* also for the layers: here the temperature varies inside a layer and the edges are those RRTMG is given. The same with one temperature per layer is printed beside it.
+- **Each row hangs on its own part.** Heat down held, clear and clouds: the night row may be read. Heat lost held, clear and clouds: the globe row may be read. A part missed: that row stays unread for good. Both missed, or D missed: the question closes as "cannot be told with our tools".
+- *For information beside it:* the same with the newer continuum; older less newer by class of vapour.
+- *What E cannot show:* the 12 columns are warm and moist. The cold dry air of the night half is outside RRTMG and is tested by nobody here.
+
+**Reading, once, with the NEWER continuum;** limits, columns and weights as in the second part. Each layer has one temperature, as in our model and as planned there. Printed beside it for both halves and the globe, and part of the rule:
+1. older less newer continuum: the size of the reference's own doubt;
+2. temperature varying inside the layers less one temperature per layer (lowest edge continued from the two lowest layers): the part of our error that comes from thick layers and not from gases.
+
+**A row is "between"** if number ± "places", or the number against the older continuum, or the number against layers with varying temperature, falls into another class.
+
+**Time.** One column is timed first. At most 8 hours in all on 1 thread. If it does not fit, places are left out before any flux: every second one of both sets, then every fourth, never under 32 for the night half.
