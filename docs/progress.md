@@ -14531,6 +14531,9 @@ What each letter means, as it was put to the owner:
 
 **31 Dec, vegetation side line V4 and V5 done** (`vegetation-side-line` 1239c13, CI green): switch `[vegetation] coupling = "fixed"`, off by default, everything bit-identical without it; runs of steps 8 to 10 prepared with the winner's settings, the stopping rule and the owner's yes left open. Water closure in 3-day windows up to 1.6e-3 mm/day (limit 1e-3 for longer runs), both signs, not explained. No number of V1 to V3 changed by the review. PR to be opened; the side line then rests. The same worker prepares the planet tests of January (424 d): text first, checkpoint.
 
+**31 Dec 01:45, height in the law: text approved, one round** (`coast-specks` b8aad33, section 8i; answers the four points of 430). Height is taken from the world's own sea level, only as height over regional relief; constants fitted once on Earth's map. Expected and written before: ponds 0.30 / 0.24 / 0.27 (today 0.280 / 0.668 / 0.347, limit 0.253), so the deciding row is a toss-up on seed 1; teeth missed on all, median slope missed on 2 and 3. Right not to take the smaller L that would have fitted the ponds.
+- Ruled: (1) a world without a sea gets the law without height: accepted, stated as a known limit of the method, not as physics. (2) The round starts although seed 1 is a toss-up; the rule for the ponds is not softened: not better on ONE seed means the piece has not done its job. (3) New seeds 401, 402, 403, printed, made after the freeze.
+
 ## 2026-12-24 (vegetation-tuning-reading) — Vegetation, land evaporation and the tuning: plants have no resistance in plan or code; vegetation makes the land evaporate more (question 290; branch `vegetation-tuning-reading`)
 
 A reading: code, records, saved output, papers. Nothing built or run; steps 8–10 stay paused. All of it: `docs/plans/vegetation-tuning-reading.md`; tool `tools/vegetation_evaporation.py`.
