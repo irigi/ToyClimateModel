@@ -1001,7 +1001,7 @@ How much is the base's: with the same law, Earth's own map reaches 0.00213 from 
 
 - *How:* the chance that the texture carries a pixel of the saved base across sea level, in the new form over that in 8h, scales what 8h added to the base's count. On Earth this gives too large a gain: for ponds it leaves 0.21 of what 8h added, the map counted 0.31. So the expected column is multiplied up by Earth's ratio; the low end is without that. The error may still be a quarter, as in 8h.
 - **The deciding row on seed 1 is a toss-up:** 0.25 to 0.30 against today's 0.280. Seeds 2 and 3 should beat today. By the rule, 0.281 on seed 1 alone means "has not done its job".
-- *Which part does it:* with the size factor alone, 0.56 / 0.50 / 0.47 of the land's crossings of 8h stay; with the lows 0.23 / 0.19 / 0.24.
+- *Which part does it:* with the size factor alone, 0.56 / 0.50 / 0.50 of the land's crossings of 8h stay; with the lows 0.23 / 0.19 / 0.24.
 - **Expected verdict: not passed,** by teeth on all seeds and the median slope on seeds 2 and 3.
 - *Plains rows met now must stay met.* On the estimate they do. Even and patchy were not estimated for the seeds; on Earth they move from 14.7 to 15.6 and from 0.65 to 0.63 (limits 8.19 and 0.449).
 - *Not estimated:* spectrum, own outlines, highest and lowest 1 %. The lowest 1 % of seed 3 will most likely stay missed, as the sea floor's law doesn't change.
