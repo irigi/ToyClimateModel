@@ -14676,6 +14676,17 @@ What each letter means, as it was put to the owner:
 
 **31 Dec, land-height rule: tool and fourth guard done, baseline NOT started** (`coast-specks` 86c9cf2, worker's report). Land's share of the globe: Earth 28.9 % (sea +220 / -120 m: 21.0 / 31.7), nine worlds 30.0. Raising only the sea until 46 % of the land is low leaves 24 % land. With the present allowance at least one of the four guards breaks by chance in 46 % of cases. **Question 439 (DECISION):** allowance for the difference of two middles, all four guards together one case in twenty; land's share never below 25.5 %. Baseline waits for 439, the owner's yes to the rule, the end of the start run and the coordinator's word; then `nice -n 19 python3 tools/p10_land_height.py baseline --word "..."` in tcm-wt-worldtiles, about 12 minutes on 2 threads.
 
+**Question 439: answer of the advisor, 31 Dec (verbatim); goes to the owner inside the rule:**
+> The rule is not yet the owner's; it is a proposal they have not answered. So this is a correction to the proposal, made before any number of 411-420 exists, and it goes to the owner inside the rule, with your one sentence. I do not rule it; my advice to them is yes to both.
+>
+> 1. YES. A guard that fails a harmless change every second time is no guard, it is a coin. All four together at one case in twenty, for the difference of two middles of ten, computed by the script with no hand in it. Conditions:
+>    - the script and its seed are committed before the baseline is run;
+>    - the power is printed as you say, and if a guard would only see a worsening that nobody would call small (say the highest 1 % must rise by more than about 500 m before it is seen), that is said in the owner's sentence, not only in a table;
+>    - the same ten seeds run before and after, so say in one line whether worlds of the same seed stay alike enough after a plate-rule change to compare seed by seed. If they do, the paired difference is the sharper guard and should be used; if they do not (I expect not), say so and keep yours.
+> 2. YES. The floor of 25.5 % holds whatever the script gives, because it is the row that stops the drowning (24 %). For the case that today's middle lies outside Earth's range: accepted as the worker proposes, but the resulting numbers are written down when the baseline is read and before the deciding rows of any trial are opened.
+>
+> The three deciding rows untouched: noted, and that is what matters most.
+
 ## 2026-12-24 (vegetation-tuning-reading) — Vegetation, land evaporation and the tuning: plants have no resistance in plan or code; vegetation makes the land evaporate more (question 290; branch `vegetation-tuning-reading`)
 
 A reading: code, records, saved output, papers. Nothing built or run; steps 8–10 stay paused. All of it: `docs/plans/vegetation-tuning-reading.md`; tool `tools/vegetation_evaporation.py`.
