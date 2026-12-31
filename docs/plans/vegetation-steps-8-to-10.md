@@ -26,7 +26,7 @@ The worlds: `worlds/testworld.npy` and two generated ones (question 130 (e)), be
 
 **Stopping rule, either one** (`"rule"` in the plan):
 - `last`: as the model does it, a number of jumps fixed beforehand (December: 6).
-- `mean`: the proposal of `vegetation-fixed-climate.md`, not decided. The model has no key for it. The program works out the cover from the climates in the restarts and writes it into a *copy* of the restart; the model's own rule and exact climates, checked against the model's maps to 2e-16.
+- `mean`: the proposal of `vegetation-fixed-climate.md`, not decided. The model has no key for it. The program works out the cover from the climates in the restarts and writes it into a *copy* of the restart; the model's own rule and exact climates, checked against the model's maps to 2e-16. **To score its map:** `tools/veg_compare.py RUN --trunc 42 --cover out/pv_steps/map/cover.npy`; without `--cover` the tool reads the run's last picture, which holds the model's own last jump.
 
 ## 3. To fill in before a start
 1. From the tuning: `base_t42`, `base_t21` (cases), `state_t42` (restart), smoothing and step (they are in the cases).
@@ -34,6 +34,8 @@ The worlds: `worlds/testworld.npy` and two generated ones (question 130 (e)), be
 3. From the owner: the go-ahead; the stopping rule and its numbers; the tree rule for Earth; the runs over 24 h (each T42 job but `score`; the program stops at 24 h of computing and waits for the word).
 4. The heights of the two generated worlds.
 5. `python tools/veg_steps.py check PLAN`; then an hour's trial at T42 for the speed.
+
+A job asks only for the entries it uses, so the map can start before the generated worlds are there. All jobs of one folder must rest on the same model, cases, state and rule (compared by content); `score` refuses a map that did not settle until the owner says otherwise.
 
 **Hours, 4 threads at T42** (measured before the repairs, 2.2 h a year at a 15 min step; a quarter more at 10 min; estimated from that): `map` 14 years 31 to 39 h; `score` 15 to 19 h; `forest` and `desert` 12 to 14 years, 27 to 39 h each. T21 worlds 1.1 to 1.5 h a year on one thread, 13 to 21 h each.
 

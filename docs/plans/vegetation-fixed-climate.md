@@ -135,3 +135,5 @@ Gain of "found" 63.9 points; the weather's spread is 6.3. The other tree rule gi
 Cost: 2 (bare start) + 4 (two jumps) + 8 = 14 model years, as many as the December run. The limits 0.015 and eight years were chosen **after** seeing these numbers, so they must be fixed for the tuned Earth before its run. The code can't do step 1 today; it would be a key, off by default.
 
 **Figure** `docs/figures/PV/fixed_climate_deserts.png` (opened): four maps. Control: the Sahara and Arabia are grass with a few red specks. With 3a: a closed red Sahara down to about 15° N and most of Arabia; small red patches in western Australia, south-west Africa and Tibet. Observed climate: a red Sahara and Arabia, thinner than the reference, and grass in inner Asia and on part of the Arctic coast. Reference: also red in Iran, the Gobi and Peru, and grass over the Arctic, the steppes and east Africa, where every model map has forest.
+
+**Review of the tool** (31 December, `/code-review` medium): no finding in it, no number changed; after moving two of its functions the three logs repeat word for word.
