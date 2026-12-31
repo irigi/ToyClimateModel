@@ -1229,7 +1229,7 @@ The volumes are exact in every case. **Known limit:** with land under about 5 % 
 **What may fight.**
 1. *False relief against the highest 1 %.* Today's lift hides that the blend lowers ranges at a coast: land above 3000 m in the tiles has a mean of 4423 m there, 3166 m in the base, 3404 m today, 3320 m in the new form (seed 1). Without lifting summits the row gets worse. The cause is the blend, not the water.
 2. *Slopes against volume.* Raised ground between summits makes steep land less steep (90 %: 5 to 6 % lower).
-3. *Deepest sea.* The factor deepened the abyss by 20 to 60 m; without it the row "lowest 1 %" loses that.
+3. *Deepest sea.* The factor deepened the abyss by 30 to 60 m; without it the row "lowest 1 %" loses that.
 
 **6. Open faults, named, not work of this piece** (advisor, question 432):
 - *High plateaus too smooth.* On ground above 3000 m the calmest tenth has a roughness of 66 m on seed 3, on Earth 189 m. On seeds 1 and 2 (191, 260) and in the median of all six seeds (407 to 614 m, Earth 324) it is not too smooth: the fault is flat patches inside plateaus, not high ground as a whole.
