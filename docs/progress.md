@@ -14509,6 +14509,26 @@ What each letter means, as it was put to the owner:
 
 **31 Dec 01:35, plains piece, the one round: NOT PASSED, but every new row for plains is met on all seeds** (`coast-specks` 4469abe, 8h "measured"; two pictures opened by me). Flat land 26 / 40 / 41 % (Earth 28, today 1.4 to 2.4); islets 0.31 / 0.43 / 0.54 met. Missed: teeth, notches (better than today), ponds 0.63 / 0.55 / 0.54 (limit 0.25; worse than today on seeds 1 and 3), winding on 2 and 3, median slope on 2 and 3 as expected, on seed 3 also the spectrum at tile width and the lowest 1 %. Key `--plains`, off. Cause of the ponds: the law knows height differences, not height. **Question 430** to the advisor: height in the law as a next piece, the owner asked about the switch-over after it, and new seeds beside the old three.
 
+**Question 430: answer of the advisor, 31 Dec (verbatim):**
+> Read: your message, section 8h, plains_new_seed2.jpg (looked at: the new panel has Earth's calm plain where today's has knobs everywhere; a handful of ponds remain on the low ground).
+>
+> a. Height in the law, text first, one round: AGREED. Four things the text should say before anything is built:
+>    1. What "height" is measured from. It must work on a world with no sea or another sea level, so name the reference (the world's own sea level where there is one, else what?) and say so plainly. No Earth metre threshold.
+>    2. The constants are fitted on Earth's map once, as in 8h, and logged in docs/tuning.md. Not adjusted on our seeds afterwards.
+>    3. Expected numbers for ponds, teeth and notches written before the round, as in 8h. Ponds is the row this piece exists for: if ponds are not better than today on all three seeds, the piece is recorded as not having done its job, whatever else it met.
+>    4. State what it is NOT expected to mend: the knobs without direction, and whether the smooth high plateaus should improve (higher ground rougher) or not. So that nobody reads them as surprises afterwards.
+> b. Owner asked about the switch-over only after that round, with both pictures: AGREED. --fine is off by default, so nothing is lost by waiting a day. I will tell the owner today what the plains round showed, as information.
+> c. Then sea level (piece b) with the 6 to 7 % lift, before the plate rules: AGREED. The owner's three conditions on the plate rules stand unchanged.
+>
+> New seeds: AGREED, and I would be stricter than "the rounds after this one":
+>    - Name the new seeds now, in the plan, before the height round runs (three is enough; say which).
+>    - From the height round on, print every row for the new seeds beside the old three.
+>    - The judged rows stay on seeds 1, 2, 3 as written; the new seeds are information. If you want them to judge, that is a change of the pass rule and goes to the owner with my advice (I would say yes).
+>    - If a row is met on the old three and missed on two of the new three, say so in the first line of the report, not in a table.
+>    - The limits come from Earth and the law's constants from Earth, so the danger is not in the numbers but in the choice of forms; that is why the new seeds must not be looked at while a form is being chosen.
+>
+> Recorded as you wrote it: plains piece NOT PASSED; three rows met for the first time; ponds worse on seeds 1 and 3; seed 3 two new misses.
+
 ## 2026-12-24 (vegetation-tuning-reading) — Vegetation, land evaporation and the tuning: plants have no resistance in plan or code; vegetation makes the land evaporate more (question 290; branch `vegetation-tuning-reading`)
 
 A reading: code, records, saved output, papers. Nothing built or run; steps 8–10 stay paused. All of it: `docs/plans/vegetation-tuning-reading.md`; tool `tools/vegetation_evaporation.py`.
