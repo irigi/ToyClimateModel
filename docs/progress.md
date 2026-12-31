@@ -1957,6 +1957,8 @@ Conditions: at most 2 threads, nice 19; pauses when the long runs need all 12; r
 
 Addition of the advisor for the page of 3 January, if the reading is met: settle a planet with today's radiation, switch to the accurate one for the last years; what it saves, with its guards. Text only.
 
+**31 Dec, 21:10, radiation side piece: rule committed before any number** (local f1a6f2b), read and accepted by the coordinator. **Question 453, decided by the advisor:** C1's stop for growth doesn't apply; it kept room for a shrinking to follow (the old rule's text doesn't state that reason), and nothing is shrunk here. P1 to P7 as written, 736 numbers, one miss is a miss, one reading. Left out knowingly: with the stop, the dry-air row (expected near 11.7 of 12) would very likely have ended the line. The growths are printed first, the narrow row is named as narrow; if the form is ever shrunk, the stop comes back.
+
 ## 2026-12-30 (coast-specks) — P10 G2: coast specks and frayed teeth: count, cause, form and limits written; nothing built (branch `coast-specks`, on `world-tiles`)
 
 **In plain words:** we now have a count for small islands, ponds and frayed teeth along coasts, the same for Earth and for our worlds. Our coasts have 1.4 to 3.3 times too many. The cause is the fine bumpiness added everywhere: near sea level it is about three times stronger than on Earth, so it pushes land under water and sea floor above it. The plan is to use Earth's own measured strength there.
