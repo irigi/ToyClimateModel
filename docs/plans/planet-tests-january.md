@@ -14,8 +14,9 @@ All planet tests that can run are run once on the coarse grid with the tuned mod
 5. **Settled** (SPEC.md 9.5.2, 28 December): over the last ten "years" the trend of the yearly mean T_s is below 0.02 K/yr, and the balance at the top, less the closure residual and with the heat of growing ice, snow and ice removed above a cap counted, is within 0.3 W/m². The error of the trend is printed and judged for nothing. Ice removed at more than 0.3 W/m² stands in the same line. Item 5 has its own end.
    **No run of the round is prolonged,** settled or not; the rows are printed with the word "not settled" in front.
 6. **Sound:** exit code 0, energy closure within 0.5 W/m², water closure within 1e-3 mm/day (the limits of the tuning plan), nothing non-finite. Asked of every piece, with one exception for this information round (question 433, *31 December, before the start*):
-   - **The first piece is the first 350 days after the start, the same number for every case.** In items 1, 2 and 9 its water is not asked for closure; from day 350 on it is, as written. The energy is asked of every piece.
-   - The water it misses is printed in every table, in mm. **No row reads a mean with one of these days in it; the tool refuses.**
+   - **The first piece is the first 350 days after the start, the same number for every case.** No row reads a day of it; the tool refuses. *Narrower since 436:* in items 1, 2 and 9 only the water of its **first day** is not asked for closure; from day 1 on it is, as written. The energy is asked of every piece.
+   - The water it misses is printed in every table, in mm: 350 days, day 1 alone, and step 2 with the exact sum of section 8.
+   - A case is excused only if `planet_round.py first` has shown the cause with the same program and case: missing water and exact sum within 0.01 mm, no ice, nothing on the ground after step 2.
    - No exception for a run at T42, for a run from a restart (item 7), or for items 3 and 5, which may come to count. **For judged runs there is none:** the owner's, 5 January (section 8).
    Otherwise "not sound" is printed and the rows are not read. An abort for too much vapour (above 0.1 kg/kg) is a result: "outside what the model can do".
 7. **Step:** 20 min, the T21 default, except where the record already demands a shorter one (section 3). If the spectral Courant number passes 0.8 in a run (SPEC.md 9.8), the run ends as planned, the number stands beside its rows, and a judged run of that case takes 15 min.
@@ -124,7 +125,7 @@ All planet tests that can run are run once on the coarse grid with the tuned mod
 - **Queue:** `tools/planet_round.sh start | stop | status`, known to `pause.sh`.
 - *Item 1's error:* the last 500 days are read, so the error is that of one piece of 500 days, from the scatter of the seven pieces from day 500 on. "Middle troposphere" is the mean of sigma 0.3 to 0.7 over the two rows beside the equator.
 
-**Steps to the start:** winner pushed → fill `winner.toml.txt`, `open = false` → `planet_cases.py write` → program built, copied to `out/planets_jan/bin/toyclim` → star spectra into `reference/spectra/` → commit → `planet_round.py states`, `freeze` → commit and push → the coordinator's word → `start`.
+**Steps to the start:** winner pushed → fill `winner.toml.txt`, `open = false` → `planet_cases.py write` → program built, copied to `out/planets_jan/bin/toyclim` → star spectra into `reference/spectra/` → commit → `planet_round.py states`, `freeze` → commit and push → `planet_round.py first` (four steps of each fresh case; the queue refuses without it) → the coordinator's word → `start`.
 
 ## 8. The water missing at the start: traced on 31 December (questions 433, 434)
 **The air loses no water. In a fresh start the books, and the ground, get the first step's rain one and a half times.** Nothing is mended; the mend waits until after the tuning and goes to the owner first.
@@ -133,7 +134,7 @@ All planet tests that can run are run once on the coarse grid with the tuned mod
 
 **Item 9 at 3 bar, every step saved [m]:** rain 13.832 mm in step 1 and 6.836 in step 2; missing 0.000 after step 1, **7.004 mm after step 2**, 7.010 after two days.
 - *7.004 against half of step 1's rain, 6.916:* 0.080 mm because step 2 rained less than half as much, 0.008 mm because dew was booked in the same way. Of the 0.080, about 0.067 is water that went to the ground as dew, which over 2 dt takes twice as much [e]; the last 0.013 is not traced.
-- The exact sum is (rain of step 1 − rain of step 2) + (evaporation of step 2 − that of step 1). It gave the missing water within 0.0001 mm in nearly all starts tried; the largest departure was 0.001 mm.
+- The exact sum is (rain of step 1 − rain of step 2) + (evaporation of step 2 − that of step 1). It follows from the scheme: the books take step 1 plus step 2, the air loses twice step 2. It gave the missing water within 0.0001 mm in nearly all starts tried; the largest departure was 0.001 mm.
 
 **Heat: not booked twice in any amount that matters.**
 - The energy books of the air count what passes the top and the ground. Condensation happens inside the air and isn't an entry. Rain carries no heat to the ground in the model.
@@ -155,10 +156,14 @@ All planet tests that can run are run once on the coarse grid with the tuned mod
 
 Earth: fresh start 0.013, restart 0.012, the tuning's start run at most 0.018 mm, wobbling without growth. **The tuning's start is not touched.**
 
-**Proposed for judged runs: the owner's, 5 January; nothing of it is built, and until then the tool gives a judged run no exception.**
-1. The water closure is not asked of the first piece (350 days) of a **fresh start over a slab ocean: no land, no snow and no sea ice at the start.** *To add to 434:* nor after step 2. Items 5 and 7 start without ice, yet snow already lies on the ground in step 2 [m]. The energy closure is asked of it: the heat is not booked twice.
-2. With any land, snow or ice at the start or after step 2, the extra water is below 0.1 mm, **shown by a run.** (Items 5 and 7: 0.0005 mm, shown.)
-3. The missing mm agree with half of step 1's rain **within 0.1 mm**, from a run with every step saved; else there is no exception for that run. (Number chosen after seeing the table; items 1, 2 and 9 keep it, the largest is 0.09.) **Items 4 and 6 would fail it** (0.11 to 0.44 mm off): there step 2 rains more than half of step 1, why is not traced. The exact sum above fits them too; whether it may stand in place of the half is not decided.
+**Proposed for judged runs: the owner's, 5 January** (wording as in 436); until then the tool gives a judged run no exception.
+1. Not asked for water closure: **the first day of a fresh start over a slab ocean with no land, no snow and no sea ice, at the start or after step 2.** From day 1 on the water is asked as written. The energy is asked from the start: the heat is not booked twice.
+2. With any land, snow or ice at the start or after step 2, the extra water is below 0.1 mm, **shown by a run.** (Items 5 and 7 start without ice, yet snow already lies after step 2: 0.0005 mm, shown.)
+3. The mm missing after step 2 agree with **the exact sum within 0.01 mm: one number for all cases, written on 31 December before any judged run is read.** Nothing in the saved precision asks for more: the output carries 17 digits. A case that does not fit gets no exception.
 4. A run from a restart needs no exception and gets none.
 
-**For the owner, in two sentences.** *What is exempt:* in tests that start new over open water, the water books of the first 350 days, because the model writes down the very first rain one and a half times. *Why it changes no judged number:* the air itself loses the right amount, open water takes no harm from the extra rain and gets no extra heat, and no result reads these days; over land, snow or ice it would be real extra water, so there it is not exempt.
+**Checked on every fresh case of the round** [m, today's program and constants; to be repeated with the frozen one]: 17 cases, worst difference 0.0001 mm. Items 3 and 5 are in it: it reads four steps from the known start and nothing of their runs, so it says nothing of their results. In the tables they stay closed.
+
+**Why 350 days, if the fault is in step 2?** The model writes its closure once per saved piece, and pieces are 365 to 500 days long, so the exemption was first as long as a piece. It needn't be: the daily rows give the water from day 1 on at no cost, and so the tool now asks it. (From step 3 on would need output every step; the gain is one day.) The 350 days stay for one thing only: no result reads them, because the planet is still adapting; 350 is where item 1's settling window begins.
+
+**For the owner, in two sentences.** *What is exempt:* in tests that start new over open water, the water books of the first day, because the model writes down the very first rain one and a half times. *Why it changes no judged number:* the air itself loses the right amount, open water takes no harm from the extra rain and gets no extra heat, and no result reads the first 350 days; over land, snow or ice it would be real extra water, so there it is not exempt.

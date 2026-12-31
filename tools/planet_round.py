@@ -4,6 +4,7 @@
     P=/home/blue-whale/Projects/ToyClimateModel/.venv/bin/python
     $P tools/planet_round.py states           labelled copies of the old end states for item 7 (question 431 A); checks them if they exist
     $P tools/planet_round.py freeze           writes cases/bench/planets_jan/round.sha256: program, cases, spectra, start states, commit
+    $P tools/planet_round.py first            before the start: four steps of every fresh case with the frozen program, the water of step 2 (question 436)
     $P tools/planet_round.py read [ITEM ...]  the rows of section 4; items 1 2 3 5 7 9 (default all)
     $P tools/planet_round.py test             self-test
   used by tools/planet_round.sh:  queue | ready | piece NAME N | ended NAME
@@ -47,6 +48,7 @@ QUEUE = [("i1_fast_98", 2), ("i1_fast_98_other", 2), ("i7_o54", 4), ("i7_o54_oth
          ("i5_sun", 4), ("i5_adleo", 4), ("i3_hab1", 4), ("i3_ben1", 2),
          ("i1_fast_980", 2), ("i1_slow_98", 2), ("i1_slow_980", 2), ("i7_o00", 4),
          ("i2_rot1", 2), ("i2_rot2", 2), ("i2_rot4", 4), ("i2_g16", 2), ("i2_s1000", 2), ("i2_s600", 2)]
+SHORTEST = min(c[1] for c in pc.CASES.values())  # days, before a trial shortens the pieces
 TRIAL = os.environ.get("PLANET_TRIAL") == "1" and OUT != ROOT / "out/planets_jan"  # never in the real folder
 if TRIAL and "PLANET_TRIAL_DAYS" in os.environ:  # short pieces, three of each
     pc.CASES = {k: (c[0], int(os.environ["PLANET_TRIAL_DAYS"]), c[2], 3, *c[4:]) for k, c in pc.CASES.items()}
@@ -54,10 +56,13 @@ READ = {"1": 1, "2": 10, "3": 10, "5": 10, "7": 10, "9": 10}  # pieces of a run 
 # question 433. THE FIRST PIECE: this many days after the start, the same number for every case. No row may read a mean with any of them in it.
 FIRST = 350
 # In a fresh start the books take the first step's rain one and a half times (plan, section 8). Only these runs of the information round are
-# excused for it, and only for water; a judged run, a restart and items 3 and 5 (which may come to count) never are.
+# excused for it, only for the water of the first day (the first saved row), and only if `first` has shown the cause; a judged run, a restart and
+# items 3 and 5 (which may come to count) never are.
 EXEMPT = ("i1_", "i2_", "i9_")
 # Items 2 and 9: fixed factor on the error of a ten-year mean, from tools/planet_error_factor.py (made-up series, seed 433, likeness 0.4 -> 95 %).
 FACTOR = 1.42
+# Question 436: largest difference [mm] between the water missing after step 2 and the exact sum that the cause gives. One number, for all cases.
+ALLOWED = 0.01
 
 
 def sha(p):
@@ -160,6 +165,77 @@ def ready():
     bad = [k for k in have.keys() | (want.keys() - {"commit of cases and tools"}) if have.get(k) != want.get(k)]
     if bad:
         raise SystemExit(f"a checksum differs: {', '.join(sorted(bad))}")
+    if missing := [n for n in fresh() if first_of(n) is None]:
+        raise SystemExit(f"the water of step 2 is not checked: planet_round.py first ({', '.join(missing)})")
+
+
+# ---------------------------------------------------------------- the water of step 2 (questions 434 and 436)
+def fresh():
+    return [n for n, _ in QUEUE if pc.CASES[n][2] == 0]
+
+
+def water_mm(d, area):
+    """Water of air and ground with what left through runoff and ocean [mm]; all of it should stay."""
+    if "latent_energy" not in d.dtype.names:  # Ben 1 is dry
+        return 0 * d["time_s"]
+    return (d["latent_energy"] / 2.5e6 + sum(d[k] for k in ("surface_water", "cum_runoff", "cum_ocean_uptake") if k in d.dtype.names)) / area
+
+
+def step2(d, area):
+    """What the books miss after step 2, the sum (rain 1 - rain 2) + (evaporation 2 - evaporation 1), and the water lying on the ground [mm]."""
+    x = water_mm(d, area)
+    if "latent_energy" not in d.dtype.names:
+        return {"missing": 0.0, "sum": 0.0, "ground": 0.0}
+    p, e = (np.diff(d[k][:3]) / area for k in ("cum_precip", "cum_evap"))
+    return {"missing": float(x[2] - x[0]), "sum": float(p[0] - p[1] + e[1] - e[0]), "ground": float(np.max(d["surface_water"][:3])) / area}
+
+
+def fits(q):
+    return abs(q["missing"] - q["sum"]) <= ALLOWED
+
+
+def first():
+    """Every fresh case, four steps from its start, every step saved. Reads nothing of the round's own runs; 80 minutes tell nothing of their end."""
+    program, worst = sha(BIN), 0.0
+    print("The water of step 2 [mm]: missing from the books, the exact sum, their difference (at most %g), water on the ground after step 2" % ALLOWED)
+    for name in fresh():
+        d = OUT / "first" / name
+        shutil.rmtree(d, ignore_errors=True)
+        d.mkdir(parents=True)
+        dt = pc.CASES[name][4][21] * 60
+        new = {"length": 4 * dt, "output_every": 4 * dt, "diagnostics_every": dt}
+        lines, skip = [], False
+        for line in (ROOT / pc.HERE / f"{name}_t21.toml").read_text().splitlines():
+            if line.startswith("["):
+                skip = line.startswith("[climatology")
+            k = line.split(" = ")[0]
+            if not skip:
+                lines.append(f'{k} = "{new.pop(k):g}s"' if k in new else line)
+        if new:
+            raise SystemExit(f"{name}: the case has no {', '.join(new)}")
+        (d / "case.toml").write_text("\n".join(lines) + "\n")
+        with open(d / "log", "w") as log:
+            subprocess.run([str(BIN), "run", "--config", str(d / "case.toml"), "--out", str(d / "run")], cwd=ROOT, env={**os.environ, "RAYON_NUM_THREADS": "1"}, stdout=log, stderr=log, check=True)
+        area = 4 * math.pi * json.loads((d / "run/meta.json").read_text())["planet"]["radius"] ** 2
+        x = np.genfromtxt(d / "run/diagnostics.csv", delimiter=",", names=True)
+        if list(np.rint(x["time_s"][:3] / dt)) != [0, 1, 2]:
+            raise SystemExit(f"{name}: steps 0, 1 and 2 are not saved")
+        q = {"program": program, "case": sha(ROOT / pc.HERE / f"{name}_t21.toml"), **step2(x, area)}
+        (d / "step2.json").write_text(json.dumps(q) + "\n")
+        shutil.rmtree(d / "run")
+        diff = q["missing"] - q["sum"]
+        worst = max(worst, abs(diff))
+        print(f"    {name:18} {q['missing']:+9.4f} {q['sum']:+9.4f} {diff:+9.5f} {q['ground']:8.4f}  {'fits' if fits(q) else 'DOES NOT FIT: no exemption'}")
+    print(f"    worst difference {worst:.5f} mm")
+
+
+def first_of(name):
+    """The saved numbers of `first`, or None if they are missing or of another program or case."""
+    f = OUT / "first" / name / "step2.json"
+    if not f.exists() or not BIN.exists():
+        return None
+    q = json.loads(f.read_text())
+    return q if (q["program"], q["case"]) == (sha(BIN), sha(ROOT / pc.HERE / f"{name}_t21.toml")) else None
 
 
 # ---------------------------------------------------------------- for the queue
@@ -227,24 +303,22 @@ class Joined:
         self.origin = json.loads(o.read_text()) if o.exists() else None
         self.view = self.build(folder / "_joined")
         self.day, self.missing = self.water()
-        self.refuse(self.begin(self.read[0]))
+        self.why = self.refusal(self.begin(self.read[0]))
 
     def water(self):
         """Days since the start of the run, and what the water books miss up to each saved row [mm]."""
         d = np.genfromtxt(self.view / "diagnostics.csv", delimiter=",", names=True)
         area = 4 * math.pi * self.meta["planet"]["radius"] ** 2
-        wet = "latent_energy" in d.dtype.names  # Ben 1 is dry
-        x = d["latent_energy"] / 2.5e6 + sum(d[k] for k in ("surface_water", "cum_runoff", "cum_ocean_uptake") if k in d.dtype.names) if wet else 0 * d["time_s"]
-        return d["time_s"] / DAY - (self.origin["day"] if self.origin else 0), (x - x[0]) / area
+        x = water_mm(d, area)
+        return d["time_s"] / DAY - (self.origin["day"] if self.origin else 0), x - x[0]
 
     def begin(self, p):
         """Day since the start of the run on which piece p begins."""
         i = self.pieces.index(p)
         return 0.0 if i == 0 else float(np.genfromtxt(self.pieces[i - 1] / "diagnostics.csv", delimiter=",", names=True)["time_s"][-1] / DAY) - (self.origin["day"] if self.origin else 0)
 
-    def refuse(self, day):
-        if day < FIRST - 0.01:
-            raise SystemExit(f"{self.name}: REFUSED: a mean from day {day:.0f} on has days of the first piece in it (the first {FIRST} days, question 433)")
+    def refusal(self, day):
+        return f"REFUSED: a mean from day {day:.0f} on has days of the first piece in it (the first {FIRST} days, question 433)" if day < FIRST - 0.01 else None
 
     def missed(self, a, b):
         """Water missing from the books between two days [mm]."""
@@ -252,15 +326,18 @@ class Joined:
         return float(self.missing[j] - self.missing[i])
 
     def exempt(self):
-        return self.name.startswith(EXEMPT) and self.origin is None and self.meta["truncation"] == 21
+        """Fresh, at T21, items 1, 2 or 9, no ice and nothing on the ground after step 2, and `first` has shown the cause with the same program and case."""
+        q = first_of(self.name) if self.name.startswith(EXEMPT) else None
+        return (q is not None and fits(q) and q["ground"] == 0 and self.origin is None and abs(self.day[0]) < 1e-6 and self.meta["truncation"] == 21
+                and self.meta["config"]["surface"].get("sea_ice") is False)
 
     def closures(self):
-        """Largest closure errors: energy of every piece; water of every piece, or, where the start is excused, of all that follows day FIRST."""
+        """Largest closure errors: energy of every piece; water of every piece, where the start is excused without the first day."""
         c = [h["closure"] for h in self.health]
         e, w = float(np.max([abs(x["energy_atm_W_m2"]) for x in c])), [abs(x.get("water_system_mm_day", 0.0)) for x in c]
         if self.exempt():
-            end = float(self.day[-1]) if len(self.pieces) < 3 else self.begin(self.pieces[2])
-            w = [abs(self.missed(FIRST, end)) / (end - FIRST)] + w[2:]
+            end = self.begin(self.pieces[1]) if len(self.pieces) > 1 else float(self.day[-1])
+            w[0] = abs(self.missed(1, end)) / (end - 1)
         return e, float(np.max(w))  # np.max: a NaN stays a NaN, and the run is not sound
 
     def mean(self, p, name):
@@ -310,8 +387,10 @@ class Joined:
         sound = e <= 0.5 and w <= 1e-3
         print(f"    {'sound' if sound else 'NOT SOUND: the rows are not read'}: largest closure error of a piece {e:.3f} W/m2 (0.5), {w:.1e} mm/day (1e-3); largest spectral Courant number {top:.2f}"
               + (" ABOVE 0.8: a judged run needs a shorter step" if top > 0.8 else ""))
-        print(f"    MISSING WATER of the first piece (days 0 to {FIRST}): {self.missed(0, FIRST):+.3f} mm; "
-              + ("excused in this information round only (question 433), read by no row" if self.exempt() else "not excused: the water closure is asked of every piece"))
+        print(f"    MISSING WATER of the first piece (days 0 to {FIRST}): {self.missed(0, FIRST):+.3f} mm, of it on day 1 {self.missed(0, 1):+.3f}; "
+              + ("day 1 is excused in this information round only (questions 433, 436), read by no row" if self.exempt() else "not excused: the water closure is asked of every piece"))
+        if q := first_of(self.name):
+            print(f"    after step 2, four steps run before the start: missing {q['missing']:+.4f} mm, exact sum {q['sum']:+.4f}, difference {q['missing'] - q['sum']:+.5f} (at most {ALLOWED:g})")
         x = {n: self.per(n) for n in ("ts", "asr", "olr") if (self.read[-1] / f"climatology/mean_{n}.npy").exists()}
         if "asr" in x:  # without a map of the incoming light: the case's own, S/4 (the gray cases; no eccentric orbit among them)
             sun = self.per("rsdt") if (self.read[-1] / "climatology/mean_rsdt.npy").exists() else c["orbit"]["instellation"] / 4
@@ -456,6 +535,9 @@ def item5(folders):
     for name in folders:
         r = planet_items.Run(OUT / name)
         word, ice, why = planet_items.freeze_state(r)
+        if ice[0] >= planet_items.FROZEN:
+            print(f"    {name}: REFUSED: the first year is ice-covered, so the frozen rule would read the first piece (question 433)")
+            continue
         ts = r.per_year(lambda y: r.grid.mean(r.map(y, "ts")))
         alb = r.per_year(lambda y: 1 - r.grid.mean(r.map(y, "asr")) / r.grid.mean(r.map(y, "rsdt")))
         sfc = r.meta["config"]["surface"]
@@ -465,8 +547,6 @@ def item5(folders):
             print(f"      NOT FINISHED: {len(r.years)} of at most {pc.CASES[name][3]} pieces; this is not the rule's \"undecided\"")
         if len(r.years) > 10:  # question 381 c: the first pass counts, the trends of all years stand beside it
             print("      ten-year trends from year 11 on [K/yr]: " + " ".join(f"{summary(ts[e - 10:e])[2] * 365.25 / r.block:+.3f}" for e in range(11, len(ts) + 1)))
-        if ice[0] >= 0.99:
-            raise SystemExit(f"{name}: REFUSED: the first year is ice-covered, so the frozen rule would read the first piece (question 433)")
         print("      year 1 holds the first piece and is not shown")
         for i in range(1, len(r.years)):
             print(f"      year {i + 1:2d}: ice {ice[i]:.3f}  T_s {ts[i]:.2f} K  albedo {alb[i]:.3f}")
@@ -557,23 +637,27 @@ def self_test():
     assert seconds("2.4h") == 8640.0 and seconds("1200s") == 1200.0
     assert err_of_one([1.0, 2.0, 1.0, 2.0]) > err_of_mean([1.0, 2.0, 1.0, 2.0])[1]
     assert abs(err_fixed([1.0, 2.0, 1.5, 3.0])[1] / err_of_mean([1.0, 2.0, 1.5, 3.0])[1] - FACTOR) < 1e-12 and FACTOR >= 1
+    global first_of
+    real, good = first_of, {"missing": 7.004, "sum": 7.0, "ground": 0.0}
+    first_of = lambda name: good  # noqa: E731
     j = Joined.__new__(Joined)
-    j.name, j.origin, j.meta = "i9_3bar", None, {"truncation": 21}
-    assert j.exempt() and FIRST <= min(c[1] for c in pc.CASES.values())
-    for k, v in (("name", "i5_sun"), ("origin", {"day": 1}), ("meta", {"truncation": 42})):
+    j.name, j.origin, j.meta, j.day = "i9_3bar", None, {"truncation": 21, "config": {"surface": {"sea_ice": False}}}, np.array([0.0, 1.0])
+    assert j.exempt() and FIRST <= SHORTEST
+    for k, v in (("name", "i5_sun"), ("name", "i3_hab1"), ("name", "i7_o00"), ("origin", {"day": 1}), ("day", np.array([18001.0])),
+                 ("meta", {**j.meta, "truncation": 42}), ("meta", {**j.meta, "config": {"surface": {"sea_ice": True}}})):
         old = getattr(j, k)
         setattr(j, k, v)
-        assert not j.exempt()
+        assert not j.exempt(), (k, v)
         setattr(j, k, old)
+    for bad in (None, {**good, "sum": 6.99}, {**good, "ground": 0.1}, {**good, "missing": math.nan}):
+        first_of = lambda name, bad=bad: bad  # noqa: E731
+        assert not j.exempt(), bad
+    first_of = real
+    d = np.array([(0, 0, 0, 0, 0), (1, -13.0 * 2.5e6, 0, 13.0, 0), (2, -12.0 * 2.5e6, 0, 19.0, 0)], dtype=[(n, float) for n in ("time_s", "latent_energy", "surface_water", "cum_precip", "cum_evap")])
+    assert step2(d, 1.0) == {"missing": -12.0, "sum": 7.0, "ground": 0.0}
     j.day, j.missing = np.array([0.0, 1, 350, 730]), np.array([0.0, 7, 7, 7.38])
     assert abs(j.missed(0, FIRST) - 7) < 1e-12 and abs(j.missed(FIRST, 730) - 0.38) < 1e-9
-    j.refuse(350.0)
-    try:
-        j.refuse(0.0)
-    except SystemExit:
-        pass
-    else:
-        raise AssertionError("a mean with the first piece in it was not refused")
+    assert j.refusal(FIRST) is None and "REFUSED" in j.refusal(0.0)
     assert is_open("1") and differ((1, 3), (5, 4)) == (4, 5)
     lat = np.arange(-85.0, 90.0, 10.0)
     assert abs(ice_edge(np.clip((abs(lat) - 45) / 20, 0, 1), lat) - 55) < 1e-9 and ice_edge(0 * lat, lat) == 90.0 and ice_edge(0 * lat + 1, lat) == 5.0
@@ -585,7 +669,7 @@ def main():
     self_test()
     if a == ["test"]:
         print("self-test passed")
-    elif a in (["states"], ["freeze"], ["queue"], ["ready"]):
+    elif a in (["states"], ["freeze"], ["first"], ["queue"], ["ready"]):
         globals()[a[0]]()
     elif len(a) == 3 and a[0] == "piece":
         piece(a[1], a[2])

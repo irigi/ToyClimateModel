@@ -13376,10 +13376,11 @@ Orders 433 and 434. No run of the round, no verdict, nothing mended in the model
 - **Heat:** not booked twice. The ground's energy books miss 0.00 J/m²; what is left is 0.0004 W/m² over the first piece [measured].
 - **Earth:** at most 0.018 mm in a fresh start, a restart and the tuning's start run, no growth. The tuning's start is not touched.
 - **Fresh starts with land or snow and oversaturated air: none** among 62 kinds of start (282 moist cases) [measured]; at most 0.0002 mm extra on land. Two test-only cases not tried.
-- **Rules built:** first piece = 350 days; its missing mm in every table; the tool refuses a mean that includes it; energy asked of every piece; no exception at T42, from a restart, or for items 3 and 5.
+- **Rules built:** first piece = 350 days, read by no row (the tool refuses); its missing mm in every table; energy asked of every piece; no exception at T42, from a restart, or for items 3 and 5.
+- **Narrower (436):** excused is only the water of the first day; from day 1 on the daily rows show it. And only if four steps of the case, run beforehand (`planet_round.py first`), give missing water = exact sum within 0.01 mm. Tried with today's program: 17 fresh cases, worst difference 0.0001 mm [measured]. To be repeated with the frozen one; the queue refuses without it.
 - **Error of items 2 and 9:** times 1.42, from 400,000 made-up series, seed 433 (`tools/planet_error_factor.py`): 95.1 % at a likeness of 0.4, before 86.9 %.
-- **Found:** the condition "agrees with half of step 1's rain" holds for items 1, 2 and 9 (within 0.09 mm), not for items 4 and 6 (0.11 to 0.44 mm off). Before judged runs of those two.
-- **Checks:** `scripts/regress --against origin/main` repeated with #204 in the branch: PASS, six cases bit-identical (1 thread; today's Earth at T42 skipped, input files not in this folder). Self-test of the reading tool passes; it was tried again on saved runs. The changed lines were reviewed by their author only.
+- **Found:** the first wording of the condition, "agrees with half of step 1's rain" holds for items 1, 2 and 9 (within 0.09 mm), not for items 4 and 6 (0.11 to 0.44 mm off); 436 took the exact sum instead.
+- **Checks:** `scripts/regress --against origin/main` repeated with #204 in the branch: PASS, six cases bit-identical (1 thread; today's Earth at T42 skipped, input files not in this folder). Self-test of the reading tool passes; it was tried again on saved runs. `/code-review` medium of the changed lines: three findings, all mended (short trial pieces stopped every command; one refused run stopped the whole reading; item 5 named an end before refusing it).
 
 **In plain words.** The missing water was never missing. The model writes down the very first rain one and a half times, when a planet starts with air that is too moist. Earth starts with drier air, so the tuning isn't affected. The planet tests don't read the first year, so none of their numbers changes.
 
