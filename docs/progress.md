@@ -16631,6 +16631,7 @@ Even if both agreed changes worked perfectly, the first number would probably be
 - **On the nine known worlds** (estimate): expected 28.4 / 32.5 / 29.4 % (as in section 2), row 9 then 27.2 / 28.75 / 28.1 to 31.3 %. A made-up sea-floor change passes, a drowned world (24 %) fails in all three (selftest).
 - **A harmless change breaks a guard** in 3.7 to 4.5 % of cases (sea floor or both named), 4.6 to 5.6 % (area named).
 - **Open:** the continental area alone, given back completely, would bring 32.5 % land, above the upper limit; that change alone would break guard 9 from above. No limit moved.
-- **`tried_change`** in the limits file names the change; without it no trial and no verdict once the baseline exists, and no verdict on worlds older than the commit that names it. Only middles, worst worlds, limits and expected middles leave the closed folder.
+- **`tried_change`** in the limits file names the change; without it no trial and no verdict once the baseline exists, and neither on worlds begun before the commit that names it (by file times: a tripwire, not a proof). Only middles, worst worlds, limits and expected middles leave the closed folder.
 - The coast's steeper drop and the smaller shallow sea of the new `--fine` stand now in the list of recorded misses (8j, "Decided"), marked as no row of the rule; the owner's yes stands after hearing of both.
+- **`/code-review` medium:** four findings, all mended (the check of the name now also for trials, by the start of the history, and safe against a rebase; the selftest also runs with a name set).
 - **Baseline not started;** 411 to 450 not made; no plate rule touched.

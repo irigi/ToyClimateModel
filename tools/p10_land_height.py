@@ -386,16 +386,22 @@ def worst(row, v):
     return f"{shown(row['key'], min(v))} / {shown(row['key'], max(v))}"
 
 
+def begun(world):
+    """About when a world's history began [s since 1970]: its moment's file time less the history's time."""
+    world = pathlib.Path(world)
+    return (world / "moment.csv").stat().st_mtime - json.loads((world / "world.json").read_text())["source"].get("history_wall_s", 0)
+
+
 def named_when(path, change):
-    """When the tried change was named in the committed limits' file [s since 1970]."""
+    """When the tried change was named in the committed limits' file [s since 1970]; the author's date, which a rebase keeps."""
     path = pathlib.Path(path).resolve()
     if git("status", "--porcelain", "--", str(path)):
         sys.exit(f"{path} has changes that are not committed: the tried change is named there before its worlds are made")
-    return int(git("log", "-1", "--format=%ct", f'-S"tried_change": "{change}"', "--", str(path)) or sys.exit(f"{path}: no commit names {change}"))
+    return int(git("log", "-1", "--format=%at", f'-S"tried_change": "{change}"', "--", str(path)) or sys.exit(f"{path}: no commit names {change}"))
 
 
 def table(limits, names, verdict_run, named=None):
-    """`named`: when the tried change was committed; a function, asked only in a verdict."""
+    """`named`: when the tried change was committed; a function, asked once the baseline exists."""
     seeds = [report(n)["seed"] for n in names]
     if len(set(seeds)) != len(seeds):
         sys.exit("a seed is given twice")
@@ -406,12 +412,13 @@ def table(limits, names, verdict_run, named=None):
         sys.exit("no verdict before the baseline: the guards have no limits yet, the seeds stay closed")
     if limits.get("baseline") and not limits.get("tried_change"):
         sys.exit("the tried change has no name: write it into the limits' file (tried_change) and commit it before its worlds are made")
+    if limits.get("baseline"):  # trials and verdict; a tripwire against naming it afterwards, not a proof (copied files are new)
+        when = named(limits["tried_change"])
+        old = [str(n) for n in names if begun(n) < when]
+        if old:
+            sys.exit(f"{len(old)} worlds were begun before the commit that names the tried change ({old[0]}, ...)")
     if verdict_run:
         all_decided(limits)
-        when = named(limits["tried_change"])
-        old = [str(n) for n in names if (pathlib.Path(n) / "moment.csv").stat().st_mtime < when]
-        if old:
-            sys.exit(f"{len(old)} worlds are older than the commit that names the tried change ({old[0]}, ...)")
         same = [json.loads((pathlib.Path(n) / "world.json").read_text())["source"]["settings"] for n in names]
         if any(k != same[0] for k in same):
             sys.exit("the worlds were not made with the same settings")
@@ -776,7 +783,7 @@ def selftest(limits, earth, today):
             at[k.split(".")[-1]] = v
         (d / "made.json").write_text(json.dumps({"first": s[0], "myr": limits["history_myr"], "settings": settings, "points": np.c_[la, lo_, share].tolist()}))
         (d / "made.py").write_text(STAND_IN)
-        limits = {**limits, "rows": [{**k, "status": "decided"} for k in limits["rows"]]}
+        limits = {**limits, "rows": [{**k, "status": "decided"} for k in limits["rows"]], "tried_change": None}
         (d / "program").write_text(f"#!/bin/sh\nexec '{sys.executable}' '{d}/made.py' \"$@\"\n")
         (d / "program").chmod(0o755)
         lf = d / "limits.json"
@@ -816,12 +823,15 @@ def selftest(limits, earth, today):
         refused("a verdict without one world", table, made, worlds[:-1], True)
         refused("a verdict on the verdict's seeds alone", table, made, [w for k, w in zip(s, worlds) if k in limits["verdict_seeds"]], True)
         refused("a verdict without the baseline", table, {**limits, "baseline": None}, worlds, True)
-        refused("a verdict before the owner's yes", table, {**undecided, "baseline": made["baseline"], "tried_change": "both"}, worlds, True)
+        refused("a verdict before the owner's yes", table, {**undecided, "baseline": made["baseline"], "tried_change": "both"}, worlds, True, lambda c: 0)
         refused("a verdict without the moment at 250 Myr", table, {**made, "tried_change": "both"}, worlds, True, lambda c: 0)
         refused("worlds with other water", table, {**limits, "guard_seeds": [0], "worlds": {**limits["worlds"], "land_fraction": 0.25}}, worlds[:1], False)
         refused("a verdict without the name of the tried change", table, made, worlds, True)
         made["tried_change"] = "sea_floor"
         refused("worlds made before the change was named", table, made, worlds, True, lambda c: 4e9)
+        known = {**made, "guard_seeds": [0], "verdict_seeds": [0]}
+        refused("a trial on worlds made before the change was named", table, known, worlds[:1], False, lambda c: 4e9)
+        refused("a trial without the name of the tried change", table, {**known, "tried_change": None}, worlds[:1], False)
         (d / "other.json").write_text(json.dumps({**limits, "tried_change": "the lowest"}))
         refused("a change that is none of the three", limits_of, d / "other.json")
         refused("a seed twice", table, limits, [worlds[0], worlds[0]], False)
