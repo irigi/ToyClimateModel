@@ -7,9 +7,11 @@ source = "today's constants (x81, the defaults), as in the tuning's start runs t
 smoothing = "2.4h"             # one value for all: 12h if it passes its T21 trial, else 2.4h
 smoothing_other = "12h"        # the two twins
 
+# "pending": the round starts before the answer (advisor, 1 January 2027); the answer goes once into answers.toml.txt beside this file, and nothing
+# is read before (tools/planet_gate.py). This file stays as frozen.
 [answers]                      # the owner's, one line each, filled in only on the coordinator's word; "?" = no answer yet: `freeze` and the queue refuse (first_day apart)
-constants = "?"                # today's constants and 2.4 h for the round: "yes, <date>"
-judged = "?"                   # "none", or the runs that are judged: "i3_hab1 i3_ben1 i5_sun i5_adleo"; everything else stays information
+constants = "pending, 2027-01-01"                # today's constants and 2.4 h for the round: "yes, <date>"
+judged = "pending, 2027-01-01"                   # "none", or the runs that are judged: "i3_hab1 i3_ben1 i5_sun i5_adleo"; everything else stays information
 first_day = "?"                # the first day of a JUDGED fresh start over open water is left out of the water closure: "yes" or "no".
                                # No run of this round waits for it: Ben 1 is dry, Hab 1 misses 0.005 mm, item 5 0.0005 mm (measured); the tool excuses no judged run
 

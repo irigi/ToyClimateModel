@@ -173,7 +173,7 @@ Earth: fresh start 0.013, restart 0.012, the tuning's start run at most 0.018 mm
 x787 was not confirmed in years 4 to 6. **Prepared with today's constants, 2.4 h and the three repairs**; the preparation with x787 is commit 1c274a2. No number of the round exists.
 
 **Order (decided later on 1 January):** Hab 1; item 6 with 355 ppm CO₂; item 6 at 1200 W/m² without CO₂; Ben 1; item 5, both; item 7 at 60°; the rest (item 7 at 54° with its twin, 23.5°, 90°, item 9, item 7 at 0°, item 2).
-**The last group waits for the coordinator's own word:** item 6 at 1600 and 2000, item 4's three stars. The queue ends before it; it goes on once the coordinator's file has the line `last group: go` and `start` is given again.
+**The last group waits for the coordinator's own word:** item 6 at 1600 and 2000, item 4's three stars. The queue ends before it, and starts no new run below 15 GB of free disk; it goes on once the coordinator's file has the line `last group: go` and `start` is given again.
 **Item 1 is not in this round.** It comes back with 5 m and the mixing ratio as its judged pair; its cases stay in the folder.
 
 | new runs | set-up | length | threads, hours each [e] |
@@ -210,7 +210,12 @@ x787 was not confirmed in years 4 to 6. **Prepared with today's constants, 2.4 h
 
 **Item 2's name:** "met with an older set-up, not judged again". Its runs here are information.
 
-**The owner's answers: one line each in `winner.toml.txt`, `[answers]`.** `freeze` and the queue refuse while `constants` or `judged` has no answer, and if `constants` is not "yes". What they say is part of the frozen record: **it can't be changed afterwards,** and the reading tool refuses if it was (only `first_day` may still be filled in). Nothing counts as judged until the coordinator says so.
+**Started before the owner's answers (advisor's decision, 1 January).** `constants` and `judged` stand as "pending" in `winner.toml.txt` and stay so in the frozen record. Program and constants are today's defaults, nothing was switched; if the constants change, the runs are made again.
+- **Nothing is read before the answers,** information runs included; only health: running, return codes, Courant number above or below 0.8, disk. `tools/planet_gate.py` blocks `planet_round.py read` and the six single-run tools for this folder.
+- **The answer is given once,** with its date, in `answers.toml.txt` beside the record, committed first. A change after that commit is refused; so is reading after a "no" to the constants.
+- **What we look at** (`done.txt`, `status`) holds no result. **Not opened before the answers:** a run's `yNN.log` (its warnings give the global temperature), `failed` (the reason of a stop, e.g. humidity), `diagnostics.csv`, `run_health.json`, `checks.txt`.
+
+**The owner's answers: one line each in `winner.toml.txt`, `[answers]`.** `freeze` and the queue refuse while `constants` or `judged` has no answer, and if `constants` is neither "yes" nor "pending". What they say is part of the frozen record: **it can't be changed afterwards,** and the reading tool refuses if it was (only `first_day` may still be filled in). Nothing counts as judged until the coordinator says so.
 
 | line | question | default | effect on hours |
 |---|---|---|---|

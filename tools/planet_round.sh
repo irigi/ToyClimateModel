@@ -23,9 +23,9 @@ O=$PLANET_OUT SELF=tools/planet_round.sh BIN=$PLANET_OUT/bin/toyclim
 PY="env OMP_NUM_THREADS=1 /home/blue-whale/Projects/ToyClimateModel/.venv/bin/python"
 # only for the trial with a stand-in for the model (PLANET_TRIAL=1: no check of the frozen files, and never into the real folder)
 DOOR=${PLANET_DOOR:-/home/blue-whale/Projects/tcm-mail/planet-round-open.txt}
-FREE=12 LOW=10 DAY=${PLANET_DAY:-86400} NAP=${PLANET_NAP:-5} ALL=${PLANET_THREADS:-$(cat "${PLANET_OUT}/threads" 2>/dev/null || echo 12)}
+START=${PLANET_START_FREE:-15} FREE=12 LOW=10 DAY=${PLANET_DAY:-86400} NAP=${PLANET_NAP:-5} ALL=${PLANET_THREADS:-$(cat "${PLANET_OUT}/threads" 2>/dev/null || echo 12)}
 [ -z "$PLANET_TRIAL" ] || [ "$O" != "$ROOT/out/planets_jan" ] || { echo "a trial needs its own PLANET_OUT"; exit 7; }
-[ -n "$PLANET_TRIAL" ] || { DAY=86400 NAP=5; case $ALL in [2-9]|1[0-2]) ;; *) echo "PLANET_THREADS: 2 to 12"; exit 7 ;; esac; }
+[ -n "$PLANET_TRIAL" ] || { DAY=86400 NAP=5 START=15; case $ALL in [2-9]|1[0-2]) ;; *) echo "PLANET_THREADS: 2 to 12"; exit 7 ;; esac; }
 say() { echo "$(date '+%F %T') ${name:-queue} $*" | tee -a "$O/done.txt"; }
 free() { df --output=avail -BG "$O" | tail -1 | tr -dc 0-9; }
 note() { printf "%s\n" "$1" >"$2.new" && sync "$2.new" && mv "$2.new" "$2"; }  # whole or not at all
@@ -92,7 +92,7 @@ run_one() {  # NAME THREADS DAYS FIRST PIECES
           what='step [0-9]+ \(t = .*'
           case $name in i4_*) what='step [0-9]+ \(t = [^)]*\)' ;; esac  # the rest of the line tells of the winds, which are held
           note "piece $y, code $rc: $(grep -m1 -oE "$what" "$d.log")" "$r/failed"
-          case $name in i3_* | i5_*) say "has ended"; exit 0 ;; *) say "piece $y: THE MODEL STOPPED ITSELF, code $rc, a result: $(cat "$r/failed")" ;; esac
+          case $name in i3_* | i5_*) say "has ended"; exit 0 ;; *) say "piece $y: THE MODEL STOPPED ITSELF, code $rc; the reason is in the run's file failed, a result" ;; esac
           exit 1
         fi
         say "piece $y: failed with code $rc, not by the model's own stop; see its log"
@@ -156,12 +156,13 @@ start_all() {
         sum=$((sum - w + new)); width[$k]=$new; note "$new" "$O/${of[$k]}/width"
       done
     done
-    left=() held=
+    left=() held= full_disk=
     for job in "${jobs[@]}"; do  # in the order of the plan, with what is left if that is enough
       read -r n t days first pieces group <<<"$job"
       grep -qx "$n" "$O/skip" 2>/dev/null && { say "$n is passed over (skip)"; continue; }
       if [ "$group" = last ] && ! grep -qxE '[[:space:]]*last group: go[[:space:]]*' "$DOOR" 2>/dev/null; then held=1; left+=("$job"); continue; fi
       free_now=$((ALL - used)); [ "$free_now" -le "$t" ] || free_now=$t
+      if [ "$(free)" -lt $START ]; then full_disk=1; left+=("$job"); continue; fi
       if [ -z "$stopped" ] && [ "$free_now" -ge "$(least "$n")" ]; then
         mkdir -p "$O/$n"; rm -f "$O/$n/at_work"; note "$free_now" "$O/$n/width"
         bash $SELF run "$n" "$free_now" "$days" "$first" "$pieces" 8>&- &
@@ -178,6 +179,7 @@ start_all() {
     wait $!
   done
   rm -f "$O/pid"
+  [ -z "$full_disk" ] || say "less than $START GB free: no new run was started"
   [ -z "$held" ] || say "the last group waits for the word"
   say "ended, code $bad"
   exit $bad
@@ -220,7 +222,12 @@ stop)
   if [ -n "$p" ] && ! flock -n "$O/lock" true && tr '\0' ' ' <"/proc/$p/cmdline" 2>/dev/null | grep -q "planet_round.sh start"; then kill "$p" && echo "stopping $p; wait for \"ended\" in $O/done.txt"; else echo "not at work"; fi ;;
 status)
   $PY tools/planet_round.py queue | while read -r n _ _ _ pieces _; do
-    [ -d "$O/$n" ] && echo "$n: $(find "$O/$n" -maxdepth 2 -name finished | wc -l) pieces of at most $pieces, $(computed "$O/$n") s$([ -e "$O/$n/failed" ] && ! name=$n closed && echo ', failed')"
+    [ -d "$O/$n" ] && echo "$n: $(find "$O/$n" -maxdepth 2 -name finished | wc -l) pieces of at most $pieces, $(computed "$O/$n") s$([ -e "$O/$n/failed" ] && ! name=$n closed && echo ', failed'); $(python3 - "$O/$n" <<'E2'
+import json, pathlib, sys
+c = [json.loads(f.read_text())["courant_max"]["value"] for f in pathlib.Path(sys.argv[1]).glob("y??/run_health.json") if (f.parent / "finished").exists()]
+print("no piece yet" if not c else "Courant number ABOVE 0.8" if max(c) > 0.8 else "Courant number below 0.8")
+E2
+)"
   done
   tail -3 "$O/done.txt" 2>/dev/null
   echo "$(free) GB free" ;;

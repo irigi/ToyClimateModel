@@ -18,6 +18,7 @@ import json
 import os
 
 import numpy as np
+import planet_gate
 
 LON0 = np.radians(270.0)
 DAY = 86400.0
@@ -154,6 +155,7 @@ def rounded(x):
 
 
 def main():
+    planet_gate.argv()
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("runs", nargs="+")
     ap.add_argument("--figure")

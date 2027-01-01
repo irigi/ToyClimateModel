@@ -19,6 +19,7 @@ import json
 import os
 
 import numpy as np
+import planet_gate
 
 G = 9.80616
 
@@ -119,6 +120,7 @@ def rounded(x):
 
 
 def main():
+    planet_gate.argv()
     ap = argparse.ArgumentParser()
     ap.add_argument("runs", nargs="+")
     ap.add_argument("--locked", type=float, default=None, help="substellar longitude [deg]")

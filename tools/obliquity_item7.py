@@ -13,6 +13,7 @@ import json
 from pathlib import Path
 
 import numpy as np
+import planet_gate
 
 
 def crossing(eps, d):
@@ -31,6 +32,7 @@ def load(run):
 
 
 def main():
+    planet_gate.argv()
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("runs", nargs="+", metavar="EPS=RUN")
     ap.add_argument("--fig")

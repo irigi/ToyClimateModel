@@ -23,6 +23,7 @@ import pathlib
 import sys
 
 import numpy as np
+import planet_gate
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 from own_settling import state  # noqa: E402
@@ -474,6 +475,7 @@ def self_test():
 
 
 def main():
+    planet_gate.argv()
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("what", choices=["item4", "item5", "item6", "stop", "old", "test"])
     ap.add_argument("path", nargs="?")

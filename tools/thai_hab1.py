@@ -13,6 +13,7 @@ import math
 import pathlib
 
 import numpy as np
+import planet_gate
 
 BLOCK = 366.0  # days: 60 orbits of 6.1 d
 LF = 3.34e5  # J/kg, latent heat of fusion (surface/mod.rs)
@@ -104,6 +105,7 @@ def self_test():
 
 
 def main():
+    planet_gate.argv()
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("run")
     ap.add_argument("--blocks", type=int, default=10)

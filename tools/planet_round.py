@@ -32,6 +32,7 @@ import ms10_paper  # noqa: E402
 import obliquity_item7  # noqa: E402
 import own_settling  # noqa: E402
 import planet_cases as pc  # noqa: E402
+import planet_gate
 import planet_items  # noqa: E402
 from thai_hab1 import place, summary, t975, widen  # noqa: E402
 
@@ -151,13 +152,21 @@ def freeze():
     if git("status", "--porcelain", "--", "cases", "tools", "crates"):
         raise SystemExit("cases, tools or crates are not committed")
     x = {"commit of cases and tools": git("rev-parse", "HEAD"), **rests_on()}
+    if any(planet_gate.pending(pc.winner()["answers"][k]) for k in planet_gate.KEYS):
+        x["note"] = ("Started before the owner's answer, on the advisor's decision of 1 January 2027; program and constants are today's defaults, nothing was "
+                     "switched; if the constants change, the runs are made again. Nothing is read before answers.toml.txt is there (tools/planet_gate.py).")
     RECORD.write_text("".join(f"{v}  {k}\n" for k, v in x.items()))
     print(f"{RECORD} written: commit and push it BEFORE the first start")
 
 
 def judged():
     """The runs the owner has declared judged (winner.toml.txt, [answers]); none while there is no answer."""
-    names = pc.winner()["answers"]["judged"].split()
+    text = pc.winner()["answers"]["judged"]
+    return judged_names(planet_gate.answers()[1] if planet_gate.pending(text) else text)
+
+
+def judged_names(text):
+    names = text.split()
     names = [] if names in (["?"], ["none"]) else names
     if bad := [n for n in names if not n.startswith(("i3_", "i5_")) or n not in pc.CASES]:
         raise SystemExit(f"winner.toml.txt, judged: {', '.join(bad)} can't be judged in this round")
@@ -168,11 +177,12 @@ def pc_check():
     win = pc.winner()
     if missing := [k for k in ("constants", "judged", "first_day_46") if win["answers"][k].strip() in ("", "?")]:
         raise SystemExit(f"no answer yet in winner.toml.txt: {', '.join(missing)}")
-    if win["answers"]["constants"].split(",")[0] != "yes":
+    if win["answers"]["constants"].split(",")[0] not in ("yes", "pending"):
         raise SystemExit("winner.toml.txt: the owner has not said yes to these constants")
     if win["answers"]["first_day_46"].split(",")[0] not in ("yes", "no"):
         raise SystemExit("winner.toml.txt, first_day_46: yes or no")
-    judged()
+    if not planet_gate.pending(win["answers"]["judged"]):
+        judged()
     if win["open"]:
         raise SystemExit("open places: the winner's values are not in cases/bench/planets_jan/winner.toml.txt")
     have = {f.name: f.read_text() for f in (ROOT / pc.HERE).glob("*.toml")}
@@ -187,7 +197,7 @@ def ready():
         raise SystemExit("round.sha256 is missing or not committed: planet_round.py freeze")
     want = dict(reversed(line.split("  ", 1)) for line in RECORD.read_text().splitlines())
     have = rests_on()
-    bad = [k for k in have.keys() | (want.keys() - {"commit of cases and tools"}) if have.get(k) != want.get(k)]
+    bad = [k for k in have.keys() | (want.keys() - {"commit of cases and tools", "note"}) if have.get(k) != want.get(k)]
     if bad:
         raise SystemExit(f"a checksum differs: {', '.join(sorted(bad))}")
     skip = (OUT / "skip").read_text().split() if (OUT / "skip").exists() else []
@@ -682,6 +692,8 @@ def item7(runs):
 
 
 def read(items):
+    if not TRIAL:
+        planet_gate.answers()
     if RECORD.exists() and answers_sum() not in RECORD.read_text():
         raise SystemExit("winner.toml.txt says something else than at the freeze (values, or which runs are judged): nothing is read")
     print("THE PLANET ROUND, T21: INFORMATION, NO VERDICT, except the runs marked JUDGED (docs/plans/planet-tests-january.md). Rows: inside, outside or undecided beyond the 95 % error;\n"
@@ -759,6 +771,7 @@ def self_test():
     lat = np.arange(-85.0, 90.0, 10.0)
     assert abs(ice_edge(np.clip((abs(lat) - 45) / 20, 0, 1), lat) - 55) < 1e-9 and ice_edge(0 * lat, lat) == 90.0 and ice_edge(0 * lat + 1, lat) == 5.0
     planet_items.self_test()
+    planet_gate.self_test()
 
 
 def main():

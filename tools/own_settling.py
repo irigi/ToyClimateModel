@@ -11,6 +11,7 @@ import pathlib
 import sys
 
 import numpy as np
+import planet_gate
 
 sys.path.insert(0, str(pathlib.Path(__file__).parent))
 from thai_hab1 import LF, RHO_ICE, summary, t975, widen  # noqa: E402
@@ -103,6 +104,7 @@ def check(run, prev=None):
 
 
 def main():
+    planet_gate.argv()
     for arg in sys.argv[1:]:
         run, _, prev = arg.partition(":")
         print("\n".join(check(run, prev)[1]))
