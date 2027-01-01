@@ -2013,6 +2013,10 @@ x706 is out by N1, x596 is within chance. *To be known:* x787 was in the round t
 - *Printed beside the verdict:* desert rain and humidity year by year with both wordings, and the Courant numbers.
 - The run gives a verdict only. The smoothing of the coupled run and of the planet round is the owner's decision; both wait for it.
 
+**1 January 2027, 15:22, question 456, paper test of the published vapour tables: NOT USABLE AS READ** (read once; 36 of 49 numbers met, 13 missed; checked in the raw output; `docs/plans/longwave-vapour-aloft-result.md`, its rule beside it, local commits 3518b72 and 50975aa). In very thin air the tables make vapour absorb far too strongly, even at their own points: an even layer sends out 90 to 240 % too much heat at 0.01 hPa, 34 to 57 % at 1 hPa, 1 to 10 % at 10 hPa, and is right within 2 % at 32 and 100 hPa. So the coarse pressure grid is not the main fault. Warm air aloft: largest heating error 17.2 K/day (limit 5.4). Hot wet, cold and very dry columns met every row. The cause was not searched. Nothing is built; the route left for the hand-over is to compute the vapour above 99 hPa with our own lines, a new line that needs the owner's word.
+
+*Correction to the side piece of 31 December (454):* its largest miss, 58.9 K/day, lies above 0.5 hPa, where the line-by-line judge held its absorption constant; for one warm layer it is 11 % too high at 0.2 hPa and within 1 % from 0.5 to 50 hPa. The number should not be quoted without this. Inside the judge's range the largest miss is 32.5 K/day (limit 10.8), so the verdict stands.
+
 ## 2026-12-30 (coast-specks) — P10 G2: coast specks and frayed teeth: count, cause, form and limits written; nothing built (branch `coast-specks`, on `world-tiles`)
 
 **In plain words:** we now have a count for small islands, ponds and frayed teeth along coasts, the same for Earth and for our worlds. Our coasts have 1.4 to 3.3 times too many. The cause is the fine bumpiness added everywhere: near sea level it is about three times stronger than on Earth, so it pushes land under water and sea floor above it. The plan is to use Earth's own measured strength there.

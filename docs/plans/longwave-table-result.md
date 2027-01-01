@@ -114,6 +114,8 @@ In very warm, thin air the law gave far too much. The rule written beforehand sa
 | warm aloft | the same | **1.51** | 0.21 (half of stage B's error) | 0.42 |
 | hot and wet | the same | **0.559** | 0.556 (half of stage B's error) | 1.11 |
 
+*Note of 1 January 2027:* the 58.9 K/day lies above 0.5 hPa, where the judge itself held its absorption constant. Inside its range the largest miss is 32.5 K/day, still beyond the limit, so the verdict stands ([details](longwave-vapour-aloft-result.md)).
+
 **Cause, as far as shown.** The constant slope is wrong high up. Where the table has vapour of its own aloft, the same law is right within about a quarter down to 9 hPa and up to three times too strong at 0.4 hPa. The largest heating error lies above 1 hPa.
 **Not shown:** all of it. The thermal width of the lines, put in with textbook numbers, takes away only a part (58.9 to 21.8, 1.51 to 0.93). For the excess at wavenumbers above 1080 cm-1 no cause was found.
 The one repair allowed was not used: no change tried met the limits even on the air it was looked for on.
