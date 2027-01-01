@@ -2,7 +2,6 @@
 # WRITTEN BY tools/planet_cases.py, do not edit. Rules, rows and limits: docs/plans/planet-tests-january.md.
 # From cases/bench/kaspi_showman2015/ks15_p1_iso_p2_t21.toml, where the paper's constants and what we do otherwise are named. Changed: grid, step, length, output;
 #   moisture.phases, radiation.sw_path; [diffusion].
-# OPEN PLACES (smoothing time): today's values stand in until the winner is there. Not to be run.
 schema = 2
 description = "Planet tests of January 2027, i9_1bar: Kaspi & Showman (2015), T21 L26, 11 pieces of 365 d from day 0"
 model = "primitive"

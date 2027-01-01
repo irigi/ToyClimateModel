@@ -3,7 +3,6 @@
 # From cases/bench/merlis_schneider2010/ms10_fast_paper_t21.toml, where the paper's constants and what we do otherwise are named. Changed: grid, step, length, output;
 #   radiation.tau_q; [diffusion].
 # Twin: the smoothing time that was not chosen.
-# OPEN PLACES (smoothing time): today's values stand in until the winner is there. Not to be run.
 schema = 2
 description = "Planet tests of January 2027, i1_fast_98_other: Merlis & Schneider (2010), T21 L26, 8 pieces of 500 d from day 0"
 model = "primitive"

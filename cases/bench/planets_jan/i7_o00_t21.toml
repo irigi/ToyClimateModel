@@ -3,7 +3,6 @@
 # From cases/bench/linsenmeier2015/lin15_def_o00_t21_cont.toml, where the paper's constants and what we do otherwise are named. Changed: grid, step, length, output;
 #   boundary_layer.ocean_scalar_roughness, condensation.reevaporation; [diffusion]; [clouds].
 # Starts from a labelled copy of an old end state, day 18000 (question 431 A), its first ten years are left out.
-# OPEN PLACES (smoothing time, cloud constants): today's values stand in until the winner is there. Not to be run.
 schema = 2
 description = "Planet tests of January 2027, i7_o00: Linsenmeier et al. (2015), T21 L26, 20 pieces of 360 d from day 18000"
 model = "primitive"

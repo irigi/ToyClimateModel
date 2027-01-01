@@ -3,7 +3,6 @@
 # From cases/bench/info46/i4_3700k_t21.toml, where the paper's constants and what we do otherwise are named. Changed: grid, step, length, output;
 #   boundary_layer.ocean_scalar_roughness, condensation.reevaporation; [diffusion]; [clouds].
 # KNOWN FAULT: without CO2 our longwave can hardly cool the vapour high up (question 394); every row of this case is touched by it.
-# OPEN PLACES (smoothing time, cloud constants): today's values stand in until the winner is there. Not to be run.
 schema = 2
 description = "Planet tests of January 2027, i4_3700k: Kopparapu et al. (2017), T21 L26, 20 pieces of 355 d from day 0"
 model = "primitive"

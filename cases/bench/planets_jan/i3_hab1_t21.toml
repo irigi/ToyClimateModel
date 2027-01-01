@@ -2,7 +2,6 @@
 # WRITTEN BY tools/planet_cases.py, do not edit. Rules, rows and limits: docs/plans/planet-tests-january.md.
 # From cases/bench/thai/hab1_info_t21.toml, where the paper's constants and what we do otherwise are named. Changed: grid, step, length, output;
 #   condensation.reevaporation; [diffusion]; [clouds].
-# OPEN PLACES (smoothing time, cloud constants): today's values stand in until the winner is there. Not to be run.
 schema = 2
 description = "Planet tests of January 2027, i3_hab1: THAI, Fauchez et al. (2020), T21 L26, 20 pieces of 366 d from day 0"
 model = "primitive"

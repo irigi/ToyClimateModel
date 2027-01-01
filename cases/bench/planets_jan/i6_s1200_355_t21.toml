@@ -3,7 +3,6 @@
 # From cases/bench/info46/i6_s1200_t21.toml, where the paper's constants and what we do otherwise are named. Changed: grid, step, length, output;
 #   atmosphere.composition, boundary_layer.ocean_scalar_roughness, condensation.reevaporation; [diffusion]; [clouds].
 # Information beside the sweep without CO2: the paper's own sensitivity run with 355 ppm (T_s 237.5 K against 230.0, albedo 0.45 in both).
-# OPEN PLACES (smoothing time, cloud constants): today's values stand in until the winner is there. Not to be run.
 schema = 2
 description = "Planet tests of January 2027, i6_s1200_355: Yang et al. (2013), T21 L26, 20 pieces of 360 d from day 0"
 model = "primitive"

@@ -2,7 +2,7 @@
 # fixed and pushed, by hand, then `python3 tools/planet_cases.py write`, commit. Not a case (hence .txt: the viewer reads every .toml here).
 # 1 January 2027: x787 was not confirmed in years 4 to 6. PREPARED WITH TODAY'S CONSTANTS, 2.4 h and the three repairs. The preparation with x787:
 # commit 1c274a2 (`git checkout 1c274a2 -- cases/bench/planets_jan`).
-open = true                    # false only when every value below is the winner's; the queue refuses to start while true
+open = false                    # false only when every value below is the winner's; the queue refuses to start while true
 source = "today's constants (x81, the defaults), as in the tuning's start runs t21_2p4h and t42_2p4h, program 0e78bc8"
 smoothing = "2.4h"             # one value for all: 12h if it passes its T21 trial, else 2.4h
 smoothing_other = "12h"        # the two twins

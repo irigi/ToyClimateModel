@@ -3,7 +3,6 @@
 # From cases/bench/thai/ben1_land_t21.toml, where the paper's constants and what we do otherwise are named. Changed: grid, step, length, output;
 #   star.spectrum; [diffusion].
 # The star is the protocol's BT-Settl spectrum; the judged case of 19 December has a blackbody (decided on 1 January 2027: judged anew).
-# OPEN PLACES (smoothing time): today's values stand in until the winner is there. Not to be run.
 schema = 2
 description = "Planet tests of January 2027, i3_ben1: THAI, Fauchez et al. (2020), T21 L26, 11 pieces of 366 d from day 0"
 model = "primitive"
