@@ -161,6 +161,9 @@ def t42(paths, score, dry=True, left=1):
     if (paths[0] / "weather/precip").is_dir() == bool(left):  # only a left-out year has no hourly stream of the rain (tools/tuning_start.py)
         raise SystemExit(f"NOT READ: {paths[0]} is " + ("not a left-out year: three read years are judged with --all-read" if left else "a left-out year: it is judged without --all-read"))
     what, s = settings(paths) if dry else "SAVED YEARS WITHOUT 3a AT T42", json.loads(pathlib.Path(score).read_text())
+    if what.startswith("12 h WITH A STEP OF 15 min") and (left, len(paths)) != (1, 4):
+        raise SystemExit("NOT READ: 12 h with 15 min is judged on one left-out and three read years (question 457)")
+    print(f"  {len(paths) - left} years read, {left} left out")
     if s["pieces"] != [str(p) for p in paths[left:]]:
         raise SystemExit(f"NOT READ: the score is of {s['pieces']}")
     x = [year(p, i >= left) for i, p in enumerate(paths)], named(s, dry), share(paths[-1])

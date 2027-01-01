@@ -8,7 +8,7 @@
 
 T42: 12 h, 15 min, from the end of year 16 of the 12 h start run, which had a step of 10 min. The model reckons its time as steps x dt and refuses a
 restart of another step, so the record gets 15 min and steps x 10/15, and the older of the two saved states of the leapfrog is put 15 min back
-instead of 10, on the straight line through the two (as tools/restart_regrid.py does; here it lies beyond the saved one). Everything else is copied.
+instead of 10, on the straight line through the two (as tools/restart_regrid.py does; here it lies beyond the saved one). Humidity that would fall below zero there is set to zero. Everything else is copied.
 T21: 12 h, 20 min, from the state in which the 12 h start run began, the twin of the one of `win_t21`: nothing is changed in it.
 """
 import json
@@ -30,7 +30,8 @@ C42, C21 = ("start_t42_12h_15min", 43200.0, 900.0), ("start_t21_12h", 43200.0, 1
 def older(src, name, r):
     """The older level at r times its distance from the newer one."""
     new, old = (np.load(src / f"{n}.npy") for n in (name.replace("prev_", "curr_"), name))
-    return new + r * (old - new)
+    x = new + r * (old - new)
+    return np.maximum(x, 0.0) if "gtracer" in name else x  # no negative humidity, as in tools/restart_regrid.py
 
 
 def record(src, dt):
@@ -59,16 +60,18 @@ def check(src, out, dt):
     j, r = record(src, dt)
     if json.loads((out / "restart.json").read_text()) != j or {p.name for p in out.iterdir()} != {p.name for p in src.iterdir()}:
         raise SystemExit("the record or the list of files differs")
-    moved = 0
+    moved = cut = 0
     for n in j["arrays"]:
         if n.startswith("prev_"):
             a, b, c = (np.load(d / f"{k}.npy") for d, k in ((out, n), (src, n), (out, n.replace("prev_", "curr_"))))
-            if not np.allclose(a - c, r * (b - c), rtol=1e-9, atol=1e-12 * max(abs(c).max(), 1e-300)):
+            line, wet = c + r * (b - c), "gtracer" in n
+            if not np.allclose(a, np.where(line < 0, 0.0, line) if wet else line, rtol=1e-9, atol=1e-12 * abs(c).max()) or (wet and a.min() < 0):
                 raise SystemExit(f"{n} is not where it should be")
+            cut += int((line < 0).sum()) if wet else 0
             moved += 1
         elif ts.sha(out / f"{n}.npy") != ts.sha(src / f"{n}.npy"):
             raise SystemExit(f"{n} differs")
-    print(f"{out}: {len(j['arrays'])} arrays, {moved} of the older time level moved from {600} to {dt:.0f} s back, the others equal to {src}; day {j['scalars']['steps'] * dt / 86400}")
+    print(f"{out}: {len(j['arrays'])} arrays, {moved} of the older time level moved from 600 to {dt:.0f} s back ({cut} cells of humidity set from below zero to zero), the others equal to {src}; day {j['scalars']['steps'] * dt / 86400}")
 
 
 def lanes():
@@ -100,6 +103,8 @@ def beside(runs):
         name, _, y = word.partition("=")
         left, _, read = y.partition(":")
         read = [pathlib.Path(p).resolve() for p in read.split(",")]
+        if any(json.loads((p / "meta.json").read_text())["config"]["truncation"] != 42 for p in read):
+            raise SystemExit(f"{name}: T42 runs only; at T21 tools/tuning_limits.py t21 gives these rows")
         d = [sc.driest(p) for p in read]
         print(f"{name}: year, rain mm/yr, humidity on rainless days, largest horizontal and vertical Courant number, steps above 0.8")
         for p, v in zip(([pathlib.Path(left).resolve()] if left != "-" else []) + read, ([None] if left != "-" else []) + d):
