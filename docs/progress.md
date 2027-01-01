@@ -1998,6 +1998,8 @@ x706 is out by N1, x596 is within chance. *To be known:* x787 was in the round t
 
 *Correction to the entry on round 1 above:* the three further years are years 18 to 20 for x787 but 15 to 17 for the start run, which had ended with year 14. Running since 08:46.
 
+**Two gaps in the rule for years 4 to 6, closed before any reading (1 January 2027, 08:57; `tuning-rounds` 8814ddf, `docs/plans/earth-tuning-years-4-6.md`).** (A) "Still better in J" means beyond chance, by the chance paragraph of the same section; better within chance reads "gain not confirmed". (B) Desert rain: the limit of 210 mm a year stays and gets no allowance. *Known beforehand:* the years scatter by 31.6 mm, x787 stood at 206, and a miss by chance alone has about 45 % likelihood (estimate); the allowance of question 450 would have made it 228. Not taken, because the wish arose from the winner's own place, and a miss only brings the case to the owner. The chance error is printed beside the row.
+
 ## 2026-12-30 (coast-specks) — P10 G2: coast specks and frayed teeth: count, cause, form and limits written; nothing built (branch `coast-specks`, on `world-tiles`)
 
 **In plain words:** we now have a count for small islands, ponds and frayed teeth along coasts, the same for Earth and for our worlds. Our coasts have 1.4 to 3.3 times too many. The cause is the fine bumpiness added everywhere: near sea level it is about three times stronger than on Earth, so it pushes land under water and sea floor above it. The plan is to use Earth's own measured strength there.
