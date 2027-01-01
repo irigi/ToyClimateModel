@@ -2226,3 +2226,15 @@ The carried vapour above 7.3 hPa is not the cause; what remains is the adding of
   Today, seeds 1 / 2 / 3 at 500 Myr: young belts 28 / 20 / 38 thousand km; land above 2000 m 53 / 34 / 44 thousand km long, Earth 20.
 - **`/code-review` medium:** four findings, all mended (an aborted verdict left no record; the record would have hidden when the change was named; the selftest would have stopped working after the verdict; the own check judged any difference of settings, now only 8 to 14 plates at the start and 7 to 14 kept). The mends were not reviewed again; all three selftests pass.
 - No rule touched, no world made, `tried_change` not set.
+
+## 2027-01-01 (planet-tests-january, 4) — The planet round prepared with the round 1 winner x787, not yet confirmed; nothing started (branch `planet-tests-january`)
+
+No model case was run beyond load tests of one step. `states`, `freeze` and `first` wait for the confirmation of x787.
+- **Main taken in** (3f87be0): it changes no case, no tool of the round and nothing in `toyclim-core`.
+- **Constants:** x787's five agree with the run records of years 15 to 17 to the last digit. They change the 8 cases with clouds (Hab 1, both of item 5, all five of item 7), one line each; `r_liquid` is new there. Nothing else in the 34 files changed. `winner.toml.txt` stays at `open = true`, so the queue refuses; until then the header line "today's values stand in" in those 8 files is out of date, and the file itself says what holds.
+- **Program:** commit 71775a99ad52, sha256 73f657c9…d521138b, in `out/planets_jan/bin`. Load test: all 34 cases, one step, code 0 [measured].
+- **Same physics as the tuning's program (0e78bc8):** one Earth day at T21 (start constants) and a quarter of a day at T42 from the end of x787's year 17, one thread: all output and restart files bit-identical; only the commit in `meta.json` differs [measured].
+- **Queue:** `PLANET_THREADS=4` (6, 8, 10) runs it beside another run. Without the two 980 Pa cases of item 1, which question 425 made needless: 330 thread-hours, 29 h at 12 threads and 83 h at 4, a quarter more with reserve [estimated]; if item 5 goes to its limit, 35 and 102 h.
+
+**In plain words.** The planet tests have got the constants of the best Earth so far and are ready to start in a few minutes once that Earth is confirmed. The program computes exactly the same weather as the one used for the tuning.
+

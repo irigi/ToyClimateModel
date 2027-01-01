@@ -2,6 +2,7 @@
 # The queue of the planet round of January 2027 at T21 (docs/plans/planet-tests-january.md). INFORMATION, no verdict. NOT before the winner of the
 # Earth tuning is fixed and the coordinator has given the word.
 #   bash tools/planet_round.sh start     (nohup ... &)  all runs in the order of the plan, together at most 12 threads; `start` again goes on
+#                                        PLANET_THREADS=4 (6, 8, 10) in front: fewer, beside another run; `start` again after `stop` with another number
 #   bash tools/planet_round.sh stop      ends all; an unfinished piece is lost, finished ones stay
 #   bash tools/planet_round.sh status    pieces and computing time, no result of any run
 # Before the first start: OUT/bin/toyclim, winner.toml.txt filled, tools/planet_cases.py write, tools/planet_round.py states and freeze, commit, push.
@@ -18,7 +19,7 @@ PY="env OMP_NUM_THREADS=1 /home/blue-whale/Projects/ToyClimateModel/.venv/bin/py
 # only for the trial with a stand-in for the model (PLANET_TRIAL=1: no check of the frozen files, and never into the real folder)
 FREE=12 LOW=10 DAY=${PLANET_DAY:-86400} NAP=${PLANET_NAP:-5} ALL=${PLANET_THREADS:-12}
 [ -z "$PLANET_TRIAL" ] || [ "$O" != "$ROOT/out/planets_jan" ] || { echo "a trial needs its own PLANET_OUT"; exit 7; }
-[ -n "$PLANET_TRIAL" ] || { DAY=86400 NAP=5 ALL=12; }
+[ -n "$PLANET_TRIAL" ] || { DAY=86400 NAP=5; case $ALL in 4|6|8|10|12) ;; *) echo "PLANET_THREADS: 4, 6, 8, 10 or 12"; exit 7 ;; esac; }
 say() { echo "$(date '+%F %T') ${name:-queue} $*" | tee -a "$O/done.txt"; }
 free() { df --output=avail -BG "$O" | tail -1 | tr -dc 0-9; }
 note() { printf "%s\n" "$1" >"$2.new" && sync "$2.new" && mv "$2.new" "$2"; }  # whole or not at all

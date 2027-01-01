@@ -122,7 +122,7 @@ All planet tests that can run are run once on the coarse grid with the tuned mod
 - **Key** `[surface] ice_albedo`, `snow_albedo` (visible, near-infrared): off by default.
 - **Cases:** `cases/bench/planets_jan/`, written by `tools/planet_cases.py` from the papers' cases; the T42 cases of 1, 2 and 9 for judged runs beside them. The open places (smoothing time, cloud constants) sit in one file, `winner.toml.txt`; while it says `open = true` the queue refuses to start.
 - **Reading:** `tools/planet_round.py read`, over the older single-run tools. The runs go in pieces of a year, each with its own means; the tool joins them.
-- **Queue:** `tools/planet_round.sh start | stop | status`, known to `pause.sh`.
+- **Queue:** `tools/planet_round.sh start | stop | status`, known to `pause.sh`. `PLANET_THREADS=4` (6, 8, 10) in front lets it use fewer than 12 threads.
 - *Item 1's error:* the last 500 days are read, so the error is that of one piece of 500 days, from the scatter of the seven pieces from day 500 on. "Middle troposphere" is the mean of sigma 0.3 to 0.7 over the two rows beside the equator.
 
 **Steps to the start:** winner pushed → fill `winner.toml.txt`, `open = false` → `planet_cases.py write` → program built, copied to `out/planets_jan/bin/toyclim` → star spectra into `reference/spectra/` → commit → `planet_round.py states`, `freeze` → commit and push → `planet_round.py first` (four steps of each fresh case; the queue refuses without it) → the coordinator's word → `start`.
