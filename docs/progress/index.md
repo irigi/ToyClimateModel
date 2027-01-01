@@ -321,7 +321,7 @@ A new question or entry gets its line here when it is moved to the archive.
 | 431 | closed | rules before the T21 round of planet tests; leftovers with the owner on 5 January | coordinator-2026-12-26.md:1421 |
 | 432 | closed | `--plains --height` in `--fine`: replaced by 435 | coordinator-2026-12-26.md:1449, progress.md |
 | 433 | closed | planet round: closure of the first piece | coordinator-2026-12-26.md:1467 |
-| 434 | open | first step's rain booked one and a half times: with the owner on 5 January | coordinator-2026-12-26.md:1491 |
+| 434 | closed | first step's rain: half of a first rain that is a shock is booked too much, once per fresh start; no mend (2 Jan), known fault | coordinator-2026-12-26.md:1491 |
 | 435 | closed | `--fine` made with `--plains --height --below-tops`, recorded as not passed (owner, 31 Dec) | coordinator-2026-12-26.md:1504, progress.md |
 | 436 | closed | the exact sum in the reading tool | coordinator-2026-12-26.md:1515 |
 | 437 | closed | shelf with the plate rules, not before (owner, 31 Dec); sediment has no yes yet | coordinator-2026-12-26.md:1530, progress.md |
