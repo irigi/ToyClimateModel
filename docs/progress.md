@@ -82,7 +82,7 @@ Full texts:
 | 295 | known fault | ozone heating of the high air too weak |
 | 315 | known fault | the land's skin swings at long time steps |
 | 320 | known fault | search for the cloud top stops too early |
-| 434 | open | first step's rain: half of a first rain that is a shock is booked too much, once per fresh start; both mends wrong in the long run, not merged; mend or not is with the advisor |
+| 434 | closed | first step's rain: half of a first rain that is a shock is booked too much, once per fresh start; no mend (advisor, 2 Jan), known fault |
 | 461 | known fault | a coarse map is shared out to the model's cells by whole pixels; small for Earth |
 
 ## Status
@@ -2121,6 +2121,12 @@ F1/2 - F2 (F1, F2: evaporation less rain of steps 1 and 2; measured over 31 days
 mend: test world 0.003 and 0.016 mm, T42 Earth 0.003 and 0.007, locked planet with a big first rain 1.157 and 0.317. So today's books
 are right for a flux that runs on and miss half of a first rain that is a shock, once per fresh start. The yardstick "closed after step 2" was wrong;
 the coordinator had accepted it. Coordinator's advice: no mend, the fault goes to the known faults. With the advisor.
+
+**2027-01-02, 434 decided (advisor): no mend.** Main stays as it is; `first-step-rain` stays unmerged and is kept for its measurements. The fault goes
+to the known faults: lasting gap = half of the first step's evaporation less rain, fixed at step 2, fresh starts only, its four measured sizes, the
+largest first rain of the round (item 9 at 3 bar, half of it 6.9 mm), the wrong yardstick, and the formula F2 - F1/2 for rain alone as the candidate
+with its condition. Every fresh start's record prints half of its first rain. No check is reworded to allow it; how item 1's pair is asked for water is
+with the advisor (SPEC.md: 1e-3 mm/day, where a window is named the whole run). The T42 Earth anchor and the six references stay.
 
 ## 2026-12-30 (coast-specks) — P10 G2: coast specks and frayed teeth: count, cause, form and limits written; nothing built (branch `coast-specks`, on `world-tiles`)
 
