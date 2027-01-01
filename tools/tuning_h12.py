@@ -5,6 +5,7 @@
     $P tools/tuning_h12.py plan        # makes out/tuning/h12_start and the set out/tuning/h12; starts nothing, overwrites nothing
     TUNING_SET=h12 bash cases/bench/tuning/run.sh start          # only on the coordinator's word
     $P tools/tuning_h12.py beside NAME=LEFT_OUT:YEAR,YEAR,... [NAME=...]   # printed only: driest land by year, Courant numbers ("-" = none left out)
+    $P tools/tuning_h12.py rainmap DIR_12H DIR_2P4H      # printed only: T21, error of the rain map year by year, years 14 to 18
 
 T42: 12 h, 15 min, from the end of year 16 of the 12 h start run, which had a step of 10 min. The model reckons its time as steps x dt and refuses a
 restart of another step, so the record gets 15 min and steps x 10/15, and the older of the two saved states of the leapfrog is put 15 min back
@@ -117,11 +118,34 @@ def beside(runs):
     print("information only: the verdict is that of tools/tuning_limits.py and tools/tuning_score.py")
 
 
+def rainmap(a, b):
+    """1 - correlation of the rain map with GPCP for each of the years 14 to 18 alone, by the function of the frozen T21 rule."""
+    import tuning_limits  # noqa: F401  first: it limits the threads
+    import earth_smoothing_t21 as e2
+    dirs = [pathlib.Path(d).resolve() for d in (a, b)]
+    for d, tau in zip(dirs, (43200.0, 8640.0)):
+        tr.finished(d, range(13, 19))
+        for y in range(14, 19):
+            c = json.loads((d / f"y{y}/meta.json").read_text())["config"]
+            if (c["truncation"], c["diffusion"]["tau"]) != (21, tau):
+                raise SystemExit(f"{d}/y{y}: T{c['truncation']} with {c['diffusion']['tau'] / 3600:g} h, not T21 with {tau / 3600:g} h")
+    x, z = (np.array([e2.scores([e2.load(d / f"y{y}")])["rain map"] for y in range(14, 19)]) for d in dirs)
+    print("rain map at T21, 1 - correlation, each year alone: year, 12 h, 2.4 h, 12 h less 2.4 h")
+    for y, p, q in zip(range(14, 19), x, z):
+        print(f"  {y}: {p:.3f}, {q:.3f}, {p - q:+.3f}")
+    d = x - z
+    s = d.std(ddof=1)
+    print(f"  mean {x.mean():.3f}, {z.mean():.3f}, {d.mean():+.3f}; spread of the five differences {s:.3f}, chance error of their mean {s / len(d) ** 0.5:.3f}")
+    print("information only: the verdict is read on the mean map of the five years (tools/tuning_limits.py t21), whose error is smaller than the mean of the years'")
+
+
 if __name__ == "__main__":
     os.chdir(ts.ROOT)
     if sys.argv[1:] == ["plan"]:
         plan()
     elif sys.argv[1:2] == ["beside"] and sys.argv[2:]:
         beside(sys.argv[2:])
+    elif sys.argv[1:2] == ["rainmap"] and len(sys.argv) == 4:
+        rainmap(*sys.argv[2:])
     else:
         raise SystemExit(__doc__)

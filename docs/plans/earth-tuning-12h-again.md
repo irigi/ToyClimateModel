@@ -30,6 +30,8 @@ Constants of x787, the same program file as the runs compared with (0e78bc8), ev
 1. **Every limit, in the wording now in force:** horizontal Courant number at most 0.8 in the three years read and at most 1 in the left-out year; vertical Courant number, temperatures and finite values in all four years; waves at 200 and 850 hPa over the 36 months read; named rows on the mean of the three years; driest land: humidity at most **0.3509** (0.347 + s/√3), rain at most **228.2656 mm/yr** (210 + s/√3); N1, the exact net between −1.98 and +4.02 W/m².
 2. **J lower than that of x787 at 2.4 h beyond chance,** by the formula of years 4 to 6: the difference must be larger than the larger of the two runs' own ranges, highest less lowest J among the three single years.
 
+**The word of the T42 verdict** (advisor, added before the start; changes no limit): if the waves at 200 hPa or a Courant number break their limit, the verdict is about **"12 h with a 15 min step"**, not about "12 h" as such.
+
 **T21, judged apart: 12 h replaces 2.4 h only if both hold.**
 1. **The row of clear harm of 31 December is not lost again.** That row is the **rain map, 1 − correlation with GPCP**: 0.183 with 2.4 h, **0.235** with 12 h, +0.052, which was 3.3 allowances of 0.0155. It is lost if 12 h is worse than `win_t21` by more than 2 allowances, that is by **more than 0.031**.
 2. **No other row is lost that 2.4 h (`win_t21`) keeps.** That is the rest of the same frozen rule (`tuning_limits.py t21`): no other error row worse by more than 2 allowances, no more than three rows worse by more than 1, no named row lost, no more steps above Courant number 1. Driest land there: 210 mm/yr and 0.347, no allowance.
@@ -42,7 +44,7 @@ Otherwise **T21 keeps 2.4 h, whatever T42 shows.** And T42 is judged without reg
 
 **Accepted by the coordinator before the start (1 January):** both differences of the T42 starting state; they are printed beside the T42 verdict. If the left-out year breaks a limit, or the run stops early on, that is reported as such: no new start, no other step.
 
-**Printed beside it, without a say in the verdict:** rain and humidity of the driest land year by year with both wordings, and the Courant numbers, for both smoothings; J without cloud water, each E term, H2, E4n.
+**Printed beside it, without a say in the verdict:** rain and humidity of the driest land year by year with both wordings, and the Courant numbers, for both smoothings; at T21 the rain map's error year by year (years 14 to 18), 12 h less 2.4 h, with mean and spread (advisor, added before the start); J without cloud water, each E term, H2, E4n.
 
 ## Commands (in `/home/blue-whale/Projects/tcm-wt-tuning`; `P=/home/blue-whale/Projects/ToyClimateModel/.venv/bin/python`, `M=out/tuning/more`, `H=out/tuning/h12`)
 
@@ -56,6 +58,7 @@ Reading, once, after "all lanes ended, code 0" and on the word:
     $P tools/tuning_limits.py t42 $H/h12_t42/y17 $H/h12_t42/y18 $H/h12_t42/y19 $H/h12_t42/y20 --score $H/t42.json
     $P tools/tuning_score.py compare $M/win_more.json $H/t42.json
     $P tools/tuning_limits.py t21 $H/h12_t21 $M/win_t21
+    $P tools/tuning_h12.py rainmap $H/h12_t21 $M/win_t21
     $P tools/tuning_h12.py beside 2.4h=-:$M/win_more/y18,$M/win_more/y19,$M/win_more/y20 12h=$H/h12_t42/y17:$H/h12_t42/y18,$H/h12_t42/y19,$H/h12_t42/y20
 
 ## Tried, without computing any model time
