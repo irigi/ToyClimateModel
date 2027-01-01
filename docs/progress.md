@@ -2108,6 +2108,12 @@ land's first day is as today (at most 0.0004 K worse); dry case and saved-state 
 longer hide part of the land's. With the advisor. Still to be explained: the air's water books over the first day are worse (0.016 mm against
 0.002 in the test world). Until then no new reference and no pull request.
 
+**2027-01-01, 23:57, question 457: read once, 2.4 h stays at T42** (`tuning-rounds` 8d0cc59, raw output checked by the coordinator). 12 h with a step
+of 15 min, today's constants, years 18 to 20: every limit kept (horizontal Courant number 0.796 of 0.8), but J 16.62 (16.48, 16.43, 17.05) against
+16.07 with 2.4 h; below 15.26 was needed. 12 h keeps the desert's humidity (0.3351), which 2.4 h misses (0.3518, limit 0.3509): that miss stays a
+known fault. Nothing is switched. The cases of the coupled run (T42, 2.4 h, 15 min) and of the 400/800 ppm pair (T21, 2.4 h, 20 min), both with
+today's constants (458), are prepared, not started.
+
 ## 2026-12-30 (coast-specks) — P10 G2: coast specks and frayed teeth: count, cause, form and limits written; nothing built (branch `coast-specks`, on `world-tiles`)
 
 **In plain words:** we now have a count for small islands, ponds and frayed teeth along coasts, the same for Earth and for our worlds. Our coasts have 1.4 to 3.3 times too many. The cause is the fine bumpiness added everywhere: near sea level it is about three times stronger than on Earth, so it pushes land under water and sea floor above it. The plan is to use Earth's own measured strength there.
