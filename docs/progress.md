@@ -2319,3 +2319,14 @@ The land of the whole globe is right to 0.001 each time. For Earth the effect is
 - **Open, the owner's:** the yes to the mend, and a new reference for `scripts/regress`: its six cases start fresh and will differ. Not run, not changed. Not mended: the maps of mean rain still hold step 1 and step 2 as they were.
 
 **In plain words.** When a planet started with too much vapour in the air, the first downpour was written down one and a half times, and dry land would really have got that much. Now it is counted once. The Earth runs made so far go on exactly as before.
+
+## 2027-01-01 (first-step-rain, 2) — The owner's yes; main taken in; the `scripts/regress` cases against the old reference (question 434)
+
+The owner said yes on 1 January to the mend and to a new reference for the six cases of `scripts/regress`. **What counts as explained by the mend, written before the comparison was read:**
+
+1. The dry case (`held_suarez_t21`): every file the same.
+2. Moist cases, first steps, every step saved: after step 1 everything the same; after step 2 the air the same bit for bit, and only ground and books differ. What the old books miss after step 2 agrees with the exact sum (rain 1 - rain 2 + evaporation 2 - evaporation 1) within 0.01 mm; the new ones miss at most 0.01 mm.
+3. The two moist Held-Suarez cases have no ground that answers: all fields of the air the same over the 30 days, only the books differ.
+4. The three cases with a ground go other ways after step 2, as any small change makes them. The root mean square difference new - old of each saved field on days 45 and 60 is at most twice the largest of three twins of the old program (start pressure 1, -1 and 2 Pa off); for the surface temperature a difference no larger than what the mend put in at step 2 also counts.
+
+Anything else stops the work.
