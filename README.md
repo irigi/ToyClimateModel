@@ -320,6 +320,25 @@ present physics, committed inputs only). `--runs-dir=<folder>` lists another run
 and `--data-root=<folder>` names where the git-ignored input files of the cases
 (`reference/derived/…`) are, e.g. the main checkout from a git worktree:
 
+The start page also lists the worlds under `worlds/` (`--worlds-dir=<folder>`). Each opens the page **"Locked world"**:
+click the place where the star shall stand overhead for good, choose the star, its light and the depth of the sea, and
+"Make the case" writes a case into the world's folder and opens it, paused. Without tilt the star stands over the equator
+only, so of the place clicked the longitude counts; the page says how high the star stands there. TRAPPIST-1 needs a
+spectrum file that is not in git (`tools/star_spectra.py` makes it); without it the star is grey. Such a planet is for
+information, not a tested climate. From the command line:
+`./run -- --locked=testworld --star=sun --pick=35,215 --light=1361 --sea=1 [--turn] [--make-case]`.
+
+To put the star over a place off the equator, turn the world: the page's button "Turn the world: place to the equator"
+(`--turn`), or
+
+```bash
+cargo run --release --bin toyclim -- world turn testworld --lat 35 --lon 215 --name testworld_t35
+```
+
+Both write a new world beside the old one, which stays. The place moves along its meridian to the equator; each new
+pixel takes the nearest old one. It is another planet: other land comes to lie at the poles. Plate history and saved runs
+stay with the old world. `world turn --remake <world.json>` makes it again if the old map has not changed.
+
 ```bash
 ./run -- --runs-dir=/path/to/ToyClimateModel/out --data-root=/path/to/ToyClimateModel
 ./run -- --case=galewsky --field=vor --run

@@ -3,11 +3,12 @@ extends Node3D
 ## shows one field on a globe or a flat map. The scene is built in code; the model logic
 ## lives in Rust, this script only moves images to textures and handles the UI.
 ##
-## Four screens, each a panel on the left (exactly one is shown): the start page
+## Five screens, each a panel on the left (exactly one is shown): the start page
 ## (start_page.gd: saved runs and live cases with maps), the Explorer (named maps, timeline,
 ## point view; SPEC.md P9, explorer/explorer.gd) and Expert (every field and level, the M3
 ## viewer). Tab switches between Explorer and Expert where the case has explorer maps. The fourth is
-## the plate history of a generated world (SPEC.md P10, G5; history/history.gd).
+## the plate history of a generated world (SPEC.md P10, G5; history/history.gd), the fifth "Locked world"
+## (locked_world.gd): place and star of a tidally locked planet.
 ##
 ## Command line (after `--`):
 ##   (nothing): the start page; in headless mode the default case williamson6 (M3 check)
@@ -41,7 +42,12 @@ extends Node3D
 ##     (arrows) --no-edges --no-hotspots --projection= --look=
 ##     --zoom= --pick= as above
 ##   --history-check, --history-fps, --history-frames=<folder>: see history_check.gd
+##   --locked=<world of --worlds-dir, by name>: the page "Locked world"; with --star=<sun|trappist1|blackbody>
+##     --pick=<lat>,<lon> (the star's place) --light=<W/m²> --sea=<1|50> --make-case (write the case and
+##     open it) --turn (first turn the world so that the place lies on the equator)
+##     --projection= --look= --zoom= as above
 ##   --worlds-dir=<folder with worlds for the start page>   default: worlds/ of the repository
+##   --locked-check: headless check of the page "Locked world"; writes cases into --worlds-dir (ui_check.gd)
 ##   --ui-check: headless layout check of the left side (ui_check.gd, scripts/viewer_check)
 ## In headless mode (`--headless`) the model runs at once and progress is printed every
 ## second, which is the M3 check: godot4 --headless --path godot --quit-after 600.
@@ -91,8 +97,9 @@ var press_pos := Vector2.ZERO
 var explorer: Node
 var explorer_on := false
 var history: Node  # history/history.gd
+var locked: Node  # locked_world.gd
 var start_page: Node
-## "start", "explorer", "expert" or "history": which left panel is shown (_set_mode).
+## "start", "explorer", "expert", "history" or "locked": which left panel is shown (_set_mode).
 var mode := ""
 ## Expert view: flat map instead of the globe.
 var expert_map := false
@@ -125,6 +132,9 @@ func _ready() -> void:
 	history = load("res://history/history.gd").new()
 	add_child(history)
 	history.setup(self, ui_layer)
+	locked = load("res://locked_world.gd").new()
+	add_child(locked)
+	locked.setup(self, ui_layer)
 	start_page = load("res://start_page.gd").new()
 	add_child(start_page)
 	start_page.setup(self, ui_layer, _run_dir_path(args.get("runs-dir", "out")))
@@ -138,6 +148,20 @@ func _ready() -> void:
 				return
 			show_start()
 			start_page.ui.status.text = "Cannot open %s: %s" % [args["history"], history.last_status]
+	elif args.has("locked"):
+		var problem: String = locked.open_by_name(args["locked"])
+		if problem == "":
+			problem = locked.apply_args(args)
+		if problem != "":
+			push_error(problem)
+			if headless:
+				get_tree().quit(1)
+				return
+			if mode == "":
+				show_start()
+				start_page.ui.status.text = problem
+			else:
+				locked.ui.status.text = problem
 	elif args.has("run-dir"):
 		if not open_run(_run_dir_path(args["run-dir"])):
 			if headless:
@@ -150,7 +174,7 @@ func _ready() -> void:
 			if headless and not args.has("ui-check"):
 				_playback_check()
 				return
-	elif args.has("case") or args.has("expert") or (headless and not args.has("ui-check") and not args.has("live-maps-check")):
+	elif args.has("case") or args.has("expert") or (headless and not args.has("ui-check") and not args.has("live-maps-check") and not args.has("locked-check")):
 		# headless without arguments: the M3 check runs the default case
 		var ok := open_case(args.get("case", DEFAULT_CASE), not args.has("expert"), false)
 		if ok:
@@ -205,6 +229,9 @@ func _ready() -> void:
 		var c = load("res://play_check.gd").new(self)
 		var bad: int = await c.run()
 		get_tree().quit(0 if bad == 0 else 1)
+	elif args.has("locked-check"):
+		var c = load("res://ui_check.gd").new(self)
+		get_tree().quit(0 if await c.locked_world() == 0 else 1)
 	elif args.has("live-maps-check"):
 		var c = load("res://ui_check.gd").new(self)
 		var bad: int = await c.live_maps(["viewer/testworld_t21", "viewer/ocean_planet_t21", "viewer/tidally_locked_t21"])
@@ -214,7 +241,7 @@ func _ready() -> void:
 ## Screenshots: scroll the shown left panel down by `px` pixels shortly before the shot.
 func _scroll_left_panel(px: int) -> void:
 	await get_tree().create_timer(maxf(float(args.get("after", 3.0)) - 1.0, 0.1)).timeout
-	var p: ScrollContainer = {"start": start_page.panel, "explorer": explorer.panel, "expert": expert_panel, "history": history.panel}.get(mode)
+	var p: ScrollContainer = {"start": start_page.panel, "explorer": explorer.panel, "expert": expert_panel, "history": history.panel, "locked": locked.panel}.get(mode)
 	if p != null:
 		p.scroll_vertical = px
 
@@ -270,7 +297,7 @@ func _apply_explorer_args() -> void:
 	_apply_view_args()
 
 
-## --look and --zoom, for the Explorer and the plate history.
+## --look and --zoom, for the Explorer, the plate history and the locked world.
 func _apply_view_args() -> void:
 	if args.has("look"):
 		var lk: PackedStringArray = args["look"].split(",")
@@ -433,7 +460,7 @@ func _ui_check() -> int:
 	return bad
 
 
-## Show one screen: "start", "explorer", "expert" or "history". Exactly one left panel is visible.
+## Show one screen: "start", "explorer", "expert", "history" or "locked". Exactly one left panel is visible.
 func _set_mode(m: String) -> void:
 	mode = m
 	explorer_on = m == "explorer"
@@ -441,11 +468,12 @@ func _set_mode(m: String) -> void:
 	explorer.set_visible(m == "explorer")
 	expert_panel.visible = m == "expert"
 	history.set_visible(m == "history")
+	locked.set_visible(m == "locked")
 	var timeline := explorer_on or m == "history"
 	# leave room for the left panel (explorer and expert) and the explorer's timeline
 	map_rect.offset_left = CONTENT_LEFT if m != "start" else 0.0
 	map_rect.offset_bottom = -52.0 if timeline else 0.0
-	camera.h_offset = -0.45 if timeline else 0.0
+	camera.h_offset = -0.45 if timeline or m == "locked" else 0.0
 	_aim_globe()
 	match m:
 		"start":
@@ -461,6 +489,11 @@ func _set_mode(m: String) -> void:
 			map_rect.material = history.map_mat
 			map_rect.texture = placeholder_2x1
 			history.set_projection(history.projection)
+		"locked":
+			globe.material_override = locked.globe_mat
+			map_rect.material = locked.map_mat
+			map_rect.texture = placeholder_2x1
+			locked.set_projection(locked.projection)
 		"expert":
 			globe.material_override = globe_mat
 			map_rect.material = map_mat
@@ -504,6 +537,19 @@ func open_history(path: String) -> bool:
 	set_view_lon(0.0)
 	_set_mode("history")
 	history.refresh()
+	return true
+
+
+## The page "Locked world" for a world's map; false if it cannot be read (message in
+## locked.world_data.get_last_error()).
+func open_locked(heightmap: String) -> bool:
+	if not locked.open_world(heightmap):
+		return false
+	if case_loaded:
+		model.pause()
+	explorer.playing = false
+	set_view_lon(0.0)
+	_set_mode("locked")
 	return true
 
 
@@ -581,6 +627,7 @@ func set_view_lon(lon: float, lat = null) -> void:
 	view_lat = lat
 	explorer.map_mat.set_shader_parameter("center_lon", lon)
 	history.map_mat.set_shader_parameter("center_lon", lon)
+	locked.map_mat.set_shader_parameter("center_lon", lon)
 	pivot.rotation.y = deg_to_rad(lon)
 	pivot.rotation.x = deg_to_rad(-20.0) if lat == null else deg_to_rad(-float(lat))
 	_aim_globe()
@@ -601,14 +648,14 @@ func _aim_globe() -> void:
 		pivot.rotation.x -= deg_to_rad(float(view_lat) - lat)
 
 
-## Centre of the flat map now: the explorer's or the plate history's, else 0.
+## Centre of the flat map now: of the screens that have one, else 0.
 func _map_centre() -> float:
-	return view_lon if mode == "explorer" or mode == "history" else 0.0
+	return view_lon if mode in ["explorer", "history", "locked"] else 0.0
 
 
 ## 0 globe, 1 map, 2 equal-area map: of the screen shown.
 func _projection() -> int:
-	return history.projection if mode == "history" else explorer.projection
+	return {"history": history, "locked": locked}.get(mode, explorer).projection
 
 
 ## Called by the explorer: 0 globe, 1 and 2 flat maps.
@@ -1064,6 +1111,10 @@ func _handle_key(event: InputEventKey) -> void:
 			KEY_RIGHT: history.step(1)
 			KEY_LEFT: history.step(-1)
 		return
+	if mode == "locked":
+		if event.keycode == KEY_M:
+			locked.set_projection(0 if locked.projection != 0 else 1)
+		return
 	if event.keycode == KEY_SPACE:
 		if explorer_on and explorer.archive != null:
 			explorer.ui.play.pressed.emit()
@@ -1104,6 +1155,10 @@ func _unhandled_input(event: InputEvent) -> void:
 			var ll = _pick_lat_lon(event.position)
 			if ll != null:
 				history.pick(ll.x, ll.y)
+		elif mode == "locked" and event.position.distance_to(press_pos) < 4.0:
+			var ll = _pick_lat_lon(event.position)
+			if ll != null:
+				locked.pick(ll.x, ll.y)
 	if map_rect == null or map_rect.visible:
 		return
 	if event is InputEventMouseButton:

@@ -107,6 +107,10 @@ for f in pathlib.Path(sys.argv[1]).glob("monthly_*.npy"):
 PY
 check "a run with Jan and Feb only (synthetic copy)" --ui-check --run-dir="$mm" --expect-months=Jan,Feb
 check "live maps of cases/viewer after two model days" --live-maps-check
+# the page "Locked world": in a temporary worlds folder, because it writes cases
+mkdir -p "$mo/worlds"
+cp worlds/testworld.npy "$mo/worlds/"
+check "locked world" --locked-check --worlds-dir="$mo/worlds"
 if [[ $fail -ne 0 ]]; then
   echo "viewer_check: FAILED"
   exit 1

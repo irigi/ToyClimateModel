@@ -55,6 +55,7 @@ func scan() -> void:
 	_fill_runs()
 	_fill_cases()
 	_fill_recommended()
+	_fill_worlds()
 	_fill_histories()
 	print("toyclim viewer: start page lists %d recommended, %d runs (%d hidden) in %s, %d live cases, %d that cannot start here (%d ms)" % [
 			recommended.size(), runs.size(), hidden, runs_dir, cases.size(), blocked.size(), Time.get_ticks_msec() - t0])
@@ -105,6 +106,22 @@ func _fill_recommended() -> void:
 		var l := _label(lacks_txt, 12)
 		l.modulate = Color(1.0, 0.86, 0.45) if r["error"] != "" or not r["lacks"].is_empty() else Color(0.7, 0.9, 0.7)
 		ui.rec.add_child(l)
+
+
+## Every world with a map: each opens the page "Locked world" (docs/plans/star-overhead.md).
+func _fill_worlds() -> void:
+	for c in ui.worlds.get_children():
+		c.queue_free()
+	var found: Array = host.locked.list_worlds()
+	ui.worlds_title.visible = not found.is_empty()
+	for w in found:
+		var b := Button.new()
+		b.text = w["name"]
+		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		b.pressed.connect(func():
+			if not host.open_locked(w["heightmap"]):
+				ui.status.text = "Cannot open %s: %s" % [w["name"], host.locked.world_data.get_last_error()])
+		ui.worlds.add_child(b)
 
 
 ## Generated worlds with a plate history (worlds/<name>/history/, SPEC.md P10, G5).
@@ -306,6 +323,10 @@ func _build_ui(layer: CanvasLayer) -> void:
 	open_run.pressed.connect(_open_selected_run)
 	rbox.add_child(open_run)
 
+	ui.worlds_title = _label("Worlds: choose the star's place", 16)
+	box.add_child(ui.worlds_title)
+	ui.worlds = VBoxContainer.new()
+	box.add_child(ui.worlds)
 	ui.histories_title = _label("Plate histories of generated worlds", 16)
 	box.add_child(ui.histories_title)
 	ui.histories = VBoxContainer.new()

@@ -1310,10 +1310,12 @@ func _draw_planet() -> void:
 			_set_tex("clouds", model.get_field_image("clt", 0))
 			_set_param("has_clouds", true)
 			_set_param("cloud_scale", 100.0)
-		var sun: Vector2 = model.get_sun()
-		_set_param("sun_mode", 1 if sun != Vector2.ZERO else 0)
-		_set_param("sun_declination", sun.x)
-		_set_param("sun_lon", sun.y)
+		# (0, 0) is a sun too: overhead at 0° N, 0° E
+		var sun = model.get_sun()
+		_set_param("sun_mode", 0 if sun == null else 1)
+		if sun != null:
+			_set_param("sun_declination", sun.x)
+			_set_param("sun_lon", sun.y)
 
 
 func _ramp(colours: Array, n: int) -> PackedColorArray:

@@ -2184,6 +2184,129 @@ The carried vapour above 7.3 hPa is not the cause; what remains is the adding of
 - **`/code-review` medium:** four findings, all mended (an aborted verdict left no record; the record would have hidden when the change was named; the selftest would have stopped working after the verdict; the own check judged any difference of settings, now only 8 to 14 plates at the start and 7 to 14 kept). The mends were not reviewed again; all three selftests pass.
 - No rule touched, no world made, `tried_change` not set.
 
+## 2027-01-01 — A locked world with land, mountains and sea holds for 200 days (question 460, trial before the viewer page; branch `star-overhead`)
+
+**Information, no benchmark, nothing tuned.** Plan, rule and case were pushed before the start (7bdaed4): [star-overhead.md](plans/star-overhead.md), section 7; [star-overhead-trial.toml](plans/star-overhead-trial.toml). Program 7bdaed4 (code of main 3f87be0), sha256 91399d29…, T21 L26, 20 min step, 2 threads. Raw: `tcm-wt-star/out/trial/` (`d30`, `d200`, `sha256.txt`, `*.log`, `*.rc`, `*.read`), not in git.
+
+**Set-up:** committed test world, star over the coast at 0° N, 215° E; TRAPPIST-1 by its computed spectrum (BT-Settl, 2600 K), 900 W/m², 6.1 days; Earth's size and gravity; 1 bar N₂ with 400 ppm CO₂, no ozone; 1 m sea; 300 K, air at rest; repairs 1, 2 and 3; cloud constants x787 of the tuning. They were not yet confirmed when the runs started; in the afternoon of 1 January they were **not confirmed**. The case file's comment says so since then, so its checksum differs from the one in `sha256.txt`; no setting changed.
+
+| row | limit | 30 days, x787 | 200 days, x787 | 30 days, default clouds |
+|---|---|---|---|---|
+| return code, last day, all numbers finite | 0, reached, yes | yes | yes | yes |
+| largest spectral / vertical Courant number | 1.0 | 0.23 / 0.12 | 0.61 / 0.24 | 0.21 / 0.12 |
+| energy closure, W/m² | 0.5 | 0.012 | 0.001 | 0.011 |
+| water closure from day 1, mm/day | 0.001 | −0.000013 | 0.000026 | 0.000022 |
+| ground, coldest and warmest cell, K | 150 to 350 | 242.1 / 320.9 | 208.5 / 320.9 | 242.2 / 320.8 |
+| air in the snapshots, K | 120 to 350 | 235.8 / 317.1 | 152.3 / 317.1 | 235.6 / 317.4 |
+| time | – | 134 s | 948 s | 148 s |
+
+- **By the rule fixed before: both hold.** No step passed a Courant number of 0.8. The temperature limits were chosen for this trial; the model has none of its own.
+- **Default clouds** (`out/trial/def30`: the same case without the eight `[clouds]` constants; run after x787 was not confirmed): holds as well. The viewer page writes the defaults.
+- First day's water, not judged because its books are known to be off (question 434): −0.033 mm.
+- The 91 saved maps of the 30-day run are byte for byte those of the 200-day run.
+- **Not settled.** The global ground temperature was 277.6 K on day 30, 270.6 on day 100, 259.6 on day 200, below the tested range of 285 to 302 K from day 14 on. From day 150 to 200 the planet lost 29 W/m² at the top. Freezing sea is the likely place [inference; ice thickness was not saved].
+
+**Figure** ([star_overhead_trial.png](figures/P9/star_overhead_trial.png), opened; mean of ten snapshots, days 155 to 200):
+- *Ground temperature and wind:* warm around the star, warmest (310 K) on the land 24° west of it, cool towards the day-night line. Night side mostly 220 to 255 K, coldest 214 K at 53° N, 68° E. Near the ground the air flows towards the warm place from all sides. Mean of day side 276.0, night side 245.5 K.
+- *Rain:* mostly on the day side (2.2 against 0.4 mm/day), most at 14° N, 208° E, just beside the star (25 mm/day, ten snapshots, so a rough number). All of the night sea is ice-covered, 37 % of the day sea.
+- *Looks odd:* mountains on the night side at 14° N, 101° E (1900 m in the model) have 274 K, the low land 17° west of them 245 K, with wind of 16 m/s and rain on their east side. At this place it was 251 K on day 140 and 275 K on day 160. Mountains that reach out of the cold air near the ground into warmer air would look like this [inference]. Not looked into.
+
+**Not shown by this:** that the climate is right, that it settles, that T42 or a 50 m sea holds, or that other worlds and stars do.
+
+**Changes of question 460** are worked into the plan. One wording is not taken over as given: the 1 m sea was to be described as settling in a few years. Our Hab 1 run had a 1 m sea and had not settled after 20 years, so the plan says that.
+
+**Not done:** no viewer code, no change of physics. `/code-review` (low) of the reader `tools/star_trial.py` before the run: three findings, all about runs that break down; mended. `tools/star_trial_map.py` draws the figure and has had no review.
+
+**In plain words.** We put a small red star for good over one coast of an invented world with continents and mountains, and let the model run for 200 days. It did not break down, and it lost neither energy nor water. The side under the star is mild and rainy, the other side is frozen. The planet was still cooling at the end, so this shows that the model can run such a world, not what its climate would be.
+
+## 2027-01-01 — The viewer page "Locked world" (question 460, step 1; branch `star-overhead`)
+
+**Information, no benchmark, nothing tuned, no change in `toyclim-core`.** Plan: [star-overhead.md](plans/star-overhead.md), sections 2, 4 and 5.
+
+**What is new**
+- The start page lists the worlds with a map (`worlds/<name>/heightmap.npy` and `worlds/<name>.npy`). Each opens the page "Locked world" (`godot/locked_world.gd`): click a place, "Star overhead here", star, light, sea, "Make the case". The case goes into the world's folder under a name of its own and opens in the Explorer, paused. The world's own case stays. A case that exists with other contents is kept, and the new one gets a number.
+- Off the equator the page says that only the longitude can be used, and how high the star stands at the place clicked. The ring is drawn where the star stands.
+- **Stars:** the Sun, TRAPPIST-1, a black body. TRAPPIST-1 is grey without its file, with the file's name and `tools/star_spectra.py` (byte for byte the file of `planet-item-rules`, blob 9d70989e). It is never replaced by a black body. AD Leo is always grey until a published luminosity and mass are cited.
+- **Physics of the case:** as the trial, with the program's default cloud constants. Star and light as chosen; TRAPPIST-1 has the luminosity and mass of Agol et al. (2021), so its year at 900 W/m² is 6.0 days, where the trial had 6.1 by hand.
+- **Mended:** the live view took a sun over 0° N, 0° E for "no sun" and drew no night. `get_sun` now gives null when there is none.
+- Options `--locked=`, `--star=`, `--light=`, `--sea=`, `--make-case`, `--locked-check` (head of `godot/main.gd`).
+
+**Checked**
+- Case writer (`crates/toyclim-terrain/src/locked.rs`), four tests: the written case loads and builds a model with the star, light, year, sea and longitude asked for; a place off the equator; a missing spectrum is refused by name; values outside the supported range, and AD Leo, are refused; nothing is overwritten.
+- `scripts/viewer_check` has a new part, `--locked-check`: layout at two window sizes, clicks on globe and map, grey stars, and the case opened, paused, with star and light over 0° N, 40° E and 0° N, 0° E. With the old rule for (0, 0) put back, that last check fails; with the TRAPPIST-1 file taken away, the star is grey.
+- A case written by the page (TRAPPIST-1, 900 W/m², 1 m sea, star over 0° N, 215° E) ran 10 days from the command line: return code 0, Courant 0.14 / 0.11, energy 0.002 W/m², water −0.0004 mm/day, ground 242.1 to 321.0 K. It saves every 61 days, so the air was not read.
+- Five screenshots opened, test world, not in git. *Start page:* the world under "Worlds: choose the star's place". *Globe, TRAPPIST-1, 35° N, 215° E:* cross at the click, gold ring on the equator below it, "55° above the horizon", 6.0 days, AD Leo's reason. *Flat map, black body of 3000 K, 20° S, 40° E:* day between the two dashed lines at 50° W and 130° E, night black, 8.8 days at 1300 W/m². *After "Make the case":* the Explorer with the ring in the middle of the disc, day 0, paused. The first shots showed three faults, mended: stripes on coarse maps, a cut-off star name, and "6 days" for 6.0. They also led to a wrong light in the case when it was made at once (409 for 900 W/m²), mended too. *Refused option* (`--star=adleo`): the reason stands on the page.
+- `/code-review` (medium): two findings, both mended. A refused command-line option left the page open without a word. Small luminosities were rounded (0.000553 to 0.00055); the check now types that number.
+
+**Not shown:** that a 50 m sea, T42, another world or another star holds, or that any such climate is right.
+
+**In plain words.** In the viewer one can now take a world, click where a star shall stand overhead for good, choose the star and how bright it is, and start the planet. If the place is not on the equator, the page says what happens instead. It also says plainly that the result is a picture to look at, not a tested climate.
+
+## 2027-01-01 — `toyclim world turn`: a place of a world comes to the equator (question 460, step 2; branch `star-overhead-turn`)
+
+**Information, no benchmark, nothing tuned, no change in `toyclim-core`.** One of the three tests of the plan was NOT MET in its first wording; the wording was changed by a ruling after the numbers were seen, and so worded it is met. **New open question: 461.** Plan: [star-overhead.md](plans/star-overhead.md), section 3.
+
+**What is new**
+- `toyclim world turn <world> --lat --lon --name` (`crates/toyclim-terrain/src/turn.rs`) for every world with a map. The place moves along its meridian to the equator. Each new pixel takes the nearest old one; the step is 0.25°, or the old map's if finer. It writes a new world with `heightmap.npy`, `world.json` and a case. The case has the settings of the old world's own case, else those of the committed test world.
+- `world.json` has mode `turn`: place, method, the old map's hash, and the old `world.json` inside. `--remake` checks the hash and gives the same three files byte for byte.
+- The old world is never written to. `--force` replaces turned worlds only, and with another turn only if no cases made for the old one are in the folder. A world is written whole or not at all. Plate history, moments and relief files are not copied; `world.json` and the page say so.
+- The page "Locked world" has a second button, shown when the place is off the equator: "Turn the world: place to the equator". It calls the same function, opens the new world beside the old one with the star over the place, and keeps star, light and sea. The same turn is made once. Option `--turn`.
+
+**The three tests of the plan** (committed test world, and a generated world of level 3, 200 Myr, 90 rows, seed 7)
+1. *Turn by 0°: met.* The file has the same bytes. The turning itself, run at 0°, gives every pixel its own value.
+2. *Round continent, 12° radius: met.* Eight places worked out by hand (the place itself, its meridian, the far side, the axis, both poles): the centre lies within 0.2° each time.
+3. *There and back, first wording (compared with the old map itself): NOT MET on the model grid*, tried once with the limits of the plan, which stay as they are. Turns at 35° N, 215° E and 60° S, 40° E give the same numbers to within 0.0002 and 0.3 m. The land of the whole globe is met (0.00003 at most, limit 0.002).
+
+| rms over the cells | limit | test world | generated world | finer pixels alone, test / generated | the two turns alone, largest |
+|---|---|---|---|---|---|
+| land share, T21 | 0.01 | **0.016** | **0.027** | 0.016 / 0.027 | 0.0014 |
+| land share, T42 | 0.02 | **0.029** | **0.054** | 0.029 / 0.054 | 0.0027 |
+| mean height, T21, m | 10 | **16** | **36** | 16 / 36 | 2.2 |
+| mean height, T42, m | 20 | **26** | **84** | 25 / 84 | 3.8 |
+
+- **Why:** the two right-hand columns were measured after the miss and are not judged. The old maps have pixels of 1° and 2°, the turned ones of 0.25°. The model gives each pixel whole to one cell, so the same map cut into finer pixels, not turned at all, already gives the whole difference. The turns themselves add little.
+
+*There and back, second wording: met.* Ruling of the coordinator, 1 January, **after the numbers above were seen:** the old map is first cut into the same 0.25° pixels, because the test is there to measure the turn. Limits unchanged. This test is in the normal run.
+
+| rms over the cells, largest of both turns | limit | test world | generated world |
+|---|---|---|---|
+| land share, T21 | 0.01 | 0.0014 | 0.0013 |
+| land share, T42 | 0.02 | 0.0027 | 0.0027 |
+| mean height, T21, m | 10 | 0.8 | 2.2 |
+| mean height, T42, m | 20 | 1.4 | 3.8 |
+
+`toyclim world turn` says so when the old map is coarser than 0.25°: cutting alone changes the land share of the cells by 0.016 to 0.027 rms at T21 on our test maps.
+
+**Question 461 (open, nothing changed): the model shares out coarse maps roughly.** `box_average` (`crates/toyclim-core/src/grid.rs:294`) gives each pixel whole to the cell its centre lies in, also where the cell's edge runs through it. So the same map, cut finer, gives other land shares and heights. Compared with sharing by exact area (own small script, rms over the cells, before the smoothing of the mountains):
+
+| map | land share T21 / T42 | largest cell T21 / T42 | mean height T21 / T42, m |
+|---|---|---|---|
+| test world, 1° | 0.014 / 0.027 | 0.09 / 0.30 | 15 / 23 |
+| the same, cut to 0.25° | 0.004 / 0.006 | 0.02 / 0.05 | 4 / 6 |
+| Earth, 1/12° | 0.001 / 0.002 | 0.01 / 0.01 | 2 / 3 |
+
+The land of the whole globe is right to 0.001 each time. For Earth the effect is small; for coarse maps single cells are far off. Sharing by exact area would mend it, but would change the land of every world's case, Earth's too, and with it every comparison with older runs. Maps made by `world generate` have 0.5° by default; not measured.
+
+**Trial of a turned world, 30 days: holds** by the rule of the first trial. Test world turned at 35° N, 215° E, star over that place; otherwise the case of the 30 days with default clouds (TRAPPIST-1, 900 W/m², 1 m sea, T21). Raw: `tcm-wt-star/out/trial2/`, not in git.
+
+| row | limit | turned world | not turned |
+|---|---|---|---|
+| return code, last day, all numbers finite | 0, reached, yes | yes | yes |
+| largest spectral / vertical Courant number | 1.0 | 0.23 / 0.10 | 0.21 / 0.12 |
+| energy closure, W/m² | 0.5 | 0.009 | 0.011 |
+| water closure from day 1, mm/day | 0.001 | −0.00012 | 0.000022 |
+| ground, coldest and warmest cell, K | 150 to 350 | 242.9 / 317.0 | 242.2 / 320.8 |
+| air in the snapshots, K | 120 to 350 | 234.1 / 316.5 | 235.6 / 317.4 |
+| time | – | 142 s | 148 s |
+
+**Screenshots** (four opened, not in git). *Before:* cross at 35° N, 215° E beside a small lake, ring on the equator, the new button with its warning. *After:* the same lake lies beside the ring, the sea that was at 70° N now at about 35° N. *Two flat maps, old and turned:* the same continents, moved and bent; the old north pole's sea and land lie at 55° N near 215° E. The turned map shows fine stripes on slopes: the hill shading draws the steps of the old 1° pixels on the 0.25° map. The heights are right; a fine map would not show them.
+
+**Review** (`/code-review` medium): four findings, all mended. A turned world could take a bare map's name; `--force` could change the planet under cases already made; a turn that broke off left half a world; the page's `--turn` could fail without a word.
+
+**Not shown:** that the turned world settles, or a turn of a large imported world.
+
+**In plain words.** If the place one wants under the star is not on the equator, the program can now roll the planet until it is. This makes a new planet beside the old one, with the same continents but other land at the poles. One of our own three checks missed its limit: not because of the rolling, but because the new map is cut finer than the old one. The check now compares like with like, and is met; that was decided after seeing the numbers, and both results are written down. On the way we found that the model shares out coarse maps among its cells a little roughly. That is now an open question.
+
 ## 2027-01-01 (first-step-rain) — The first rain of a fresh start is booked once, not one and a half times (question 434; branch `first-step-rain`, no pull request, waits for the owner)
 
 - **Fault:** the second step leaps again from the start, so the air keeps only twice step 2's exchange, while the ground and the books got step 1 plus step 2.

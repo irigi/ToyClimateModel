@@ -1,0 +1,96 @@
+# Trial of docs/plans/star-overhead.md, "Trial before the viewer" (question 460, 1 January 2027). INFORMATION, no benchmark.
+# A tidally locked world with land, mountains and sea: the committed test world, T21 L26, star overhead at 0 N, 215 E,
+# the east coast of its large continent on the equator (land to the west, sea to the east, both on the day side).
+# Not under cases/: the star's spectrum is not in git (tools/star_spectra.py on branch planet-item-rules makes it).
+# Star and light: THAI Hab 1 (Fauchez et al. 2020, Tables 1-2), 900 W m-2, 6.1 days; spectrum BT-Settl 2600 K, log g 5.0.
+# Planet: Earth's size and gravity (not TRAPPIST-1e's); 1 bar N2 with 400 ppm CO2, no ozone; no tilt, circular.
+# Physics: as cases/bench/planets_jan/i3_hab1_t21.toml and i5_sun_t21.toml on planet-tests-january 1c274a2: the repairs 1, 2, 3
+#   (smooth-sea roughness, drying rain, smoothing that keeps the energy), 2.4 h smoothing, 20 min step, and the cloud
+#   constants of x787, the round 1 winner; NOT CONFIRMED in the afternoon of 1 January 2027, after this run. Repair 1 is on: THAI's fixed roughness is not used here.
+#   THAI's fixed albedo of ice and snow is not used either. Land, albedo, mountains: the program's defaults.
+# Sea: 1 m, as the UM in THAI (Sergeev et al. 2022, Planet. Sci. J. 3, 212, Table 2; "it does not affect the time averaged
+#   steady state of the atmosphere", p. 2; said of a planet without land).
+schema = 2
+description = "Trial: locked world with land, mountains and sea (test world), star over the coast at 0 N 215 E, TRAPPIST-1 BT-Settl, 900 W m-2, 1 m sea, T21 L26; information"
+model = "primitive"
+truncation = 21
+levels = "L26"
+dt = "1200s"
+length = "200day"
+output_every = "5day"
+diagnostics_every = "1day"
+output_fields = ["ts", "tas", "t", "q", "ps", "precip", "uas", "vas", "clt", "sic", "snw", "land", "orog"]
+initial_condition = { case = "isothermal", temperature = 300.0 }
+
+[star]
+t_eff = 2600.0
+spectrum = "reference/spectra/trappist1_btsettl_2600.txt"
+luminosity = 5.6693e-4
+mass = 0.0900
+
+[orbit]
+semi_major_axis = 0.02928
+eccentricity = 0.0
+obliquity = 0.0
+spin = "synchronous"
+substellar_lon = 215.0
+months = ["all"]
+instellation = 900.0
+year = "6.1day"
+
+[planet]
+preset = "earth"
+name = "locked-test-world"
+
+[atmosphere]
+surface_pressure = 100000.0
+composition = { N2 = 0.9996, CO2 = 0.0004 }
+
+[moisture]
+condensable = "water"
+initial = "tj16"
+
+[radiation]
+scheme = "semigray"
+
+[clouds]
+scheme = "diagnostic"
+rh_crit_surface = 0.9473738955755964
+rh_crit_upper = 0.9413981515701383
+water_ratio = 0.040581474413771856
+water_max = 0.00010838161618639373
+conv_coef = 0.18579130170456581
+conv_max = 0.5243114218124721
+lts_intercept = -0.4508386457663204
+r_liquid = 10.387751899469787
+
+[boundary_layer]
+scheme = "kprofile"
+ocean_scalar_roughness = "smooth"  # repair 1
+
+[condensation]
+reevaporation = true  # repair 2
+
+[convection]
+scheme = "sbm"
+
+[surface]
+geography = "worlds/testworld.npy"
+
+[surface.ocean]
+model = "slab"
+mixed_layer_depth = 1.0
+initial = 300.0
+
+[surface.sea_ice]
+enabled = true
+
+[diffusion]
+order = 4
+tau = "2.4h"
+conserve_energy = true  # repair 3
+
+[climatology]
+start = "10day"
+every = "6h"
+maps = ["ts", "tas", "precip", "evap", "pw", "olr", "asr", "rsdt", "clt", "sic", "snw", "uas", "vas", "u850", "v850", "u200", "v200"]

@@ -208,6 +208,35 @@ enum WorldCmd {
         #[arg(long)]
         force: bool,
     },
+    /// A turned world: a place of an existing world moves along its meridian to the equator, where the star of a tidally
+    /// locked planet stands (docs/plans/star-overhead.md). Another planet, not the old one seen from elsewhere. Nearest
+    /// pixel; 0.25°, or the old map's step if finer. Writes a new world; the old one, its plate history and its relief
+    /// files stay. Kept in world.json; --remake makes the world again.
+    Turn {
+        /// The old world: its folder, its .npy map, or its name in the worlds folder; not with --remake.
+        world: Option<PathBuf>,
+        /// Latitude [°] of the place that comes to the equator.
+        #[arg(long, allow_negative_numbers = true)]
+        lat: Option<f64>,
+        /// Its longitude [°E]; it stays.
+        #[arg(long, allow_negative_numbers = true)]
+        lon: Option<f64>,
+        /// Name of the new world (letters, digits, '_' and '-'); not with --remake.
+        #[arg(long)]
+        name: Option<String>,
+        /// Make a world again from its world.json (the old map checked by its hash).
+        #[arg(long)]
+        remake: Option<PathBuf>,
+        /// Template case (default: the old world's own case, else cases/worlds/testworld_t21.toml).
+        #[arg(long)]
+        template: Option<PathBuf>,
+        /// Parent folder of the new world (default "worlds"; with --remake, the world's own parent).
+        #[arg(long)]
+        worlds_dir: Option<PathBuf>,
+        /// Replace a turned world of that name.
+        #[arg(long)]
+        force: bool,
+    },
     /// Generate a world from a plate history (G1, short form, 500 Myr by default: cores with extended
     /// edges, sea floor of Earth's ages, drawn motions, collisions, belts, rifts, arcs, hotspots; no
     /// fine relief or drainage yet), write its last moment. --land sets the water at the start, kept.
@@ -832,6 +861,59 @@ fn main() -> Result<()> {
                 "{} × {}: land {:.4} (image {:.4}), coast mismatch {}, ridge pixels {}",
                 r.nlat, r.nlon, r.land_world, r.land_image, r.coast_mismatch, r.ridge_pixels
             );
+            println!("{}", w.case.display());
+            Ok(())
+        }
+        Cmd::World {
+            cmd:
+                WorldCmd::Turn {
+                    world,
+                    lat,
+                    lon,
+                    name,
+                    remake,
+                    template,
+                    worlds_dir,
+                    force,
+                },
+        } => {
+            use toyclim_terrain::turn;
+            let req = if let Some(j) = remake {
+                if world.is_some()
+                    || lat.is_some()
+                    || lon.is_some()
+                    || name.is_some()
+                    || template.is_some()
+                {
+                    anyhow::bail!(
+                        "--remake takes the world, place, name and template from world.json; give \
+                         none of them with it"
+                    );
+                }
+                turn::remake_request(&j, worlds_dir).map_err(anyhow::Error::msg)?
+            } else {
+                let (Some(world), Some(lat), Some(lon), Some(name)) = (world, lat, lon, name)
+                else {
+                    anyhow::bail!("give a world, --lat, --lon and --name (or --remake)");
+                };
+                let worlds_dir = worlds_dir.unwrap_or_else(|| PathBuf::from("worlds"));
+                turn::TurnRequest {
+                    source: turn::find_world(&world, &worlds_dir).map_err(anyhow::Error::msg)?,
+                    lat,
+                    lon,
+                    name,
+                    template,
+                    worlds_dir,
+                    force,
+                    root: std::env::current_dir()?,
+                }
+            };
+            let w = turn::turn_world(&req).map_err(anyhow::Error::msg)?;
+            let (_, rows, _) = toyclim_core::io::heightmap::read(&req.source.heightmap)
+                .map_err(anyhow::Error::msg)?;
+            if let Some(note) = turn::cut_note(rows, req.lat) {
+                eprintln!("{note}");
+            }
             println!("{}", w.case.display());
             Ok(())
         }

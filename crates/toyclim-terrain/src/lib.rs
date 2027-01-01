@@ -26,9 +26,11 @@ pub mod history;
 pub mod history_edges;
 pub mod history_view;
 pub mod import;
+pub mod locked;
 pub mod ocean_ages;
 pub mod plates;
 pub mod relief;
+pub mod turn;
 pub mod world;
 
 #[cfg(test)]
