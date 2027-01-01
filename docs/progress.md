@@ -2029,7 +2029,7 @@ x706 is out by N1, x596 is within chance. *To be known:* x787 was in the round t
 - x787 also loses a named row: storm index G 2.15 in year 18 (limit 2.0 in each year); the other years have 1.52. Every other limit holds. Desert rain 186 mm a year, kept under both wordings, so question 455 changed nothing in the verdict.
 - Today's constants miss one limit too: desert humidity 0.3518 of 0.3509.
 - Most of round 1's gain of 2.34 is gone. About 1.0 of it came from two terms (E6, E7), which now show none.
-- T21, years 14 to 18: no row lost by x787 alone, but it is further off than today's constants in the net (+4.81 against +2.82 W/m2), land rain and land evaporation; the rain map is slightly better. *The tool for this T21 comparison was written during the reading and is not reviewed.*
+- T21, years 14 to 18: no row lost by x787 alone, but it is further off than today's constants in the net (+4.81 against +2.82 W/m2), land rain and land evaporation; the rain map is slightly better. *The tool for this T21 comparison was written during the reading and reviewed afterwards: its sizes in units of chance were 1.41 times too large and are corrected (net +3.7, land evaporation +2.8, rain of the driest class +2.7, all land rain +2.4, Amazon and Congo +2.05 allowances); every measured value is unchanged and the same five rows stay worse.*
 - By the rule no other set moves up, no second round starts, no constant changes; the owner decides. The second look at 12 h (457) had x787's confirmation as its condition, so it isn't started. The independent rows weren't read.
 
 **Question 458, open, for the owner: what follows?** *Coordinator's advice:* keep today's constants and end the tuning here.
