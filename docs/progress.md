@@ -2102,6 +2102,12 @@ is not touched: the owner's yes names the six cases only. Advisor, 22:36: the wa
 within today's closure limit, and the record names the harm of the first form. The new anchor of the T42 Earth goes to the owner as one question
 after the measurement, by 5 January.
 
+**2027-01-01, 23:35, question 434: the water-only variant is measured** (`first-step-rain` 8102b0e, limits in 308fd38 before its first run). The
+land's first day is as today (at most 0.0004 K worse); dry case and saved-state runs are bit-identical. Heat missing over the first day: test world
+0.001 W/m2 (today 0.13), T42 Earth 0.458 (today 0.429): the limit 0.5 is kept, "no larger than today" is **missed**, because two other errors no
+longer hide part of the land's. With the advisor. Still to be explained: the air's water books over the first day are worse (0.016 mm against
+0.002 in the test world). Until then no new reference and no pull request.
+
 ## 2026-12-30 (coast-specks) — P10 G2: coast specks and frayed teeth: count, cause, form and limits written; nothing built (branch `coast-specks`, on `world-tiles`)
 
 **In plain words:** we now have a count for small islands, ponds and frayed teeth along coasts, the same for Earth and for our worlds. Our coasts have 1.4 to 3.3 times too many. The cause is the fine bumpiness added everywhere: near sea level it is about three times stronger than on Earth, so it pushes land under water and sea floor above it. The plan is to use Earth's own measured strength there.
