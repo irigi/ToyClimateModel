@@ -2050,6 +2050,13 @@ x706 is out by N1, x596 is within chance. *To be known:* x787 was in the round t
 
 *Still with the owner:* today's constants and 2.4 h for the round (with 458); the round is information except Hab 1, Ben 1 and item 5, which would count as judged, with one named first day left out of the water closure; a single run over 24 h, if it can't be cut in two.
 
+**Question 460, a place under the star for a locked world (owner's wish of 1 January 2027; plan accepted by the advisor; branch `star-overhead`, `docs/plans/star-overhead.md`).** Step 1: a page in the viewer that takes a world, a place, a star and its light and writes a case. Step 2: `toyclim world turn` makes a turned copy with the place on the equator. Conditions:
+- First a trial without the viewer, 30 and then 200 days at T21: no locked run with both land and sea is on record. If it breaks down, it stops there and the advisor hears of it before any viewer code.
+- Sea: 1 m as the default (quick look), 50 m as the second choice, each with a note on how long it needs to settle.
+- An exception to the putting-off of 29 December for this page only. AD Leo only with a published luminosity and mass. Such a run is information, no benchmark.
+
+**459, first step's rain (434):** the mend is about 2 h of work (estimate) and is built beside the planet round, in before item 1's judged pair, not before the round's freeze. Its use and a new reference for the six `scripts/regress` cases wait for the owner's yes. The question of a run over 24 h fell away: it was item 2, which isn't judged again.
+
 ## 2026-12-30 (coast-specks) — P10 G2: coast specks and frayed teeth: count, cause, form and limits written; nothing built (branch `coast-specks`, on `world-tiles`)
 
 **In plain words:** we now have a count for small islands, ponds and frayed teeth along coasts, the same for Earth and for our worlds. Our coasts have 1.4 to 3.3 times too many. The cause is the fine bumpiness added everywhere: near sea level it is about three times stronger than on Earth, so it pushes land under water and sea floor above it. The plan is to use Earth's own measured strength there.
