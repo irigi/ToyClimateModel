@@ -2086,6 +2086,13 @@ x706 is out by N1, x596 is within chance. *To be known:* x787 was in the round t
 
 The smoothing at T42 stays open until the 12 h look is read (457).
 
+**2027-01-01, 22:15, old results cleared (owner's decision, selection with the advisor).** Deleted: the worktree `tcm-wt-worldplan`
+(its branch is in main); the build files of `tcm-wt-veg`, `-physfix`, `-physfix3`, `-screen`, `-column`, `-lowco2`; the field files and
+programs of `maps/out/showers-design`, `hadley`, `info46_crash`, `veg/out/bitwise`, `physfix/out/infoyear`, `physfix3/out/radint`, whose
+tables, logs, cases, scripts and figures stay; `out/regress` in seven worktrees (made anew by `scripts/regress`), except
+`physfix/out/regress/kept-energy-smoothing-against-aa0e175a59d3`. Kept whole: `maps/out/ladder` and `physfix/out/energy_smoothing`, because
+`tools/tuning_dry_spread.py` and `tools/ladder_sheet.py` read the weather files of these years; and everything else. 98 GB free.
+
 ## 2026-12-30 (coast-specks) — P10 G2: coast specks and frayed teeth: count, cause, form and limits written; nothing built (branch `coast-specks`, on `world-tiles`)
 
 **In plain words:** we now have a count for small islands, ponds and frayed teeth along coasts, the same for Earth and for our worlds. Our coasts have 1.4 to 3.3 times too many. The cause is the fine bumpiness added everywhere: near sea level it is about three times stronger than on Earth, so it pushes land under water and sea floor above it. The plan is to use Earth's own measured strength there.
