@@ -19,16 +19,16 @@ repository's folders, not in git.
 
 | line of work | state | branch |
 |---|---|---|
-| Tuning of the Earth | no better set of constants found: x787 won round 1, but its gain wasn't confirmed in years 4 to 6 (1 Jan). The owner decides what follows (458); the advisor and the coordinator advise keeping today's constants. Running: a second look at the 12 h smoothing with them, T42 only (457) | `tuning-rounds` |
+| Tuning of the Earth | no better set of constants found: x787 won round 1, but its gain wasn't confirmed in years 4 to 6 (1 Jan). By the owner's word the search ends and today's constants stay (458). Running: a second look at the 12 h smoothing with them, T42 only (457) | `tuning-rounds` |
 | P7 item 1 | our case had a constant ten times too large; it is corrected, both cases are to be judged with it (425). Read once with the right one, as information: it was the main cause; the night minimum stays too cold (234 K; the criterion needs 237, the paper has about 240). Judged between 8 and 13 January (443) | `item1-search` |
-| Planet tests at T21 | ready up to the freeze with today's constants and 2.4 h; Hab 1 first. They wait for the owner: constants (458), and which runs are judged (459) | `planet-tests-january` |
+| Planet tests at T21 | running since 1 January, 19:25, with today's constants and 2.4 h; judged are Hab 1, Ben 1 and both runs of item 5, the rest is information (459) | `planet-tests-january` |
 | A place under the star | viewer page for a locked world with land (460), #212; turning the world is step 2 | `star-overhead` |
 | Our own radiation table | ended on 31 December by its own rule: over the moist Earth a little too much heat at the ground (449). [Result](plans/longwave-table-result.md); what the unshrunk table would cost: [paper](plans/longwave-unshrunk-cost.md). A side piece (454) and a paper test of published vapour tables (456) ended too. Nothing is built before 20 January | `longwave-table-design` |
 | World generator (P10) | `--fine` has the new plains and coasts, recorded as not passed, off by default (435, 446). The pass rule for the land's height is in force, its limits measured on forty worlds (#209). First plate change planned: fourteen plates instead of seven; the forty worlds judge both changes together (451); the shelf comes with the plate rules (437) | `plate-sea-floor-plan` |
 | Plants (PV) | a given plant cover can be held; steps 8 to 10 wait for the tuning | in main |
 
 **The owner's to decide (1 Jan):** the reading rule in SPEC.md §10 item 1; sediment as a third change of the plate rules (437);
-what follows the tuning (458); which planet runs are judged now (459); use of the mend of the first step's rain (434).
+the smoothing at T42, once the 12 h look is read (457).
 
 **Known faults, not repaired (31 Dec).** Longwave: no ozone heating to speak of (295), wrong below 348 ppm CO₂ (394). The Earth
 with a free ocean is about 5 K too warm, accepted by the owner. With today's constants the driest land is slightly too humid on
@@ -82,9 +82,7 @@ Full texts:
 | 295 | known fault | ozone heating of the high air too weak |
 | 315 | known fault | the land's skin swings at long time steps |
 | 320 | known fault | search for the cloud top stops too early |
-| 434 | open | first step's rain booked one and a half times: mend being built, its use is the owner's |
-| 458 | open | tuning: gain of x787 not confirmed; what follows (owner) |
-| 459 | open | planet round: which runs are judged (owner); the rest decided on 1 January |
+| 434 | open | first step's rain booked one and a half times: mend built and accepted by the owner; pull request to come |
 | 461 | known fault | a coarse map is shared out to the model's cells by whole pixels; small for Earth |
 
 ## Status
@@ -2080,6 +2078,13 @@ x706 is out by N1, x596 is within chance. *To be known:* x787 was in the round t
 **1 January 2027, 460: step 2, `toyclim world turn`, accepted; #213 merged as 47ebeb3** (head 936dfe2, green, contents checked). A turned test world held for 30 days. *Ruling on the tool's own third test:* "there and back" missed its limits as first worded (land share of the cells 0.016 and 0.027 rms at T21, limit 0.01). Cutting the coarse old map into 0.25 degree pixels without any turn gave the whole difference, so the test now compares maps with equal pixels, limits unchanged, and is met (0.0014). Changed after the numbers were seen; the miss stays on record.
 
 **Question 461, open, known fault: a coarse map is shared out to the model's cells by whole pixels** (`box_average`, `crates/toyclim-core/src/grid.rs:294`): a pixel belongs to the cell its centre lies in, even where a cell's edge runs through it. Against sharing by exact area (measured by the worker, script not in git): test world with 1 degree pixels 0.014 rms in the land share at T21, 0.027 at T42, single cells up to 0.30; Earth's map (1/12 degree) 0.001 and 0.002. The globe's land is right to 0.001. Nothing is changed: a mend would alter every world's case, Earth's too. It waits until the judged runs are over.
+
+**Owner's decisions of 1 January 2027, evening, passed on by the advisor (458, 459, 434):**
+1. *458 closed:* the search for better constants ends. Today's constants stay; no more years, no second round. All planet tests at T21 use them with 2.4 h smoothing.
+2. *459 closed:* the planet round is information, except Hab 1, Ben 1 and both runs of item 5, which count as judged. Named before any result was opened.
+3. *434:* yes to the mend of the first step's rain and to a new reference for the six `scripts/regress` cases.
+
+The smoothing at T42 stays open until the 12 h look is read (457).
 
 ## 2026-12-30 (coast-specks) — P10 G2: coast specks and frayed teeth: count, cause, form and limits written; nothing built (branch `coast-specks`, on `world-tiles`)
 

@@ -345,8 +345,8 @@ A new question or entry gets its line here when it is moved to the archive.
 | 455 | closed | desert rain at T42 judged with its uncertainty, 210 + 31.6/√n (owner, 1 Jan) | progress.md |
 | 456 | closed | radiation: nothing built before 20 January; one-day paper test of published vapour tables (owner, 1 Jan): not usable as read | progress.md |
 | 457 | closed | second look at the 12 h smoothing with today's constants, T42 only (x787 wasn't confirmed); rule fixed beforehand | progress.md |
-| 458 | open | tuning: gain of x787 not confirmed in years 4 to 6; what follows (owner) | progress.md |
-| 459 | open | planet questions: most decided by the advisor on 1 January; three with the owner | progress.md |
+| 458 | closed | tuning ends: gain of x787 not confirmed, today's constants stay (owner, 1 Jan) | progress.md |
+| 459 | closed | planet round: information, except Hab 1, Ben 1 and item 5, which are judged (owner, 1 Jan) | progress.md |
 | 460 | closed | a place under the star for a locked world: plan accepted, trial first | progress.md |
 | 461 | known fault | a coarse map is shared out to the model's cells by whole pixels; small for Earth | progress.md |
 
