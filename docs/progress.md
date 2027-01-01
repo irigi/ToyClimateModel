@@ -2057,6 +2057,13 @@ x706 is out by N1, x596 is within chance. *To be known:* x787 was in the round t
 
 **459, first step's rain (434):** the mend is about 2 h of work (estimate) and is built beside the planet round, in before item 1's judged pair, not before the round's freeze. Its use and a new reference for the six `scripts/regress` cases wait for the owner's yes. The question of a run over 24 h fell away: it was item 2, which isn't judged again.
 
+**1 January 2027, 16:25, planet round ready up to the freeze** (`planet-tests-january` 24b570d, plan section 9; today's constants, 2.4 h; 568 thread-hours with items 4, 6 and 60 degrees, estimate). **Changes to 459, by the advisor:**
+- *Order:* Hab 1; item 6 at 355 ppm CO2 and its partner at 1200 W/m2 without CO2; Ben 1; item 5; then 60 degrees and the rest. Last, and only if time is left: item 6 at 1600 and 2000 W/m2 and item 4, whose air has no CO2 (known longwave fault, 394). The coupled run goes before that last group.
+- *Item 1* leaves this round and comes back with its published water layer and mixing ratio.
+- *First day of items 4 and 6* (436 widened): excused in these information runs, though a little ice forms at the poles in the first step, and only where the check finds the exact missing sum; named in front of each row, until the mend.
+- *No excused day for judged runs:* Ben 1 has no water, Hab 1 misses 0.005 mm and item 5 0.0005 mm, of 0.36 allowed (measured).
+- *With the owner:* today's constants (458), and whether Hab 1, Ben 1 and both runs of item 5 are judged in this round.
+
 ## 2026-12-30 (coast-specks) — P10 G2: coast specks and frayed teeth: count, cause, form and limits written; nothing built (branch `coast-specks`, on `world-tiles`)
 
 **In plain words:** we now have a count for small islands, ponds and frayed teeth along coasts, the same for Earth and for our worlds. Our coasts have 1.4 to 3.3 times too many. The cause is the fine bumpiness added everywhere: near sea level it is about three times stronger than on Earth, so it pushes land under water and sea floor above it. The plan is to use Earth's own measured strength there.
