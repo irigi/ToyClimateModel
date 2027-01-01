@@ -14868,6 +14868,8 @@ Without `--fine` nothing changes. Worlds made before can be made again with one 
 
 **In plain words:** x787 did not prove itself in its three further years. It still scores a little better than today's settings, but not more than chance allows, and in one year one spot collected too much rain. The owner decides what follows. No setting of the model was changed.
 
+**Decided on 1 January 2027, in the evening (question 458, the owner): today's constants stay, the search ends, no second round.**
+
 - All lanes ended 15:58:07 with code 0, 12 years whole. Read once at adfa58f, wording of question 455 in force.
 - **T42:** J 15.51 (15.60, 15.26, 15.69) against 16.07 (15.67, 15.99, 16.47): −0.56, chance 0.81. Without cloud water 11.88 against 12.95. N1 +3.57 against +2.71, met. H2 −2.06 against −4.31. Worse beyond chance: E3 +0.05, E6 +0.08, C +0.14. Better beyond chance: E1 −0.28, E2 −0.23. The gain of round 1 in E6 and E7 (about 1.0 of 2.34) did not come back; the one in the clouds' radiation did.
 - **Lost row:** storm index G 2.15 in year 18 (limit 2.0 each year; 1.52 in the two others, 1.49 on the mean). All other limits kept: Courant number 0.760, desert rain 186.5 mm/yr (limit 228.2656, also under 210), desert humidity 0.3420 (limit 0.3509).
@@ -14887,5 +14889,19 @@ Without `--fine` nothing changes. Worlds made before can be made again with one 
 - **Every limit holds:** horizontal Courant number 0.796 (limit 0.8; left-out year 0.775), vertical 0.604, last waves 1.062 (1.14), G 1.53, 1.64, 1.64, desert rain 184.0 mm/yr (228.2656; also under 210), desert humidity 0.3351 (0.3509), exact net +2.70 W/m², H2 −4.37.
 - **J is not lower:** 16.62 (16.48, 16.43, 17.05) against 16.07 (15.67, 15.99, 16.47), +0.55, chance 0.81. It needed less than 15.26. **2.4 h stays at T42;** T21 keeps 2.4 h as decided before.
 - One row changes side: desert humidity, missed by 2.4 h (0.3518), kept by 12 h.
-- Coupled run: 2.4 h and 15 min at T42; 400/800 ppm pair: 2.4 h and 20 min at T21. Neither made nor started; their constants wait for the owner's decision on x787.
+- Coupled run: 2.4 h and 15 min at T42; 400/800 ppm pair: 2.4 h and 20 min at T21. Neither made nor started. *Corrected on 2 January:* their constants are today's; question 458 was already closed by the owner when this was written (no better set is looked for any more).
 - Page: `docs/plans/earth-tuning-12h-own-reading.md`.
+
+## 2027-01-02 (night) — The coupled run and the 400/800 ppm pair prepared, nothing started (branch `tuning-rounds`)
+
+**In plain words:** the two last runs of the tuning's plan are ready to start: the Earth with a free ocean (30 hours), and two ocean planets of which one has twice the CO2 (14 hours). Each has a page that says beforehand what is read and by which limit. Nothing was computed yet except that the program accepts the cases and the start states.
+
+- **Coupled run:** `cases/bench/tuning/coupled_t42.toml`, page `docs/plans/earth-coupled-after-tuning.md`. T42, 2.4 h, 15 min, today's constants (458), three repairs, from the end of December's year 100 (day 36525, 230 arrays, the ocean's among them). Only `conserve_energy = true` was added to the state's record. Against the start run 115 keys are equal; the others are the free ocean, dates and output. Every setting has a source. 8 threads, yearly pieces, ends at 30 h, about 27 years (23 to 36, estimate), 7 to 9 GB.
+- **Judged:** settled (SPEC.md §9.5.2), 284 to 292 K, closures, storm index, on the last ten whole years. Expected beforehand: about 292.8 K, at least ±1 K, so a miss is likely. No constant changes.
+- **The pair:** `pair_t21_400.toml` and `pair_t21_800.toml`, page `docs/plans/co2-pair-after-tuning.md`. T21, 2.4 h, 20 min, both from ONE state (December's 400 ppm run, year 75; the two copies have the same bytes); the cases differ in CO2 alone. 30 years, the last ten read, 4 + 4 threads, about 14 h. A record, no verdict on the warming: the radiation makes the step from 400 to 800 ppm 9 to 29 % too strong.
+- **Checked:** all three cases loaded by the frozen program at length zero, code 0, no step taken. The new stops (Courant number above 1, not finite, heat residual above 1e-3 W/m²) were tried on December's output: three coupled pieces and one slab run pass, a lowered limit is refused. The run script's final stop was tried with stand-ins for the model.
+- **Tools:** new `tools/tuning_coupled.py`; `cases/bench/tuning/run.sh` takes another tool and counts the time of years above 99 (before, their hours would not have been counted and the 30 h stop would never have acted).
+- **Code review (medium):** four findings, all mended: a stop of the plan is now final (the year is marked and never computed again); the joined folder has the run health of all its years, not of the last; it has the snapshots of all years; the pair's page names the tool for the closures. Tried on December's years 81 to 100 (Courant number 0.814, 6 steps above 0.8, found as recorded; 9 of 15 rows of P6b). The mends were not reviewed again.
+- **Gaps, to the coordinator:** K1 to K4 and C1 to C4 at the end of the two pages.
+- **Corrected:** four places that still called the choice between x787 and today's constants open (question 458, closed on 1 January).
+- **Not tried:** a day of model time with any of the three cases; the join with yearly pieces of these runs (tried with two December pieces of ten years).

@@ -2,6 +2,8 @@
 
 Rule, written before: `earth-tuning-years-4-6.md` at adfa58f, with the desert rain in the wording of question 455. Nothing was changed after the reading.
 
+**Decided on 1 January 2027, in the evening (question 458, the owner): today's constants stay, the search ends, no second round.**
+
 **In plain words:** the winner of round 1 (x787) had three more years to prove itself and did not. It still scores a little better than today's settings, but no more than chance allows. And in one of its three years a single spot had a little too much rain piled up (the storm index, 2.15 where 2.0 is allowed). By the rule the words are "gain not confirmed", and the owner decides. Today's settings are not flawless either: over the deserts their air is slightly too moist. The desert rain, which was feared to decide the matter, played no part. Clouds are better with x787, in these years too; the other part of its gain in round 1 did not come back (probably weather, *a guess*).
 
 ## Verdict: GAIN NOT CONFIRMED, for two reasons, each enough by itself

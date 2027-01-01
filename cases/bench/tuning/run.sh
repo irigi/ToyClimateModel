@@ -5,6 +5,7 @@
 #   run.sh status             finished years, computing time, disk
 # With TUNING_SET=r1, r2 or more in front: the lanes that tools/tuning_rounds.py planned (candidates; winner and start), in out/tuning/SET;
 # `start` without a name then starts all of them.
+# TUNING_TOOL: another tool than tuning_rounds.py for the cases and checks (tools/tuning_coupled.py: the coupled run and the 400/800 ppm pair).
 # LANE: t42_12h, t42_2p4h (the fallback: only if 12 h does not hold), t21_12h, t21_2p4h. One piece (own folder yNN) a year, the first is
 # left out. After a stop, a kill or a break of the computer the same `start` goes on with the first year that is not finished; its folder is
 # kept under another name. A year in which the MODEL stopped itself gets yNN.done with its code and is never tried again: that is a result.
@@ -20,7 +21,7 @@ PY=/home/blue-whale/Projects/ToyClimateModel/.venv/bin/python
 BIN=$O/bin/toyclim_0e78bc8
 LANES="t42_12h t42_2p4h t21_12h t21_2p4h" ALL="t42_12h t21_12h t21_2p4h" TOOL=tools/tuning_start.py SUMS=cases/bench/tuning/run.sha256
 if [ "$SET" != start ]; then
-  TOOL=tools/tuning_rounds.py SUMS=$O/run.sha256
+  TOOL=${TUNING_TOOL:-tools/tuning_rounds.py} SUMS=$O/run.sha256
   PLAN=$("$PY" $TOOL lanes) && [ -n "$PLAN" ] || { echo "no plan for the set $SET"; exit 7; }  # lines: lane, first year, last year, threads
   LANES=$(awk '{printf "%s ", $1}' <<<"$PLAN") ALL=$LANES
 fi
@@ -29,7 +30,7 @@ say() { echo "$(date '+%F %T') $lane $*" | tee -a "$O/$lane/done.txt"; }
 free() { df --output=avail -BG "$O" | tail -1 | tr -dc 0-9; }
 note() { printf "%s\n" "$1" >"$2.new" && sync "$2.new" && mv "$2.new" "$2"; }  # whole or not at all
 code() { grep -xE '[0-9]+' "$1.done" 2>/dev/null; }                              # an empty or broken .done is no end of a year
-computed() { local f s=0; for f in "$O/$lane"/y??.seconds "$O/$lane"/y??.unfinished_*.seconds; do [ -s "$f" ] && s=$((s + $(cat "$f"))); done; echo $s; }  # all attempts
+computed() { local f s=0; for f in "$O/$lane"/y*.seconds; do [ -s "$f" ] && s=$((s + $(cat "$f"))); done; echo $s; }  # all attempts
 threads() { [ "$SET" = start ] || { awk -v l="$1" '$1 == l {print $4}' <<<"$PLAN"; return; }; case $1 in t42_*) echo 4 ;; *) echo 1 ;; esac; }
 years() { [ "$SET" = start ] || { awk -v l="$1" '$1 == l {print $2, $3}' <<<"$PLAN"; return; }; case $1 in t42_12h) echo 14 16 ;; t42_2p4h) echo 12 14 ;; *) echo 13 18 ;; esac; }  # the first is left out
 
@@ -44,7 +45,7 @@ run_lane() {
   for y in $(seq "$first" "$last"); do
     d=$O/$lane/y$y c=$(code "$O/$lane/y$y")
     if [ -n "$c" ]; then
-      [ "$c" = 0 ] || { say "y$y: the model stopped itself with code $c; not tried again"; exit 1; }
+      [ "$c" = 0 ] || { say "y$y: the model stopped itself, or a stop of the plan (3), with code $c; not tried again"; exit 1; }
       "$PY" $TOOL after "$d" "$lane" "$y" || { say "y$y is marked as done but is not whole"; exit 1; }
       before=$d/restart
       continue
@@ -81,7 +82,9 @@ run_lane() {
     note $n "$d.seconds"
     if [ $rc = 0 ]; then  # finished, also if a signal came in the last seconds
       "$PY" $TOOL after "$d" "$lane" "$y" 2>&1 | tee -a "$O/$lane/done.txt"
-      [ "${PIPESTATUS[0]}" = 0 ] || { say "y$y: not as planned"; exit 1; }
+      ok=${PIPESTATUS[0]}
+      [ "$ok" != 3 ] || { note 3 "$d.done"; say "y$y: a stop of the plan, see above: a result, not tried again"; exit 1; }  # 3: tuning_coupled.py
+      [ "$ok" = 0 ] || { say "y$y: not as planned"; exit 1; }
       sync -f "$d" && note 0 "$d.done" || { say "could not write the end of y$y"; exit 10; }
       say "y$y: done, $n s of computing"
     else
@@ -126,8 +129,8 @@ status)
   for lane in $LANES; do
     [ -e "$O/$lane/done.txt" ] || continue
     echo "$lane: $(computed) s computed, unfinished attempts included; $(du -sh "$O/$lane" | cut -f1); $(tail -1 "$O/$lane/done.txt")"
-    for f in "$O/$lane"/y??.log; do [ -e "${f%.log}.done" ] || grep -a "  day " "$f" | tail -1 | cut -c1-90; done
+    for f in "$O/$lane"/y*.log; do [ -e "${f%.log}.done" ] || grep -a "  day " "$f" | tail -1 | cut -c1-90; done
   done
   echo "$(free) GB free" ;;
-*) sed -n 2,16p "$0"; exit 7 ;;
+*) sed -n 2,17p "$0"; exit 7 ;;
 esac

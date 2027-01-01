@@ -1,0 +1,119 @@
+# The 400/800 ppm pair of the Earth tuning's plan (docs/plans/earth-tuning.md, section 8, branch tuning-plan), 400 ppm: ocean planet, 20 m slab,
+# today's constants, the three repairs. PREPARED, NOT STARTED. Rule and sources: docs/plans/co2-pair-after-tuning.md.
+# From cases/bench/q56/slab_t21_400.toml (December). Both members start from ONE state, the end of December's 400 ppm run (year 75), and differ
+# in CO2 alone. tools/tuning_coupled.py sets `start` and `length` for each yearly piece.
+schema = 2
+description = "Ocean planet, T21 L26, slab 20 m + sea ice, 400 ppm; today's constants and the three repairs, from the end of December's 400 ppm run (year 75)"
+model = "primitive"
+truncation = 21
+levels = "L26"
+dt = "20min"
+length = "27759day"  # the first piece, year 76
+output_every = "365.25day"
+diagnostics_every = "1day"
+output_fields = ["ts", "tos", "sic", "sit", "snw", "precip", "tas"]
+initial_condition = { case = "jw06", perturbed = true }
+[star]
+t_eff = 5772.0
+# the Sun as TSIS-1 HSRS (input, not tuned), as in the Earth tuning of question 56
+spectrum = "cases/data/spectra/sun_tsis1_hsrs.txt"
+luminosity = 1.0
+mass = 1.0
+
+# year: the original 365.25 days (derived: 365.256 d), kept so that results are
+# unchanged; checked against the derived value (< 1%).
+[orbit]
+semi_major_axis = 1.0
+eccentricity = 0.0167
+obliquity = 23.44
+perihelion_longitude = 282.9
+spin = "free"
+diurnal = true
+year = "365.25day"
+instellation = 1361.0
+
+# Earth preset: rotation rate 7.292e-5 s⁻¹ (Williamson et al. 1992).
+[planet]
+preset = "earth"
+
+# R_d and c_p: the Williamson et al. (1992) values used by the dynamical core, checked
+# against the mixture (287.04 / 1005.0 J kg⁻¹ K⁻¹).
+[atmosphere]
+surface_pressure = 100000.0
+composition = { N2 = 0.7808, O2 = 0.2095, Ar = 0.0093, CO2 = 0.0004 }
+gas_constant = 287.04
+cp = 1004.64
+
+[moisture]
+condensable = "water"
+saturation = "ifs_mixed"  # the default since question 30 (11 Dec 2026), named as in the start run's case
+initial = "tj16"
+
+[radiation]
+scheme = "semigray"
+# Earth ozone column of the calibration (docs/radiation/calibration.md)
+ozone_tau = 0.02425
+ozone_p = 6429.6
+sw_form = "star_bands"  # both are the defaults since 18 Dec 2026 (question 56), named as in the start run's case
+cloud_nir_bands = "separate"
+
+# Bulk surface fluxes (Louis 1979 stability, Charnock roughness) and the K-profile
+# boundary layer of Frierson et al. (2006), solved implicitly with the surface energy
+# balance (SPEC.md §9.4.2–9.4.3); no Rayleigh drag. Energy fixer for the hyperdiffusion.
+[clouds]
+scheme = "diagnostic"
+# today's constants (set x81; owner 18 Dec 2026; kept on 1 Jan 2027, question 458), named here as in the start run's case; they are the defaults
+rh_crit_surface = 0.9473738955755964
+rh_crit_upper = 0.8761819654197203
+water_ratio = 0.04057426202681413
+water_max = 0.00011013853443072603
+conv_coef = 0.18579130170456581
+conv_max = 0.5243114218124721
+lts_intercept = -0.5976315328184689
+
+[boundary_layer]
+scheme = "kprofile"
+ocean_scalar_roughness = "smooth"  # repair 1: smooth sea for heat and vapour (SPEC.md 9.4.2, option)
+
+[dynamics]
+# grid-point semi-Lagrangian humidity transport: the §9.8 tracer-fixer trigger fired in P1
+# (spectral transport: fixer 2.3%/day of the vapour mass at T42, APE Control)
+tracer_transport = "semi_lagrangian"
+energy_fixer = true
+
+[convection]
+scheme = "sbm"
+
+[surface]
+geography = "aquaplanet"
+
+[surface.ocean]
+model = "slab"
+albedo = 0.06
+mixed_layer_depth = 20.0
+initial = "tj16"
+
+# Zero-layer sea-ice thermodynamics with band albedos (P2).
+[surface.sea_ice]
+enabled = true
+
+# repair 2 (3a): evaporation of falling rain, CAM 3.0 eq. 4.139, k_e = 1e-5
+[condensation]
+reevaporation = true
+
+[diffusion]
+# Earlier default, pinned when the defaults changed (owner, 2026-12-12, question 32, ruling 6).
+temperature = "sigma"
+order = 4
+tau = "2.4h"  # questions 441 and 457
+conserve_energy = true  # repair 3: the smoothing keeps the energy
+
+[climatology]
+start = "27393.75day"
+every = "6h"  # as in the other runs of the tuning (December: 1day, always the same hour of the day)
+maps = ["ts", "tos", "sic", "sit", "tas", "precip", "clt", "clwvi", "olr", "olr_cs", "asr", "asr_cs", "rsdt", "ps", "huss", "evap", "pw", "precip_conv", "precip_ls", "shf", "lhf", "rsds", "rlds", "rlus", "sfc_net", "cl_lts", "lts"]
+monthly = true  # the tool that joins yearly pieces needs them
+
+# Earlier default, pinned when the defaults changed (owner, 2026-12-12, question 32, ruling 6).
+[dynamics.sponge]
+enabled = false

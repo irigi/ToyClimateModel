@@ -67,8 +67,8 @@ T21 keeps 2.4 h as decided before.
 **Information only:** the two years of 31 December, 12 h with a step of 10 min, had J 15.63 (15.07, 16.26), desert rain 232 mm/yr (203, 261) and humidity 0.349. The three years here are worse in J and drier over the deserts. Whether the step or the weather of the years makes that difference is not known.
 
 ## What it means for the next runs (nothing of it is made or started)
-- **Coupled run, T42:** smoothing **2.4 h, step 15 min**. The December coupled state already has both in its record; only the energy repair has to be set there. *Which constants* it gets, today's or x787, is the owner's open decision.
-- **400/800 ppm pair, T21:** smoothing **2.4 h, step 20 min**, with the same constants as the coupled run.
+- **Coupled run, T42:** smoothing **2.4 h, step 15 min**. The December coupled state already has both in its record; only the energy repair has to be set there. It gets today's constants: question 458, closed by the owner on 1 January (corrected on 2 January; this line had called it open).
+- **400/800 ppm pair, T21:** smoothing **2.4 h, step 20 min**, with today's constants too.
 - No case with 12 h is needed on either grid.
 
 **Not done:** no maps were made; the page did not ask for them.
