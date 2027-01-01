@@ -5,7 +5,8 @@ TWO LIMITS WERE CORRECTED BY THE OWNER ON 2026-12-31, AFTER THE START RUNS WERE 
 - horizontal Courant number, T42: 0.8 in the years that are read, 1 in the left-out settling year (30 December: 0.8 in all three);
 - humidity of the driest land on rainless days, T42: missed only if the mean of the n years read is above 0.347 + 0.006809 / sqrt(n)
   (docs/plans/earth-tuning-dry-spread.md; 30 December: above 0.347).
-Rain of the driest land: 210 mm/yr. A second wording with an allowance is ready, NOT IN FORCE: switch RAIN_ALLOWANCE in tools/tuning_score.py.
+Rain of the driest land, T42: missed only if the mean of the n years read is above 210 + 31.637033 / sqrt(n) mm/yr (question 455, owner,
+2027-01-01; until then 210; docs/plans/earth-tuning-years-4-6.md; switch RAIN_ALLOWANCE in tools/tuning_score.py). Strict 210 is printed beside it.
 Under the wording of 30 December the start run with 2.4 h MISSED both. Everything else, all of T21 included, is as fixed on 30 December.
 
     P=/home/blue-whale/Projects/ToyClimateModel/.venv/bin/python

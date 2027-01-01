@@ -42,9 +42,10 @@ NO_AEROSOL = "+2.1, what a model without aerosol should fairly keep (estimate)"
 DRIEST = "driest <60°"
 DRY_RAIN, DRY_RH = 210.0, 0.347  # rows of step 3a the start run must keep (plan, section 1)
 DRY_S = 0.006809  # spread of that humidity between years at T42 (docs/plans/earth-tuning-dry-spread.md)
-# THE SWITCH for the rain of the driest land at T42 (docs/plans/earth-tuning-years-4-6.md, second wording). False: 210 mm/yr decides, IN FORCE.
-# True: missed only above 210 + DRY_RAIN_S / sqrt(n); NOT IN FORCE unless the owner decides so before years 4 to 6 are read.
-RAIN_ALLOWANCE = False
+# THE SWITCH for the rain of the driest land at T42 (docs/plans/earth-tuning-years-4-6.md, second wording).
+# True: missed only above 210 + DRY_RAIN_S / sqrt(n). IN FORCE since 2027-01-01 (question 455, owner; after round 1 was seen, before years 4 to 6
+# were read). False: 210 mm/yr alone, the rule until then; it is still printed beside the other.
+RAIN_ALLOWANCE = True
 DRY_RAIN_S = 31.637033  # spread of that rain between years at T42, mm/yr (tools/tuning_dry_spread.py rain)
 DAY, YEAR = 86400.0, 365.25
 

@@ -2,6 +2,8 @@
 
 **IN FORCE: question 450, decided by the owner on 31 December at 19:20.** The wording of the decision stands in `docs/progress.md` on branch `coord-rulings-2026-12-31b` ("QUESTION 450 DECIDED BY THE OWNER") and goes before this text. The plan (`docs/plans/earth-tuning.md`, branch `tuning-plan`) stays as it is word by word; what stands here is added. Written before any constant was checked or any set computed on the start run's state.
 
+**Added on 1 January 2027 (question 455, owner):** the desert rain at T42 now has an allowance too, 210 + 31.637033/√n mm/yr; see `earth-tuning-years-4-6.md`. Where 210 stands below for T42, it is the rule before that date; no verdict made with it is read again.
+
 **In plain words:** today's settings missed two limits of the plan by a little. The owner looked at both and found them badly written: one counted a difference far smaller than that between two ordinary years, the other counted two days of a year that no result reads. Both were corrected, for today's settings, every new set and the winner alike. The tuning goes on tonight.
 
 ## 1. What was decided
