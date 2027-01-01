@@ -13201,6 +13201,19 @@ Paper: Shields et al. (2013), Fig. 8, p. 51, read from the drawing (about 1 K, 1
 
 **In plain words.** We checked whether our planet at the red star is too warm because our model handles light and heat rays wrongly. It is not: against a much finer program the error is only a tenth of what would be needed, and it is the same at the Sun. Two errors of about three watts each cancel almost completely. So the cause lies elsewhere: in the clouds our model makes, in the winds, or in the study itself. There is a hint for the last: the older radiation program behind the study is known to be too cold at red stars.
 
+## 2027-01-01 (planet-item-rules, 7) — Hab 1's columns read: our radiation is large enough for a part of the warmth, on both rows
+Information only, no verdict, no tuning target. Page: `docs/plans/hab1-columns.md`, third part and "The reading". Tools `tools/hab1_columns.py`, `tools/lbl_cloudy.py` (new), `tools/lbl_ref.py` and `tools/lbl_columns.py` (unchanged from `longwave-ozone`). No 3-D run, no wind read.
+- **Check E was changed after its miss,** with the reason written first: RRTMG carries an older vapour continuum and lets the temperature vary inside a layer, the code used before did neither. Not blind. Like against like, 12 Earth columns, mean size: heat lost 0.18 clear, 0.60 with clouds (limit 2); heat down 0.63 and 0.22 (limit 5). Held. Code review medium: four findings, mended before the checks.
+- **Night half, heat down at the ground, with clouds: +6.5 W/m² (places 0.2) = "a part" (5 to 11).** Without clouds +6.6. Heat lost at the top +0.05: the error moves heat from air to ground.
+- **Globe, heat kept at the top: +4.3 (places 0.4) = "a part" (2 to 6).** Light +2.9, nearly all in day-side clouds; heat +1.4.
+- Against the older continuum +6.7 / +4.2, against layers with varying temperature +7.0 / +3.3: no class changes.
+- Estimates, all else held: 2.3 of the 5.9 K on the night half; 1.5 of the 3.0 K on the globe, 0.5 of it from the longwave.
+- Day half, clear: our air takes up about 6 W/m² too much starlight (ground −5.6, top +0.5).
+- Limits: one saved state; the reference unchecked in cold air; light rests on RRTMG alone.
+- Figure `docs/figures/hab1_columns.png`, opened and described on the page.
+
+**In plain words.** Our heat radiation warms the night ground of this planet too much, enough for about two of the six degrees we are too warm. For the whole planet the larger fault is not heat radiation but starlight that our day-side clouds do not send back. Both are sizes of errors, not proof of the cause.
+
 ## 2027-01-01 (planet-item-rules, 6) — Hab 1's columns line by line: a check missed in moist air, no reading
 
 **Information; no flux of Hab 1 against a reference printed or saved, no run, no verdict.** Plan, limits and outcome text were pushed first (a07f3f3); a code review found two faults, mended before any flux (1fb11a9). Everything: `docs/plans/hab1-columns.md`. Tools `tools/hab1_columns.py`, `tools/lbl_moist.py` (now with gray clouds), output `out/hab1col/`.

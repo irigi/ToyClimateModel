@@ -1,4 +1,6 @@
-# Hab 1's own columns through RRTMG, day half and night half (ordered 1 Jan 2027): STOPPED before any flux
+# Hab 1's own columns through RRTMG, day half and night half (ordered 1 Jan 2027)
+**State: read on 1 January 2027, both rows "a part"; see the last section, "The reading". The first part below is the stop before it, kept as it was written.**
+
 **Information, never a target of tuning, no verdict on any row.** The order says: stop if RRTMG's tables do not reach the coldest air. They do not. No flux of either code was computed, so the three questions have no answer yet. Read: temperatures, vapour and ground of the saved state only, no wind.
 
 ## What was found [measured on the saved state, all 2048 columns]
@@ -182,3 +184,58 @@ The limits above are confirmed for both rows. Tool `tools/hab1_columns.py`; code
 - **Both suspects count:** the revised continuum (down: 4.6; top: 1.0) and the way a layer is treated (top: 1.5, with clouds 2.5). With both alike the two codes agree within about 0.6 on average. What is left to the old code's other faults, among them the missing self-broadening, is about 1.5 at the top and 1.9 down.
 - Older less newer continuum, clear, by vapour: 10–20 kg/m² (1 column) −0.17 at the top, +1.9 down; 20–40 (6) −0.8, +4.5; above 40 (5) −1.6, +5.2. The stage A table found +1.3 / +3.4 / +5.8 down on other columns.
 - **Time:** 17 s for a column, about 75 minutes for all 256. Nothing is cut.
+
+## The reading (1 Jan 2027, once, as written above)
+*Before it:* the saved file holds all 256 columns, and its fingerprint matches the pushed code (61e69db). Nothing of it had been printed or looked at. Afterwards no limit, column or line of code was changed. 70 minutes on 1 thread.
+
+| W/m², ours less reference | number | places | against the older continuum | against layers with varying temperature | class |
+|---|---|---|---|---|---|
+| **night half, heat down at the ground, with clouds** | **+6.5** | 0.2 | +6.7 | +7.0 | **a part** (5 to 11) |
+| **globe, heat kept at the top, light and heat** | **+4.3** | 0.4 | +4.2 | +3.3 | **a part** (2 to 6) |
+| no limit: night half, heat down, without clouds | +6.6 | 0.2 | +6.7 | +7.2 | |
+| no limit: night half, heat lost at the top, with / without clouds (plus = ours loses more) | +0.05 / +0.05 | 0.04 / 0.03 | +0.12 / +0.12 | +0.49 / +0.44 | |
+
+No way of computing the reference carries either row over a limit. **This is an instant error with air, vapour, clouds and motion held.**
+
+### Question 1: by term (plus = ours too warm)
+
+| | light, clear | light, clouds | heat, clear | heat, clouds | sum |
+|---|---|---|---|---|---|
+| **top**, globe | +0.2 | **+2.7** | **+2.1** | −0.7 | +4.3 |
+| top, day half | +0.5 | +5.3 | +4.2 | −1.4 | +8.6 |
+| top, night half | 0 | 0 | −0.05 | 0.00 | −0.05 |
+| **ground**, globe | −2.8 | −0.3 | +5.5 | −1.1 | +1.3 |
+| ground, day half | −5.6 | −0.7 | +4.5 | −2.1 | −3.9 |
+| ground, night half | 0 | 0 | **+6.6** | −0.1 | +6.5 |
+
+"Places" is at most 0.15 for the night half and the globe, except light, clouds at the top (0.4; day half 0.9).
+
+![Ours less reference by term, day half, globe and night half](../figures/hab1_columns.png)
+
+*The figure:* left the top, right the ground; points are our error by term, the bars the difference between the two sets of places. Left, the night half (blue) lies on zero in every line; the day half's points for light with clouds and for heat in clear air lie furthest to the right. Right, the night half stands at +6.6 in clear-sky heat alone, and the day half loses as much light as it gains heat or more.
+
+### Question 2: the night half's ground
+**Our air sends 6.5 W/m² too much heat down (139.7 instead of 133.2).** It is the same without clouds: there is hardly any cloud effect on that half (7 W/m² in both codes). At the top the same columns are right within 0.1, or 0.5 with the finer layers. So there the error moves heat from the air to the ground; it does not add heat to the night half as a whole. On Ben 1, the dry planet, the same number was 33.6: the sign is the same, the size a fifth.
+
+### Question 3: what of our warmth can come from the longwave
+*The steps from W/m² to K are estimates: a surface in balance, everything else held, 2.8 W/m² per K for the night ground and 2.9 for the globe, as in the limits.*
+
+- **Can:** part of the night half's warmth. 6.5 W/m² is worth about 2.3 K of the 5.9 K.
+- **Can, but small:** part of the globe's. Of the +4.3 at the top, heat is only **+1.4** (about 0.5 K of 3.0 K), and +0.4 if the reference has the finer layers. **The larger share, +2.9 (about 1 K), is light, nearly all of it light in clouds over the day half.** The limit belonged to the sum of light and heat; for heat alone none was set, so this is a number and not a class.
+- **Cannot, as a direct effect:** the rest. On these numbers about 3.6 K on the night half and 1.5 K on the globe are not covered by instant radiation errors of either kind.
+- **Cannot be told:** how the two halves pass the errors to each other, and whether vapour, clouds and motion would strengthen or weaken them. Only a run with repaired radiation could show that. Also not told: whether the four models' own radiation is right; here we are compared with a reference, there with them.
+
+### The single terms against what was written beforehand
+- Heat, clear, night ground above +5: **the dry-air error of Ben 1 acts here too.** Ground wrong and top right: it moves heat between air and ground.
+- Heat, clouds, night ground: −0.06, so clouds neither hide nor worsen it. I had expected them to hide part.
+- Light, clear: right at the top (day half +0.5), **not at the ground (−5.6, outside ±1.5): our air takes up about 6 W/m² too much light over the day half.** That warms the air and cools the ground.
+- Light, clouds: below +3 on the globe, +5.3 on the day half: our clouds send back too little red light there.
+- Day and night: the heat sent down errs by +2.4 on the day half and +6.5 on the night half. That is 4.1 apart, below the 5 written as "can add to the too small contrast", but not of like size either.
+
+### What limits this
+- One saved state, so no measure of chance in time.
+- The reference was checked against a second code in warm moist Earth air only. In the night half's cold air nobody has checked it here.
+- Light rests on RRTMG alone, with our own clouds' properties. Its error there is not known, and 2.9 of the 4.3 hang on it.
+- The statement in `red-star-warmth.md` that our outgoing longwave is right on average on this planet (−0.2) came from RRTMG outside its tables. Line by line the globe loses 1.4 too little: +0.05 on the night half, and all of it on the day half.
+
+**In plain words.** We compared our heat and light with exact programs on 256 columns of air of this planet. On the night side our air shines too much heat onto the ground, enough for roughly two of the six degrees by which we are too warm there. For the planet as a whole, our radiation keeps about 4 W/m² too much, enough for about half of the three degrees; most of that is not heat radiation but starlight that our day-side clouds fail to send back. So the longwave is one cause that is large enough to matter, not the whole story. These are sizes of errors, not a proof of what the temperature would do once they are mended.
