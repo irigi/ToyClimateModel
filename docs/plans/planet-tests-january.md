@@ -184,7 +184,7 @@ x787 was not confirmed in years 4 to 6. **Prepared with today's constants, 2.4 h
 | **item 7, information: 60°** | `lin15_def_o60`, old end state of day 7200 | 20 pieces of 360 d: 10 + 10 | 4; 8.3 (below the 12 asked about) |
 
 **Whole round** [e], without the last group: 405 thread-hours. 35 h on 12 threads, 51 on 8, 64 on 6, 102 on 4; a quarter more with reserve; if both of item 5 go to their limit 42, 62, 76, 121 h. The last group adds 147 thread-hours (14 h on 12 threads). No single run is longer than 16.3 h.
-**Threads:** the results don't depend on their number: Hab 1 and item 6 with 355 ppm, four days each with 1, 2, 3 and 4 threads, all files bit-identical [m]. Two threads take 1.6 times, three 1.2 times as long as four [m]. `planet_round.sh threads N` changes the number while the queue works; a run takes it over at its next piece (about 20 minutes).
+**Threads:** the results don't depend on their number: Hab 1 and item 6 with 355 ppm, four days each with 1, 2, 3 and 4 threads, all files bit-identical [m]. Two threads take 1.6 times, three 1.2 times as long as four [m]. `planet_round.sh threads N` changes the number while the queue works; a run takes it over at its next piece (about 20 minutes). If there are too few, the youngest runs wait between two pieces. Item 5 never gets fewer than 3, so that it stays below 24 h (at most 19.7 h [e]).
 
 **Items 4 and 6: rows as frozen in `planet-item-rules.md`, read over the last ten pieces.**
 - *Item 6:* albedo and day-side cloud cover rise at both steps of sunlight, each beyond its error. The 355 ppm run is no part of the sweep: its difference to the run without CO₂ is printed beside the paper's (T_s 237.5 against 230.0 K, albedo 0.45 in both; Yang et al. 2013, Table 1, group 6).
