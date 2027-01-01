@@ -2113,6 +2113,7 @@ of 15 min, today's constants, years 18 to 20: every limit kept (horizontal Coura
 16.07 with 2.4 h; below 15.26 was needed. 12 h keeps the desert's humidity (0.3351), which 2.4 h misses (0.3518, limit 0.3509): that miss stays a
 known fault. Nothing is switched. The cases of the coupled run (T42, 2.4 h, 15 min) and of the 400/800 ppm pair (T21, 2.4 h, 20 min), both with
 today's constants (458), are prepared, not started.
+Advisor, 2 January: agreed; the coupled run comes after the judged planet runs (Hab 1, item 6 twice, Ben 1, item 5) and before item 7.
 
 ## 2026-12-30 (coast-specks) — P10 G2: coast specks and frayed teeth: count, cause, form and limits written; nothing built (branch `coast-specks`, on `world-tiles`)
 
