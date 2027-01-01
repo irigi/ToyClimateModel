@@ -1,7 +1,8 @@
 # The open places of the planet round (docs/plans/planet-tests-january.md, section 2): filled from the winner of the Earth tuning after it is
 # fixed and pushed, by hand, then `python3 tools/planet_cases.py write`, commit. Not a case (hence .txt: the viewer reads every .toml here).
-open = true                    # false only when every value below is the winner's; the queue refuses to start while true
-source = "none yet: today's values stand in"   # where the values come from: file, section, commit
+# 1 January 2027: ROUND 1 WINNER x787, NOT YET CONFIRMED (years 4 to 6 are running). The values below are x787's.
+open = true                    # false only when every value below is the CONFIRMED winner's; the queue refuses to start while true
+source = "x787, round 1 winner, not yet confirmed: docs/plans/earth-tuning-round1.md, branch tuning-rounds 8814ddf; compared with the run record (r1_x787, program 0e78bc8)"
 smoothing = "2.4h"             # one value for all: 12h if it passes its T21 trial, else 2.4h
 smoothing_other = "12h"        # the two twins
 
@@ -10,11 +11,12 @@ smooth_sea = true              # 1
 drying_rain = true             # 2
 energy_smoothing = true        # 3
 
-[clouds]                       # today's constants (x81, the defaults)
+[clouds]                       # five constants of x787; the other three are today's (x81, the defaults), not tuned
 rh_crit_surface = 0.9473738955755964
-rh_crit_upper = 0.8761819654197203
-water_ratio = 0.04057426202681413
-water_max = 0.00011013853443072603
+rh_crit_upper = 0.9413981515701383
+water_ratio = 0.040581474413771856
+water_max = 0.00010838161618639373
 conv_coef = 0.18579130170456581
 conv_max = 0.5243114218124721
-lts_intercept = -0.5976315328184689
+lts_intercept = -0.4508386457663204
+r_liquid = 10.387751899469787
