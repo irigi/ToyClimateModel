@@ -54,3 +54,13 @@ By point 7 of the amendment, a row that looks badly written goes to the coordina
 Once, after all three lanes have ended: limits of the start run and of x787, both scores, the comparison, then T21. The tool for three read years is made and tried on old runs before that.
 
 Spread of the rain: `tools/tuning_dry_spread.py rain` (output, not in git: `tcm-wt-tuning/out/rain_spread.txt`).
+
+## Commands of the reading (in `/home/blue-whale/Projects/tcm-wt-tuning`; `P=/home/blue-whale/Projects/ToyClimateModel/.venv/bin/python`, `M=out/tuning/more`)
+
+    $P -I tools/tuning_score.py score start_more $M/start_more/y15 $M/start_more/y16 $M/start_more/y17 --joined $M/joined_start --json $M/start_more.json
+    $P -I tools/tuning_score.py score x787_more $M/win_more/y18 $M/win_more/y19 $M/win_more/y20 --joined $M/joined_win --json $M/win_more.json
+    $P tools/tuning_limits.py t42 $M/start_more/y15 $M/start_more/y16 $M/start_more/y17 --all-read --score $M/start_more.json
+    $P tools/tuning_limits.py t42 $M/win_more/y18 $M/win_more/y19 $M/win_more/y20 --all-read --score $M/win_more.json
+    $P tools/tuning_score.py compare $M/start_more.json $M/win_more.json      # J, chance over three years, N1, lost rows
+
+`--all-read` was made and tried on 1 January on old runs only (the long test with 2.4 h, years 11 to 13, without the three repairs): all limits kept there, and each of 86 made-up breaches caught by its own limit alone. With a left-out year (years 8 to 10) 76 of 76; the start run's verdict is the same text as before the change. The tool refuses a left-out year with `--all-read`, a read one without it, and a score made of other years.

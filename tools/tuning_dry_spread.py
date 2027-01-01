@@ -43,13 +43,20 @@ def pooled(values):
 
 def physics(run):
     c = json.loads((run / "meta.json").read_text())["config"]
-    return json.dumps([c["physics"], c["dynamics"], c["diffusion"], c["dt"], c["system"], c.get("vegetation"), c.get("land")], sort_keys=True)
+    return json.dumps([c["physics"], c["dynamics"], c["diffusion"], c["dt"], c["system"], c["surface"], c.get("moisture"), c.get("truncation")], sort_keys=True)
+
+
+def check(name, folders):
+    """Rules 3 and 5 of the page: every folder ended with code 0, and all folders of a run have the same settings."""
+    for r in folders:
+        if (r.parent / f"{r.name}.done").read_text().split()[:1] != ["0"]:
+            raise SystemExit(f"{r}: not ended with code 0")
+    if len({physics(r) for r in folders}) != 1:
+        raise SystemExit(f"{name}: the folders do not have the same settings")
 
 
 def values(run, years):
     """{year: humidity} of the wanted years; every condition of the rule that can be read is checked."""
-    if (run.parent / f"{run.name}.done").read_text().split()[:1] != ["0"]:
-        raise SystemExit(f"{run}: not ended with code 0")
     dt = json.loads((run / "meta.json").read_text())["config"]["dt"]
     t = np.concatenate([np.load(f) for f in sorted((run / "weather/time").glob("*.npy"))]) / ts.DAY / ts.YEAR
     _, _, w, _, _, reg = wb.observed()
@@ -86,6 +93,7 @@ def rain(run, years):
 def main_rain():
     v = {}
     for name, years in RUNS.items():
+        check(name, set(years.values()))
         got = {}
         for r in dict.fromkeys(years.values()):
             got |= rain(r, [y for y, q in years.items() if q == r])
@@ -99,8 +107,7 @@ def main_rain():
 def main():
     v = {}
     for name, years in RUNS.items():
-        if len({physics(r) for r in years.values()}) != 1:
-            raise SystemExit(f"{name}: the folders do not have the same settings")
+        check(name, set(years.values()))
         got = {}
         for r in dict.fromkeys(years.values()):
             got |= values(r, [y for y, q in years.items() if q == r])

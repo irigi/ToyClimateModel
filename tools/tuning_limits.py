@@ -9,10 +9,14 @@ Under the wording of 30 December the start run with 2.4 h MISSED both. Everythin
 
     P=/home/blue-whale/Projects/ToyClimateModel/.venv/bin/python
     $P tools/tuning_limits.py t42 LEFT_OUT YEAR1 YEAR2 --score S.json    # a T42 run: "HOLDS" or "DOES NOT HOLD", with its smoothing and step
+    $P tools/tuning_limits.py t42 YEAR4 YEAR5 YEAR6 --all-read --score S3.json  # years 4 to 6 of winner and start: nothing left out
     $P tools/tuning_limits.py t21 DIR_12H DIR_2P4H                       # 12 h at T21 against 2.4 h: years 14 to 18 (13 is left out)
     $P tools/tuning_limits.py trial YEAR... --score S.json --t21 DIR_12H DIR_2P4H   # saved years, then every limit broken on made-up numbers
 
 S.json: tools/tuning_score.py score NAME YEAR1 YEAR2 --joined DIR --json S.json. The same T42 limits hold for every candidate and the winner.
+--all-read (docs/plans/earth-tuning-years-4-6.md): S3.json is the score of all three years; horizontal Courant number 0.8 in every step of them,
+the waves over all 36 months, named rows on the mean of the three, humidity with n = 3. `trial` takes --all-read too. N1 is not among these
+limits; tools/tuning_score.py gives it.
 T42: the last three waves (l 40 to 42) against the power law of l 14 to 28 by rule (A) of tools/earth_smoothing.py, on the 24 monthly means
 of the two read years; the left-out year is read for the Courant numbers, temperatures and finite values alone.
 T21: the frozen rule for "clear harm" of tools/earth_smoothing_t21.py (`summary`) with its old allowances
@@ -79,16 +83,16 @@ def share(p):
     return float(ef.forms(p)["flux"][0])
 
 
-def judge(years, rows, own):
-    """[(limit, broken, text)] of the left-out year and the read years."""
-    read = years[1:]
+def judge(years, rows, own, left=1):
+    """[(limit, broken, text)] of the years; the first `left` of them (1 or 0) are left out as settling."""
+    read = years[left:]
     out = []
     add = lambda n, broken, text: out.append((n, bool(broken), text))  # noqa: E731
     x = max(y["horizontal"] for y in read)
     n = sum(y["above 0.8"] for y in read)
     add("horizontal Courant number above 0.8 in the years read", x > LIMIT["horizontal"] or n, f"{x:.3f}, {n} steps")
-    y = years[0]
-    add("horizontal Courant number above 1 in the left-out year", y["horizontal"] > SETTLING or y["above 1"], f"{y['horizontal']:.3f}, {y['above 1']} steps (above 0.8: {y['above 0.8']})")
+    for y in years[:left]:
+        add("horizontal Courant number above 1 in the left-out year", y["horizontal"] > SETTLING or y["above 1"], f"{y['horizontal']:.3f}, {y['above 1']} steps (above 0.8: {y['above 0.8']})")
     x = max(y["vertical"] for y in years)
     add("vertical Courant number above 1", x > LIMIT["vertical"], f"{x:.3f}")
     r, up = (np.array([y[f"{k} 200"] for y in read]) for k in ("r", "up"))
@@ -145,19 +149,19 @@ def say(out, what):
     return 3 if bad else 0
 
 
-def t42(paths, score, dry=True):
+def t42(paths, score, dry=True, left=1):
     for p in map(pathlib.Path, paths):
         if el.code(p.resolve()) not in (None, "0"):
             print(f"  BROKEN  a stop by the model itself: {p.name}, code {el.code(p.resolve())}\nTHIS T42 RUN DOES NOT HOLD: a stop by the model itself")
             return 3, None
     paths = pieces(paths)
-    if (paths[0] / "weather/precip").is_dir():  # the left-out year has no hourly stream (tools/tuning_start.py)
-        raise SystemExit(f"NOT READ: {paths[0]} is not a left-out year; years 4 to 6 of a winner are all read, with 0.8 throughout, and this tool cannot do that yet")
+    if (paths[0] / "weather/precip").is_dir() == bool(left):  # only a left-out year has no hourly stream of the rain (tools/tuning_start.py)
+        raise SystemExit(f"NOT READ: {paths[0]} is " + ("not a left-out year: three read years are judged with --all-read" if left else "a left-out year: it is judged without --all-read"))
     what, s = settings(paths) if dry else "SAVED YEARS WITHOUT 3a AT T42", json.loads(pathlib.Path(score).read_text())
-    if s["pieces"] != [str(p) for p in paths[1:]]:
+    if s["pieces"] != [str(p) for p in paths[left:]]:
         raise SystemExit(f"NOT READ: the score is of {s['pieces']}")
-    x = [year(p, i > 0) for i, p in enumerate(paths)], named(s, dry), share(paths[-1])
-    return say(judge(*x), what), x
+    x = [year(p, i >= left) for i, p in enumerate(paths)], named(s, dry), share(paths[-1])
+    return say(judge(*x, left), what + ("" if left else ", THREE READ YEARS")), x
 
 
 # ---- T21 --------------------------------------------------------------------------------------------------------------
@@ -233,14 +237,15 @@ def tell21(a, c):
 
 
 # ---- trials -----------------------------------------------------------------------------------------------------------
-def broken42(x):
+def broken42(x, left=1):
     """Every T42 limit broken on made-up numbers, one at a time: each must fire, and it alone."""
     years, rows, own = x
+    n_read = len(years) - left
     cases = {"vertical Courant": ("vertical", 1.01), "skin too cold": ("skin", (180.6, 330.0)), "skin too warm": ("skin", (190.0, 340.2)),
              "air too cold": ("air", (158.0, 310.0)), "air too warm": ("air", (165.0, 323.5)), "not finite": ("not finite", ["shf"])}
     made = {}
-    for n, i, k, v in (("horizontal Courant 0.801, read", 1, "horizontal", 0.801), ("the same, second read year", 2, "horizontal", 0.801), ("a step above 0.8, read", 2, "above 0.8", 1),
-                       ("horizontal Courant 1.001, left out", 0, "horizontal", 1.001), ("a step above 1, left out", 0, "above 1", 1)):
+    tries = [(f"horizontal Courant 0.801, read, year {i}", i, "horizontal", 0.801) for i in range(left, 3)] + [(f"a step above 0.8, read, year {i}", i, "above 0.8", 1) for i in range(left, 3)]
+    for n, i, k, v in tries + [("horizontal Courant 1.001, left out", 0, "horizontal", 1.001), ("a step above 1, left out", 0, "above 1", 1)] * left:
         y = copy.deepcopy(years)
         y[i][k] = v
         made[n] = (y, rows, own)
@@ -249,28 +254,31 @@ def broken42(x):
             y = copy.deepcopy(years)
             y[i][k] = v
             made[f"{n}, year {i}"] = (y, rows, own)
-    lift = lambda k, by: [years[0], *({**y, k: (np.array(y[k]) + d).tolist()} for y, d in zip(years[1:], by))]  # noqa: E731
-    now = float(np.mean([y["r 200"] for y in years[1:]]))
-    made["200 hPa steady at 1.15"] = (lift("r 200", [np.log(1.15) - now] * 2), rows, own)
-    made["200 hPa steady at 1.5"] = (lift("r 200", [np.log(1.5) - now] * 2), rows, own)
-    made["200 hPa growth of 12 % a year, mean unchanged"] = (lift("r 200", [-0.06, 0.06]), rows, own)
-    made["hook"] = (lift("up 200", [0.6, 0.6]), rows, own)
-    made["850 hPa above the power law"] = (lift("r 850", [0.6, 0.6]), rows, own)
+    lift = lambda k, by: [*years[:left], *({**y, k: (np.array(y[k]) + d).tolist()} for y, d in zip(years[left:], by, strict=True))]  # noqa: E731
+    now = float(np.mean([y["r 200"] for y in years[left:]]))
+    own_slope = float(el.slope([y["r 200"] for y in years[left:]])[0])
+    made["200 hPa steady at 1.15"] = (lift("r 200", [np.log(1.15) - now] * n_read), rows, own)
+    made["200 hPa steady at 1.5"] = (lift("r 200", [np.log(1.5) - now] * n_read), rows, own)
+    made["200 hPa growth of 12 % a year, mean unchanged"] = (lift("r 200", ((0.12 - own_slope) * (np.arange(n_read) - (n_read - 1) / 2)).tolist()), rows, own)
+    to = lambda k, goal: [goal - float(np.mean([y[k] for y in years[left:]]))] * n_read  # noqa: E731  lift that brings the mean there, whatever the run has
+    made["hook"] = (lift("up 200", to("up 200", 0.3)), rows, own)
+    made["850 hPa above the power law"] = (lift("r 850", to("r 850", 0.5)), rows, own)
     for k in rows:
         made[f"row: {k}"] = (years, rows | {k: (False, "made up")}, own)
     made["own share"] = (years, rows, 0.011)
     bad = 0
     for n, z in made.items():
-        hit = [q for q, b, _ in judge(*z) if b]
+        hit = [q for q, b, _ in judge(*z, left) if b]
         bad += len(hit) != 1
         if len(hit) != 1 or not n.startswith("row: "):
             print(f"  {n}: {'; '.join(hit) or 'SILENT'}")
-    edge = (lift("r 200", [np.log(1.139) - now] * 2), rows, own)
-    bad += any(b for _, b, _ in judge(*edge))
+    edge = (lift("r 200", [np.log(1.139) - now] * n_read), rows, own)
+    bad += any(b for _, b, _ in judge(*edge, left))
     y = copy.deepcopy(years)
-    y[0] |= {"horizontal": 0.999, "above 0.8": 500}
+    if left:
+        y[0] |= {"horizontal": 0.999, "above 0.8": 500}
     y[1]["horizontal"] = 0.8
-    bad += any(b for _, b, _ in judge(y, rows, own))  # kept: just below 1 in the left-out year, just 0.8 in a read one
+    bad += any(b for _, b, _ in judge(y, rows, own, left))  # kept: just below 1 in the left-out year, just 0.8 in a read one
     print(f"{len(made)} made-up breaches of T42, {len(rows)} of them named rows; not caught alone, or 1.139, 0.999 in the left-out year, 0.8 in a read year not kept: {bad}")
     return bad
 
@@ -315,17 +323,18 @@ def main():
         s = sub.add_parser(n)
         s.add_argument("years", nargs=3)
         s.add_argument("--score", required=True)
+        s.add_argument("--all-read", action="store_true", help="years 4 to 6: no year is left out")
         if n == "trial":
             s.add_argument("--t21", nargs=2, required=True)
     sub.add_parser("t21").add_argument("dirs", nargs=2)
     a = ap.parse_args()
     if a.cmd == "t42":
-        raise SystemExit(t42(a.years, a.score)[0])
+        raise SystemExit(t42(a.years, a.score, left=0 if a.all_read else 1)[0])
     if a.cmd == "t21":
         raise SystemExit(t21(a.dirs))
     print("T42, saved years without 3a: the two rows of the driest land are left out here")
-    word, x = t42(a.years, a.score, dry=False)
-    bad = broken42((x[0], x[1] | {f"driest land, {k}": (True, 0) for k in DRY}, x[2]))
+    word, x = t42(a.years, a.score, dry=False, left=0 if a.all_read else 1)
+    bad = broken42((x[0], x[1] | {f"driest land, {k}": (True, 0) for k in DRY}, x[2]), 0 if a.all_read else 1)
     print("\nT21, the pair of 29 December, without the repairs")
     arms = [arm21([pathlib.Path(d).resolve() / f"y{y:02d}" for y in range(8, 13)], "proxy") for d in a.t21]
     tell21(*arms)
