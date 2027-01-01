@@ -55,6 +55,7 @@ run_lane() {
     n0=$(computed)
     [ "$n0" -lt "$DAY" ] || [ -e "$O/$lane/owner_said_go_on" ] || { say "$n0 s computed, years $y to $last are left: ask the owner"; exit 14; }
     [ "$(free)" -ge $FREE ] || { say "$(free) GB free, $FREE needed"; exit 10; }
+    [ -n "$TUNING_START" ] || sha256sum -c --quiet "$SUMS" || { say "a checksum differs before y$y"; exit 9; }  # a case or tool changed meanwhile
     old=$d.unfinished_$(date +%s)
     [ ! -e "$d" ] || mv "$d" "$old" || exit 7
     [ ! -e "$d.seconds" ] || mv "$d.seconds" "$old.seconds" || exit 7
@@ -83,7 +84,7 @@ run_lane() {
     if [ $rc = 0 ]; then  # finished, also if a signal came in the last seconds
       "$PY" $TOOL after "$d" "$lane" "$y" 2>&1 | tee -a "$O/$lane/done.txt"
       ok=${PIPESTATUS[0]}
-      [ "$ok" != 3 ] || { note 3 "$d.done"; say "y$y: a stop of the plan, see above: a result, not tried again"; exit 1; }  # 3: tuning_coupled.py
+      [ "$ok" != 3 ] || { sync -f "$d" && note 3 "$d.done" || { say "could not write the end of y$y"; exit 10; }; say "y$y: a stop of the plan, see above: a result, not tried again"; exit 1; }  # 3: tuning_coupled.py
       [ "$ok" = 0 ] || { say "y$y: not as planned"; exit 1; }
       sync -f "$d" && note 0 "$d.done" || { say "could not write the end of y$y"; exit 10; }
       say "y$y: done, $n s of computing"

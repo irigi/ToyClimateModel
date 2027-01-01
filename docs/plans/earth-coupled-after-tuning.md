@@ -2,7 +2,7 @@
 
 2 January 2027, branch `tuning-rounds`. **Prepared, NOT STARTED.** Written before any model time of this run exists. It starts only on the coordinator's word, who tells the owner the day before (question 445).
 
-**In plain words:** the Earth with a free ocean runs on for 30 hours of computing, about 27 years, from where it stopped in December. New are only the three repairs; the constants are today's. We look at two things: does it come to rest, and is its surface between 284 and 292 K? We expect it to stay slightly too warm, as in December. Whatever it shows, no constant is changed.
+**In plain words:** the Earth with a free ocean runs on for 30 hours of computing, about 26 years, from where it stopped in December. New are only the three repairs; the constants are today's. We look at two things: does it come to rest, and is its surface between 284 and 292 K? We expect it to stay slightly too warm, as in December. Whatever it shows, no constant is changed.
 
 ## 1. The run
 | | |
@@ -12,8 +12,8 @@
 | What was changed in the state | one entry of its record: `conserve_energy = true`. Step (900 s), smoothing (8640 s) and sponge were right already. All 230 arrays are equal to December's by checksum |
 | Program | `toyclim_0e78bc8`, the one of the whole tuning (sha256 ba2f9068…) |
 | Pieces | one year each, from year 101; at most to year 140 |
-| Length | **30 h of computing, then it ends**, in the middle of a year if need be; that year is lost (about 1 h). About 27 years, 23 to 36 (*estimate* from December's 8.4 to 13.3 h for ten years on 8 threads) |
-| Threads, disk | 8; about 0.25 GB a year, 7 to 9 GB in all (*estimate*; 92 GB are free) |
+| Length | **30 h of computing, then it ends**, in the middle of a year if need be; that year is lost (about 1 h). About 26 years, 22 to 30 (*estimate* from the trial day, section 7; the plan said 27, 23 to 36, from December) |
+| Threads, disk | 8; 0.25 GB a year, 6 to 8 GB in all (90 GB are free) |
 
 **Does the December state carry what the case needs? Yes.** It holds the free ocean's own arrays (layer height, both currents, deep temperature, wind stress, `grid_ocean_*`), sea ice, soil, snow, and the physics' memory. The smooth sea and the rain evaporation carry nothing from step to step, so they need no array. The program took the state with this case at length zero.
 
@@ -93,11 +93,16 @@ Commands, **only on the coordinator's word:**
     export TUNING_SET=coupled TUNING_TOOL=tools/tuning_coupled.py TUNING_DAY=108000    # 108000 s = 30 h
     bash cases/bench/tuning/run.sh start        # also: status, stop
 
-## 6. Gaps: questions to the coordinator, nothing invented
-- **K1.** P6b was closed by the owner on 15 December with four rows recorded as not met. Does this run judge those rows anew, or is it a record beside them? *Taken here:* a record; only section 4's first table is judged, and P6b's status isn't touched.
-- **K2.** The tuning's stricter Courant limit (0.8 in the years read) was written for candidates with a prescribed sea. No text sets it for a coupled run; SPEC.md §9.8 has 0.8 as a warning. December's coupled years 91 to 100 had 0.814. *Taken here:* above 0.8 is named, above 1 stops.
-- **K3.** "Made energy" within ±0.10 W/m² is likewise a limit of the tuning, not of a coupled run. *Taken here:* printed.
-- **K4.** No limit says how much warmer or colder than December the run may end. *Taken here:* the difference is printed with both runs' year-to-year spread.
+## 6. Decided, 2 January, before the start (advisor)
+- **K1.** The run is a record beside P6b. Only section 4's first table is judged; P6b's status (closed on 15 December, four rows not met) isn't touched.
+- **K2.** The Courant number: above 0.8 is named (SPEC.md §9.8, a warning), above 1 stops. The tuning's stricter 0.8 was written for a prescribed sea. December's coupled years 91 to 100 had 0.814.
+- **K3.** "Made energy" (the tuning's ±0.10 W/m²) is printed, not judged.
+- **K4.** The difference from December is printed with both runs' year-to-year spread, not judged.
+- **The expected miss** of 292 K (about 292.8 K) stays on this page as expected. If it comes, it is recorded as **MISSED**, without rewording.
 
 ## 7. Done and not done
-Case and state made; loaded by the program with length zero, code 0, no step taken. Not tried: a day of model time. The first year is therefore also the trial; its time and disk are to be looked at after about an hour.
+Case and state made; loaded by the program with length zero. **One model day tried on 2 January,** on 2 threads beside other work, health only: code 0, no warning, all values finite, Courant number 0.55 and 0.39 (vertical), all three repairs on in the run's own record. 40.6 s for the day.
+- **New estimate for 30 h:** about 26 years, 22 to 30. Shared out without loss over 8 threads the day gives 29; December's ten-year pieces on 8 threads gave 23 to 36. Ten whole years are safe either way.
+- **Disk, from the measured files:** 0.25 GB a year, 6 to 8 GB in all.
+- The water closure over this single day was 0.95e-3 mm/day; the limit of 1e-3 is for the ten years read.
+- Not tried: a whole year, and the change from one yearly piece to the next with this case.

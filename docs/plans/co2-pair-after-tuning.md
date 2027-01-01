@@ -11,8 +11,8 @@
 | Start state, **one for both** | end of December's 400 ppm run, year 75: `ToyClimateModel/out/q56/slab_t21_400/restart`, day 27393.75. It was settled, 296.7 K, without ice |
 | What was changed in the state | one entry of its record: `conserve_energy = true`. All 223 arrays equal to December's by checksum, and the two copies have the same bytes |
 | Program | `toyclim_0e78bc8` (sha256 ba2f9068…) |
-| Length | 30 years, years 76 to 105, in yearly pieces; as in December |
-| Time, threads, disk | about 14 h (December: 13.9 h, *measured*); 4 + 4 threads; about 1 GB (*estimate*) |
+| Length | 30 years, years 76 to 105, in yearly pieces; as in December. Ten more for both, once, if a member isn't settled (section 6, C2) |
+| Time, threads, disk | about 12 h, 10 to 14 (*estimate* from the trial day; December: 13.9 h, *measured*); 4 + 4 threads; about 0.7 GB |
 
 **Is 30 years enough for the 800 ppm member?** It starts about 5 K too cold. A 20 m sea follows with a time of about 3 years (*estimate:* 8.4e7 J/m²K over about 0.85 W/m²K), so after the 20 years left out less than 0.01 K should be missing.
 
@@ -47,7 +47,7 @@ Read are **years 96 to 105**; years 76 to 95 are left out, as in December.
 | water closure | 1e-3 mm/day | SPEC.md §9.5.2, run health | judged |
 
 - The plan has this pair "for the record". **It changes no constant, and no knob is ever chosen for this number** (SPEC.md, P4 completion plan).
-- If a member isn't settled, the warming is given with the words "not settled", with its trend.
+- If a member isn't settled, both get ten more years, once (section 6, C2). If one still isn't, the warming is given with the words "not settled", with its trend.
 - *Information:* heat at the top, clear sky and cloud effects of both members and their change; rain; ice; the annual temperatures; the chance error of the warming from the years' spread; December's numbers beside them.
 - **Tools:** `tools/tuning_coupled.py join` (the years in one folder), then, unchanged, `tools/equilibrium.py` for "settled" and the temperatures and `tools/scorecard.py --no-write` for both closures over the ten years.
 
@@ -68,11 +68,25 @@ Commands, **only on the coordinator's word:**
     export TUNING_SET=co2pair TUNING_TOOL=tools/tuning_coupled.py
     bash cases/bench/tuning/run.sh start        # also: status, stop
 
-## 6. Gaps: questions to the coordinator, nothing invented
-- **C1.** Should P4's criterion 4 be judged anew by this pair? *Taken here:* no, a record, as the plan says.
-- **C2.** SPEC.md §9.5.2 lets a run that misses be repeated once, by ten more years fixed beforehand. May a member that isn't settled get years 106 to 115 (about 5 h)? *Taken here:* no, it is asked for.
-- **C3.** SPEC.md §9.5.2 also asks for the "implied equilibrium response" by `tools/feedbacks.py`. That tool lies in `tools/archive/` and wasn't tried with today's model. *Taken here:* left out and said so.
-- **C4.** The older smoothing form and the missing sponge: kept for the comparison with December. If the pair should rather stand for today's defaults, two settings of the cases and of the state's record have to be changed before the start.
+## 6. Decided, 2 January, before the start (advisor)
+- **C1.** A record; P4's criterion 4 isn't judged anew.
+- **C2. If a member isn't settled in years 96 to 105, BOTH members get the same ten more years, 106 to 115, once, without asking again.** Then years 106 to 115 are read alone for both, and both pieces are reported (SPEC.md §9.5.2). If one still isn't settled, the word is "not settled": there is no second repeat. `plan co2pair2` makes these years from the ends of year 105 and refuses if both members are settled:
+
+      $P tools/tuning_coupled.py join co2pair pair_400 96 105     # and pair_800
+      $P tools/tuning_coupled.py plan co2pair2
+      TUNING_SET=co2pair2 TUNING_TOOL=tools/tuning_coupled.py bash cases/bench/tuning/run.sh start
+      $P tools/tuning_coupled.py join co2pair2 pair_400 106 115   # and pair_800
+
+- **C3.** The "implied equilibrium response" is left out: its tool is archived and wasn't tried with today's model.
+- **C4.** December's form is kept. Two sentences that go with every number of this pair, also into the hand-over:
+  1. **The pair uses the older smoothing form and no sponge, not today's defaults.**
+  2. **The warming is not a statement about the Earth, because the step from 400 to 800 ppm is about 27 % too strong in our longwave.**
+
+  A pair with today's defaults would be a separate one, on the owner's word.
 
 ## 7. Done and not done
-Cases and state made; both loaded by the program with length zero, code 0, no step taken. Not tried: a day of model time.
+Cases and state made; both loaded by the program with length zero. **One model day of each tried on 2 January,** on 2 threads beside other work, health only: code 0, no warning, all values finite, Courant numbers 0.48 and 0.41 (vertical), the three repairs on in the runs' own records. 6.6 s for a day.
+- **New estimate:** about 12 h for the 30 years, 10 to 14 (10 if 4 threads share the work without loss, 14 as in December); the ten more years 3.5 to 5 h.
+- **Disk, from the measured files:** 12 MB a year and member, about 0.7 GB in all.
+- The water closure over this single day was 1.8e-3 (400 ppm) and 7.4e-3 mm/day (800 ppm), above the 1e-3 that holds for the ten years read. One day is short, and the 800 ppm member has just had its CO2 doubled; December's runs had 8e-7 over ten years. Whether it goes away with time is seen in the first year.
+- Not tried: a whole year, and the change from one yearly piece to the next with these cases.

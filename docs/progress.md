@@ -14902,6 +14902,18 @@ Without `--fine` nothing changes. Worlds made before can be made again with one 
 - **Checked:** all three cases loaded by the frozen program at length zero, code 0, no step taken. The new stops (Courant number above 1, not finite, heat residual above 1e-3 W/m²) were tried on December's output: three coupled pieces and one slab run pass, a lowered limit is refused. The run script's final stop was tried with stand-ins for the model.
 - **Tools:** new `tools/tuning_coupled.py`; `cases/bench/tuning/run.sh` takes another tool and counts the time of years above 99 (before, their hours would not have been counted and the 30 h stop would never have acted).
 - **Code review (medium):** four findings, all mended: a stop of the plan is now final (the year is marked and never computed again); the joined folder has the run health of all its years, not of the last; it has the snapshots of all years; the pair's page names the tool for the closures. Tried on December's years 81 to 100 (Courant number 0.814, 6 steps above 0.8, found as recorded; 9 of 15 rows of P6b). The mends were not reviewed again.
-- **Gaps, to the coordinator:** K1 to K4 and C1 to C4 at the end of the two pages.
+- **Gaps, to the coordinator:** K1 to K4 and C1 to C4 at the end of the two pages. *Decided on 2 January, next entry.*
 - **Corrected:** four places that still called the choice between x787 and today's constants open (question 458, closed on 1 January).
 - **Not tried:** a day of model time with any of the three cases; the join with yearly pieces of these runs (tried with two December pieces of ten years).
+
+## 2027-01-02 (night, second entry) — Coupled run and 400/800 ppm pair: gaps decided, one trial day each, tool reviewed again; not started (branch `tuning-rounds`)
+
+**In plain words:** each of the three prepared cases ran for one model day without trouble. The open points of the two pages are decided. The runs wait for the coordinator's word.
+
+- **Decided (advisor, 2 January, before the start):** K1 to K4 and C1, C3 as the pages had assumed. The expected miss of 292 K stays on the page; if it comes it is recorded as MISSED. C2: if a member of the pair isn't settled, both get years 106 to 115, once. C4: December's form of the pair is kept.
+- **For the hand-over, with every number of the pair:** the pair uses the older smoothing form and no sponge, not today's defaults. The warming is not a statement about the Earth, because the step from 400 to 800 ppm is about 27 % too strong in our longwave.
+- **Trial days** (frozen program, 2 threads beside 10 others, own folder `out/tuning/trial_after`, health only): code 0, no warning, all values finite, no step above Courant number 0.8 (largest 0.55, 0.48, 0.47), the three repairs on in each record. 40.6, 6.6 and 6.6 s for the day.
+- **New estimates:** coupled run about 26 years in 30 h (22 to 30), 6 to 8 GB; pair about 12 h (10 to 14), 0.7 GB; its ten more years 3.5 to 5 h.
+- *To watch:* water closure over the single day 0.95e-3, 1.8e-3 and 7.4e-3 mm/day (coupled, 400, 800 ppm). The limit of 1e-3 is for the ten years read; a day is too short to judge it.
+- **Second review (medium) of the mends:** five findings, all mended: the final stop is checked to be on disk; the joined health covers the ocean and the tested range too; a running lane no longer depends on the scoring tools; a broken join leaves no folder that looks finished; the checksums are compared before every year. New set `co2pair2` for the ten more years, refused if both members are settled. **Third review of these changes:** nothing in the code; it asked for the sets to be planned anew, which was done. All three cases were loaded again at length zero, code 0.
+- Tried in a stand-in folder: `co2pair2` with December's pair (400 settled, 800 not: planned; both settled: refused), and the join on two December pieces.
