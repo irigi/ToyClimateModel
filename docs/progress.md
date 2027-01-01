@@ -2330,3 +2330,20 @@ The owner said yes on 1 January to the mend and to a new reference for the six c
 4. The three cases with a ground go other ways after step 2, as any small change makes them. The root mean square difference new - old of each saved field on days 45 and 60 is at most twice the largest of three twins of the old program (start pressure 1, -1 and 2 Pa off); for the surface temperature a difference no larger than what the mend put in at step 2 also counts.
 
 Anything else stops the work.
+
+**Result: 1 to 4 are met, but a harm over land came to light that none of them asks for. Stopped; no new reference, no pull request** (`scripts/regress --against origin/main --threads "1 2"`, program db7e715 against 47ebeb3; all [measured]):
+
+| case | files that differ | water missing after step 2, old and new [mm] | exact sum |
+|---|---|---|---|
+| `held_suarez_t21` (dry) | none of 120 | | |
+| `moist_held_suarez_t21` and `_sbm_t21` | the books and the restart's record, 2 of 309; the air is the same for 30 days | -0.0021, +0.0001 | -0.0022 |
+| `gray_aquaplanet_t21` | 248 of 329 | 0.0013, 0.0000 | 0.0013 |
+| `testworld_t21` | 259 of 348 | 0.0135, 0.0000 | 0.0135 |
+| `tidally_locked_gray_t21` | 245 of 312 | 0.841, 0.000 | 0.841 |
+
+- New runs are the same on 1 and 2 threads. Days 45 and 60: new - old is 0.70 to 1.66 times the largest of the three twins (limit 2), so after weeks the difference is chance.
+- **Today's Earth (T42, 12 steps, its own fixed anchor) starts fresh too and differs** in 252 of 498 files: after three hours the land's surface is 0.29 K off (root mean square), at most 0.56. The owner's yes names the six cases, not this anchor.
+- **The harm:** the mend also gives the land 2 F2 - F1 of the heat. In the first step the skin of the land jumps, F1 and F2 are very different, and the thin top layer swings. Test world, land, root mean square error of the surface temperature against a run with steps of 60 s: after step 2 3.0 K without and **7.8 K with the mend** (at most 7.0 and 16.5); after 1 h 20 min 1.35 and 2.69; after 6 h 0.40 and 0.55. The land's water gets better: 0.093 and 0.078 mm after step 2, 0.088 and 0.056 after five steps. Sea: the surface changes by 0.003 K at most.
+- The saved-state comparison, `scripts/check` on the merged head and the new reference wait for the decision.
+
+**In plain words.** The water is now counted rightly, and after weeks nobody can tell the two programs apart. But on land the repair makes the ground's temperature swing harder in the first hours, because it corrects the heat as well as the rain. That should be decided before the repair goes in.
