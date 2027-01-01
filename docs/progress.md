@@ -1,6 +1,6 @@
 # Progress log
 
-## READ THIS FIRST — where the project stands (31 December 2026)
+## READ THIS FIRST — where the project stands (1 January 2027)
 
 One general climate model that fits the Earth well and can be trusted for other planets. The plan is `SPEC.md`; the standing owner
 rules are in [owner-rules.md](owner-rules.md). Dates below are the day a fact was written down.
@@ -14,23 +14,25 @@ owner's go-ahead.
 **Order of work** (owner, 24 Dec): repair first, then ONE tuning of the Earth, then the planets. The model stays one for all
 planets; the Earth is no special case.
 
-**Running or waiting (31 Dec).** What changes daily is in the coordinator's `STATUS.md`, in the folder `tcm-mail` beside the
+**Running or waiting (1 Jan).** What changes daily is in the coordinator's `STATUS.md`, in the folder `tcm-mail` beside the
 repository's folders, not in git.
 
 | line of work | state | branch |
 |---|---|---|
-| Tuning of the Earth | both start runs (12 h, and 2.4 h) missed limits as written on 30 December; on 31 December, after the result, the owner corrected the wording of two limits, and under it the 2.4 h run holds (450). It goes on with 2.4 h on both grids; round 1 with three sets of constants (x706, x596, x787; 452) | `tuning-rounds` |
+| Tuning of the Earth | no better set of constants found: x787 won round 1, but its gain wasn't confirmed in years 4 to 6 (1 Jan). The owner decides what follows (458); the advisor and the coordinator advise keeping today's constants. Running: a second look at the 12 h smoothing with them, T42 only (457) | `tuning-rounds` |
 | P7 item 1 | our case had a constant ten times too large; it is corrected, both cases are to be judged with it (425). Read once with the right one, as information: it was the main cause; the night minimum stays too cold (234 K; the criterion needs 237, the paper has about 240). Judged between 8 and 13 January (443) | `item1-search` |
-| Planet tests at T21, 5 to 7 January | 34 cases and their reading ready, not started; they wait for the tuning's winner | `planet-tests-january` |
-| Our own radiation table | ended on 31 December by its own rule: over the moist Earth a little too much heat at the ground (449). [Result](plans/longwave-table-result.md); what the unshrunk table would cost: [paper](plans/longwave-unshrunk-cost.md). A new try needs the owner's word | `longwave-table-design` |
+| Planet tests at T21 | ready up to the freeze with today's constants and 2.4 h; Hab 1 first. They wait for the owner: constants (458), and which runs are judged (459) | `planet-tests-january` |
+| A place under the star | viewer page for a locked world with land (460), #212; turning the world is step 2 | `star-overhead` |
+| Our own radiation table | ended on 31 December by its own rule: over the moist Earth a little too much heat at the ground (449). [Result](plans/longwave-table-result.md); what the unshrunk table would cost: [paper](plans/longwave-unshrunk-cost.md). A side piece (454) and a paper test of published vapour tables (456) ended too. Nothing is built before 20 January | `longwave-table-design` |
 | World generator (P10) | `--fine` has the new plains and coasts, recorded as not passed, off by default (435, 446). The pass rule for the land's height is in force, its limits measured on forty worlds (#209). First plate change planned: fourteen plates instead of seven; the forty worlds judge both changes together (451); the shelf comes with the plate rules (437) | `plate-sea-floor-plan` |
 | Plants (PV) | a given plant cover can be held; steps 8 to 10 wait for the tuning | in main |
 
-**The owner's to decide (31 Dec):** the reading rule in SPEC.md §10 item 1; sediment as a third change of the plate rules (437);
-on 5 January, before the planet round is read: the rest of 431, 434, and the other differences between item 1's case and the paper (443).
+**The owner's to decide (1 Jan):** the reading rule in SPEC.md §10 item 1; sediment as a third change of the plate rules (437);
+what follows the tuning (458); which planet runs are judged now (459); use of the mend of the first step's rain (434).
 
 **Known faults, not repaired (31 Dec).** Longwave: no ozone heating to speak of (295), wrong below 348 ppm CO₂ (394). The Earth
-with a free ocean is about 5 K too warm, accepted by the owner. Item 1's night minimum is 234 K with the right constant, 3 K below
+with a free ocean is about 5 K too warm, accepted by the owner. With today's constants the driest land is slightly too humid on
+rainless days (0.3518, limit 0.3509). Item 1's night minimum is 234 K with the right constant, 3 K below
 what the criterion needs and about 6 K below the paper (443); in item 7 the poles are warmer than the equator from 42° of tilt on
 (168). Convection acts in single steps (285, 287, 320), and two switches stop it, neither as its source recommends (289). No
 single exchange law gives the right heat to the ground at night both on the locked planet and on Earth (234). The air over the
@@ -80,7 +82,9 @@ Full texts:
 | 295 | known fault | ozone heating of the high air too weak |
 | 315 | known fault | the land's skin swings at long time steps |
 | 320 | known fault | search for the cloud top stops too early |
-| 434 | open | first step's rain booked one and a half times: with the owner on 5 January |
+| 434 | open | first step's rain booked one and a half times: mend being built, its use is the owner's |
+| 458 | open | tuning: gain of x787 not confirmed; what follows (owner) |
+| 459 | open | planet round: which runs are judged (owner); the rest decided on 1 January |
 
 ## Status
 
