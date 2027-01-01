@@ -32,7 +32,9 @@
 - **Tests,** on the committed test world and one small generated world:
   1. Turn by 0° gives the same bytes.
   2. A round continent with a known centre lands where the formula says. This shows a wrong direction; there and back does not.
-  3. There and back, compared on the model grid, weighted by area. Limits, **guesses** for a tool's own test: land share of the cells 0.01 rms at T21, 0.02 at T42; mean height 10 and 20 m rms; land of the whole globe 0.002. Tried once, then frozen. **Result, 1 January 2027: 1 and 2 met; 3 not met on the model grid** (`docs/progress.md`, entry "`toyclim world turn`").
+  3. There and back, compared on the model grid, weighted by area. Limits, **guesses** for a tool's own test: land share of the cells 0.01 rms at T21, 0.02 at T42; mean height 10 and 20 m rms; land of the whole globe 0.002. Tried once, then frozen. **Result, 1 January 2027: 1 and 2 met; 3 not met on the model grid in this wording**, with up to 0.027 (T21) and 0.054 (T42) in land share, 36 and 84 m.
+     **Changed after the numbers were seen** (coordinator's ruling, same day): there and back is compared with the old map cut into the same 0.25° pixels, limits unchanged. So worded it is met: at most 0.0014 and 0.0027, 2.2 and 3.8 m. Both tables: `docs/progress.md`, entry "`toyclim world turn`".
+     *Why cutting alone changes the cells:* the model gives each pixel whole to the cell its centre lies in, also where the cell's edge runs through the pixel (`crates/toyclim-core/src/grid.rs`, `box_average`, lines 294 to 348; called in `surface/geography.rs:28` and `:30`). On a map of 1° or 2° steps the pixels at the edges are large, so a cell gets too much or too little of them. Cut finer, the same map is shared out better. This is a small fault of its own: question 461, open, nothing changed.
 
 ## 4. What planet it is
 | | value | shown |

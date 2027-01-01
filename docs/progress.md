@@ -2244,7 +2244,7 @@ The carried vapour above 7.3 hPa is not the cause; what remains is the adding of
 
 ## 2027-01-01 — `toyclim world turn`: a place of a world comes to the equator (question 460, step 2; branch `star-overhead-turn`)
 
-**Information, no benchmark, nothing tuned, no change in `toyclim-core`. One of the three tests of the plan is NOT MET and waits for a ruling.** Plan: [star-overhead.md](plans/star-overhead.md), section 3.
+**Information, no benchmark, nothing tuned, no change in `toyclim-core`.** One of the three tests of the plan was NOT MET in its first wording; the wording was changed by a ruling after the numbers were seen, and so worded it is met. **New open question: 461.** Plan: [star-overhead.md](plans/star-overhead.md), section 3.
 
 **What is new**
 - `toyclim world turn <world> --lat --lon --name` (`crates/toyclim-terrain/src/turn.rs`) for every world with a map. The place moves along its meridian to the equator. Each new pixel takes the nearest old one; the step is 0.25°, or the old map's if finer. It writes a new world with `heightmap.npy`, `world.json` and a case. The case has the settings of the old world's own case, else those of the committed test world.
@@ -2255,7 +2255,7 @@ The carried vapour above 7.3 hPa is not the cause; what remains is the adding of
 **The three tests of the plan** (committed test world, and a generated world of level 3, 200 Myr, 90 rows, seed 7)
 1. *Turn by 0°: met.* The file has the same bytes. The turning itself, run at 0°, gives every pixel its own value.
 2. *Round continent, 12° radius: met.* Eight places worked out by hand (the place itself, its meridian, the far side, the axis, both poles): the centre lies within 0.2° each time.
-3. *There and back: NOT MET on the model grid*, tried once with the limits of the plan, which stay as they are. Turns at 35° N, 215° E and 60° S, 40° E give the same numbers to within 0.0002 and 0.3 m. The land of the whole globe is met (0.00003 at most, limit 0.002).
+3. *There and back, first wording (compared with the old map itself): NOT MET on the model grid*, tried once with the limits of the plan, which stay as they are. Turns at 35° N, 215° E and 60° S, 40° E give the same numbers to within 0.0002 and 0.3 m. The land of the whole globe is met (0.00003 at most, limit 0.002).
 
 | rms over the cells | limit | test world | generated world | finer pixels alone, test / generated | the two turns alone, largest |
 |---|---|---|---|---|---|
@@ -2265,7 +2265,27 @@ The carried vapour above 7.3 hPa is not the cause; what remains is the adding of
 | mean height, T42, m | 20 | **26** | **84** | 25 / 84 | 3.8 |
 
 - **Why:** the two right-hand columns were measured after the miss and are not judged. The old maps have pixels of 1° and 2°, the turned ones of 0.25°. The model gives each pixel whole to one cell, so the same map cut into finer pixels, not turned at all, already gives the whole difference. The turns themselves add little.
-- The test stays in the code with the limits of the plan, marked "NOT MET" and left out of the normal run. **Open:** whether there and back may be compared with the old map cut into the same 0.25° pixels. The limits would stay.
+
+*There and back, second wording: met.* Ruling of the coordinator, 1 January, **after the numbers above were seen:** the old map is first cut into the same 0.25° pixels, because the test is there to measure the turn. Limits unchanged. This test is in the normal run.
+
+| rms over the cells, largest of both turns | limit | test world | generated world |
+|---|---|---|---|
+| land share, T21 | 0.01 | 0.0014 | 0.0013 |
+| land share, T42 | 0.02 | 0.0027 | 0.0027 |
+| mean height, T21, m | 10 | 0.8 | 2.2 |
+| mean height, T42, m | 20 | 1.4 | 3.8 |
+
+`toyclim world turn` says so when the old map is coarser than 0.25°: cutting alone changes the land share of the cells by 0.016 to 0.027 rms at T21 on our test maps.
+
+**Question 461 (open, nothing changed): the model shares out coarse maps roughly.** `box_average` (`crates/toyclim-core/src/grid.rs:294`) gives each pixel whole to the cell its centre lies in, also where the cell's edge runs through it. So the same map, cut finer, gives other land shares and heights. Compared with sharing by exact area (own small script, rms over the cells, before the smoothing of the mountains):
+
+| map | land share T21 / T42 | largest cell T21 / T42 | mean height T21 / T42, m |
+|---|---|---|---|
+| test world, 1° | 0.014 / 0.027 | 0.09 / 0.30 | 15 / 23 |
+| the same, cut to 0.25° | 0.004 / 0.006 | 0.02 / 0.05 | 4 / 6 |
+| Earth, 1/12° | 0.001 / 0.002 | 0.01 / 0.01 | 2 / 3 |
+
+The land of the whole globe is right to 0.001 each time. For Earth the effect is small; for coarse maps single cells are far off. Sharing by exact area would mend it, but would change the land of every world's case, Earth's too, and with it every comparison with older runs. Maps made by `world generate` have 0.5° by default; not measured.
 
 **Trial of a turned world, 30 days: holds** by the rule of the first trial. Test world turned at 35° N, 215° E, star over that place; otherwise the case of the 30 days with default clouds (TRAPPIST-1, 900 W/m², 1 m sea, T21). Raw: `tcm-wt-star/out/trial2/`, not in git.
 
@@ -2285,4 +2305,4 @@ The carried vapour above 7.3 hPa is not the cause; what remains is the adding of
 
 **Not shown:** that the turned world settles, or a turn of a large imported world.
 
-**In plain words.** If the place one wants under the star is not on the equator, the program can now roll the planet until it is. This makes a new planet beside the old one, with the same continents but other land at the poles. One of our own three checks missed its limit: not because of the rolling, but because the new map is cut finer than the old one. Whether that check should be made in another way is not ours to decide.
+**In plain words.** If the place one wants under the star is not on the equator, the program can now roll the planet until it is. This makes a new planet beside the old one, with the same continents but other land at the poles. One of our own three checks missed its limit: not because of the rolling, but because the new map is cut finer than the old one. The check now compares like with like, and is met; that was decided after seeing the numbers, and both results are written down. On the way we found that the model shares out coarse maps among its cells a little roughly. That is now an open question.

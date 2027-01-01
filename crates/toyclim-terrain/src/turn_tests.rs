@@ -127,11 +127,11 @@ fn a_round_continent_lands_where_it_must() {
     }
 }
 
-/// Test 3. There and back, compared on the model's grid, weighted by area. The limits were guesses, written in the plan
-/// before the first try, tried once and then frozen. NOT MET on that try (1 January 2027, docs/progress.md): the numbers
-/// "not judged" show that cutting the old map into the new map's finer pixels makes the difference, not the turns.
+/// Test 3. There and back, compared on the model's grid, weighted by area, with the old map cut into the same 0.25°
+/// pixels. The limits were guesses, written in the plan before the first try and kept. The first wording compared with the
+/// old map itself and was NOT MET: cutting a coarse map finer changes the cells by itself (question 461). Changed by the
+/// coordinator's ruling of 1 January 2027, after the numbers were seen; both tables are in docs/progress.md.
 #[test]
-#[ignore = "NOT MET: waits for a ruling (docs/progress.md, 2027-01-01, turned worlds)"]
 fn there_and_back_is_the_same_world_on_the_models_grid() {
     let mut missed = Vec::new();
     for (name, h) in [("test world", testworld()), ("generated", generated())] {
@@ -154,16 +154,16 @@ fn there_and_back_is_the_same_world_on_the_models_grid() {
                     let (_, land) = g.box_average(&h.data, h.nlat, h.nlon, |z| z > 0.0);
                     (land, z)
                 };
-                let (a, b) = (on_grid(&h), on_grid(&back));
+                let cut = sample(&h, 0.0, lon, back.nlat, back.nlon);
+                let (old, a, b) = (on_grid(&h), on_grid(&cut), on_grid(&back));
                 let rms = |a: &[f64], b: &[f64]| {
                     let d: Vec<f64> = a.iter().zip(b).map(|(a, b)| (a - b).powi(2)).collect();
                     (g.integrate(&d, 1.0) / (4.0 * std::f64::consts::PI)).sqrt()
                 };
-                // information: the old map only cut into the new map's finer pixels, not turned
-                let cut = on_grid(&sample(&h, 0.0, lon, back.nlat, back.nlon));
                 println!(
-                    "  T{t}, not judged: finer pixels alone {:.4}, {:.1} m; the two turns alone {:.4}, {:.1} m",
-                    rms(&a.0, &cut.0), rms(&a.1, &cut.1), rms(&cut.0, &b.0), rms(&cut.1, &b.1)
+                    "  T{t}, not judged: cutting alone {:.4}, {:.1} m",
+                    rms(&old.0, &a.0),
+                    rms(&old.1, &a.1)
                 );
                 let (land, height) = (rms(&a.0, &b.0), rms(&a.1, &b.1));
                 println!("  T{t}: land share {land:.4} (limit {land_max}), height {height:.1} m (limit {height_max})");

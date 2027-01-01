@@ -909,6 +909,11 @@ fn main() -> Result<()> {
                 }
             };
             let w = turn::turn_world(&req).map_err(anyhow::Error::msg)?;
+            let (_, rows, _) = toyclim_core::io::heightmap::read(&req.source.heightmap)
+                .map_err(anyhow::Error::msg)?;
+            if let Some(note) = turn::cut_note(rows, req.lat) {
+                eprintln!("{note}");
+            }
             println!("{}", w.case.display());
             Ok(())
         }

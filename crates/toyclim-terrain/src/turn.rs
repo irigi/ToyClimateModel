@@ -67,6 +67,17 @@ pub fn turned(h: &Heightmap, lat: f64, lon: f64) -> Heightmap {
     sample(h, lat, lon, nlat, nlon)
 }
 
+/// What to say when the turned map is cut finer than the old one (`rows`: the old map's), else nothing.
+pub fn cut_note(rows: usize, lat: f64) -> Option<String> {
+    (rows < ROWS && lat != 0.0).then(|| {
+        format!(
+            "The old map has steps of {:.2}°, the new one 0.25°. Cutting a map finer changes the land share of the \
+             model's cells by itself, without any turn: by 0.016 to 0.027 rms at T21 on our test maps (question 461).",
+            180.0 / rows as f64
+        )
+    })
+}
+
 /// A world named on the command line: its folder, its map, or its name in `worlds_dir`.
 pub fn find_world(what: &Path, worlds_dir: &Path) -> Result<World, String> {
     let stem = |p: &Path| p.file_stem().and_then(|s| s.to_str()).map(String::from);
