@@ -2136,6 +2136,10 @@ paragraph (SPEC.md: 1e-3 mm/day, where a window is named the whole run). The T42
 SPEC.md's window on 2 January, before any run of it, because of the lasting gap of 434. Known then: 1.35 mm (slow) and 0.003 mm (fast) after step 2
 with the old set-up (980 Pa, 1 m).
 
+**2027-01-02, coupled run and 400/800 ppm pair prepared, not started** (`tuning-rounds` 0354efe; rules in `docs/plans/earth-coupled-after-tuning.md`
+and `co2-pair-after-tuning.md` there). Known beforehand: the coupled run probably ends near 292.8 K, a miss of the 292 K. The gaps K1 to K4 and C1 to
+C4 are with the advisor. Before a start: second review of the mended findings, one model day of each case.
+
 ## 2026-12-30 (coast-specks) — P10 G2: coast specks and frayed teeth: count, cause, form and limits written; nothing built (branch `coast-specks`, on `world-tiles`)
 
 **In plain words:** we now have a count for small islands, ponds and frayed teeth along coasts, the same for Earth and for our worlds. Our coasts have 1.4 to 3.3 times too many. The cause is the fine bumpiness added everywhere: near sea level it is about three times stronger than on Earth, so it pushes land under water and sea floor above it. The plan is to use Earth's own measured strength there.
