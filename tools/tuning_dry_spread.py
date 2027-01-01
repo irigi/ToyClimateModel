@@ -3,6 +3,7 @@
 docs/plans/earth-tuning-dry-spread.md (question 450).
 
     /home/blue-whale/Projects/ToyClimateModel/.venv/bin/python tools/tuning_dry_spread.py
+    ... tools/tuning_dry_spread.py rain     # information only (docs/plans/earth-tuning-years-4-6.md): the same list and formula for the rain there
 """
 import json
 import math
@@ -64,6 +65,37 @@ def values(run, years):
     return out
 
 
+def rain(run, years):
+    """{year: rain of the driest land, mm/yr} from the hourly stream (mm/day)."""
+    _, _, w, _, _, reg = wb.observed()
+    m = reg[ts.DRIEST]
+    w = np.broadcast_to(w, m.shape)
+    got = {y: [0.0, 0] for y in years}
+    for f in sorted((run / "weather/time").glob("*.npy")):
+        t = np.atleast_1d(np.load(f)) / ts.DAY / ts.YEAR
+        x = (np.load(run / "weather/precip" / f.name).astype(float).reshape(len(t), *m.shape) * w)[:, m].sum(1) / w[m].sum()
+        for y in years:
+            k = (t > y - 1 + 1e-9) & (t <= y + 1e-9)
+            got[y][0] += x[k].sum()
+            got[y][1] += int(k.sum())
+    if any(n not in (8766, 8765) for _, n in got.values()):
+        raise SystemExit(f"{run}: not whole years {got}")
+    return {y: a / n * ts.YEAR for y, (a, n) in got.items()}
+
+
+def main_rain():
+    v = {}
+    for name, years in RUNS.items():
+        got = {}
+        for r in dict.fromkeys(years.values()):
+            got |= rain(r, [y for y, q in years.items() if q == r])
+        v[name] = list(got.values())
+        print(f"{name}: " + ", ".join(f"y{y} {x:.0f}" for y, x in sorted(got.items())), flush=True)
+    for word, d in (("", v), ("without the start run's own two years: ", {k: x for k, x in v.items() if k != OWN})):
+        s, n = pooled(d)
+        print(f"{word}s = {s:.1f} mm/yr, {n} degrees of freedom; s/sqrt(3) = {s / math.sqrt(3):.1f}")
+
+
 def main():
     v = {}
     for name, years in RUNS.items():
@@ -83,4 +115,4 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    main_rain() if sys.argv[1:] == ["rain"] else main()

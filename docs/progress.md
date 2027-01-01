@@ -14847,3 +14847,11 @@ Without `--fine` nothing changes. Worlds made before can be made again with one 
 - **x787:** net +3.64 (today +2.60), clouds' sunlight error −2.32 W/m² (today −4.40), largest cloud-water miss 3.31 (today 3.96). Worse than the start beyond chance: winter low cloud (E5 +0.08) and the cloud-water term C (+0.10).
 - **To be known:** x787 came in by question 452, not by the plan's pick rule; about 1.0 of its gain is in terms the screen does not compute.
 - Full tables, forecast beside the runs, maps: `docs/plans/earth-tuning-round1.md`, second part.
+
+## 2027-01-01 (morning) — Earth tuning: x787 and today's constants go on for three years; what they must show is written first (branch `tuning-rounds`)
+
+**In plain words:** the winner of round 1 and today's settings now run three more years each, and the winner also runs on the coarse grid. Before any result is opened it is written down what must come out. Two things are not clear in the plan and go to the coordinator first.
+
+- Started 08:46:02 from commit 0cd258c: start run years 15 to 17 and x787 years 18 to 20 at T42 (4 threads each), x787 years 13 to 18 at T21 (1 thread). Checksums, restarts, constants, step (900, 900, 1200 s), smoothing (8640 s) and energy repair were compared with the plan in each run's own record: equal.
+- What must be shown, and the two questions: `docs/plans/earth-tuning-years-4-6.md`. (A) "still better in J": beyond chance or not, the plan does not say; proposal: beyond chance. (B) desert rain has no allowance for chance: spread between years 31.6 mm/yr (34 years, 12 runs), x787 stood at 206 of 210, so a miss by chance is about 45 % likely (*estimated*). Until the owner says otherwise 210 stays.
+- Round 1's winner is not confirmed yet. No coupled run and no planet run has been started.
