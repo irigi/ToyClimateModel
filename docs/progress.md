@@ -2034,6 +2034,10 @@ x706 is out by N1, x596 is within chance. *To be known:* x787 was in the round t
 
 **Question 458, open, for the owner: what follows?** *Coordinator's advice:* keep today's constants and end the tuning here.
 
+**1 January 2027, after the reading, question 457 changed by the advisor: the 12 h smoothing gets its second look tonight with today's constants, T42 only.** Four years from the end of year 16 of the 12 h start run, 15 min step, one left out, three read alone, against years 15 to 17 of the start run (2.4 h). The T42 rule stays: every limit in the wording in force and J lower beyond chance, otherwise 2.4 h stays. *Known beforehand:* the start run's 16.07, and 15.63 for 12 h on two years with a 10 min step. T21 keeps 2.4 h without a run, since 12 h lost there with these constants. So the planet tests (T21) no longer wait for this look; the coupled run and the CO2 pair do.
+
+**On 458, the advisor agrees with the coordinator's advice;** the owner has not decided yet.
+
 ## 2026-12-30 (coast-specks) — P10 G2: coast specks and frayed teeth: count, cause, form and limits written; nothing built (branch `coast-specks`, on `world-tiles`)
 
 **In plain words:** we now have a count for small islands, ponds and frayed teeth along coasts, the same for Earth and for our worlds. Our coasts have 1.4 to 3.3 times too many. The cause is the fine bumpiness added everywhere: near sea level it is about three times stronger than on Earth, so it pushes land under water and sea floor above it. The plan is to use Earth's own measured strength there.
