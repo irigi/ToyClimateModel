@@ -2137,8 +2137,10 @@ SPEC.md's window on 2 January, before any run of it, because of the lasting gap 
 with the old set-up (980 Pa, 1 m).
 
 **2027-01-02, coupled run and 400/800 ppm pair prepared, not started** (`tuning-rounds` 0354efe; rules in `docs/plans/earth-coupled-after-tuning.md`
-and `co2-pair-after-tuning.md` there). Known beforehand: the coupled run probably ends near 292.8 K, a miss of the 292 K. The gaps K1 to K4 and C1 to
-C4 are with the advisor. Before a start: second review of the mended findings, one model day of each case.
+and `co2-pair-after-tuning.md` there). Known beforehand: the coupled run probably ends near 292.8 K, a miss of the 292 K. Advisor, 2 January: yes to K1 to K4 and
+C1 to C4 as proposed: P6b and P4 criterion 4 are not judged anew; Courant number above 0.8 named, above 1 stops; one repeat of ten years for both
+members of the pair together; the pair keeps December's smoothing form, which page and hand-over say plainly. A miss of 292 K is written down as
+expected and recorded as MISSED if it comes. Before a start: second review of the mended findings, one model day of each case.
 
 ## 2026-12-30 (coast-specks) — P10 G2: coast specks and frayed teeth: count, cause, form and limits written; nothing built (branch `coast-specks`, on `world-tiles`)
 
