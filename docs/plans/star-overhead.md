@@ -73,3 +73,5 @@ Written and pushed before the run starts. **Information, no benchmark.** Case: [
 The global mean is printed beside the tested range of 285 to 302 K; leaving that range is no miss.
 
 **Order:** 30 days. If they hold, 200 days from the start with the same case. If either does not hold: stop, no viewer code, no change of physics; report day, place, values and the last output. One or two maps are looked at as information. Then wait for the coordinator.
+
+**Result, 1 January 2027: both runs hold by this rule.** Numbers and figure: `docs/progress.md`, entry "A locked world with land, mountains and sea holds for 200 days". The climate is far from settled after 200 days.
