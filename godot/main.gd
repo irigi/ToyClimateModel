@@ -46,6 +46,7 @@ extends Node3D
 ##     --pick=<lat>,<lon> (the star's place) --light=<W/m²> --sea=<1|50> --make-case (write the case and
 ##     open it) --projection= --look= --zoom= as above
 ##   --worlds-dir=<folder with worlds for the start page>   default: worlds/ of the repository
+##   --locked-check: headless check of the page "Locked world"; writes cases into --worlds-dir (ui_check.gd)
 ##   --ui-check: headless layout check of the left side (ui_check.gd, scripts/viewer_check)
 ## In headless mode (`--headless`) the model runs at once and progress is printed every
 ## second, which is the M3 check: godot4 --headless --path godot --quit-after 600.
@@ -170,7 +171,7 @@ func _ready() -> void:
 			if headless and not args.has("ui-check"):
 				_playback_check()
 				return
-	elif args.has("case") or args.has("expert") or (headless and not args.has("ui-check") and not args.has("live-maps-check")):
+	elif args.has("case") or args.has("expert") or (headless and not args.has("ui-check") and not args.has("live-maps-check") and not args.has("locked-check")):
 		# headless without arguments: the M3 check runs the default case
 		var ok := open_case(args.get("case", DEFAULT_CASE), not args.has("expert"), false)
 		if ok:
@@ -225,6 +226,9 @@ func _ready() -> void:
 		var c = load("res://play_check.gd").new(self)
 		var bad: int = await c.run()
 		get_tree().quit(0 if bad == 0 else 1)
+	elif args.has("locked-check"):
+		var c = load("res://ui_check.gd").new(self)
+		get_tree().quit(0 if await c.locked_world() == 0 else 1)
 	elif args.has("live-maps-check"):
 		var c = load("res://ui_check.gd").new(self)
 		var bad: int = await c.live_maps(["viewer/testworld_t21", "viewer/ocean_planet_t21", "viewer/tidally_locked_t21"])

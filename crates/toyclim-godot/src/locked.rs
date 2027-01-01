@@ -19,6 +19,8 @@ pub struct LockedWorld {
     base: Base<RefCounted>,
     root: PathBuf,
     world: Option<World>,
+    /// Rows of its map.
+    rows: usize,
     error: String,
 }
 
@@ -115,12 +117,23 @@ impl LockedWorld {
             .find(|w| w.heightmap == map);
         let checked = found
             .ok_or_else(|| format!("no world with the map {heightmap}"))
-            .and_then(|w| toyclim_core::io::heightmap::read(&w.heightmap).map(|_| w));
+            .and_then(|w| {
+                toyclim_core::io::heightmap::read(&w.heightmap).map(|(_, nlat, _)| (w, nlat))
+            });
         match checked {
-            Ok(w) => self.world = Some(w),
+            Ok((w, nlat)) => {
+                self.world = Some(w);
+                self.rows = nlat;
+            }
             Err(e) => self.error = e,
         }
         self.world.is_some()
+    }
+
+    /// Rows of the world's map.
+    #[func]
+    fn get_rows(&self) -> i64 {
+        self.rows as i64
     }
 
     #[func]

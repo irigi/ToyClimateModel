@@ -774,3 +774,67 @@ func live_maps(cases: Array) -> int:
 				"; ".join(bad) + " (greyed: %s)" % ", ".join(greyed))
 	print("toyclim ui-check: live maps: %d failed" % failures)
 	return failures
+
+
+## The page "Locked world" with the first world of --worlds-dir: layout, a click off the equator, the stars that cannot
+## be chosen, and the case: written, opened paused, with the star and its light where the page said, over 0°, 0° E too.
+func locked_world() -> int:
+	var lw = host.locked
+	host.show_start()
+	await _frames(6)
+	var found: Array = lw.list_worlds()
+	_report("locked world: the start page lists the worlds", found.size() > 0 and host.start_page.ui.worlds.get_child_count() == found.size(), "%d" % found.size())
+	if found.is_empty():
+		return failures
+	host.start_page.ui.worlds.get_child(0).pressed.emit()
+	await _frames(6)
+	_report("locked world: a world opens the page", host.mode == "locked", host.start_page.ui.status.text)
+	for s in SIZES:
+		host.get_window().size = s
+		await _frames()
+		_check_layout("locked world")
+	host.get_window().size = SIZES[0]
+	await _frames()
+	_report("locked world: no star before a place is chosen", lw.ui.make.disabled and lw.globe_mat.get_shader_parameter("star_on") == false)
+	for i in lw.stars.size():
+		var s: Dictionary = lw.stars[i]
+		var file: String = {"sun": "cases/data/spectra/sun_tsis1_hsrs.txt", "trappist1": "reference/spectra/trappist1_btsettl_2600.txt", "adleo": "reference/spectra/adleo.txt"}.get(s["id"], "")
+		var there: bool = file == "" or FileAccess.file_exists(host.repo_root.path_join(file)) \
+				or host.args.has("data-root") and FileAccess.file_exists(host._run_dir_path(host.args["data-root"]).path_join(file))
+		var open_: bool = there and s["id"] != "adleo"
+		_report("locked world: %s %s" % [s["id"], "can be chosen" if open_ else "is grey, with the reason"],
+				lw.ui.star.is_item_disabled(i) != open_ and (there or s["reason"].contains(file)) and (open_ or lw.ui.star_missing.text.contains(s["reason"])), s["reason"])
+	for p in [Vector2(35.0, 40.0), Vector2(0.0, 0.0)]:
+		for proj in [0, 1]:
+			lw.set_projection(proj)
+			host.set_view_lon(p.y)
+			await _frames(3)
+			var at = host.lat_lon_to_screen(p.x, p.y)
+			for down in [true, false]:
+				var e := InputEventMouseButton.new()
+				e.button_index = MOUSE_BUTTON_LEFT
+				e.position = at
+				e.pressed = down
+				host._unhandled_input(e)
+			var off: float = absf(lw.picked.x - p.x) + absf(wrapf(lw.picked.y - p.y, -180.0, 180.0))
+			_report("locked world: a click at %s, %s lands there" % [p, "map" if proj == 1 else "globe"], off < 1.0, str(lw.picked))
+		lw.pick(p.x, p.y)
+		lw.ui.put.pressed.emit()
+		_report("locked world: the star over 0°, %d° E, and the page says so" % p.y, lw.globe_mat.get_shader_parameter("star_lat") == 0.0
+				and lw.globe_mat.get_shader_parameter("star_lon") == p.y and lw.globe_mat.get_shader_parameter("sun_mode") == 1
+				and lw.ui.place.text.contains("over 0°, %.1f° E" % p.y) and lw.ui.place.text.contains("over the equator only") == (p.x != 0.0)
+				and (p.x == 0.0 or lw.ui.place.text.contains("stands 55° above")), lw.ui.place.text)
+		var light: float = lw.ui.light.value
+		lw.ui.make.pressed.emit()
+		await _frames(6)
+		_report("locked world: the case opens in the Explorer, paused", host.mode == "explorer" and not host.model.is_running()
+				and host.model.get_step() == 0, lw.ui.status.text)
+		if host.mode != "explorer":
+			return failures
+		var ex = host.explorer
+		_report("locked world: there the star and its light stand over the same place, %d W/m²" % light, ex.star == Vector2(0.0, p.y)
+				and ex.globe_mat.get_shader_parameter("sun_mode") == 1 and absf(ex.globe_mat.get_shader_parameter("sun_lon") - p.y) < 1e-6, str(ex.star))
+		host.open_locked(found[0]["heightmap"])
+		await _frames()
+	print("toyclim ui-check: locked world: %d failed" % failures)
+	return failures

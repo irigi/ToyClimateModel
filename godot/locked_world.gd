@@ -4,8 +4,6 @@ extends Node
 ## file into the world's folder and opens it, paused. Rust (`LockedWorld`) reads the map and writes the case; this script
 ## shows them.
 
-const RASTER_W := 1440
-const RASTER_H := 720
 const EARTH_LIGHT := 1361.0
 const SEAS := {
 	1: ["Quick look: 1 m sea", "The water follows the light within weeks (a guess). Ice on the night side can go on growing for decades: our water planet Hab 1 had a 1 m sea and had not settled after 20 years."],
@@ -60,8 +58,13 @@ func open_world(heightmap: String) -> bool:
 	if not world_data.open(worlds_dir(), heightmap):
 		return false
 	ui.source.text = world_data.get_name()
-	for p in [["relief", world_data.get_relief_image(RASTER_W, RASTER_H)], ["land", world_data.get_land_image(RASTER_W, RASTER_H)],
-			["surface", world_data.get_bare_surface_image(RASTER_W, RASTER_H)]]:
+	# 0.25° where the map is that fine, else the Explorer's coarser pictures (a coarse map's steps would show)
+	var ex = host.explorer
+	var fine: bool = world_data.get_rows() >= ex.RELIEF_H
+	var w: int = ex.RELIEF_W if fine else ex.DISPLAY_W
+	var h: int = ex.RELIEF_H if fine else ex.DISPLAY_H
+	for p in [["relief", world_data.get_relief_image(w, h)], ["land", world_data.get_land_image(w, h)],
+			["surface", world_data.get_bare_surface_image(w, h)]]:
 		_set_param(p[0], ImageTexture.create_from_image(p[1]))
 	_set_param("has_relief", true)
 	_set_param("planet_radius", 6.371e6)
@@ -167,7 +170,7 @@ func _select_sea(depth: int) -> void:
 
 ## What the page asks for, as `LockedWorld` takes it.
 func asked() -> Dictionary:
-	var d := {"star": stars[star_index]["id"], "light": ui.light.value, "sea": sea,
+	var d := {"star": stars[star_index]["id"], "light": ui.light.value, "sea": float(sea),
 			"t_eff": ui.t_eff.value, "luminosity": ui.luminosity.value, "mass": ui.mass.value}
 	if chosen != null:
 		d["lat"] = chosen.x
@@ -190,7 +193,7 @@ func _sync() -> void:
 	ui.share.text = "W/m² = %.2f of Earth's" % (ui.light.value / EARTH_LIGHT)
 	ui.sea_text.text = SEAS[sea][1] + " " + SEA_BOTH
 	var p: Dictionary = world_data.preview(asked())
-	ui.year.text = "" if p.has("error") else "Year = one turn: %s days" % String.num(p["year_days"], 1)
+	ui.year.text = "" if p.has("error") else "Year = one turn: %.1f days" % p["year_days"]
 	ui.planet.text = p["error"] if p.has("error") else "%s AU from its star. %s" % [String.num(p["distance_au"], 4), PLANET]
 	ui.note.text = NOTE + ("" if p.get("inside_fit", true) else "\n" + NOTE_STAR)
 	ui.make.disabled = chosen == null or p.has("error")
@@ -200,9 +203,6 @@ func _sync() -> void:
 
 ## Write the case and open it, paused. False: see ui.status.
 func make_case() -> bool:
-	# a number still being typed counts
-	for k in ["light", "t_eff", "luminosity", "mass"]:
-		ui[k].apply()
 	var path: String = world_data.write_case(asked())
 	if path == "":
 		ui.status.text = "No case written: %s" % world_data.get_last_error()
@@ -316,6 +316,7 @@ func _build_ui(ui_layer: CanvasLayer) -> void:
 	box.add_child(_label("2. Star and light", 14))
 	ui.star = OptionButton.new()
 	ui.star.clip_text = true
+	ui.star.add_theme_font_size_override("font_size", 11)
 	ui.star.item_selected.connect(_select_star)
 	box.add_child(ui.star)
 	ui.star_missing = _label("", 11)
