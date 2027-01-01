@@ -2260,3 +2260,13 @@ x787 was not confirmed, so this replaces entry 4's preparation (kept as commit 1
 - **`planet_round.sh prepare`** does all steps between the word and the start; about a minute [estimated; not run as a whole].
 
 **In plain words.** The most useful planets come first, the two tests with the known flaw in air without CO₂ come last and only on request. The number of processors doesn't change any result, so the queue can begin small beside other work and grow later.
+
+## 2027-01-01 (planet-tests-january, 7) — The planet round frozen with the owner's answers pending; not started, its last check refused (branch `planet-tests-january`)
+
+- **Answers:** `constants` and `judged` stand as "pending" in the frozen record. `tools/planet_gate.py` refuses all reading, by the round's tool and six single-run tools, until the answer is committed once in `answers.toml.txt`; a second change is refused (self-test with a small repository of its own).
+- **Frozen:** commit c6c210a; program 73f657c9…, cases differ from before in one comment line only. Six start states copied and compared.
+- **`first`, 19 fresh cases:** missing water and exact sum agree within 0.0001 mm [measured], far inside 0.01.
+- **Refused:** items 4 and 6 have 2e-9 to 1.4e-7 mm of snow on the ground after step 2, and the test asks for exactly none. The "zero" noted on 31 December was rounded to four digits: an error of that note. The rule is not changed here. Nothing was started.
+- **Disk:** 42 GB free; the round without the last group writes about 2.5 GB, the last group 0.5 [estimated from old pieces of 5 MB]. The queue starts no new run below 15 GB.
+
+**In plain words.** Everything is sealed and ready, but one check is stricter than it was meant to be: a trace of snow thinner than an atom counts as snow. Somebody has to decide whether such a trace matters before the computing begins.
