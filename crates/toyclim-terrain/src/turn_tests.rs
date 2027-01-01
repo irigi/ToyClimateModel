@@ -257,6 +257,28 @@ fn the_world_records_itself_and_is_made_again() {
         assert!(turn_world(&r).unwrap_err().contains(why));
     }
     assert_eq!(read("old"), old);
+    // nor is a bare map's name taken, or a planet changed under the cases made for it
+    std::fs::write(d.join("bare.npy"), "x").unwrap();
+    let mut r = request(&d, 35.0, 215.0);
+    r.name = "bare".into();
+    assert!(turn_world(&r).unwrap_err().contains("a map of that name"));
+    std::fs::write(d.join("new/new_locked.toml"), "x").unwrap();
+    let mut r = request(&d, -50.0, 10.0);
+    r.force = true;
+    assert!(turn_world(&r).unwrap_err().contains("new_locked.toml"));
+    std::fs::remove_file(d.join("new/new_locked.toml")).unwrap();
+    assert_eq!(read("new"), new);
+    turn_world(&r).unwrap();
+    assert_ne!(read("new"), new);
+    r = request(&d, 35.0, 215.0);
+    r.force = true;
+    turn_world(&r).unwrap();
+    assert_eq!(read("new"), new);
+    // a turn that cannot be finished leaves nothing behind
+    std::fs::write(d.join(".late.part"), "in the way").unwrap();
+    let mut r = request(&d, 35.0, 215.0);
+    r.name = "late".into();
+    assert!(turn_world(&r).is_err() && !d.join("late").exists());
     // the viewer's way: the same turn once, another turn under another name
     let s = find_world(Path::new("old"), &d).unwrap();
     let a = turn_beside(&s, 35.0, 215.0, &root()).unwrap();

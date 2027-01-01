@@ -128,8 +128,9 @@ func turn() -> bool:
 	host.start_page._fill_worlds()
 	var proj := projection
 	if not host.open_locked(map):
+		ui.status.text = "Cannot open %s: %s" % [map, world_data.get_last_error()]
 		host.show_start()
-		host.start_page.ui.status.text = "Cannot open %s: %s" % [map, world_data.get_last_error()]
+		host.start_page.ui.status.text = ui.status.text
 		return false
 	set_projection(proj)
 	_select_star(stars.map(func(s): return s["id"]).find(was["star"]))

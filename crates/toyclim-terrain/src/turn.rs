@@ -123,6 +123,42 @@ fn place(lat: f64, lon: f64) -> String {
     )
 }
 
+/// Whether the world in `dir` may be replaced: with `force`, a turned world only. Another turn than the one it holds also
+/// needs a folder without other files: cases made for the old map would run on the new one.
+fn may_replace(dir: &Path, req: &TurnRequest, lon: f64, hash: &str) -> Result<(), String> {
+    let at = dir.display();
+    if !req.force {
+        return Err(format!("{at} exists (--force replaces a turned world)"));
+    }
+    let j = read_json(&dir.join("world.json")).unwrap_or(Value::Null);
+    if j["mode"] != "turn" {
+        return Err(format!("{at} is not a turned world; it is not replaced"));
+    }
+    if is_turn(&j, req.lat, lon, hash) {
+        return Ok(());
+    }
+    let own = ["heightmap.npy", "world.json", &format!("{}.toml", req.name)];
+    let other = std::fs::read_dir(dir)
+        .map_err(|e| format!("{at}: {e}"))?
+        .flatten()
+        .map(|e| e.file_name().to_string_lossy().into_owned())
+        .find(|n| !own.contains(&n.as_str()));
+    match other {
+        Some(n) => Err(format!(
+            "{at} holds {n}, made for another turn; it is not replaced"
+        )),
+        None => Ok(()),
+    }
+}
+
+/// Whether a `world.json` records this turn of the map with this hash.
+fn is_turn(j: &Value, lat: f64, lon: f64, hash: &str) -> bool {
+    j["mode"] == "turn"
+        && j["turn"]["lat"] == lat
+        && j["turn"]["lon"] == lon
+        && j["source"]["fnv1a64"] == hash
+}
+
 /// Write the turned world: `heightmap.npy`, `world.json` (mode "turn": place, method, the old map's hash, the old
 /// `world.json`) and the world's case.
 pub fn turn_world(req: &TurnRequest) -> Result<WorldFiles, String> {
@@ -139,23 +175,14 @@ pub fn turn_world(req: &TurnRequest) -> Result<WorldFiles, String> {
     if req.name == req.source.name {
         return Err(format!("{}: the turned world needs another name", req.name));
     }
-    if dir.exists() {
-        let mode = read_json(&dir.join("world.json")).map(|j| j["mode"].clone());
-        if !req.force {
-            return Err(format!(
-                "{} exists (--force replaces a turned world)",
-                dir.display()
-            ));
-        }
-        if mode != Ok(Value::from("turn")) {
-            return Err(format!(
-                "{} is not a turned world; it is not replaced",
-                dir.display()
-            ));
-        }
+    if req.worlds_dir.join(format!("{}.npy", req.name)).exists() {
+        return Err(format!("{}: a map of that name exists", req.name));
     }
     let map = &req.source.heightmap;
     let hash = hash_of(map)?;
+    if dir.exists() {
+        may_replace(&dir, req, lon, &hash)?;
+    }
     let (data, nlat, nlon) = toyclim_core::io::heightmap::read(map)?;
     let old = Heightmap { data, nlat, nlon };
     let record = req.source.dir.join("world.json");
@@ -213,11 +240,27 @@ pub fn turn_world(req: &TurnRequest) -> Result<WorldFiles, String> {
     });
     let json = serde_json::to_string_pretty(&json).map_err(|e| e.to_string())? + "\n";
     let err = |p: &Path, e: String| format!("{}: {e}", p.display());
-    std::fs::create_dir_all(&files.dir).map_err(|e| err(&files.dir, e.to_string()))?;
-    toyclim_core::io::npy::write(&files.heightmap, &h.data, &[h.nlat, h.nlon])
-        .map_err(|e| err(&files.heightmap, e.to_string()))?;
-    std::fs::write(&files.json, json).map_err(|e| err(&files.json, e.to_string()))?;
-    std::fs::write(&files.case, case).map_err(|e| err(&files.case, e.to_string()))?;
+    // whole or not at all: written beside, then moved into place
+    let part = req.worlds_dir.join(format!(".{}.part", req.name));
+    let _ = std::fs::remove_dir_all(&part);
+    std::fs::create_dir_all(&part).map_err(|e| err(&part, e.to_string()))?;
+    let write = || -> Result<(), String> {
+        let at = |p: &Path| part.join(p.file_name().expect("the world's files have names"));
+        toyclim_core::io::npy::write(&at(&files.heightmap), &h.data, &[h.nlat, h.nlon])
+            .map_err(|e| err(&files.heightmap, e.to_string()))?;
+        std::fs::write(at(&files.json), json).map_err(|e| err(&files.json, e.to_string()))?;
+        std::fs::write(at(&files.case), case).map_err(|e| err(&files.case, e.to_string()))?;
+        if !files.dir.exists() {
+            return std::fs::rename(&part, &files.dir).map_err(|e| err(&files.dir, e.to_string()));
+        }
+        for p in [&files.heightmap, &files.json, &files.case] {
+            std::fs::rename(at(p), p).map_err(|e| err(p, e.to_string()))?;
+        }
+        Ok(())
+    };
+    let done = write();
+    let _ = std::fs::remove_dir_all(&part);
+    done?;
     Ok(files)
 }
 
@@ -293,6 +336,9 @@ pub fn turn_beside(source: &World, lat: f64, lon: f64, root: &Path) -> Result<Wo
             1 => stem.clone(),
             _ => format!("{stem}_{k}"),
         };
+        if worlds_dir.join(format!("{name}.npy")).exists() {
+            continue;
+        }
         let dir = worlds_dir.join(&name);
         if !dir.exists() {
             return turn_world(&TurnRequest {
@@ -312,12 +358,7 @@ pub fn turn_beside(source: &World, lat: f64, lon: f64, root: &Path) -> Result<Wo
             case: dir.join(format!("{name}.toml")),
             dir,
         };
-        let same = read_json(&files.json).is_ok_and(|j| {
-            j["mode"] == "turn"
-                && j["turn"]["lat"] == lat
-                && j["turn"]["lon"] == lon
-                && j["source"]["fnv1a64"] == hash.as_str()
-        });
+        let same = read_json(&files.json).is_ok_and(|j| is_turn(&j, lat, lon, &hash));
         if same && files.heightmap.is_file() && files.case.is_file() {
             return Ok(files);
         }

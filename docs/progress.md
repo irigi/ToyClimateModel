@@ -2249,7 +2249,7 @@ The carried vapour above 7.3 hPa is not the cause; what remains is the adding of
 **What is new**
 - `toyclim world turn <world> --lat --lon --name` (`crates/toyclim-terrain/src/turn.rs`) for every world with a map. The place moves along its meridian to the equator. Each new pixel takes the nearest old one; the step is 0.25°, or the old map's if finer. It writes a new world with `heightmap.npy`, `world.json` and a case. The case has the settings of the old world's own case, else those of the committed test world.
 - `world.json` has mode `turn`: place, method, the old map's hash, and the old `world.json` inside. `--remake` checks the hash and gives the same three files byte for byte.
-- The old world is never written to. `--force` replaces turned worlds only. Plate history, moments and relief files are not copied; `world.json` and the page say so.
+- The old world is never written to. `--force` replaces turned worlds only, and with another turn only if no cases made for the old one are in the folder. A world is written whole or not at all. Plate history, moments and relief files are not copied; `world.json` and the page say so.
 - The page "Locked world" has a second button, shown when the place is off the equator: "Turn the world: place to the equator". It calls the same function, opens the new world beside the old one with the star over the place, and keeps star, light and sea. The same turn is made once. Option `--turn`.
 
 **The three tests of the plan** (committed test world, and a generated world of level 3, 200 Myr, 90 rows, seed 7)
@@ -2280,6 +2280,8 @@ The carried vapour above 7.3 hPa is not the cause; what remains is the adding of
 | time | – | 142 s | 148 s |
 
 **Screenshots** (four opened, not in git). *Before:* cross at 35° N, 215° E beside a small lake, ring on the equator, the new button with its warning. *After:* the same lake lies beside the ring, the sea that was at 70° N now at about 35° N. *Two flat maps, old and turned:* the same continents, moved and bent; the old north pole's sea and land lie at 55° N near 215° E. The turned map shows fine stripes on slopes: the hill shading draws the steps of the old 1° pixels on the 0.25° map. The heights are right; a fine map would not show them.
+
+**Review** (`/code-review` medium): four findings, all mended. A turned world could take a bare map's name; `--force` could change the planet under cases already made; a turn that broke off left half a world; the page's `--turn` could fail without a word.
 
 **Not shown:** that the turned world settles, or a turn of a large imported world.
 
