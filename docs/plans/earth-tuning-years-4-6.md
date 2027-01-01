@@ -1,5 +1,7 @@
 # Earth tuning, years 4 to 6: what must come out, written before any of it is read (2027-01-01, morning)
 
+**READ on 1 January 2027, 16:00: gain not confirmed. `earth-tuning-years-4-6-reading.md`.**
+
 **Changed on 1 January 2027, before any of these years was read (question 455, the owner's decision, passed on by the advisor): the desert rain is lost only above 210 + s/√n, for three years 228.2656 mm/yr.** Strict 210 is printed beside it. Places that said otherwise are struck through, not removed.
 
 Rules: `docs/plans/earth-tuning.md` (branch `tuning-plan`), sections 1, 5 and 6, with `earth-tuning-amendment-c.md`. Nothing here is a new rule. Where the plan is silent this page says so, and the coordinator gets the question before a result is opened.
