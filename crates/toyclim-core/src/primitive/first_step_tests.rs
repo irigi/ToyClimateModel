@@ -305,3 +305,38 @@ fn land_column_keeps_its_heat() {
         }
     }
 }
+
+/// Land that fills up: a bucket that is full just after step 1, and snow at its cap. What is
+/// taken back comes out of what ran off in step 2, not out of the full stores.
+#[test]
+fn full_stores_stay_full() {
+    let dt = 1000.0;
+    let mut s = Surface::aquaplanet(SurfaceParams::default(), vec![260.0; 2]);
+    s.land_fraction = vec![1.0; 2];
+    s.bucket = vec![140.0, 0.0];
+    s.snow = vec![0.0, s.params.snow_cap];
+    // 10 and 6 mm of rain on one cell, 1 and 0.8 mm of snow on the other
+    let exchange = |rain: f64, snow: f64| -> Vec<f64> {
+        let mut e = vec![0.0; 2 * X::N];
+        (e[X::RAIN], e[X::PRECIP]) = (rain / dt, rain / dt);
+        (e[X::N + X::SNOW], e[X::N + X::PRECIP]) = (snow / dt, snow / dt);
+        e[X::N + X::SFC_NET] = -s.params.lf * snow / dt;
+        e
+    };
+    let (f1, f2) = (exchange(10.0, 1.0), exchange(6.0, 0.8));
+    let mut first = keep(&f1, Some(&s));
+    s.apply_physics(&f1, 1.0, dt);
+    keep_runoff(&mut first, &s);
+    let mut ex = f2.clone();
+    let rest = correct(&mut ex, &first, Some(&mut s), dt);
+    s.apply_sea_land(&ex, &f2, 0.5, dt);
+    settle(&mut s, &mut ex, &first, &rest, dt);
+    let near = |a: f64, b: f64| assert!((a - b).abs() < 1e-9, "{a} {b}");
+    near(s.bucket[0], 150.0);
+    near(s.fluxes.runoff[0] * dt, 2.0);
+    near(s.snow[1], s.params.snow_cap);
+    near(s.fluxes.runoff[1] * dt, 0.6);
+    let lf = s.params.lf;
+    near(s.fluxes.ice_cap[1] * dt / lf, 0.6);
+    near(ex[X::N + X::SFC_NET] * dt / lf, -0.6);
+}

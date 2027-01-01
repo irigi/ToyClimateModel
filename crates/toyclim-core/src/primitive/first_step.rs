@@ -161,8 +161,8 @@ pub(super) fn correct(
 /// After the surface step: the sea gives back the water laid on the ice, and the land's snow and
 /// bucket get their correction. No temperature is touched: snow comes and goes with its latent
 /// heat, which is booked; snow to be taken back that has melted since is taken as water. Water
-/// taken back comes first out of what ran off in step 1, then out of the bucket; what a bucket
-/// still lacks comes out of the runoff.
+/// taken back comes first out of what ran off in the two steps, then out of the bucket; what a
+/// bucket still lacks comes out of the runoff.
 pub(super) fn settle(s: &mut Surface, exchange: &mut [f64], first: &[f64], rest: &[Rest], dt: f64) {
     for (p, ((e, f1), r)) in exchange
         .as_chunks_mut::<{ X::N }>()
@@ -175,16 +175,25 @@ pub(super) fn settle(s: &mut Surface, exchange: &mut [f64], first: &[f64], rest:
         let fl = s.land_fraction[p];
         s.fluxes.ocean_uptake[p] -= (1.0 - fl) * r.ice / dt;
         if fl > 0.0 {
-            let (lf, all) = (s.params.lf, s.snow[p] + r.frozen);
-            let snow = all.clamp(0.0, s.params.snow_cap);
-            let (melted, shed) = ((-all).max(0.0), (all - snow).max(0.0));
+            let (lf, cap) = (s.params.lf, s.params.snow_cap);
+            // what this step let run off, as ice from snow at the cap and as water
+            let ran = s.fluxes.runoff[p] * dt / fl;
+            let ice = if s.snow[p] >= cap && lf > 0.0 {
+                (s.fluxes.ice_cap[p] * dt / (fl * lf)).clamp(0.0, ran.max(0.0))
+            } else {
+                0.0
+            };
+            let kept = (-r.frozen).clamp(0.0, ice);
+            let all = s.snow[p] + r.frozen + kept;
+            let snow = all.clamp(0.0, cap);
+            let (melted, shed) = ((-all).max(0.0), (all - snow).max(0.0) - kept);
             e[X::SFC_NET] -= fl * lf * (snow + shed - s.snow[p]) / dt;
             s.fluxes.ice_cap[p] += fl * lf * shed / dt;
             s.snow[p] = snow;
 
             let (w, capacity) = (s.bucket[p] + r.liquid - melted, s.bucket_capacity(p));
             let back = (r.back + melted)
-                .min(f1[RUNOFF] * dt / fl)
+                .min(f1[RUNOFF] * dt / fl + ran - ice)
                 .min(capacity - w)
                 .max(0.0);
             s.bucket[p] = (w + back).clamp(0.0, capacity);
