@@ -85,6 +85,7 @@ Full texts:
 | 434 | open | first step's rain booked one and a half times: mend being built, its use is the owner's |
 | 458 | open | tuning: gain of x787 not confirmed; what follows (owner) |
 | 459 | open | planet round: which runs are judged (owner); the rest decided on 1 January |
+| 461 | known fault | a coarse map is shared out to the model's cells by whole pixels; small for Earth |
 
 ## Status
 
@@ -2075,6 +2076,10 @@ x706 is out by N1, x596 is within chance. *To be known:* x787 was in the round t
 **1 January 2027, evening, 459: the planet round's first group starts before the owner's answers, on the advisor's decision.** Reason: 8 threads stood idle. Today's constants, 2.4 h, today's program; nothing is switched. The answers on the constants (458) and on what is judged stand as "pending" in the frozen record; no answer was filled in for the owner. Nothing is opened or read before both are given, except health (running, exit codes, Courant number, disk). If the owner chooses more tuning, the runs pause; if the constants change, they are made again.
 
 *Added to 459, coordinator, 1 January 2027:* for items 4 and 6 (information only) "nothing on the ground after step 2" means at most 1e-4 mm. The check found a trace of snow, 2e-9 to 1.4e-7 mm (measured); the zero noted on 31 December was a rounded print. The limit was chosen after these numbers were seen. Missing water and exact sum agree within 0.0001 mm in all 19 fresh cases (allowed 0.01).
+
+**1 January 2027, 460: step 2, `toyclim world turn`, accepted, merge of #213 ordered** (head 936dfe2, green, contents checked). A turned test world held for 30 days. *Ruling on the tool's own third test:* "there and back" missed its limits as first worded (land share of the cells 0.016 and 0.027 rms at T21, limit 0.01). Cutting the coarse old map into 0.25 degree pixels without any turn gave the whole difference, so the test now compares maps with equal pixels, limits unchanged, and is met (0.0014). Changed after the numbers were seen; the miss stays on record.
+
+**Question 461, open, known fault: a coarse map is shared out to the model's cells by whole pixels** (`box_average`, `crates/toyclim-core/src/grid.rs:294`): a pixel belongs to the cell its centre lies in, even where a cell's edge runs through it. Against sharing by exact area (measured by the worker, script not in git): test world with 1 degree pixels 0.014 rms in the land share at T21, 0.027 at T42, single cells up to 0.30; Earth's map (1/12 degree) 0.001 and 0.002. The globe's land is right to 0.001. Nothing is changed: a mend would alter every world's case, Earth's too. It waits until the judged runs are over.
 
 ## 2026-12-30 (coast-specks) — P10 G2: coast specks and frayed teeth: count, cause, form and limits written; nothing built (branch `coast-specks`, on `world-tiles`)
 
