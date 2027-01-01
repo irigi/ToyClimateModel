@@ -40,6 +40,8 @@ Otherwise **T21 keeps 2.4 h, whatever T42 shows.** And T42 is judged without reg
 
 *Known beforehand:* in December the rain map at T21 was worse by 0.030 ± 0.019 year by year, not beyond chance, and ten older years had the other sign. So this row can be lost, or kept, by chance. At T42, 12 h scored better by 1.38 with today's constants; the bar here is *estimated* at about 1.1, so a gain of that size would be close to it.
 
+**Accepted by the coordinator before the start (1 January):** both differences of the T42 starting state; they are printed beside the T42 verdict. If the left-out year breaks a limit, or the run stops early on, that is reported as such: no new start, no other step.
+
 **Printed beside it, without a say in the verdict:** rain and humidity of the driest land year by year with both wordings, and the Courant numbers, for both smoothings; J without cloud water, each E term, H2, E4n.
 
 ## Commands (in `/home/blue-whale/Projects/tcm-wt-tuning`; `P=/home/blue-whale/Projects/ToyClimateModel/.venv/bin/python`, `M=out/tuning/more`, `H=out/tuning/h12`)
