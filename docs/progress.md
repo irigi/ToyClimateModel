@@ -1983,6 +1983,21 @@ Addition of the advisor for the page of 3 January, if the reading is met: settle
 
 x706 is out by N1, x596 is within chance. *To be known:* x787 was in the round through question 452; about 1.0 of its gain comes from terms the screen does not compute; its desert rain is near the limit (206 of 210 mm a year, one year 223); its net is 1.0 W/m2 above today's, so a free ocean would end about 0.7 K warmer (estimate). Next, by the plan: start and x787 three more years each (18 to 20), x787 at T21. No default changes before the owner's word. The machine stood idle from 04:16 to 08:42, because the connection of the sessions was down.
 
+**Hab 1 columns read once (1 January 2027, 08:53; `planet-item-rules` f75afc1, checked against the printed output). Both rows "a part"; information, no verdict.** The new check of the reference held (older continuum against RRTMG: heat lost 0.18 clear, 0.60 with clouds, limit 2; heat down 0.63 and 0.22, limit 5). 256 columns of the one saved state of the information run, before the repairs and the tuning.
+
+| ours less reference, W/m2; plus = ours too warm | number | class |
+|---|---|---|
+| night half, heat down at the ground, clouds in | +6.5 | a part (5 to 11) |
+| globe, heat kept at the top | +4.3 | a part (2 to 6) |
+
+- *Night half:* the top is right (+0.05), so the longwave moves heat from the air to the ground there and adds none. Worth about 2.3 K of the 5.9 K above the warmest model.
+- *Globe:* longwave +1.4, about 0.5 K of the 3.0 K; light +2.9, about 1 K, nearly all of it in day-side clouds, which send back about 5 W/m2 too little there.
+- *Not covered by any instant radiation error:* about 3.6 K at night and 1.5 K on the globe. All steps to kelvin are estimates with air, vapour, clouds and motion held.
+- *Limits:* one saved state; the light rests on RRTMG alone; the reference was checked against a second code only in warm moist air.
+- The earlier "-0.2 W/m2, right on average" does not hold line by line: the globe loses 1.4 too little, all of it on the day half.
+
+*Correction to the entry on round 1 above:* the three further years are years 18 to 20 for x787 but 15 to 17 for the start run, which had ended with year 14. Running since 08:46.
+
 ## 2026-12-30 (coast-specks) — P10 G2: coast specks and frayed teeth: count, cause, form and limits written; nothing built (branch `coast-specks`, on `world-tiles`)
 
 **In plain words:** we now have a count for small islands, ponds and frayed teeth along coasts, the same for Earth and for our worlds. Our coasts have 1.4 to 3.3 times too many. The cause is the fine bumpiness added everywhere: near sea level it is about three times stronger than on Earth, so it pushes land under water and sea floor above it. The plan is to use Earth's own measured strength there.
