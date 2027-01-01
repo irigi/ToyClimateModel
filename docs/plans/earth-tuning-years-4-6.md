@@ -44,6 +44,16 @@ Printed and named, without a say in the verdict: each E term worse beyond chance
 By point 7 of the amendment, a row that looks badly written goes to the coordinator before the next thing it judges is read. It is brought forward here. **Until the owner says otherwise, 210 stays and decides.** With it, "gain not confirmed" because of the desert alone would say little about the set.
 *Said openly:* this was noticed because the winner of round 1 stands at 206. No number of years 15 to 20 had been opened. An allowance of 18 would also let pass a desert that is really too wet by that much.
 
+## Both questions answered by the coordinator (1 January, morning, before any result was opened)
+These answers go before the proposals above. They hold unless the advisor or the owner decides otherwise before the reading.
+
+**A. "Still better in J" means beyond chance.** The formula of round 1, unchanged, on the years now read: J of x787 (years 18 to 20 together) less J of the start run (years 15 to 17 together) must be below zero and larger in size than **the larger of the two runs' own ranges, highest less lowest J among the three single years**. This is `beyond_chance` in `tools/tuning_score.py`, printed by `compare` ("COUNTS"). Better but within chance: **"gain not confirmed"**.
+
+**B. The 210 mm/yr for the desert rain stay and decide. No allowance.**
+- Mean of the three years of x787 over 210: the row is lost, **"gain not confirmed", the owner decides**. This excludes nothing for good.
+- Printed beside it, *information only, no effect on the verdict:* the spread between years (31.6 mm/yr), the chance error of a three-year mean (31.6/√3 = 18.3), and whether the excess over 210 lies inside it, that is whether the mean is at most 228.3. The same for the start run.
+- **Known beforehand:** a miss by chance alone was about 45 % likely (*estimated* from the two years of round 1).
+
 ## What the T21 run is read for
 - **The winner once at T21, years 14 to 18, against `t21_2p4h` (today's constants), same years, same beginning.** A named row lost there is **a question, not an exclusion**; it cannot take the win away.
 - The rows are those of T21 as fixed on 30 December: driest land at most 210 mm/yr and 0.347, no allowance. Today's constants already miss both there, so this question is likely; what matters then is whether x787 is better or worse than they are.
