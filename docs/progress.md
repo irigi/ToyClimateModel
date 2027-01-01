@@ -2439,3 +2439,21 @@ All below 0.5. But by the lasting measure both mends make the heat books worse, 
 **Review of the two mended findings** (`/code-review` medium, commit 5a158a4): two rare cases remain, both on land with snow at its cap: step 1 shed more snow than step 2, so the store ends below the cap; and on coasts the sea ice's shed heat is taken for the land's. Water and heat still close. Not mended: with the proposal this code goes or shrinks.
 
 **In plain words.** The repair aimed at the wrong moment. Right after the second step its books looked perfect, but the air remembers half of the first step for good, and the repair forgot that. For planets with a first downpour it removes three quarters of the error; for quiet starts it makes a tiny error larger. Taking back half of the first rain, and nothing else, should be both simpler and right.
+
+## 2027-01-02 (first-step-rain, 5) — Known fault: half of a first downpour is booked too much, once; decided: no mend (question 434)
+
+**Known fault, for the hand-over.**
+
+- **What:** in a fresh start the water books keep a gap for good. Its size is half of the first step's evaporation less rain (F1/2); it is fixed at step 2 and then neither grows nor heals. The air loses the right amount; ground, sea and books get half of a first downpour too much.
+- **Why:** the time stepping leaps over two steps and starts with a single one. The air keeps one chain of odd and one of even steps, and only the odd one holds step 1.
+- **How large** [measured; air less books, + means too much rain booked]: test world -0.003 mm, gray aquaplanet -0.003, today's Earth at T42 -0.003 (one day; the other three 31 days), locked planet with a big first rain **+1.157 mm**. The largest first rain of the January planet round is item 9 at 3 bar: half of it is **6.9 mm**.
+- **Only fresh starts.** A run from a saved state has no such gap. For a flux that runs on steadily today's books are right: then the gap and half a step of the present flux cancel. It matters only where the first rain is a shock, that is where the air starts oversaturated.
+- **No climate number depends on it over sea:** the sea is an infinite reservoir for water, rain brings it no heat, and a gap that doesn't grow adds nothing to a mean. **Over land or snow it would be real extra water.** There it is small so far: half of the first rain, snow included, is at most 0.0002 mm in the test world, today's Earth and the starts of items 5 and 7 [measured]. A start with land under oversaturated air would get millimetres: with three times the humidity the test world missed 2.4 mm after step 2 [measured].
+- **The wrong yardstick:** the first two mends were judged by the books right after step 2. That closes the even chain only. In the long run they leave F1/2 - F2 and made quiet starts worse (test world 0.016 mm, Earth 0.007). Judge by the mean of two neighbouring steps.
+- **Candidate, not built:** in step 2 ground and books get F2 - F1/2 of rain and snow alone; evaporation and all heat as today. Exact only if the first rain doesn't run on: a steady rain would lose half a step's amount.
+
+**Known beside it: the heat gap of the land's first day.** The land's skin jumps in the first step, so the heat of steps 1 and 2 differs, and after step 2 the air's heat books are off by that. Today [measured, global mean spread over the first day, limit 0.5 W/m²]: Earth T42 0.429, of which the land's part alone is 0.458 (sea and top hide some of it); test world 0.133, land's part 0.001, because warm and cold land cancel. By the measure of what lasts the Earth has -0.28, the test world -0.07 (less exact). **A world with more land may exceed 0.5.** It is once per fresh start, 39.5 kJ/m² on the Earth, and 0.0013 W/m² spread over a year.
+
+**Decided on 2 January (advisor): no mend.** Main stays as it is; this branch stays unmerged and is kept for its measurements. The six references of `scripts/regress` and the Earth's anchor stay.
+
+**In plain words.** When a planet starts with too much vapour, half of its first downpour is written down too much, once. Over sea it harms nothing. We know how large it is, and it is not worth a repair that could harm something else.
