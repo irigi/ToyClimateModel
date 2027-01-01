@@ -325,10 +325,11 @@ func _build_ui(ui_layer: CanvasLayer) -> void:
 	var lim: Dictionary = world_data.get_limits()
 	ui.body = GridContainer.new()
 	ui.body.columns = 2
-	for f in [["t_eff", "Temperature, K", lim["t_min"], lim["t_max"], 1.0], ["luminosity", "Luminosity, Suns", 0.00001, 20.0, 0.00001],
+	for f in [["t_eff", "Temperature, K", lim["t_min"], lim["t_max"], 1.0], ["luminosity", "Luminosity, Suns", 0.00001, 20.0, 0.0000001],
 			["mass", "Mass, Suns", 0.01, 5.0, 0.001]]:
 		ui.body.add_child(_label(f[1], 12, false))
 		ui.body.add_child(_number(f[0], f[2], f[3], f[4]))
+	ui.luminosity.custom_arrow_step = 0.0001
 	box.add_child(ui.body)
 	var row := HBoxContainer.new()
 	row.add_child(_number("light", ceilf(lim["light_min"]), floorf(lim["light_max"]), 1.0))

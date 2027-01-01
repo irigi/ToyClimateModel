@@ -159,6 +159,8 @@ func _ready() -> void:
 			if mode == "":
 				show_start()
 				start_page.ui.status.text = problem
+			else:
+				locked.ui.status.text = problem
 	elif args.has("run-dir"):
 		if not open_run(_run_dir_path(args["run-dir"])):
 			if headless:

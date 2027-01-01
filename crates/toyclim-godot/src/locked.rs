@@ -24,9 +24,10 @@ pub struct LockedWorld {
     error: String,
 }
 
-/// A number from a field of the page, without the binary dust of its steps (0.00183, not 0.0018300000000000002).
+/// A number from a field of the page to seven digits, without the binary dust of its steps (0.00183, not
+/// 0.0018300000000000002).
 fn typed(x: f64) -> f64 {
-    (x * 1e5).round() / 1e5
+    format!("{x:.6e}").parse().unwrap_or(x)
 }
 
 fn number(d: &VarDictionary, key: &str) -> Result<f64, String> {

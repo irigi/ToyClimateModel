@@ -836,5 +836,13 @@ func locked_world() -> int:
 				and ex.globe_mat.get_shader_parameter("sun_mode") == 1 and absf(ex.globe_mat.get_shader_parameter("sun_lon") - p.y) < 1e-6, str(ex.star))
 		host.open_locked(found[0]["heightmap"])
 		await _frames()
+	# a small star's numbers reach the case as typed
+	lw._select_star(lw.stars.map(func(s): return s["id"]).find("blackbody"))
+	lw.ui.luminosity.get_line_edit().text_submitted.emit("0.000553")
+	await _frames()
+	lw.pick(0.0, 40.0)
+	lw.put_star()
+	var text := FileAccess.get_file_as_string(lw.world_data.write_case(lw.asked()))
+	_report("locked world: a luminosity of 0.000553 is written as typed", text.contains("\nluminosity = 0.000553\n"), str(lw.ui.luminosity.value))
 	print("toyclim ui-check: locked world: %d failed" % failures)
 	return failures
