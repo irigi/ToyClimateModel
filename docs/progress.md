@@ -2432,7 +2432,7 @@ The gap of one level swings about that by half a step's flux. Test world, daily 
 | tidally locked | 0.002 | 0.000 | +0.05 | +0.05 |
 | Earth T42 | 0.429 | 0.458 | -0.28 | -0.31 |
 
-All below 0.5. But by the lasting measure both mends make the heat books worse, over sea too: the heat flux runs on, so the old books were nearly right. A land surface with more land may exceed 0.5 by the left measure.
+All below 0.5. But by the lasting measure both mends make the heat books worse, over sea too: the heat flux runs on, so the old books were nearly right. A world with more land may exceed 0.5 by the left measure.
 
 **Proposed, not built:** change the rain and snow alone. In step 2 of a fresh start ground and books get F2 - F1/2 of them; evaporation, all heat and the flux at the top stay as before. By arithmetic from the saved numbers the locked case's lasting gap goes from 1.157 to about 0.000 mm, and test world, aquaplanet and Earth stay as before within 0.001 mm, since their first rain is 0.0003 mm or less. Land and sea temperatures would change only through that water.
 
