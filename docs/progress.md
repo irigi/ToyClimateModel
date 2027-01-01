@@ -2125,8 +2125,16 @@ the coordinator had accepted it. Coordinator's advice: no mend, the fault goes t
 **2027-01-02, 434 decided (advisor): no mend.** Main stays as it is; `first-step-rain` stays unmerged and is kept for its measurements. The fault goes
 to the known faults: lasting gap = half of the first step's evaporation less rain, fixed at step 2, fresh starts only, its four measured sizes, the
 largest first rain of the round (item 9 at 3 bar, half of it 6.9 mm), the wrong yardstick, and the formula F2 - F1/2 for rain alone as the candidate
-with its condition. Every fresh start's record prints half of its first rain. No check is reworded to allow it; how item 1's pair is asked for water is
-with the advisor (SPEC.md: 1e-3 mm/day, where a window is named the whole run). The T42 Earth anchor and the six references stay.
+with its condition. Every fresh start's record prints half of its first rain. No check is reworded to allow it; how item 1's pair is asked for water: next
+paragraph (SPEC.md: 1e-3 mm/day, where a window is named the whole run). The T42 Earth anchor and the six references stay.
+
+**2027-01-02, item 1's judged pair, water closure (coordinator's proposal, agreed by the advisor, before any run of the pair).**
+1. Limit as in SPEC.md, 1e-3 mm/day, over the whole run from the first step **and** over the years read; both must hold, otherwise the run is not sound.
+2. The first piece is printed by itself with half of the first rain beside it; if it misses, it says MISSED.
+3. No exception. The run length and the years read are fixed in the commit that carries this rule to the pair's page, before the pair starts.
+4. On record: the check of every saved piece (`tools/planet_round.py`) was our own and stricter than SPEC.md. The judging of this pair was moved to
+SPEC.md's window on 2 January, before any run of it, because of the lasting gap of 434. Known then: 1.35 mm (slow) and 0.003 mm (fast) after step 2
+with the old set-up (980 Pa, 1 m).
 
 ## 2026-12-30 (coast-specks) — P10 G2: coast specks and frayed teeth: count, cause, form and limits written; nothing built (branch `coast-specks`, on `world-tiles`)
 
