@@ -1,0 +1,5 @@
+# The owner's answers to what the frozen winner.toml.txt calls "pending" (questions 458, 459; passed on by the advisor and the coordinator,
+# before anything of the round was read). Given once: this file is never changed (tools/planet_gate.py).
+constants = "yes, 2027-01-01"                     # today's constants and 2.4 h for all planet tests at T21
+judged = "i3_hab1 i3_ben1 i5_sun i5_adleo"        # everything else is information
+date = "2027-01-01"
