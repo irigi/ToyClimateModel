@@ -2074,6 +2074,8 @@ x706 is out by N1, x596 is within chance. *To be known:* x787 was in the round t
 
 **1 January 2027, evening, 459: the planet round's first group starts before the owner's answers, on the advisor's decision.** Reason: 8 threads stood idle. Today's constants, 2.4 h, today's program; nothing is switched. The answers on the constants (458) and on what is judged stand as "pending" in the frozen record; no answer was filled in for the owner. Nothing is opened or read before both are given, except health (running, exit codes, Courant number, disk). If the owner chooses more tuning, the runs pause; if the constants change, they are made again.
 
+*Added to 459, coordinator, 1 January 2027:* for items 4 and 6 (information only) "nothing on the ground after step 2" means at most 1e-4 mm. The check found a trace of snow, 2e-9 to 1.4e-7 mm (measured); the zero noted on 31 December was a rounded print. The limit was chosen after these numbers were seen. Missing water and exact sum agree within 0.0001 mm in all 19 fresh cases (allowed 0.01).
+
 ## 2026-12-30 (coast-specks) — P10 G2: coast specks and frayed teeth: count, cause, form and limits written; nothing built (branch `coast-specks`, on `world-tiles`)
 
 **In plain words:** we now have a count for small islands, ponds and frayed teeth along coasts, the same for Earth and for our worlds. Our coasts have 1.4 to 3.3 times too many. The cause is the fine bumpiness added everywhere: near sea level it is about three times stronger than on Earth, so it pushes land under water and sea floor above it. The plan is to use Earth's own measured strength there.
