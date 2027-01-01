@@ -2007,6 +2007,12 @@ x706 is out by N1, x596 is within chance. *To be known:* x787 was in the round t
 
 **Question 456, owner's decision, passed on by the advisor (1 January 2027): no radiation building before 20 January; a paper test of one day is allowed.** It asks whether the published vapour tables of Chaverot and co-workers (CC BY 4.0) are fine enough above 99 hPa to complete stage B, for the hand-over notes only. Conditions: rule and limits committed before any number, one reading, no repair afterwards, about one worker day and under 2 machine hours, gives way to the tuning; the continuum permission of 422 holds for this offline test, and nothing with continuum values is pushed. Main risk, named beforehand: one pressure point per factor of ten, and 60 K between temperatures.
 
+**Question 457, decided by the advisor (1 January 2027, recorded before years 4 to 6 were read): a second look at the 12 h smoothing tonight, only if x787 is confirmed.** With x787's constants: T42 four years from the end of year 16 of the 12 h start run, one left out, three read, against x787 with 2.4 h, years 18 to 20; T21 beside it, 6 years, on one thread. About 8 h on 5 threads (estimate from measured years). If x787 is not confirmed, nothing starts.
+- *Rule, T42:* 12 h replaces 2.4 h only if every limit holds in the wording now in force (450, 455) and J is lower beyond chance.
+- *Rule, T21, judged apart:* only if the row of clear harm of 31 December is not lost again and no other row is lost that 2.4 h keeps. Otherwise T21 keeps 2.4 h, whatever T42 shows. Anything less leaves 2.4 h in place.
+- *Printed beside the verdict:* desert rain and humidity year by year with both wordings, and the Courant numbers.
+- The run gives a verdict only. The smoothing of the coupled run and of the planet round is the owner's decision; both wait for it.
+
 ## 2026-12-30 (coast-specks) — P10 G2: coast specks and frayed teeth: count, cause, form and limits written; nothing built (branch `coast-specks`, on `world-tiles`)
 
 **In plain words:** we now have a count for small islands, ponds and frayed teeth along coasts, the same for Earth and for our worlds. Our coasts have 1.4 to 3.3 times too many. The cause is the fine bumpiness added everywhere: near sea level it is about three times stronger than on Earth, so it pushes land under water and sea floor above it. The plan is to use Earth's own measured strength there.
