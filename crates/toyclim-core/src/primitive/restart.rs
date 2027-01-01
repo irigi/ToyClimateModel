@@ -192,9 +192,10 @@ impl Primitive {
                 _ => {}
             }
         }
-        self.first_step = arrays
-            .iter()
-            .find(|(n, _)| n == "first_step")
+        // only right after step 1: a regridded restart may carry that of its one-step template
+        self.first_step = (self.steps == 1)
+            .then(|| arrays.iter().find(|(n, _)| n == "first_step"))
+            .flatten()
             .map(|(_, a)| unpack_f64(a));
         let want = self.physics.exchange.len() / crate::physics::driver::Exchange::N
             * super::first_step::N;

@@ -1,6 +1,6 @@
 //! The books of a fresh start from oversaturated air (question 434, [`super::first_step`]).
 
-use super::first_step::{correct, keep};
+use super::first_step::{correct, keep, keep_runoff, settle};
 use super::{from_config, Primitive};
 use crate::config::Config;
 use crate::model::Model;
@@ -122,7 +122,7 @@ fn takes_back_more_than_it_brings() {
     s.bucket = vec![0.0, 0.0, 10.0, 0.0, 150.0, 3.0];
     let exchange = |k: f64| -> Vec<f64> {
         let mut ex = vec![0.0; n * X::N];
-        for (p, e) in ex.chunks_exact_mut(X::N).enumerate() {
+        for (p, e) in ex.as_chunks_mut::<{ X::N }>().0.iter_mut().enumerate() {
             let f = s.fractions(p);
             (e[X::RAIN], e[X::SNOW]) = (k * 6e-3, k * 1e-3);
             e[X::PRECIP] = e[X::RAIN] + e[X::SNOW];
@@ -136,18 +136,30 @@ fn takes_back_more_than_it_brings() {
         ex
     };
     let (f1, f2) = (exchange(1.0), exchange(0.45));
-    let first = keep(&f1, Some(&s));
+    let mut first = keep(&f1, Some(&s));
     s.apply_physics(&f1, 1.0, dt);
+    keep_runoff(&mut first, &s);
+    let ran_off = s.fluxes.runoff[4] * dt;
+    assert!(ran_off > 8.0 && s.bucket[4] == 150.0);
     s.ice_h[1] = 0.1; // another cover in step 2
+    s.ice_snow[1] = 0.0; // and its snow has melted
     let (want, before) = {
         let a = keep(&f2, Some(&s));
         let stores: Vec<(f64, f64)> = (0..n).map(|p| (s.water(p), s.energy(p))).collect();
         (a, stores)
     };
     let mut ex = f2.clone();
-    correct(&mut ex, &first, Some(&s), dt);
+    let laid = correct(&mut ex, &first, Some(&mut s), dt);
+    assert!(laid[1][1] > 0.0);
+    // land that melted its snow in step 1 gives it back as water
+    assert!(laid[3][0] > 0.0);
     s.apply_physics(&ex, 0.5, dt);
-    s.no_negative_water(dt);
+    settle(&mut s, &ex, &first, &laid, dt);
+    // the full bucket stays full but for a little evaporation: what is taken back ran off
+    let lost = 150.0 - s.bucket[4];
+    let evap = ex[4 * X::N + X::TEVAP + 2] * dt;
+    assert!((lost - evap).abs() < 1e-9 && evap < 0.01, "{lost} {evap}");
+    assert!(s.fluxes.runoff[4] * dt < -0.5);
     for p in 0..n {
         assert!(
             s.bucket[p] >= 0.0 && s.snow[p] >= 0.0 && s.ice_snow[p] >= 0.0,
@@ -194,6 +206,14 @@ fn restart_after_any_step() {
         let mut b = world("testworld", 1.0);
         b.load_restart_state(&arrays, &scalars).unwrap();
         assert_eq!(b.first_step.is_some(), stop == 1);
+        if stop == 1 {
+            // tools/restart_regrid.py copies the template's array into a later state
+            let mut later = scalars.clone();
+            later.iter_mut().find(|(n, _)| n == "steps").unwrap().1 = 1000.0;
+            let mut c = world("testworld", 1.0);
+            c.load_restart_state(&arrays, &later).unwrap();
+            assert!(c.first_step.is_none());
+        }
         for _ in 0..3 {
             a.step();
             b.step();

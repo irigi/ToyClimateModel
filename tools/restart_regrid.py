@@ -244,6 +244,8 @@ def main():
             pack(out / f"{n}.npy", g)
             done.add(n)
     # physics memory and anything not carried: from the template
+    # (what a one-step template keeps of its first step belongs to the template alone)
+    names = [n for n in names if n != "first_step"]
     rest = [n for n in names if n not in done]
     for n in rest:
         shutil.copy(rt / f"{n}.npy", out / f"{n}.npy")

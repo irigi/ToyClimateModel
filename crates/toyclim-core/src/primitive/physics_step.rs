@@ -31,13 +31,11 @@ impl Primitive {
         };
         self.physics.run(&cx, &self.prev);
         let dt = self.settings.dt;
-        let real = self.first_step_books();
+        let corrected = self.first_step_books();
         if let Some(sfc) = self.surface.as_mut() {
             sfc.apply_physics(&self.physics.exchange, dt / dtp, dt);
-            if real.is_some() {
-                sfc.no_negative_water(dt);
-            }
         }
+        self.first_step_settle(corrected.as_ref());
         self.vegetation_after_step(self.steps as f64 * dt, dt);
         if let Some(sfc) = &self.surface {
             let int = |x: &[f64]| {
@@ -77,8 +75,6 @@ impl Primitive {
         self.budget.sfc_net += sums[1] * area;
         self.budget.precip += sums[2] * area;
         self.budget.evap += sums[3] * area;
-        if let Some(real) = real {
-            self.physics.exchange = real;
-        }
+        self.first_step_done(corrected);
     }
 }
