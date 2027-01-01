@@ -2183,3 +2183,16 @@ The carried vapour above 7.3 hPa is not the cause; what remains is the adding of
   Today, seeds 1 / 2 / 3 at 500 Myr: young belts 28 / 20 / 38 thousand km; land above 2000 m 53 / 34 / 44 thousand km long, Earth 20.
 - **`/code-review` medium:** four findings, all mended (an aborted verdict left no record; the record would have hidden when the change was named; the selftest would have stopped working after the verdict; the own check judged any difference of settings, now only 8 to 14 plates at the start and 7 to 14 kept). The mends were not reviewed again; all three selftests pass.
 - No rule touched, no world made, `tried_change` not set.
+
+## 2027-01-01 (first-step-rain) — The first rain of a fresh start is booked once, not one and a half times (question 434; branch `first-step-rain`, no pull request, waits for the owner)
+
+- **Fault:** the second step leaps again from the start, so the air keeps only twice step 2's exchange, while the ground and the books got step 1 plus step 2.
+- **Mend** (`crates/toyclim-core/src/primitive/first_step.rs`): in step 2 of a fresh start the ground and the books get twice that step's amounts less those of step 1: rain, snow, evaporation, heat, the flux at the top. Water taken back from land comes first out of what ran off in step 1; snow that has melted since is taken back as water with its heat. Output fields of step 2 stay those of step 2.
+- **Runs from a saved state are unchanged:** Earth at T21, one day, 592 files, and at T42, six hours, 544 files: all bit-identical to main (3f87be0) but the commit in `meta.json` [measured]. A restart written after step 1 carries the amounts and goes on bit for bit; `tools/restart_regrid.py` leaves them out.
+- **All fresh starts change.** Water missing from the air's books after step 2, before and now [measured]: item 9 at 3 bar 7.003 and 0.000 mm; at 1 bar 2.110 and 0.000; item 2 at rotation 4 0.332 and 0.000; item 6 at 1200 W/m² 0.470 and 0.000; item 4 at 3000 K 0.737 and 0.000.
+- **What stays:** the leapfrog's own wobble. After two days item 6 still misses 0.10 mm and item 4 0.32 mm, before 0.57 and 1.05.
+- **Tests:** start with three times the humidity over sea and over land with snow (before 2.57 and 2.42 mm after step 2, now 0.002 and 0.009); one built by hand where step 2 takes back more than it brings; restarts after steps 1, 2, 3.
+- **`/code-review` medium:** three findings, mended (a regridded restart would have been corrected in the middle of a run; a full bucket would have dried; snow on coasts beside bare ice would have stayed). The mends were not reviewed again.
+- **Open, the owner's:** the yes to the mend, and a new reference for `scripts/regress`: its six cases start fresh and will differ. Not run, not changed. Not mended: the maps of mean rain still hold step 1 and step 2 as they were.
+
+**In plain words.** When a planet started with too much vapour in the air, the first downpour was written down one and a half times, and dry land would really have got that much. Now it is counted once. The Earth runs made so far go on exactly as before.
