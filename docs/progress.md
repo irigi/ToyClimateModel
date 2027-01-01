@@ -2038,6 +2038,18 @@ x706 is out by N1, x596 is within chance. *To be known:* x787 was in the round t
 
 **On 458, the advisor agrees with the coordinator's advice;** the owner has not decided yet.
 
+**1 January 2027, 16:04: the 12 h look with today's constants runs** (`tuning-rounds` c93b16e, `docs/plans/earth-tuning-12h-own.md`; page and case checked before the start). About 7.7 h on 4 threads (estimate).
+
+**Question 459, the planet questions of 5 January answered early (advisor, 1 January 2027).** Decided, because the paper wins over our case:
+- Item 1: water layer 5 m and mixing ratio as published, before its judged pair (8 to 13 January). The factor 0.22 stays a named difference, the step stays 200 s. *Known beforehand:* a miss is likely, and the slow case may lose its "met".
+- Ben 1: star spectrum BT-Settl as in the protocol; the case is judged anew.
+- Item 7: the ends of its runs may be the spin-up of judged ones, if the judged run meets SPEC.md 9.5.2 on its own years; a fresh start at 0 degrees only if item 7 is judged. One run at 60 degrees as information (this changes 431 G); 0, 60 and 90 are compared with the paper, 23.5 and 54 are ours and named so. The case is checked against the paper first, the water layer's depth above all.
+- Item 2: named "met with an older set-up, not judged again".
+- Item 6: the paper's own run with 355 ppm CO2 beside the series without CO2, as information.
+- Order: Hab 1, item 6, item 4, then the rest. The mend of the first step's rain (434) is sized now and comes before the judged runs of January if it is a day's work.
+
+*Still with the owner:* today's constants and 2.4 h for the round (with 458); the round is information except Hab 1, Ben 1 and item 5, which would count as judged, with one named first day left out of the water closure; a single run over 24 h, if it can't be cut in two.
+
 ## 2026-12-30 (coast-specks) — P10 G2: coast specks and frayed teeth: count, cause, form and limits written; nothing built (branch `coast-specks`, on `world-tiles`)
 
 **In plain words:** we now have a count for small islands, ponds and frayed teeth along coasts, the same for Earth and for our worlds. Our coasts have 1.4 to 3.3 times too many. The cause is the fine bumpiness added everywhere: near sea level it is about three times stronger than on Earth, so it pushes land under water and sea floor above it. The plan is to use Earth's own measured strength there.
