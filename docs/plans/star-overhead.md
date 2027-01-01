@@ -32,7 +32,7 @@
 - **Tests,** on the committed test world and one small generated world:
   1. Turn by 0° gives the same bytes.
   2. A round continent with a known centre lands where the formula says. This shows a wrong direction; there and back does not.
-  3. There and back, compared on the model grid, weighted by area. Limits, **guesses** for a tool's own test: land share of the cells 0.01 rms at T21, 0.02 at T42; mean height 10 and 20 m rms; land of the whole globe 0.002. Tried once, then frozen.
+  3. There and back, compared on the model grid, weighted by area. Limits, **guesses** for a tool's own test: land share of the cells 0.01 rms at T21, 0.02 at T42; mean height 10 and 20 m rms; land of the whole globe 0.002. Tried once, then frozen. **Result, 1 January 2027: 1 and 2 met; 3 not met on the model grid** (`docs/progress.md`, entry "`toyclim world turn`").
 
 ## 4. What planet it is
 | | value | shown |

@@ -2241,3 +2241,46 @@ The carried vapour above 7.3 hPa is not the cause; what remains is the adding of
 **Not shown:** that a 50 m sea, T42, another world or another star holds, or that any such climate is right.
 
 **In plain words.** In the viewer one can now take a world, click where a star shall stand overhead for good, choose the star and how bright it is, and start the planet. If the place is not on the equator, the page says what happens instead. It also says plainly that the result is a picture to look at, not a tested climate.
+
+## 2027-01-01 — `toyclim world turn`: a place of a world comes to the equator (question 460, step 2; branch `star-overhead-turn`)
+
+**Information, no benchmark, nothing tuned, no change in `toyclim-core`. One of the three tests of the plan is NOT MET and waits for a ruling.** Plan: [star-overhead.md](plans/star-overhead.md), section 3.
+
+**What is new**
+- `toyclim world turn <world> --lat --lon --name` (`crates/toyclim-terrain/src/turn.rs`) for every world with a map. The place moves along its meridian to the equator. Each new pixel takes the nearest old one; the step is 0.25°, or the old map's if finer. It writes a new world with `heightmap.npy`, `world.json` and a case. The case has the settings of the old world's own case, else those of the committed test world.
+- `world.json` has mode `turn`: place, method, the old map's hash, and the old `world.json` inside. `--remake` checks the hash and gives the same three files byte for byte.
+- The old world is never written to. `--force` replaces turned worlds only. Plate history, moments and relief files are not copied; `world.json` and the page say so.
+- The page "Locked world" has a second button, shown when the place is off the equator: "Turn the world: place to the equator". It calls the same function, opens the new world beside the old one with the star over the place, and keeps star, light and sea. The same turn is made once. Option `--turn`.
+
+**The three tests of the plan** (committed test world, and a generated world of level 3, 200 Myr, 90 rows, seed 7)
+1. *Turn by 0°: met.* The file has the same bytes. The turning itself, run at 0°, gives every pixel its own value.
+2. *Round continent, 12° radius: met.* Eight places worked out by hand (the place itself, its meridian, the far side, the axis, both poles): the centre lies within 0.2° each time.
+3. *There and back: NOT MET on the model grid*, tried once with the limits of the plan, which stay as they are. Turns at 35° N, 215° E and 60° S, 40° E give the same numbers to within 0.0002 and 0.3 m. The land of the whole globe is met (0.00003 at most, limit 0.002).
+
+| rms over the cells | limit | test world | generated world | finer pixels alone, test / generated | the two turns alone, largest |
+|---|---|---|---|---|---|
+| land share, T21 | 0.01 | **0.016** | **0.027** | 0.016 / 0.027 | 0.0014 |
+| land share, T42 | 0.02 | **0.029** | **0.054** | 0.029 / 0.054 | 0.0027 |
+| mean height, T21, m | 10 | **16** | **36** | 16 / 36 | 2.2 |
+| mean height, T42, m | 20 | **26** | **84** | 25 / 84 | 3.8 |
+
+- **Why:** the two right-hand columns were measured after the miss and are not judged. The old maps have pixels of 1° and 2°, the turned ones of 0.25°. The model gives each pixel whole to one cell, so the same map cut into finer pixels, not turned at all, already gives the whole difference. The turns themselves add little.
+- The test stays in the code with the limits of the plan, marked "NOT MET" and left out of the normal run. **Open:** whether there and back may be compared with the old map cut into the same 0.25° pixels. The limits would stay.
+
+**Trial of a turned world, 30 days: holds** by the rule of the first trial. Test world turned at 35° N, 215° E, star over that place; otherwise the case of the 30 days with default clouds (TRAPPIST-1, 900 W/m², 1 m sea, T21). Raw: `tcm-wt-star/out/trial2/`, not in git.
+
+| row | limit | turned world | not turned |
+|---|---|---|---|
+| return code, last day, all numbers finite | 0, reached, yes | yes | yes |
+| largest spectral / vertical Courant number | 1.0 | 0.23 / 0.10 | 0.21 / 0.12 |
+| energy closure, W/m² | 0.5 | 0.009 | 0.011 |
+| water closure from day 1, mm/day | 0.001 | −0.00012 | 0.000022 |
+| ground, coldest and warmest cell, K | 150 to 350 | 242.9 / 317.0 | 242.2 / 320.8 |
+| air in the snapshots, K | 120 to 350 | 234.1 / 316.5 | 235.6 / 317.4 |
+| time | – | 142 s | 148 s |
+
+**Screenshots** (four opened, not in git). *Before:* cross at 35° N, 215° E beside a small lake, ring on the equator, the new button with its warning. *After:* the same lake lies beside the ring, the sea that was at 70° N now at about 35° N. *Two flat maps, old and turned:* the same continents, moved and bent; the old north pole's sea and land lie at 55° N near 215° E. The turned map shows fine stripes on slopes: the hill shading draws the steps of the old 1° pixels on the 0.25° map. The heights are right; a fine map would not show them.
+
+**Not shown:** that the turned world settles, or a turn of a large imported world.
+
+**In plain words.** If the place one wants under the star is not on the equator, the program can now roll the planet until it is. This makes a new planet beside the old one, with the same continents but other land at the poles. One of our own three checks missed its limit: not because of the rolling, but because the new map is cut finer than the old one. Whether that check should be made in another way is not ours to decide.

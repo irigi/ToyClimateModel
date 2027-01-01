@@ -10,6 +10,7 @@ const SEAS := {
 	50: ["50 m sea: decades to settle", "One such planet, with a day and a night, settled within 25 years."],
 }
 const SEA_BOTH := "A short run shows weather, not climate. Sea ice behaves differently over 1 m of water."
+const TURN := "Makes a new world with this place on the equator; this one stays. It is another planet: other land comes to lie at the poles, and small islands and straits may change. Plate history and saved runs stay with the old world."
 const PLANET := "Size and gravity: Earth's. Air: 1 bar nitrogen, 400 ppm CO₂, no ozone. The sea carries no heat. No tilt, round orbit."
 const NOTE := "For information, not a benchmark. Our records hold no check of a locked world with both land and sea. On the water planet Hab 1 our run of 28 December 2026 was warmer than all four published models: 248.6 K against 231.6 to 245.6 K, on the night side 230.1 K against 202.4 to 224.2 K. It had a 1 m sea and had not settled after 20 years. In another locked test, with simplified heat radiation, our coldest night place was too cold: 234 K against about 240 K."
 const NOTE_STAR := "Our absorption of starlight was fitted for the Sun and for stars of 3000 to 3400 K. This star lies outside."
@@ -111,6 +112,36 @@ func put_star() -> void:
 	_sync()
 
 
+## Whether the star cannot stand over the place it was put over.
+func _off_equator() -> bool:
+	return chosen != null and absf(chosen.x) >= 0.05
+
+
+## Make the turned world (or take the one made before) and go on with it: the star over the place, all choices kept.
+func turn() -> bool:
+	var was := asked()
+	var map: String = world_data.turn_world(chosen.x, chosen.y)
+	if map == "":
+		ui.status.text = "The world was not turned: %s" % world_data.get_last_error()
+		return false
+	print("toyclim locked world: turned world ", map)
+	host.start_page._fill_worlds()
+	var proj := projection
+	if not host.open_locked(map):
+		host.show_start()
+		host.start_page.ui.status.text = "Cannot open %s: %s" % [map, world_data.get_last_error()]
+		return false
+	set_projection(proj)
+	_select_star(stars.map(func(s): return s["id"]).find(was["star"]))
+	for k in ["light", "t_eff", "luminosity", "mass"]:
+		ui[k].set_value_no_signal(was[k])
+	_select_sea(int(was["sea"]))
+	pick(0.0, was["lon"])
+	put_star()
+	host.set_view_lon(was["lon"])
+	return true
+
+
 static func _lat(x: float) -> String:
 	return "%.1f° %s" % [absf(x), "S" if x < 0.0 else "N"]
 
@@ -119,7 +150,7 @@ func _place_text() -> String:
 	if chosen == null:
 		return "Click the place where the star shall stand overhead." if picked == null else ""
 	var t := "The star stands over 0°, %.1f° E." % chosen.y
-	if absf(chosen.x) >= 0.05:
+	if _off_equator():
 		t = "Without tilt the star stands over the equator only. It will stand over 0°, %.1f° E. At your place, %s, it stands %d° above the horizon." % [
 				chosen.y, _lat(chosen.x), roundi(world_data.star_height(chosen.x))]
 	return t
@@ -190,6 +221,8 @@ func _sync() -> void:
 	ui.put.disabled = picked == null
 	ui.place.text = _place_text()
 	ui.place.visible = ui.place.text != ""
+	ui.turn.visible = _off_equator()
+	ui.turn_text.visible = _off_equator()
 	ui.share.text = "W/m² = %.2f of Earth's" % (ui.light.value / EARTH_LIGHT)
 	ui.sea_text.text = SEAS[sea][1] + " " + SEA_BOTH
 	var p: Dictionary = world_data.preview(asked())
@@ -224,7 +257,7 @@ func open_by_name(name: String) -> String:
 	return "No world \"%s\" in %s" % [name, worlds_dir()]
 
 
-## --star, --light, --sea, --pick, --make-case and the view; "" or what is wrong.
+## --star, --light, --sea, --pick, --turn, --make-case and the view; "" or what is wrong.
 func apply_args(args: Dictionary) -> String:
 	if args.has("star"):
 		var i := stars.map(func(s): return s["id"]).find(args["star"])
@@ -245,6 +278,11 @@ func apply_args(args: Dictionary) -> String:
 		var ll: PackedStringArray = args["pick"].split(",")
 		pick(float(ll[0]), float(ll[1]))
 		put_star()
+	if args.has("turn"):
+		if not _off_equator():
+			return "--turn needs --pick=<lat>,<lon> off the equator"
+		if not turn():
+			return ui.status.text
 	host._apply_view_args()
 	if args.has("make-case"):
 		if chosen == null:
@@ -312,6 +350,13 @@ func _build_ui(ui_layer: CanvasLayer) -> void:
 	box.add_child(ui.put)
 	ui.place = _label("", 12)
 	box.add_child(ui.place)
+	ui.turn = Button.new()
+	ui.turn.text = "Turn the world: place to the equator"
+	ui.turn.pressed.connect(turn)
+	box.add_child(ui.turn)
+	ui.turn_text = _label(TURN, 11)
+	ui.turn_text.modulate = Color(1, 1, 1, 0.6)
+	box.add_child(ui.turn_text)
 
 	box.add_child(_label("2. Star and light", 14))
 	ui.star = OptionButton.new()
