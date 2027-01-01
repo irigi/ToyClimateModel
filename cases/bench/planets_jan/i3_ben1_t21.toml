@@ -1,8 +1,8 @@
 # Planet tests of January 2027, i3_ben1: THAI, Fauchez et al. (2020), T21 L26, 11 pieces of 366 d from day 0.
 # WRITTEN BY tools/planet_cases.py, do not edit. Rules, rows and limits: docs/plans/planet-tests-january.md.
 # From cases/bench/thai/ben1_land_t21.toml, where the paper's constants and what we do otherwise are named. Changed: grid, step, length, output;
-#   [diffusion].
-# The star is a 2600 K blackbody, the protocol's is BT-Settl (question 431 D).
+#   star.spectrum; [diffusion].
+# The star is the protocol's BT-Settl spectrum; the judged case of 19 December has a blackbody (decided on 1 January 2027: judged anew).
 # OPEN PLACES (smoothing time): today's values stand in until the winner is there. Not to be run.
 schema = 2
 description = "Planet tests of January 2027, i3_ben1: THAI, Fauchez et al. (2020), T21 L26, 11 pieces of 366 d from day 0"
@@ -20,6 +20,7 @@ diagnostics_every = "1day"
 t_eff = 2600.0
 luminosity = 5.6693e-4
 mass = 0.0900
+spectrum = "reference/spectra/trappist1_btsettl_2600.txt"  # BT-Settl 2600 K, Fe/H 0: Fauchez et al. (2020), Table 1
 
 [orbit]
 semi_major_axis = 0.02928

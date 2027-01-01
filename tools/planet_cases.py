@@ -23,6 +23,8 @@ SHIELDS = [("surface", "ice_albedo", "[0.67, 0.30]  # visible, near-infrared; Sh
 SEA = ("boundary_layer", "ocean_scalar_roughness", '"smooth"  # repair 1')
 RAIN = ("condensation", "reevaporation", "true  # repair 2")
 FULL = [SEA, RAIN]
+BTSETTL = ("star", "spectrum", '"reference/spectra/trappist1_btsettl_2600.txt"  # BT-Settl 2600 K, Fe/H 0: Fauchez et al. (2020), Table 1')
+CO2_355 = ("atmosphere", "composition", "{ N2 = 0.999645, CO2 = 0.000355 }  # Yang et al. (2013), Table 1, group 6")
 S0 = ("orbit", "allow_inconsistent", "true  # the sunlight is what is varied; star and orbit are Earth's")
 
 # name: (old case, days of a piece, first day, pieces, {grid: step in minutes}, changes, winner's clouds?, other smoothing?)
@@ -36,14 +38,20 @@ for name, old, t21, t42, more in (("rot1", "rot1_p2_t21", 20, 15, []), ("rot2", 
     CASES[f"i2_{name}"] = (f"{KS}_{old}", 365, 0, 11, {21: t21, 42: t42}, KS_PAPER + more, False, False)
 for bar in (1, 3):
     CASES[f"i9_{bar}bar"] = (f"{KS}_p{bar}_iso_p2_t21", 365, 0, 11, {21: 20, 42: 15}, KS_PAPER, False, False)
-CASES["i3_ben1"] = ("cases/bench/thai/ben1_land_t21", 366, 0, 11, {21: 20}, [], False, False)
+CASES["i3_ben1"] = ("cases/bench/thai/ben1_land_t21", 366, 0, 11, {21: 20}, [BTSETTL], False, False)
 CASES["i3_hab1"] = ("cases/bench/thai/hab1_info_t21", 366, 0, 20, {21: 20}, [RAIN], True, False)
+for sun in (1200, 1600, 2000):
+    CASES[f"i6_s{sun}"] = (f"cases/bench/info46/i6_s{sun}_t21", 360, 0, 20, {21: 20}, FULL, True, False)
+CASES["i6_s1200_355"] = ("cases/bench/info46/i6_s1200_t21", 360, 0, 20, {21: 20}, FULL + [CO2_355], True, False)
+for planet, days in (("2600k", 366), ("3000k", 363), ("3700k", 355)):
+    CASES[f"i4_{planet}"] = (f"cases/bench/info46/i4_{planet}_t21", days, 0, 20, {21: 20}, FULL, True, False)
 for star in ("sun", "adleo"):
     CASES[f"i5_{star}"] = (f"cases/bench/info46/i5_{star}_t21", 365, 0, 49, {21: 20}, FULL + SHIELDS, True, False)
-for tilt, day, step in (("o00", 18000, 20), ("o23p5", 28800, 20), ("o54", 10800, 20), ("o90", 7200, 15)):
+for tilt, day, step in (("o00", 18000, 20), ("o23p5", 28800, 20), ("o54", 10800, 20), ("o60", 7200, 20), ("o90", 7200, 15)):
     CASES[f"i7_{tilt}"] = (f"{LIN}_{tilt}_t21_cont", 360, day, 20, {21: step}, FULL, True, False)
 CASES["i7_o54_other"] = (f"{LIN}_o54_t21_cont", 360, 10800, 20, {21: 20}, FULL, True, True)
 PAPER = {"i1": "Merlis & Schneider (2010)", "i2": "Kaspi & Showman (2015)", "i9": "Kaspi & Showman (2015)", "i3": "THAI, Fauchez et al. (2020)",
+         "i4": "Kopparapu et al. (2017)", "i6": "Yang et al. (2013)",
          "i5": "Shields et al. (2013)", "i7": "Linsenmeier et al. (2015)"}
 
 
@@ -97,7 +105,11 @@ def make(name, grid, win):
     if first:
         head.append(f"# Starts from a labelled copy of an old end state, day {first} (question 431 A), its first ten years are left out.")
     if name == "i3_ben1":
-        head.append("# The star is a 2600 K blackbody, the protocol's is BT-Settl (question 431 D).")
+        head.append("# The star is the protocol's BT-Settl spectrum; the judged case of 19 December has a blackbody (decided on 1 January 2027: judged anew).")
+    if name[:2] in ("i4", "i6") and name != "i6_s1200_355":
+        head.append("# KNOWN FAULT: without CO2 our longwave can hardly cool the vapour high up (question 394); every row of this case is touched by it.")
+    if name == "i6_s1200_355":
+        head.append("# Information beside the sweep without CO2: the paper's own sensitivity run with 355 ppm (T_s 237.5 K against 230.0, albedo 0.45 in both).")
     if other:
         head.append("# Twin: the smoothing time that was not chosen.")
     if win["open"]:

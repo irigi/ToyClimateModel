@@ -5,7 +5,7 @@
     $P tools/planet_round.py states           labelled copies of the old end states for item 7 (question 431 A); checks them if they exist
     $P tools/planet_round.py freeze           writes cases/bench/planets_jan/round.sha256: program, cases, spectra, start states, commit
     $P tools/planet_round.py first            before the start: four steps of every fresh case with the frozen program, the water of step 2 (question 436)
-    $P tools/planet_round.py read [ITEM ...]  the rows of section 4; items 1 2 3 5 7 9 (default all)
+    $P tools/planet_round.py read [ITEM ...]  the rows of section 4; items 1 2 3 4 5 6 7 9 (default all)
     $P tools/planet_round.py test             self-test
   used by tools/planet_round.sh:  queue | ready | piece NAME N | ended NAME
 
@@ -41,24 +41,27 @@ DOOR = pathlib.Path(os.environ.get("PLANET_DOOR", "/home/blue-whale/Projects/tcm
 RECORD = ROOT / pc.HERE / "round.sha256"
 BIN = OUT / "bin/toyclim"
 PHYS = ROOT.parent / "tcm-wt-physfix/out/bench"
-STATES = {"i7_o00": "lin15_def_o00_t21_c4", "i7_o23p5": "lin15_def_o23p5_t21_c7", "i7_o54": "lin15_def_o54_t21_c2", "i7_o54_other": "lin15_def_o54_t21_c2", "i7_o90": "lin15_def_o90_t21_c1"}
+STATES = {"i7_o00": "lin15_def_o00_t21_c4", "i7_o23p5": "lin15_def_o23p5_t21_c7", "i7_o54": "lin15_def_o54_t21_c2", "i7_o54_other": "lin15_def_o54_t21_c2", "i7_o60": "lin15_def_o60_t21_c1", "i7_o90": "lin15_def_o90_t21_c1"}
 DAY = 86400.0
-# the order of section 3; what stands last is left out first
-QUEUE = [("i1_fast_98", 2), ("i1_fast_98_other", 2), ("i7_o54", 4), ("i7_o54_other", 4), ("i7_o23p5", 4), ("i7_o90", 4), ("i9_1bar", 2), ("i9_3bar", 2),
-         ("i5_sun", 4), ("i5_adleo", 4), ("i3_hab1", 4), ("i3_ben1", 2),
-         ("i1_fast_980", 2), ("i1_slow_98", 2), ("i1_slow_980", 2), ("i7_o00", 4),
+# The order since 1 January 2027: Hab 1, item 6, item 4 first, closest to an Earth-like locked planet; then the rest in the order of section 3, with the
+# information run at 60 degrees after the locked planets. What stands last is left out first. Within item 6 the run with 355 ppm CO2 comes first: it is
+# the only one of items 4 and 6 that the known fault of the longwave below 348 ppm does not touch.
+QUEUE = [("i3_hab1", 4), ("i6_s1200_355", 4), ("i6_s1200", 4), ("i6_s1600", 4), ("i6_s2000", 4), ("i4_3000k", 4), ("i4_2600k", 4), ("i4_3700k", 4),
+         ("i1_fast_98", 2), ("i1_fast_98_other", 2), ("i7_o54", 4), ("i7_o54_other", 4), ("i7_o23p5", 4), ("i7_o90", 4), ("i9_1bar", 2), ("i9_3bar", 2),
+         ("i5_sun", 4), ("i5_adleo", 4), ("i3_ben1", 2),
+         ("i1_fast_980", 2), ("i1_slow_98", 2), ("i1_slow_980", 2), ("i7_o60", 4), ("i7_o00", 4),
          ("i2_rot1", 2), ("i2_rot2", 2), ("i2_rot4", 4), ("i2_g16", 2), ("i2_s1000", 2), ("i2_s600", 2)]
 SHORTEST = min(c[1] for c in pc.CASES.values())  # days, before a trial shortens the pieces
 TRIAL = os.environ.get("PLANET_TRIAL") == "1" and OUT != ROOT / "out/planets_jan"  # never in the real folder
 if TRIAL and "PLANET_TRIAL_DAYS" in os.environ:  # short pieces, three of each
     pc.CASES = {k: (c[0], int(os.environ["PLANET_TRIAL_DAYS"]), c[2], 3, *c[4:]) for k, c in pc.CASES.items()}
-READ = {"1": 1, "2": 10, "3": 10, "5": 10, "7": 10, "9": 10}  # pieces of a run that are read
+READ = {"1": 1, "2": 10, "3": 10, "4": 10, "5": 10, "6": 10, "7": 10, "9": 10}  # pieces of a run that are read
 # question 433. THE FIRST PIECE: this many days after the start, the same number for every case. No row may read a mean with any of them in it.
 FIRST = 350
 # In a fresh start the books take the first step's rain one and a half times (plan, section 8). Only these runs of the information round are
 # excused for it, only for the water of the first day (the first saved row), and only if `first` has shown the cause; a judged run, a restart and
 # items 3 and 5 (which may come to count) never are.
-EXEMPT = ("i1_", "i2_", "i9_")
+EXEMPT = ("i1_", "i2_", "i4_", "i6_", "i9_")
 # Items 2 and 9: fixed factor on the error of a ten-year mean, from tools/planet_error_factor.py (made-up series, seed 433, likeness 0.4 -> 95 %).
 FACTOR = 1.42
 # Question 436: largest difference [mm] between the water missing after step 2 and the exact sum that the cause gives. One number, for all cases.
@@ -121,7 +124,7 @@ def spectrum(name):
 
 def rests_on():
     """Every file the round rests on -> its checksum; a start state counts as one, all its files in order."""
-    x = {"program": sha(BIN)}
+    x = {"program": sha(BIN), "values and answers": sha(ROOT / pc.HERE / "winner.toml.txt")}
     for name, _ in QUEUE:
         x[f"case {name}_t21"] = sha(ROOT / pc.HERE / f"{name}_t21.toml")
         for f in spectrum(name):
@@ -146,8 +149,20 @@ def freeze():
     print(f"{RECORD} written: commit and push it BEFORE the first start")
 
 
+def judged():
+    """The runs the owner has declared judged (winner.toml.txt, [answers]); none while there is no answer."""
+    names = pc.winner()["answers"]["judged"].split()
+    names = [] if names in (["?"], ["none"]) else names
+    if bad := [n for n in names if not n.startswith(("i3_", "i5_")) or n not in pc.CASES]:
+        raise SystemExit(f"winner.toml.txt, judged: {', '.join(bad)} can't be judged in this round")
+    return names
+
+
 def pc_check():
     win = pc.winner()
+    if missing := [k for k in ("constants", "judged") if win["answers"][k] == "?"]:
+        raise SystemExit(f"no answer yet in winner.toml.txt: {', '.join(missing)}")
+    judged()
     if win["open"]:
         raise SystemExit("open places: the winner's values are not in cases/bench/planets_jan/winner.toml.txt")
     have = {f.name: f.read_text() for f in (ROOT / pc.HERE).glob("*.toml")}
@@ -196,8 +211,8 @@ def fits(q):
 
 
 def shown(q):
-    """Has `first` shown that only the books of step 2 are wrong, and nothing lies on the ground?"""
-    return q is not None and fits(q) and q["ground"] == 0
+    """Has `first` shown that only the books of step 2 are wrong, with no ice and nothing on the ground?"""
+    return q is not None and fits(q) and q["ground"] == 0 and q["ice"] == 0
 
 
 def frozen_sums(name):
@@ -211,7 +226,7 @@ def frozen_sums(name):
 def first():
     """Every fresh case, four steps from its start, every step saved. Reads nothing of the round's own runs; 80 minutes tell nothing of their end."""
     program, worst = sha(BIN), 0.0
-    print("The water of step 2 [mm]: missing from the books, the exact sum, their difference (at most %g), water on the ground after step 2" % ALLOWED)
+    print("The water of step 2 [mm]: missing from the books, the exact sum, their difference (at most %g), water on the ground after step 2, largest ice cover up to step 4" % ALLOWED)
     for name in fresh():
         d = OUT / "first" / name
         shutil.rmtree(d, ignore_errors=True)
@@ -237,12 +252,15 @@ def first():
         x = np.genfromtxt(d / "run/diagnostics.csv", delimiter=",", names=True)
         if list(np.rint(x["time_s"][:3] / dt)) != [0, 1, 2]:
             raise SystemExit(f"{name}: steps 0, 1 and 2 are not saved")
-        q = {"git_hash": json.loads((d / "run/meta.json").read_text())["git_hash"], "program": program, "case": sha(ROOT / pc.HERE / f"{name}_t21.toml"), **step2(x, area)}
+        ice = [float(np.load(f).max()) for f in (d / "run/fields").glob("sic_*.npy")]  # on the saved steps 0 and 4
+        if not ice and json.loads((d / "run/meta.json").read_text())["config"]["surface"]["sea_ice"]:
+            raise SystemExit(f"{name}: the case has sea ice and saves none")
+        q = {"ice": max(ice, default=0.0), "git_hash": json.loads((d / "run/meta.json").read_text())["git_hash"], "program": program, "case": sha(ROOT / pc.HERE / f"{name}_t21.toml"), **step2(x, area)}
         (d / "step2.json").write_text(json.dumps(q) + "\n")
         shutil.rmtree(d / "run")
         diff = q["missing"] - q["sum"]
         worst = max(worst, abs(diff))
-        print(f"    {name:18} {q['missing']:+9.4f} {q['sum']:+9.4f} {diff:+9.5f} {q['ground']:8.4f}  {'fits' if fits(q) else 'DOES NOT FIT: no exemption'}")
+        print(f"    {name:18} {q['missing']:+9.4f} {q['sum']:+9.4f} {diff:+9.5f} {q['ground']:8.4f} {q['ice']:5.2f}  {'fits' if fits(q) else 'DOES NOT FIT: no exemption'}")
     print(f"    worst difference {worst:.5f} mm")
 
 
@@ -343,10 +361,9 @@ class Joined:
         return float(self.missing[j] - self.missing[i])
 
     def exempt(self):
-        """Fresh, at T21, items 1, 2 or 9, no ice and nothing on the ground after step 2, and `first` has shown the cause with the same program and case."""
+        """Fresh, at T21, an information run of items 1, 2, 4, 6 or 9, no ice and nothing on the ground at the start, and `first` has shown the cause."""
         q = first_of(self.name) if self.name.startswith(EXEMPT) else None
-        return (shown(q) and q["git_hash"] == self.meta["git_hash"] and self.origin is None and abs(self.day[0]) < 1e-6 and self.meta["truncation"] == 21
-                and self.meta["config"]["surface"].get("sea_ice") is False)
+        return (shown(q) and q["git_hash"] == self.meta["git_hash"] and self.origin is None and abs(self.day[0]) < 1e-6 and self.meta["truncation"] == 21)
 
     def closures(self):
         """Largest closure errors: energy of every piece; water of every piece, where the start is excused without the first day."""
@@ -399,7 +416,7 @@ class Joined:
         c = self.meta["config"]
         e, w = self.closures()
         top = max(h["courant_max"]["value"] for h in self.health)
-        print(f"\n--- {self.name}: INFORMATION, T{self.meta['truncation']}, no verdict; {len(self.pieces)} pieces, the last {self.n} are read; step {c['dt']:g} s, smoothing {c['diffusion']['tau'] / 3600:g} h")
+        print(f"\n--- {self.name}: {'JUDGED RUN (the owner, winner.toml.txt)' if self.name in judged() else 'INFORMATION, no verdict'}, T{self.meta['truncation']}; {len(self.pieces)} pieces, the last {self.n} are read; step {c['dt']:g} s, smoothing {c['diffusion']['tau'] / 3600:g} h")
         print(f"    start: {'the state of the case' if self.origin is None else 'LABELLED COPY of day %s of %s, changed in its record: %s' % (self.origin['day'], self.origin['from'], self.origin['changed [old, new]'])}")
         sound = e <= 0.5 and w <= 1e-3
         print(f"    {'sound' if sound else 'NOT SOUND: the rows are not read'}: largest closure error of a piece {e:.3f} W/m2 (0.5), {w:.1e} mm/day (1e-3); largest spectral Courant number {top:.2f}"
@@ -417,7 +434,7 @@ class Joined:
         else:
             print("    global means of the last piece: " + ", ".join(f"{n} {v[0]:.3f}" for n, v in x.items()))
         self.tag = ""
-        if self.name.startswith("i5"):
+        if self.name.startswith(("i4", "i5", "i6")):  # settling: tools/planet_items.py
             return sound
         # sea ice: the state at the start of the ten years is the restart of the piece before them (item 1 has no ice)
         prev = self.pieces[-11] if self.n == 10 and len(self.pieces) > 10 else None
@@ -508,7 +525,8 @@ def steps(runs, names, key, sign, label, old, paper, v):
 
 def item2(runs):
     v = {}
-    print("\nItems 2 and 9: evaporation of falling rain is off; not stated in the paper.")
+    print("\nItem 2: met with an older set-up, not judged again (1 January 2027). Here as information.")
+    print("Items 2 and 9: evaporation of falling rain is off; not stated in the paper.")
     for name, r in runs.items():
         print(f"    {name}{' (' + r.tag.strip() + ')' if r.tag else ''}")
         v[name] = gray(r)
@@ -538,14 +556,27 @@ def item9(runs):
 def item3(runs):
     if "i3_ben1" in runs:
         r = runs["i3_ben1"]
-        print("    Ben 1, BLACKBODY STAR of 2600 K; the protocol's is BT-Settl (question 431 D)")
+        print("    Ben 1, the protocol's BT-Settl star; the old run has a blackbody of 2600 K: the change moves a missed row (longwave 166.2, limit 166) towards met, by about 0.5 W/m2 as estimated beforehand")
         asr, rsdt = r.per("asr"), r.per("rsdt")
         row("T_s [K]", *err_of_mean(r.per("ts")), 209.5, 223.5, "228.3", "four models", (r,))
         row("albedo", *err_of_mean(1 - asr / rsdt), 0.255, 0.315, "0.2635", "four models", (r,))
         row("outgoing longwave [W/m2]", *err_of_mean(r.per("olr")), 158, 166, "166.2", "four models", (r,))
     if "i3_hab1" in runs:
         print("    Hab 1, the paper's BT-Settl star; old run: 248.6, 267.1, 230.1 K, 0.528, 0.231", flush=True)
-        subprocess.run([sys.executable, str(HERE / "thai_hab1.py"), str(runs["i3_hab1"].view), "--info"], check=True)
+        subprocess.run([sys.executable, str(HERE / "thai_hab1.py"), str(runs["i3_hab1"].view), *([] if "i3_hab1" in judged() else ["--info"])], check=True)
+
+
+def item6(runs):
+    print("    KNOWN FAULT (question 394): without CO2 our longwave can hardly cool the vapour high up; every row of the sweep is touched by it. The run with 355 ppm is not.")
+    planet_items.N = READ["6"]
+    planet_items.item6(OUT, runs)
+
+
+def item4(runs):
+    print("    KNOWN FAULT (question 394): as in item 6, and here the winds too; an old run at 3000 K broke off on day 138 because of it.")
+    planet_items.N = READ["4"]
+    door = DOOR.read_text().splitlines() if DOOR.exists() else []
+    planet_items.item4(OUT, runs if "item 4: winds open" in [x.strip() for x in door] else (), runs)
 
 
 def item5(folders):
@@ -593,11 +624,12 @@ def item7(runs):
             lat, ts = np.array(r.meta["grid"]["lat"]), np.load(p / "climatology/mean_ts.npy").reshape(len(r.w), -1).mean(1)
             return (ts[lat.argmax()] + ts[lat.argmin()]) / 2 - ts[np.argsort(abs(lat))[:2]].mean()
 
-        old, paper = {0: ("-61.5", "-90"), 23.5: ("-25.2", ""), 54: ("+16.2", ""), 90: ("+32.1", "+21")}[eps]
+        old, paper = {0: ("-61.5", "-90"), 23.5: ("-25.2", ""), 54: ("+16.2", ""), 60: ("+21.4", "+8"), 90: ("+32.1", "+21")}[eps]
         x = err_of_mean([gap(p) for p in r.read])
         lo, hi = (None, 0) if eps < 30 else (0, None) if eps == 90 else (None, None)
-        row(f"pole less equator at {eps:g} deg [K]", *x, lo, hi, old, paper, (r,))
-        row(f"global T_s at {eps:g} deg [K]", *err_of_mean(r.per("ts")), None, None, {0: "286.4", 23.5: "293.1", 54: "293.3", 90: "291.2"}[eps], "", (r,))
+        whose = "the paper's tilt" if eps in (0, 60, 90) else "our tilt"
+        row(f"pole less equator at {eps:g} deg, {whose} [K]", *x, lo, hi, old, paper, (r,))
+        row(f"global T_s at {eps:g} deg [K]", *err_of_mean(r.per("ts")), None, None, {0: "286.4", 23.5: "293.1", 54: "293.3", 60: "292.8", 90: "291.2"}[eps], "", (r,))
         ice = r.per("sic")
         row(f"mean ice cover at {eps:g} deg", *err_of_mean(ice), None, None, "0.160" if eps == 0 else "0.000", "", (r,))
         if ice.max() > 0.01:
@@ -608,19 +640,21 @@ def item7(runs):
             print(f"      yearly range on the outermost rows: {np.ptp(mon[:, lat.argmax()]):.1f} / {np.ptp(mon[:, lat.argmin()]):.1f} K | old 18.7 / 19.2 | paper about 15 (recorded)")
         if not name.endswith("_other"):
             d[eps] = x
-    if len(d) == 4:
-        e = sorted(d)
+    for e in ([0, 23.5, 54, 90], [0, 23.5, 54, 60, 90]):
+        if not set(e) <= set(d):
+            continue
+        print(f"    change of sign from the tilts {', '.join(f'{x:g}' for x in e)}{': information, 60 deg came in on 1 January 2027' if 60 in e else ''}")
         c = [obliquity_item7.crossing(e, [d[k][0] + s * d[k][1] for k in e]) for s in (0, 1, -1)]
         if all(len(x) == 1 for x in c):
             m, a, b = (x[0] for x in c)
             row("tilt where the sign changes [deg]", m, max(abs(a - m), abs(b - m)), 48, 60, "42.1", "54", [r for n, r in runs.items() if not n.endswith("_other")])
         else:
             print(f"    tilt where the sign changes: none or several ({c[0]})")
-    print("    60 deg was not run: its sign row is not read. The paper itself ran 0, 60 and 90 deg.")
+    print("    The paper ran 0, 60 and 90 deg; 23.5 and 54 are ours. 60 deg is information: its row is printed without a limit.")
 
 
 def read(items):
-    print("THE PLANET ROUND, T21: INFORMATION, NO VERDICT (docs/plans/planet-tests-january.md). Rows: inside, outside or undecided beyond the 95 % error;\n"
+    print("THE PLANET ROUND, T21: INFORMATION, NO VERDICT, except the runs marked JUDGED (docs/plans/planet-tests-january.md). Rows: inside, outside or undecided beyond the 95 % error;\n"
           "\"undecided\" is not met and stands with the not met in any count of the gate.")
     print(RECORD.read_text() if RECORD.exists() else "NO round.sha256: not the frozen round, a trial")
     skip = (OUT / "skip").read_text().split() if (OUT / "skip").exists() else []
@@ -645,7 +679,7 @@ def read(items):
             elif r.head():
                 runs[name] = r
         if runs:
-            {"1": item1, "2": item2, "3": item3, "5": item5, "7": item7, "9": item9}[item](runs)
+            {"1": item1, "2": item2, "3": item3, "4": item4, "5": item5, "6": item6, "7": item7, "9": item9}[item](runs)
 
 
 def self_test():
@@ -655,18 +689,30 @@ def self_test():
     assert err_of_one([1.0, 2.0, 1.0, 2.0]) > err_of_mean([1.0, 2.0, 1.0, 2.0])[1]
     assert abs(err_fixed([1.0, 2.0, 1.5, 3.0])[1] / err_of_mean([1.0, 2.0, 1.5, 3.0])[1] - FACTOR) < 1e-12 and FACTOR >= 1
     global first_of
-    real, good = first_of, {"git_hash": "a", "missing": 7.004, "sum": 7.0, "ground": 0.0}
+    win, kept = pc.winner, pc.winner()
+    for text, want in (("?", []), ("none", []), ("i3_hab1 i5_sun", ["i3_hab1", "i5_sun"])):
+        pc.winner = lambda text=text: {**kept, "answers": {"judged": text}}
+        assert judged() == want
+    pc.winner = lambda: {**kept, "answers": {"judged": "i6_s1200"}}
+    try:
+        judged()
+    except SystemExit:
+        pass
+    else:
+        raise AssertionError("an information run was taken as judged")
+    pc.winner = win
+    real, good = first_of, {"git_hash": "a", "missing": 7.004, "sum": 7.0, "ground": 0.0, "ice": 0.0}
     first_of = lambda name: good  # noqa: E731
     j = Joined.__new__(Joined)
-    j.name, j.origin, j.meta, j.day = "i9_3bar", None, {"git_hash": "a", "truncation": 21, "config": {"surface": {"sea_ice": False}}}, np.array([0.0, 1.0])
+    j.name, j.origin, j.meta, j.day = "i9_3bar", None, {"git_hash": "a", "truncation": 21}, np.array([0.0, 1.0])
     assert j.exempt() and FIRST <= SHORTEST
     for k, v in (("name", "i5_sun"), ("name", "i3_hab1"), ("name", "i7_o00"), ("origin", {"day": 1}), ("day", np.array([18001.0])),
-                 ("meta", {**j.meta, "truncation": 42}), ("meta", {**j.meta, "git_hash": "b"}), ("meta", {**j.meta, "config": {"surface": {"sea_ice": True}}})):
+                 ("meta", {**j.meta, "truncation": 42}), ("meta", {**j.meta, "git_hash": "b"})):
         old = getattr(j, k)
         setattr(j, k, v)
         assert not j.exempt(), (k, v)
         setattr(j, k, old)
-    for bad in (None, {**good, "sum": 6.99}, {**good, "ground": 0.1}, {**good, "missing": math.nan}):
+    for bad in (None, {**good, "sum": 6.99}, {**good, "ground": 0.1}, {**good, "ice": 0.01}, {**good, "missing": math.nan}):
         first_of = lambda name, bad=bad: bad  # noqa: E731
         assert not j.exempt(), bad
     first_of = real

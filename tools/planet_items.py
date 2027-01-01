@@ -197,7 +197,7 @@ def line(label, x, limit=None, unit="", paper=""):
 def head(r, n):
     g = r.grid
     print(f"\n{r.path.name}: {len(r.years)} years of {r.block:.0f} days, last {n} read. INFORMATION, today's model, not the gate. "
-          "Too short for the settling rule.")
+          + ("Too short for the settling rule." if n < 10 else ""))
     line("global T_s [K]", r.per_year(lambda y: g.mean(r.map(y, "ts")), n))
     gap, grow, snow, cap, leak = r.balance(n)
     rest = gap + grow + snow + cap
@@ -206,6 +206,9 @@ def head(r, n):
     if abs(rest) > 0.3:
         print(f"  still {'warming' if rest > 0 else 'cooling'}: about {abs(rest):.1f} to {abs(rest) / 0.7:.1f} K to go "
               "at 1 to 0.7 W/m2 per K [estimate]")
+    if n >= 10:
+        slope = summary(r.per_year(lambda y: g.mean(r.map(y, "ts")), n))[2] * G_EARTH_YEAR / r.block
+        print(f"  settled by the decided rule (trend below 0.02 K/yr, balance within 0.3): {'yes' if abs(slope) < 0.02 and abs(rest) <= 0.3 else 'NO: NOT SETTLED stands in front of every row'} ({slope:+.4f} K/yr)")
     wall = [float((y / "finished").read_text().split("=")[1]) for y in r.years]
     print(f"  ten more years would take about {10 * np.median(wall) / 3600:.1f} h (this run's usual speed)")
 
@@ -265,9 +268,11 @@ def item4_steps(speed):
             print(f"  {lo} to {hi}: not read, a run is missing or held")
 
 
-def item4(out, released=()):
+def item4(out, released=(), only=None):
     speed = {}
     for name, (regime, m1, m2, m3, p2, p3) in ITEM4.items():
+        if only is not None and name not in only:
+            continue
         r = load(out / name, N + 1)
         if r is None:
             continue
@@ -320,21 +325,24 @@ def item4(out, released=()):
 # the same quantity in the four published models of THAI Hab 1, a like planet (tools/thai_hab1_winds.py): lowest, highest
 THAI_MARK2 = (35.1, 43.8)
 
-ITEM6 = {1200: (0.45, 230, 47), 1600: (0.49, 246, 48), 2000: (0.51, 266, 58)}
+ITEM6 = {1200: (0.45, 230, 47), 1600: (0.49, 246, 48), 2000: (0.51, 266, 58), "1200_355": (0.45, 237.5, None)}  # the last: 355 ppm CO2
 
 
-def item6(out):
+def item6(out, only=None):
     got = {}
     for s, (alb, ts, lw) in ITEM6.items():
+        if only is not None and f"i6_s{s}" not in only:
+            continue
         r = load(out / f"i6_s{s}", N + 1)
         if r is None:
             continue
         head(r, N)
         g = r.grid
-        print(f"  paper: albedo {alb}, T_s {ts} K (Table 1); day-side cloud warming about {lw} W/m2 (Yang & Abbot 2014, Fig. 5d)")
+        print(f"  paper: albedo {alb}, T_s {ts} K (Table 1); "
+              + (f"day-side cloud warming about {lw} W/m2 (Yang & Abbot 2014, Fig. 5d)" if lw else "355 ppm CO2, its sensitivity run; information, not part of the sweep"))
         a = r.per_year(lambda y: 1 - g.mean(r.map(y, "asr")) / g.mean(r.map(y, "rsdt")), N)
         c = r.per_year(lambda y: g.mean(r.map(y, "clt"), "day"), N)
-        got[s] = (line("row A: albedo, reflected / incoming", a), line("row B: day-side cloud cover", c))
+        got[s] = (line("row A: albedo, reflected / incoming", a), line("row B: day-side cloud cover", c), line("global T_s [K], again for the steps", r.per_year(lambda y: g.mean(r.map(y, "ts")), N)))
         line("albedo, mean of each lit point's own", r.per_year(lambda y: g.paper_albedo(r.map(y, "asr"), r.map(y, "rsdt")), N))
         line("day-side cloud warming [W/m2]", r.per_year(lambda y: g.mean(r.map(y, "olr_cs") - r.map(y, "olr"), "day"), N))
         line("ice cover, day side", r.per_year(lambda y: g.mean(r.map(y, "sic"), "day"), N))
@@ -346,6 +354,10 @@ def item6(out):
                 flip = "; DRIFT COULD CHANGE IT" if changes else ""
                 print(f"  {row:22} {lo} to {hi}: {d:+.4f} +/- {e:.4f}, {'larger' if abs(d) > e else 'NOT larger'} than its error{flip}"
                       + (f"; paper {ITEM6[hi][0] - ITEM6[lo][0]:+.2f}" if i == 0 else ""))
+    if 1200 in got and "1200_355" in got:
+        for i, (row, paper) in enumerate((("albedo", "0.00"), ("day-side cover", "not given"), ("global T_s [K]", "+7.5"))):
+            d, e, changes = step(got[1200][i], got["1200_355"][i])
+            print(f"  355 ppm CO2 less none, {row}: {d:+.4f} +/- {e:.4f}; paper {paper}{'; DRIFT COULD CHANGE IT' if changes else ''}")
 
 
 def freeze_state(r):

@@ -1,0 +1,89 @@
+# Planet tests of January 2027, i4_3700k: Kopparapu et al. (2017), T21 L26, 20 pieces of 355 d from day 0.
+# WRITTEN BY tools/planet_cases.py, do not edit. Rules, rows and limits: docs/plans/planet-tests-january.md.
+# From cases/bench/info46/i4_3700k_t21.toml, where the paper's constants and what we do otherwise are named. Changed: grid, step, length, output;
+#   boundary_layer.ocean_scalar_roughness, condensation.reevaporation; [diffusion]; [clouds].
+# KNOWN FAULT: without CO2 our longwave can hardly cool the vapour high up (question 394); every row of this case is touched by it.
+# OPEN PLACES (smoothing time, cloud constants): today's values stand in until the winner is there. Not to be run.
+schema = 2
+description = "Planet tests of January 2027, i4_3700k: Kopparapu et al. (2017), T21 L26, 20 pieces of 355 d from day 0"
+model = "primitive"
+truncation = 21
+levels = "L26"
+length = "7100day"
+output_every = "355day"
+diagnostics_every = "1day"
+output_fields = ["ts", "sic", "sit"]
+initial_condition = { case = "jw06", perturbed = true }
+dt = "1200s"
+
+[star]
+t_eff = 3700.0
+spectrum = "reference/spectra/btsettl_3700.txt"
+luminosity = 0.0429
+mass = 0.52
+
+[orbit]
+semi_major_axis = 0.197305
+eccentricity = 0.0
+obliquity = 0.0
+spin = "synchronous"
+substellar_lon = 180.0
+months = ["all"]
+year = "44.33day"
+instellation = 1498.7
+
+[planet]
+preset = "earth"
+name = "info46-3700k"
+
+[atmosphere]
+surface_pressure = 100000.0
+composition = { N2 = 1.0 }
+
+[moisture]
+condensable = "water"
+initial = "tj16"
+
+[radiation]
+scheme = "semigray"
+
+[clouds]
+scheme = "diagnostic"
+rh_crit_surface = 0.9473738955755964
+rh_crit_upper = 0.8761819654197203
+water_ratio = 0.04057426202681413
+water_max = 0.00011013853443072603
+conv_coef = 0.18579130170456581
+conv_max = 0.5243114218124721
+lts_intercept = -0.5976315328184689
+
+[boundary_layer]
+scheme = "kprofile"
+ocean_scalar_roughness = "smooth"  # repair 1
+
+[convection]
+scheme = "sbm"
+
+[surface]
+geography = "aquaplanet"
+
+[surface.ocean]
+model = "slab"
+mixed_layer_depth = 50.0
+initial = "tj16"
+
+[surface.sea_ice]
+enabled = true
+
+[climatology]
+start = "0day"
+every = "6h"
+maps = ["ts", "tas", "precip", "evap", "pw", "olr", "asr", "olr_cs", "asr_cs", "rsdt", "clt", "clwvi", "sic", "uas", "vas", "sfc_net", "t850", "v850", "v250", "u10", "u30", "u50", "u100", "u150", "u200", "u250", "u300", "u400", "u500", "u600", "u700", "u850", "u925", "u1000"]
+
+[condensation]
+reevaporation = true  # repair 2
+
+[diffusion]
+order = 4
+tau = "2.4h"
+conserve_energy = true  # repair 3

@@ -1,0 +1,80 @@
+# INFORMATION, today's model, NOT THE GATE (question 376): no verdict word may be read from this run.
+# What its numbers would and would not mean, written before the start: docs/plans/planet-item-rules.md, "Information runs of
+# items 4, 5 and 6". Queue and binary (aa0e175): tools/info46_queue.sh. Reading: tools/planet_items.py.
+# Item 6. Yang, Cowan & Abbot (2013, arXiv:1307.0515), p. 2 and Table 1 (p. 7): 2 Earth radii, 1.4 g, 60 d locked, 1 bar N2 and
+# water, no CO2, 50 m ocean, blackbody star of 3400 K. Sunlight 1600 W m-2; the period stays 60 d, as in the paper.
+# The same as cases/bench/thai/hab1_info_t21.toml: T21 L26, every scheme at its default, sea ice on, start humidity.
+# Different from the Hab 1 case:
+#   - blackbody star of 3400 K, its luminosity set for this sunlight; orbit of 60 d
+#   - 2 Earth radii, 13.73 m s-2; no CO2 (outside the longwave fit)
+#   - the start: a warm Earth-like ocean and air at rest in balance (tj16, jw06) instead of 300 K everywhere
+#   - ocean 50 m deep, not 1 m; ocean albedo, roughness and the albedo of ice and snow are the model's own (Hab 1: 0.06, 0.01 m, 0.25)
+#   - one "year" per piece, means of every piece from its first day
+schema = 2
+description = "P7 item 6: Yang et al. (2013) tidally locked aquaplanet, 3400 K star, 1600 W m-2, T21 L26; information, not the gate"
+model = "primitive"
+truncation = 21
+levels = "L26"
+length = "360day"
+output_every = "360day"
+diagnostics_every = "1day"
+output_fields = ["ts", "sic", "sit"]
+initial_condition = { case = "jw06", perturbed = true }
+
+[star]
+t_eff = 3400.0
+luminosity = 0.023000
+mass = 0.10143
+
+[orbit]
+semi_major_axis = 0.139865
+eccentricity = 0.0
+obliquity = 0.0
+spin = "synchronous"
+substellar_lon = 180.0
+months = ["all"]
+year = "60day"
+instellation = 1600.0
+
+[planet]
+preset = "earth"
+name = "info46-yang"
+radius = 12742000.0
+gravity = 13.73
+
+[atmosphere]
+surface_pressure = 100000.0
+composition = { N2 = 1.0 }
+
+[moisture]
+condensable = "water"
+initial = "tj16"
+
+[radiation]
+scheme = "semigray"
+
+[clouds]
+scheme = "diagnostic"
+
+[boundary_layer]
+scheme = "kprofile"
+
+[convection]
+scheme = "sbm"
+
+[surface]
+geography = "aquaplanet"
+
+[surface.ocean]
+model = "slab"
+mixed_layer_depth = 50.0
+initial = "tj16"
+
+[surface.sea_ice]
+enabled = true
+
+# every piece of the queue is one "year" with its own means
+[climatology]
+start = "0day"
+every = "6h"
+maps = ["ts", "tas", "precip", "evap", "pw", "olr", "asr", "olr_cs", "asr_cs", "rsdt", "clt", "clwvi", "sic", "uas", "vas", "sfc_net", "t850", "v850", "u850", "u250", "v250"]
