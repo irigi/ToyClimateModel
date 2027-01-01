@@ -2068,6 +2068,8 @@ x706 is out by N1, x596 is within chance. *To be known:* x787 was in the round t
 - *No excused day for judged runs:* Ben 1 has no water, Hab 1 misses 0.005 mm and item 5 0.0005 mm, of 0.36 allowed (measured).
 - *With the owner:* today's constants (458), and whether Hab 1, Ben 1 and both runs of item 5 are judged in this round.
 
+**1 January 2027, 19:03, 460: trial held, step 1 accepted, merge of #212 ordered** (head edbe21f, green, contents checked; merge commit, branch stays). The first locked world with land, mountains and sea held for 30 and 200 days at T21 by limits written beforehand, and for 30 days with today's constants. It had not settled: after 200 days it still lost 29 W/m2 at the top. The page "Locked world" also opens an imported world (tried by the coordinator). Step 2, turning the world, is ordered.
+
 ## 2026-12-30 (coast-specks) — P10 G2: coast specks and frayed teeth: count, cause, form and limits written; nothing built (branch `coast-specks`, on `world-tiles`)
 
 **In plain words:** we now have a count for small islands, ponds and frayed teeth along coasts, the same for Earth and for our worlds. Our coasts have 1.4 to 3.3 times too many. The cause is the fine bumpiness added everywhere: near sea level it is about three times stronger than on Earth, so it pushes land under water and sea floor above it. The plan is to use Earth's own measured strength there.
