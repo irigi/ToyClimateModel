@@ -23,5 +23,5 @@ for q,f,cm,lab,lv in((ax[0],ts,"RdYlBu_r","ground temperature [K]",np.arange(210
     c=q.contourf(lon,lat,f,lv,cmap=cm,extend="both" if q is ax[0] else "max",norm=matplotlib.colors.BoundaryNorm(lv,256,extend="both") if q is ax[0] else matplotlib.colors.BoundaryNorm(lv,256,extend="max"));fig.colorbar(c,ax=q,label=lab)
     q.contour(hl,hy,h,[0],colors="k",linewidths=.8);q.contour(hl,hy,h,[2000],colors="sienna",linewidths=.6)
     q.contour(lon,lat,cz,[0],colors="goldenrod",linestyles="--");q.plot(215,0,"*",ms=16,mfc="gold",mec="k");q.set_ylabel("latitude");q.set_xlim(0,355);q.set_ylim(-85,85)
-s=2;Q=ax[0].quiver(lon[::s],lat[::s],u[::s,::s],v[::s,::s],scale=250,width=.0018);ax[0].quiverkey(Q,.95,1.02,10,"10 m/s")
+s=2;Q=ax[0].quiver(lon[::s],lat[::s],u[::s,::s],v[::s,::s],scale=250,width=.0018);ax[0].quiverkey(Q,.95,1.02,10,"10 m/s",labelpos="W")
 ax[0].set_title(f"Locked test world, days {a:.0f} to {b:.0f} ({n} snapshots). * star overhead. Information.");fig.savefig(out,dpi=90)
