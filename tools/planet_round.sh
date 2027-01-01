@@ -74,7 +74,9 @@ run_one() {  # NAME THREADS DAYS FIRST PIECES
         [ -z "$stopped" ] || { say "piece $y: ended by a signal; \`start\` makes it again"; exit 13; }
         [ -z "$cut" ] || { say "piece $y: cut ($cut: 10 disk, 14 the 24 h); \`start\` makes it again"; exit "$cut"; }
         if [ $rc -lt 128 ] && grep -qE 'step [0-9]+ \(t = ' "$d.log"; then
-          note "piece $y, code $rc: $(grep -m1 -oE 'step [0-9]+ \(t = .*' "$d.log")" "$r/failed"
+          what='step [0-9]+ \(t = .*'
+          case $name in i4_*) what='step [0-9]+ \(t = [^)]*\)' ;; esac  # the rest of the line tells of the winds, which are held
+          note "piece $y, code $rc: $(grep -m1 -oE "$what" "$d.log")" "$r/failed"
           case $name in i3_* | i5_*) say "has ended"; exit 0 ;; *) say "piece $y: THE MODEL STOPPED ITSELF, code $rc, a result: $(cat "$r/failed")" ;; esac
           exit 1
         fi

@@ -179,6 +179,9 @@ def extent(x, start, way, step):
     return end * step, strongest
 
 
+TAG = ""  # "NOT SETTLED " in front of every row of a run that is not, set by head
+
+
 def line(label, x, limit=None, unit="", paper=""):
     """One number with error, drift and its limit; returns mean, error and drift. x: one value a year."""
     m, h, s, hs = summary(x)
@@ -190,12 +193,14 @@ def line(label, x, limit=None, unit="", paper=""):
         flag = f"  limit {limit:g}: {over(m)}, {'clear of' if abs(m - limit) > h else 'WITHIN'} its error"
         if over(m) != over(m + 10 * s):
             flag += "; DRIFT COULD CHANGE IT"
-    print(f"  {label:58} {m:9.3f} +/- {h:.3f} {unit}, drift {s:+.4f} +/- {hs:.4f} a year{flag}{'; paper ' + paper if paper else ''}")
+    print(f"  {TAG + label:58} {m:9.3f} +/- {h:.3f} {unit}, drift {s:+.4f} +/- {hs:.4f} a year{flag}{'; paper ' + paper if paper else ''}")
     return m, h, s
 
 
 def head(r, n):
-    g = r.grid
+    """Prints the state of the run; returns the words for its rows, also left in TAG."""
+    global TAG
+    g, TAG = r.grid, ""
     print(f"\n{r.path.name}: {len(r.years)} years of {r.block:.0f} days, last {n} read. INFORMATION, today's model, not the gate. "
           + ("Too short for the settling rule." if n < 10 else ""))
     line("global T_s [K]", r.per_year(lambda y: g.mean(r.map(y, "ts")), n))
@@ -208,9 +213,11 @@ def head(r, n):
               "at 1 to 0.7 W/m2 per K [estimate]")
     if n >= 10:
         slope = summary(r.per_year(lambda y: g.mean(r.map(y, "ts")), n))[2] * G_EARTH_YEAR / r.block
-        print(f"  settled by the decided rule (trend below 0.02 K/yr, balance within 0.3): {'yes' if abs(slope) < 0.02 and abs(rest) <= 0.3 else 'NO: NOT SETTLED stands in front of every row'} ({slope:+.4f} K/yr)")
+        TAG = "" if abs(slope) < 0.02 and abs(rest) <= 0.3 else "NOT SETTLED "
+        print(f"  settled by the decided rule (trend below 0.02 K/yr, balance within 0.3): {'NO' if TAG else 'yes'} ({slope:+.4f} K/yr)")
     wall = [float((y / "finished").read_text().split("=")[1]) for y in r.years]
     print(f"  ten more years would take about {10 * np.median(wall) / 3600:.1f} h (this run's usual speed)")
+    return TAG
 
 
 def load(path, n):
@@ -256,27 +263,27 @@ def step(low, high):
     return d, e, now != later
 
 
-def item4_steps(speed):
+def item4_steps(speed, tags):
     """Row 3 of the rule: the speed grows from the slow over the intermediate to the fast planet."""
     print("\nrow 3, speed grows from slow to fast (the rule asks: both steps up, each larger than its error)")
     for lo, hi in (("i4_3700k", "i4_3000k"), ("i4_3000k", "i4_2600k")):
         if lo in speed and hi in speed:
             d, e, flip = step(speed[lo], speed[hi])
-            print(f"  {lo} to {hi}: {d:+.3f} +/- {e:.3f} m/s, {'larger' if abs(d) > e else 'NOT larger'} than its error"
+            print(f"  {max(tags[lo], tags[hi])}{lo} to {hi}: {d:+.3f} +/- {e:.3f} m/s, {'larger' if abs(d) > e else 'NOT larger'} than its error"
                   + ("; DRIFT COULD CHANGE IT" if flip else ""))
         else:
             print(f"  {lo} to {hi}: not read, a run is missing or held")
 
 
 def item4(out, released=(), only=None):
-    speed = {}
+    speed, tags = {}, {}
     for name, (regime, m1, m2, m3, p2, p3) in ITEM4.items():
         if only is not None and name not in only:
             continue
         r = load(out / name, N + 1)
         if r is None:
             continue
-        head(r, N)
+        tags[name] = head(r, N)
         if held(name, released):
             print("  WINDS NOT READ: held until released (question 388)")
             continue
@@ -319,7 +326,7 @@ def item4(out, released=(), only=None):
         line("strongest zonal-mean wind at 100 hPa and below [m/s]", x, paper="colour scale ends at 40")
         line("mark 3: 45-75 deg less 0-20 deg, sigma 0.3-0.4 [m/s]", old[:, 1], paper=p3)
         line("wind over the equator, sigma 0.1-0.25 [m/s]", old[:, 2])
-    item4_steps(speed)
+    item4_steps(speed, tags)
 
 
 # the same quantity in the four published models of THAI Hab 1, a like planet (tools/thai_hab1_winds.py): lowest, highest
@@ -329,14 +336,14 @@ ITEM6 = {1200: (0.45, 230, 47), 1600: (0.49, 246, 48), 2000: (0.51, 266, 58), "1
 
 
 def item6(out, only=None):
-    got = {}
+    got, tags = {}, {}
     for s, (alb, ts, lw) in ITEM6.items():
         if only is not None and f"i6_s{s}" not in only:
             continue
         r = load(out / f"i6_s{s}", N + 1)
         if r is None:
             continue
-        head(r, N)
+        tags[s] = head(r, N)
         g = r.grid
         print(f"  paper: albedo {alb}, T_s {ts} K (Table 1); "
               + (f"day-side cloud warming about {lw} W/m2 (Yang & Abbot 2014, Fig. 5d)" if lw else "355 ppm CO2, its sensitivity run; information, not part of the sweep"))
@@ -352,12 +359,12 @@ def item6(out, only=None):
             for i, row in enumerate(("row A, albedo", "row B, day-side cover")):
                 d, e, changes = step(got[lo][i], got[hi][i])
                 flip = "; DRIFT COULD CHANGE IT" if changes else ""
-                print(f"  {row:22} {lo} to {hi}: {d:+.4f} +/- {e:.4f}, {'larger' if abs(d) > e else 'NOT larger'} than its error{flip}"
+                print(f"  {max(tags[lo], tags[hi])}{row:22} {lo} to {hi}: {d:+.4f} +/- {e:.4f}, {'larger' if abs(d) > e else 'NOT larger'} than its error{flip}"
                       + (f"; paper {ITEM6[hi][0] - ITEM6[lo][0]:+.2f}" if i == 0 else ""))
     if 1200 in got and "1200_355" in got:
         for i, (row, paper) in enumerate((("albedo", "0.00"), ("day-side cover", "not given"), ("global T_s [K]", "+7.5"))):
             d, e, changes = step(got[1200][i], got["1200_355"][i])
-            print(f"  355 ppm CO2 less none, {row}: {d:+.4f} +/- {e:.4f}; paper {paper}{'; DRIFT COULD CHANGE IT' if changes else ''}")
+            print(f"  {max(tags[1200], tags['1200_355'])}355 ppm CO2 less none, {row}: {d:+.4f} +/- {e:.4f}; paper {paper}{'; DRIFT COULD CHANGE IT' if changes else ''}")
 
 
 def freeze_state(r):

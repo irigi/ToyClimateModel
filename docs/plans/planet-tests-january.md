@@ -188,7 +188,7 @@ x787 was not confirmed in years 4 to 6. **Prepared with today's constants, 2.4 h
 - *Item 4:* wind over the equator above 0 (3000 and 2600 K), speed at most 59 m/s (3000 K), speed grows from the slow to the fast planet. **The winds stay unread** until the coordinator's file has the line `item 4: winds open`.
 - **Known fault, printed in front of both:** without CO₂ our longwave can hardly cool the vapour high up (question 394). It touches every row of item 4 and of the sweep of item 6. An old run of item 4 at 3000 K broke off on day 138 because of it, and that can happen again: a break-off is a result. The day-side cover was at its ceiling (0.94) in an old run, so that row will probably be undecided [g].
 - **They may not be settled:** the old run of item 6 at 1200 W/m² still cooled by 0.6 K in its sixth year, with ice growing [m, made with the fault]. Then "not settled" stands in front, as for every run; none is prolonged.
-- **Water of the first day:** they miss 0.42 to 0.84 mm after step 2 [m], so without the excuse of 436 they would be "not sound" (limit 1e-3 mm/day over the first piece: 0.36 mm). They have sea ice switched on, but none at the start. The tool excuses them only if `first` finds no ice and nothing on the ground in the first four steps.
+- **Water of the first day:** they miss 0.42 to 0.84 mm after step 2 [m], so without the excuse of 436 they would be "not sound" (limit 1e-3 mm/day over the first piece: 0.36 mm). **The words of 436 do not cover them:** there is no ice at the start, but the sea at the poles starts just below freezing, and after one step a cell there is covered to 0.29 with ice [m: 1200 W/m² and 3000 K]. The water on the ground after step 2 was zero [m, 31 December], so none of the extra rain lies on the ice. *Proposed:* excuse the first day of these information runs all the same, if `first` finds the exact sum and nothing on the ground. The tool does so only if `winner.toml.txt` says `first_day_46 = "yes"`; otherwise their rows can't be read, and the runs should not be made.
 
 **Ben 1: BT-Settl, the case is judged anew if the owner says so.** THAI protocol, Table 1 (Fauchez et al. 2020, p. 709): "2600 K BT-Settl with Fe/H = 0"; no gravity of the star is named. Ours: BT-Settl CIFIST2011, 2600 K, [M/H] 0, log g 5.0 (5.5 gives the same shares within 0.007), the file Hab 1 already uses, sha256 b5b770b4…1278. It is not in git; the recipe is `tools/star_spectra.py trappist1`. The correction moves a missed row (longwave 166.2, limit 166) towards met, by about 0.5 W/m² as estimated beforehand (section 6, D).
 
@@ -201,15 +201,17 @@ x787 was not confirmed in years 4 to 6. **Prepared with today's constants, 2.4 h
 | ice | density 920, conducts 2.03 W/m/K; at least 0.1 m thick | 917, 2.034; no least thickness, and full cover only from 0.5 m on | thin ice covers only part of a cell, so less ice shows; matters at 0° only, no ice at the other tilts |
 | ice, thickest | Table 1 says 9 m, Table 2 and the text 3 m | 3 m | the paper contradicts itself; 3 m holds for the runs in question |
 | levels | 10 | 26 | not sized |
+| ozone | its radiation has ozone (2.1); amount not printed | none | our stratosphere takes up less sunlight; ground not sized |
 | physics | PlaSim: Kuo convection, its own clouds and radiation | our own, tuned on Earth | the likely source of the differences in the rows [g] |
 | start | not copied: given for the sweep of sunlight only | warm sea, here from an old end state | small once settled [g] |
 
 **Item 2's name:** "met with an older set-up, not judged again". Its runs here are information. **Item 1** gets 5 m and the mixing ratio before its judged pair in January, not in this round.
 
-**The owner's answers: one line each in `winner.toml.txt`, `[answers]`.** `freeze` and the queue refuse while the first two are "?". Nothing counts as judged until the coordinator says so.
+**The owner's answers: one line each in `winner.toml.txt`, `[answers]`.** `freeze` and the queue refuse while `constants`, `judged` or `first_day_46` has no answer, and if `constants` is not "yes". What they say is part of the frozen record: **it can't be changed afterwards,** and the reading tool refuses if it was (only `first_day` may still be filled in). Nothing counts as judged until the coordinator says so.
 
 | line | question | default | effect on hours |
 |---|---|---|---|
 | `constants` | Does the round run with today's constants and 2.4 h? | yes | none |
 | `judged` | Are Hab 1, Ben 1 and both of item 5 judged, everything else information? | "none" until answered | none; it must be there before the freeze |
+| `first_day_46` | *The coordinator's:* is the first day of items 4 and 6 excused although a little ice forms at the poles? | yes, as proposed above | "no" saves 205 thread-hours: items 4 and 6 (and the 355 ppm run) fall away |
 | `first_day` | Is the first day of a judged fresh start over open water left out of the water closure? | no | none. **No run of this round waits for it:** Ben 1 has no water, Hab 1 misses 0.005 mm and item 5 0.0005 mm [m], far below the 0.36 mm at which the limit would bite |

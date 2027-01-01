@@ -13,6 +13,9 @@ judged = "?"                   # "none", or the runs that are judged: "i3_hab1 i
 first_day = "?"                # the first day of a JUDGED fresh start over open water is left out of the water closure: "yes" or "no".
                                # No run of this round waits for it: Ben 1 is dry, Hab 1 misses 0.005 mm, item 5 0.0005 mm (measured); the tool excuses no judged run
 
+first_day_46 = "?"             # the coordinator's: "yes" = in items 4 and 6, information, the first day is excused although a little ice forms at the poles
+                               # in step 1 (cover 0.29); "no" = it isn't, their rows can't be read: put them in `skip`
+
 [repairs]                      # what the tuned Earth keeps; a planet's case gets a repair only if it stands in the plan's table and is true here
 smooth_sea = true              # 1
 drying_rain = true             # 2

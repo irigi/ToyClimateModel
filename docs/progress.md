@@ -2238,3 +2238,14 @@ No model case was run beyond load tests of one step. `states`, `freeze` and `fir
 
 **In plain words.** The planet tests have got the constants of the best Earth so far and are ready to start in a few minutes once that Earth is confirmed. The program computes exactly the same weather as the one used for the tuning.
 
+## 2027-01-01 (planet-tests-january, 5) — The planet round prepared with today's constants, items 4 and 6 in front; nothing started (branch `planet-tests-january`)
+
+x787 was not confirmed, so this replaces entry 4's preparation (kept as commit 1c274a2). Plan: `docs/plans/planet-tests-january.md`, section 9. No `states`, `freeze`, `first` or start.
+- **Constants:** in all 16 cases with clouds the seven constants equal the record of the tuning's start run (0e78bc8) to the last digit; 2.4 h (the two twins 12 h) and the energy repair in all 42 [measured]. Program unchanged: sha256 73f657c9…d521138b, no change under `crates/` since. All 42 cases run one step, code 0 [measured].
+- **Order:** Hab 1, item 6, item 4, the rest. New: items 4 (3 runs) and 6 (3), item 6 with 355 ppm CO₂, item 7 at 60°. Ben 1 has the protocol's BT-Settl star.
+- **Hours** [estimated], without the two 980 Pa runs: 568 thread-hours; 49, 73, 143 h on 12, 8, 4 threads, a quarter more with reserve. First three runs done after 7.6, 14.6, 22.2 h.
+- **Found:** items 4 and 6 form ice at the poles in step 1 (cover 0.29), so the words of 436 don't excuse their first day; without an excuse they are "not sound". A line for the coordinator's answer is in `winner.toml.txt`. No run that may be judged needs the excuse.
+- **Item 7 against its paper:** 50 m of water in both; our water holds 7 % less heat; no ozone in ours. Table in the plan, nothing changed.
+- **`/code-review` medium** of the tools: nine findings, all mended, among them: an owner's "no" would not have stopped the freeze; `first` would have stopped at Ben 1; runs could have been named judged after the freeze; item 4's largest wind could be worked out from the Courant number. The mends were not reviewed again; self-tests and a trial on an old run of item 6 pass.
+
+**In plain words.** The planet tests now carry the same constants as the model of today and begin with the planets most like a locked Earth. Two of these tests have a known flaw, air without CO₂ cools too little high up, so one of them is run with CO₂ as well. Everything waits for a few one-line answers.

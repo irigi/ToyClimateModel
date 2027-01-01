@@ -122,9 +122,16 @@ def spectrum(name):
     return []
 
 
+def answers_sum():
+    """Checksum of what winner.toml.txt says; its comments and the line first_day, which no run waits for, may change."""
+    win = pc.winner()
+    win["answers"] = {k: v for k, v in win["answers"].items() if k != "first_day"}
+    return hashlib.sha256(json.dumps(win, sort_keys=True).encode()).hexdigest()
+
+
 def rests_on():
     """Every file the round rests on -> its checksum; a start state counts as one, all its files in order."""
-    x = {"program": sha(BIN), "values and answers": sha(ROOT / pc.HERE / "winner.toml.txt")}
+    x = {"program": sha(BIN), "values and answers": answers_sum()}
     for name, _ in QUEUE:
         x[f"case {name}_t21"] = sha(ROOT / pc.HERE / f"{name}_t21.toml")
         for f in spectrum(name):
@@ -160,8 +167,12 @@ def judged():
 
 def pc_check():
     win = pc.winner()
-    if missing := [k for k in ("constants", "judged") if win["answers"][k] == "?"]:
+    if missing := [k for k in ("constants", "judged", "first_day_46") if win["answers"][k].strip() in ("", "?")]:
         raise SystemExit(f"no answer yet in winner.toml.txt: {', '.join(missing)}")
+    if win["answers"]["constants"].split(",")[0] != "yes":
+        raise SystemExit("winner.toml.txt: the owner has not said yes to these constants")
+    if win["answers"]["first_day_46"] not in ("yes", "no"):
+        raise SystemExit("winner.toml.txt, first_day_46: yes or no")
     judged()
     if win["open"]:
         raise SystemExit("open places: the winner's values are not in cases/bench/planets_jan/winner.toml.txt")
@@ -181,7 +192,7 @@ def ready():
     if bad:
         raise SystemExit(f"a checksum differs: {', '.join(sorted(bad))}")
     skip = (OUT / "skip").read_text().split() if (OUT / "skip").exists() else []
-    if bad := [n for n in fresh() if n.startswith(EXEMPT) and n not in skip and not shown(first_of(n))]:
+    if bad := [n for n in fresh() if n.startswith(EXEMPT) and n not in skip and not shown(first_of(n), ice_allowed(n))]:
         raise SystemExit(f"the water of step 2 is not checked, or does not fit (planet_round.py first): {', '.join(bad)}. Its rows could not be read: ask, or name it in {OUT / 'skip'}")
 
 
@@ -206,13 +217,18 @@ def step2(d, area):
     return {"missing": float(x[2] - x[0]), "sum": float(p[0] - p[1] + e[1] - e[0]), "ground": float(np.max(d["surface_water"][:3])) / area}
 
 
+def ice_allowed(name):
+    """Items 4 and 6 freeze a little at the poles in step 1, which the words of 436 don't cover: only if winner.toml.txt says so."""
+    return name.startswith(("i4_", "i6_")) and pc.winner()["answers"]["first_day_46"] == "yes"
+
+
 def fits(q):
     return abs(q["missing"] - q["sum"]) <= ALLOWED
 
 
-def shown(q):
-    """Has `first` shown that only the books of step 2 are wrong, with no ice and nothing on the ground?"""
-    return q is not None and fits(q) and q["ground"] == 0 and q["ice"] == 0
+def shown(q, ice_allowed=False):
+    """Has `first` shown that only the books of step 2 are wrong, with no ice (unless allowed) and nothing on the ground?"""
+    return q is not None and fits(q) and q["ground"] == 0 and (q["ice"] == 0 or ice_allowed)
 
 
 def frozen_sums(name):
@@ -253,7 +269,8 @@ def first():
         if list(np.rint(x["time_s"][:3] / dt)) != [0, 1, 2]:
             raise SystemExit(f"{name}: steps 0, 1 and 2 are not saved")
         ice = [float(np.load(f).max()) for f in (d / "run/fields").glob("sic_*.npy")]  # on the saved steps 0 and 4
-        if not ice and json.loads((d / "run/meta.json").read_text())["config"]["surface"]["sea_ice"]:
+        sea = json.loads((d / "run/meta.json").read_text())["config"]["surface"]
+        if not ice and sea["sea_ice"] and not sea.get("all_land"):
             raise SystemExit(f"{name}: the case has sea ice and saves none")
         q = {"ice": max(ice, default=0.0), "git_hash": json.loads((d / "run/meta.json").read_text())["git_hash"], "program": program, "case": sha(ROOT / pc.HERE / f"{name}_t21.toml"), **step2(x, area)}
         (d / "step2.json").write_text(json.dumps(q) + "\n")
@@ -314,6 +331,10 @@ def is_open(item):
     return DOOR.exists() and f"item {item}: open" in [x.strip() for x in DOOR.read_text().splitlines()]
 
 
+def winds_open():
+    return DOOR.exists() and "item 4: winds open" in [x.strip() for x in DOOR.read_text().splitlines()]
+
+
 class Joined:
     """The finished pieces of a run; `view` is one folder with the last n of them, as the single-run tools want it."""
 
@@ -363,7 +384,7 @@ class Joined:
     def exempt(self):
         """Fresh, at T21, an information run of items 1, 2, 4, 6 or 9, no ice and nothing on the ground at the start, and `first` has shown the cause."""
         q = first_of(self.name) if self.name.startswith(EXEMPT) else None
-        return (shown(q) and q["git_hash"] == self.meta["git_hash"] and self.origin is None and abs(self.day[0]) < 1e-6 and self.meta["truncation"] == 21)
+        return bool(shown(q, ice_allowed(self.name)) and q["git_hash"] == self.meta["git_hash"] and self.origin is None and abs(self.day[0]) < 1e-6 and self.meta["truncation"] == 21)
 
     def closures(self):
         """Largest closure errors: energy of every piece; water of every piece, where the start is excused without the first day."""
@@ -419,7 +440,7 @@ class Joined:
         print(f"\n--- {self.name}: {'JUDGED RUN (the owner, winner.toml.txt)' if self.name in judged() else 'INFORMATION, no verdict'}, T{self.meta['truncation']}; {len(self.pieces)} pieces, the last {self.n} are read; step {c['dt']:g} s, smoothing {c['diffusion']['tau'] / 3600:g} h")
         print(f"    start: {'the state of the case' if self.origin is None else 'LABELLED COPY of day %s of %s, changed in its record: %s' % (self.origin['day'], self.origin['from'], self.origin['changed [old, new]'])}")
         sound = e <= 0.5 and w <= 1e-3
-        print(f"    {'sound' if sound else 'NOT SOUND: the rows are not read'}: largest closure error of a piece {e:.3f} W/m2 (0.5), {w:.1e} mm/day (1e-3); largest spectral Courant number {top:.2f}"
+        print(f"    {'sound' if sound else 'NOT SOUND: the rows are not read'}: largest closure error of a piece {e:.3f} W/m2 (0.5), {w:.1e} mm/day (1e-3); largest spectral Courant number {'not printed, it would give the strongest wind away' if self.name.startswith('i4_') and not winds_open() else f'{top:.2f}'}"
               + (" ABOVE 0.8: a judged run needs a shorter step" if top > 0.8 else ""))
         print(f"    MISSING WATER of the first piece (days 0 to {FIRST}): {self.missed(0, FIRST):+.3f} mm, of it on day 1 {self.missed(0, 1):+.3f}; "
               + ("day 1 is excused in this information round only (questions 433, 436), read by no row" if self.exempt() else "not excused: the water closure is asked of every piece"))
@@ -563,7 +584,11 @@ def item3(runs):
         row("outgoing longwave [W/m2]", *err_of_mean(r.per("olr")), 158, 166, "166.2", "four models", (r,))
     if "i3_hab1" in runs:
         print("    Hab 1, the paper's BT-Settl star; old run: 248.6, 267.1, 230.1 K, 0.528, 0.231", flush=True)
-        subprocess.run([sys.executable, str(HERE / "thai_hab1.py"), str(runs["i3_hab1"].view), *([] if "i3_hab1" in judged() else ["--info"])], check=True)
+        counts = "i3_hab1" in judged()
+        if counts and max(h["courant_max"]["value"] for h in runs["i3_hab1"].health) > 0.8:
+            counts = False
+            print("    Hab 1: NO VERDICT: the Courant number passed 0.8, a judged run takes 15 min (rule 7)", flush=True)
+        subprocess.run([sys.executable, str(HERE / "thai_hab1.py"), str(runs["i3_hab1"].view), *([] if counts else ["--info"])], check=True)
 
 
 def item6(runs):
@@ -575,8 +600,7 @@ def item6(runs):
 def item4(runs):
     print("    KNOWN FAULT (question 394): as in item 6, and here the winds too; an old run at 3000 K broke off on day 138 because of it.")
     planet_items.N = READ["4"]
-    door = DOOR.read_text().splitlines() if DOOR.exists() else []
-    planet_items.item4(OUT, runs if "item 4: winds open" in [x.strip() for x in door] else (), runs)
+    planet_items.item4(OUT, runs if winds_open() else (), runs)
 
 
 def item5(folders):
@@ -614,7 +638,7 @@ def ice_edge(sic, lat):
 
 
 def item7(runs):
-    d = {}
+    d, used = {}, {}
     for name, r in runs.items():
         if name.endswith("_other"):
             print(f"    {name}: the twin with the other smoothing")
@@ -639,7 +663,7 @@ def item7(runs):
             lat, _, _, mon, _ = obliquity_item7.load(r.view)
             print(f"      yearly range on the outermost rows: {np.ptp(mon[:, lat.argmax()]):.1f} / {np.ptp(mon[:, lat.argmin()]):.1f} K | old 18.7 / 19.2 | paper about 15 (recorded)")
         if not name.endswith("_other"):
-            d[eps] = x
+            d[eps], used[eps] = x, r
     for e in ([0, 23.5, 54, 90], [0, 23.5, 54, 60, 90]):
         if not set(e) <= set(d):
             continue
@@ -647,13 +671,15 @@ def item7(runs):
         c = [obliquity_item7.crossing(e, [d[k][0] + s * d[k][1] for k in e]) for s in (0, 1, -1)]
         if all(len(x) == 1 for x in c):
             m, a, b = (x[0] for x in c)
-            row("tilt where the sign changes [deg]", m, max(abs(a - m), abs(b - m)), 48, 60, "42.1", "54", [r for n, r in runs.items() if not n.endswith("_other")])
+            row("tilt where the sign changes [deg]", m, max(abs(a - m), abs(b - m)), 48, 60, "42.1", "54", [used[k] for k in e])
         else:
             print(f"    tilt where the sign changes: none or several ({c[0]})")
     print("    The paper ran 0, 60 and 90 deg; 23.5 and 54 are ours. 60 deg is information: its row is printed without a limit.")
 
 
 def read(items):
+    if RECORD.exists() and answers_sum() not in RECORD.read_text():
+        raise SystemExit("winner.toml.txt says something else than at the freeze (values, or which runs are judged): nothing is read")
     print("THE PLANET ROUND, T21: INFORMATION, NO VERDICT, except the runs marked JUDGED (docs/plans/planet-tests-january.md). Rows: inside, outside or undecided beyond the 95 % error;\n"
           "\"undecided\" is not met and stands with the not met in any count of the gate.")
     print(RECORD.read_text() if RECORD.exists() else "NO round.sha256: not the frozen round, a trial")
@@ -715,7 +741,11 @@ def self_test():
     for bad in (None, {**good, "sum": 6.99}, {**good, "ground": 0.1}, {**good, "ice": 0.01}, {**good, "missing": math.nan}):
         first_of = lambda name, bad=bad: bad  # noqa: E731
         assert not j.exempt(), bad
-    first_of = real
+    first_of = lambda name: {**good, "ice": 0.3}  # noqa: E731
+    for name, said, want in (("i6_s1200", "yes", True), ("i6_s1200", "no", False), ("i6_s1200", "?", False), ("i9_3bar", "yes", False)):
+        j.name, pc.winner = name, lambda said=said: {**kept, "answers": {"first_day_46": said}}
+        assert j.exempt() is want, (name, said)
+    pc.winner, first_of = win, real
     d = np.array([(0, 0, 0, 0, 0), (1, -13.0 * 2.5e6, 0, 13.0, 0), (2, -12.0 * 2.5e6, 0, 19.0, 0)], dtype=[(n, float) for n in ("time_s", "latent_energy", "surface_water", "cum_precip", "cum_evap")])
     assert step2(d, 1.0) == {"missing": -12.0, "sum": 7.0, "ground": 0.0}
     j.day, j.missing = np.array([0.0, 1, 350, 730]), np.array([0.0, 7, 7, 7.38])
