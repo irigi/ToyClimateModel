@@ -2347,3 +2347,18 @@ Anything else stops the work.
 - The saved-state comparison, `scripts/check` on the merged head and the new reference wait for the decision.
 
 **In plain words.** The water is now counted rightly, and after weeks nobody can tell the two programs apart. But on land the repair makes the ground's temperature swing harder in the first hours, because it corrects the heat as well as the rain. That should be decided before the repair goes in.
+
+## 2027-01-01 (first-step-rain, 3) — The mend as first accepted harmed the land; a narrower one is tried: the land's water alone (question 434)
+
+**The record, plainly:** the mend as first built and accepted (2883a89) gave the land 2 F2 - F1 of the heat as well. That made the land's surface after step 2 7.8 K wrong instead of 3.0 K (test world). It is replaced by a narrower one: on land only rain, snow and evaporation are corrected, the heat stays as in a start without the mend. Coordinator's order of 1 January; the advisor says the owner's yes covers it on three conditions, which are among the limits below.
+
+**Limits, written before the first run of the narrower mend** ("before" = program 47ebeb3 without any mend, "first mend" = db7e715). Known beforehand: all numbers of "before" and of "first mend".
+
+1. *Land, first 24 h, test world, every step:* root mean square error of surface temperature and 2 m air over cells that are all land, against the run with 60 s steps, at most that of "before" plus **0.005 K**; named apart: step 2, 80 min, 6 h. On such cells the surface temperature is that of the top soil layer. *Why 0.005 K:* twins of "before" with the start pressure 1 or 2 Pa off change this error by at most 0.0001 K, with 100 Pa off by at most 0.0043 K; the smallest error is 0.25 K, the harm of the first mend after 6 h about 0.15 K. Soil and surface temperature right after step 2 equal "before" bit for bit, on all-land cells.
+2. *Water* closes as with the first mend: after step 2 at most 0.01 mm missing from the air, at most 1e-9 mm from the ground in every step, no store below zero, over sea, land and snow.
+3. *Heat:* the ground's books close within 1 J/m² in every step. The air's books miss the land's F2 - F1. Global mean after step 2: no larger than what "before" misses there, and, spread over the first day, at most **0.5 W/m²**, the closure limit of SPEC.md section 9.8 (table, "Energy and water closure"). Both for the test world and today's Earth at T42.
+4. *Snow:* no temperature is touched. Snow added or taken back changes the ground's latent heat by 3.34e5 J/m² per mm, and the same amount is booked. Snow to be taken back that has melted since is taken as water; its melting stays as it happened.
+5. Dry case: every file as before. Runs from a saved state (T21 one day, T42 six hours): every file as before but the commit in `meta.json`.
+6. Cases without land (`gray_aquaplanet`, `tidally_locked_gray`): every file as with the first mend.
+
+*Two footings:* the evaporation's correction on land now moves water without its heat: 2.5e6 J/m² per mm, 2.8e6 from snow less the 3.34e5 booked. Rain carries no heat in this model. How many mm that is, is measured.
