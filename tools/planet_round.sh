@@ -2,10 +2,15 @@
 # The queue of the planet round of January 2027 at T21 (docs/plans/planet-tests-january.md). INFORMATION, no verdict. NOT before the winner of the
 # Earth tuning is fixed and the coordinator has given the word.
 #   bash tools/planet_round.sh start     (nohup ... &)  all runs in the order of the plan, together at most 12 threads; `start` again goes on
-#                                        PLANET_THREADS=4 (6, 8, 10) in front: fewer, beside another run; `start` again after `stop` with another number
+#                                        PLANET_THREADS=6 (2 to 12) in front: fewer, beside other runs; without it the number given last
+#   bash tools/planet_round.sh threads N  while it works: N threads from now on. More is used at once by new runs and by a run at its next piece; fewer
+#                                        as soon as the pieces at work are done. The results do not depend on the number (measured with 1 to 4).
+#   bash tools/planet_round.sh prepare   after the word and with winner.toml.txt filled in: write, commit, states, freeze, commit, push, first
 #   bash tools/planet_round.sh stop      ends all; an unfinished piece is lost, finished ones stay
 #   bash tools/planet_round.sh status    pieces and computing time, no result of any run
 # Before the first start: OUT/bin/toyclim, winner.toml.txt filled, tools/planet_cases.py write, tools/planet_round.py states and freeze, commit, push.
+# The last group (items 4, 6 at 1600 and 2000) waits for the line "last group: go" in the coordinator's file DOOR; the queue ends before it, and
+# `start` goes on with it once the line is there.
 # A run is a folder OUT/NAME with one folder yNN a piece. A cut piece is kept under another name and made again. A run in which the MODEL stopped
 # itself gets the file `failed` and is not tried again: that is a result; the other runs go on. Names in OUT/skip (one a line) are passed over.
 # Computing time is counted awake only; a run that has computed 24 h stops until OUT/NAME/owner_said_go_on exists.
@@ -17,9 +22,10 @@ export PLANET_OUT=${PLANET_OUT:-$ROOT/out/planets_jan}
 O=$PLANET_OUT SELF=tools/planet_round.sh BIN=$PLANET_OUT/bin/toyclim
 PY="env OMP_NUM_THREADS=1 /home/blue-whale/Projects/ToyClimateModel/.venv/bin/python"
 # only for the trial with a stand-in for the model (PLANET_TRIAL=1: no check of the frozen files, and never into the real folder)
-FREE=12 LOW=10 DAY=${PLANET_DAY:-86400} NAP=${PLANET_NAP:-5} ALL=${PLANET_THREADS:-12}
+DOOR=${PLANET_DOOR:-/home/blue-whale/Projects/tcm-mail/planet-round-open.txt}
+FREE=12 LOW=10 DAY=${PLANET_DAY:-86400} NAP=${PLANET_NAP:-5} ALL=${PLANET_THREADS:-$(cat "${PLANET_OUT}/threads" 2>/dev/null || echo 12)}
 [ -z "$PLANET_TRIAL" ] || [ "$O" != "$ROOT/out/planets_jan" ] || { echo "a trial needs its own PLANET_OUT"; exit 7; }
-[ -n "$PLANET_TRIAL" ] || { DAY=86400 NAP=5; case $ALL in 4|6|8|10|12) ;; *) echo "PLANET_THREADS: 4, 6, 8, 10 or 12"; exit 7 ;; esac; }
+[ -n "$PLANET_TRIAL" ] || { DAY=86400 NAP=5; case $ALL in [2-9]|1[0-2]) ;; *) echo "PLANET_THREADS: 2 to 12"; exit 7 ;; esac; }
 say() { echo "$(date '+%F %T') ${name:-queue} $*" | tee -a "$O/done.txt"; }
 free() { df --output=avail -BG "$O" | tail -1 | tr -dc 0-9; }
 note() { printf "%s\n" "$1" >"$2.new" && sync "$2.new" && mv "$2.new" "$2"; }  # whole or not at all
@@ -28,7 +34,7 @@ computed() { local f s=0; for f in "$1"/y??.seconds "$1"/y??.cut_*.seconds; do [
 closed() { case $name in i3_* | i5_*) true ;; *) false ;; esac; }  # items 3 and 5: how a run ended is not said (question 431 C)
 
 run_one() {  # NAME THREADS DAYS FIRST PIECES
-  name=$1; local threads=$2 days=$3 first=$4 pieces=$5 r=$O/$1
+  name=$1; local threads=$2 what days=$3 first=$4 pieces=$5 r=$O/$1
   mkdir -p "$r"; exec 9>"$r/lock"
   flock -n 9 || { say "is at work already"; exit 8; }
   [ ! -e "$r/failed" ] || { closed && { say "has ended"; exit 0; }; say "has failed before, not tried again"; exit 1; }
@@ -51,6 +57,8 @@ run_one() {  # NAME THREADS DAYS FIRST PIECES
       [ ! -e "$d" ] || mv "$d" "$old" || exit 7
       [ ! -e "$d.seconds" ] || mv "$d.seconds" "$old.seconds" || exit 7
       [ ! -e "$d.log" ] || mv "$d.log" "$old.log" || exit 7
+      [ ! -s "$r/width" ] || threads=$(cat "$r/width")  # what the queue gives this run now
+      note "$threads" "$r/at_work"
       (
         trap - TERM INT HUP
         # the model shares the lock: if this script alone is killed, a new one cannot start beside the orphan
@@ -105,30 +113,48 @@ start_all() {
   ! pgrep -f -- "--out $O/i" >/dev/null || { echo "a model of an earlier start is still at work"; exit 8; }
   mapfile -t jobs < <($PY tools/planet_round.py queue)
   [ ${#jobs[@]} -gt 0 ] || { echo "no queue"; exit 7; }
-  declare -A width=()
+  declare -A width=() full=() of=()  # by process: threads given, threads wanted, name of the run
+  note "$ALL" "$O/threads"
   stopped=
   trap 'stopped=1; kill "${!width[@]}" 2>/dev/null' TERM INT HUP
   note $$ "$O/pid"
   say "started, process $$, $(free) GB free"
   bad=0
   while :; do
-    used=0
+    ALL=$(cat "$O/threads"); used=0
     for k in "${!width[@]}"; do
       if kill -0 "$k" 2>/dev/null; then
-        used=$((used + ${width[$k]}))
+        w=$(cat "$O/${of[$k]}/at_work" 2>/dev/null || echo 0)  # a piece at work keeps its number to its end
+        [ "$w" -ge "${width[$k]}" ] || w=${width[$k]}
+        used=$((used + w))
       else
         wait "$k" || bad=$?
-        unset "width[$k]"
+        unset "width[$k]" "full[$k]" "of[$k]"
       fi
     done
-    left=()
-    for job in "${jobs[@]}"; do  # the first that fits, in the order of the plan
-      read -r n t _ <<<"$job"
+    for k in $(printf '%s\n' "${!width[@]}" | sort -n); do  # the oldest run first: more, if there is room; fewer, if there are too many
+      w=${width[$k]} new=${width[$k]}
+      [ "$used" -ge "$ALL" ] || { new=$((w + ALL - used)); [ "$new" -le "${full[$k]}" ] || new=${full[$k]}; }
+      [ "$new" = "$w" ] || { used=$((used + new - w)); width[$k]=$new; note "$new" "$O/${of[$k]}/width"; }
+    done
+    sum=0; for k in "${!width[@]}"; do sum=$((sum + ${width[$k]})); done
+    for k in $(printf '%s\n' "${!width[@]}" | sort -rn); do  # the youngest gives back first, at its next piece; never below 2
+      [ "$sum" -gt "$ALL" ] || break
+      w=${width[$k]} new=$((${width[$k]} - sum + ALL)); [ "$new" -ge 2 ] || new=2
+      [ "$new" -lt "$w" ] || continue
+      sum=$((sum - w + new)); width[$k]=$new; note "$new" "$O/${of[$k]}/width"
+    done
+    left=() held=
+    for job in "${jobs[@]}"; do  # in the order of the plan, with what is left if that is at least 2
+      read -r n t days first pieces group <<<"$job"
       grep -qx "$n" "$O/skip" 2>/dev/null && { say "$n is passed over (skip)"; continue; }
-      if [ -z "$stopped" ] && [ $((used + t)) -le "$ALL" ]; then
-        bash $SELF run $job 8>&- &
-        width[$!]=$t
-        used=$((used + t))
+      if [ "$group" = last ] && ! grep -qxE '[[:space:]]*last group: go[[:space:]]*' "$DOOR" 2>/dev/null; then held=1; left+=("$job"); continue; fi
+      free_now=$((ALL - used)); [ "$free_now" -le "$t" ] || free_now=$t
+      if [ -z "$stopped" ] && [ "$free_now" -ge 2 ]; then
+        mkdir -p "$O/$n"; rm -f "$O/$n/at_work"; note "$free_now" "$O/$n/width"
+        bash $SELF run "$n" "$free_now" "$days" "$first" "$pieces" 8>&- &
+        width[$!]=$free_now full[$!]=$t of[$!]=$n
+        used=$((used + free_now))
       else
         left+=("$job")
       fi
@@ -140,21 +166,47 @@ start_all() {
     wait $!
   done
   rm -f "$O/pid"
+  [ -z "$held" ] || say "the last group waits for the word"
   say "ended, code $bad"
   exit $bad
 }
 
+prepare() {  # stops at the first thing that fails; nothing is started
+  set -e -o pipefail
+  local t0=$SECONDS
+  [ -z "$(git status --porcelain | grep -v ' cases/bench/planets_jan/winner.toml.txt$')" ] || { echo "something else is not committed"; exit 7; }
+  $PY tools/planet_cases.py write
+  $PY tools/planet_cases.py check
+  CARGO_BUILD_JOBS=2 nice -n 10 cargo test -q --release -p toyclim-godot cases_of_the_repository >/dev/null
+  git add cases/bench/planets_jan
+  git commit -qm "Planet round: the answers filled in, cases written
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>"
+  $PY tools/planet_round.py states
+  $PY tools/planet_round.py freeze
+  git add cases/bench/planets_jan/round.sha256
+  git commit -qm "Planet round frozen: program, cases, spectra, start states
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>"
+  timeout 60 git push -q
+  $PY tools/planet_round.py first
+  $PY tools/planet_round.py ready && echo "ready to start, $((SECONDS - t0)) s"
+}
+
 case "$1" in
+threads)
+  case $2 in [2-9]|1[0-2]) note "$2" "$O/threads"; echo "$2 threads" ;; *) echo "threads: 2 to 12"; exit 7 ;; esac ;;
+prepare) prepare ;;
 run) [ $# = 6 ] || exit 7; shift; run_one "$@" ;;
 start) start_all ;;
 stop)
   p=$(cat "$O/pid" 2>/dev/null)
   if [ -n "$p" ] && ! flock -n "$O/lock" true && tr '\0' ' ' <"/proc/$p/cmdline" 2>/dev/null | grep -q "planet_round.sh start"; then kill "$p" && echo "stopping $p; wait for \"ended\" in $O/done.txt"; else echo "not at work"; fi ;;
 status)
-  $PY tools/planet_round.py queue | while read -r n _ _ _ pieces; do
+  $PY tools/planet_round.py queue | while read -r n _ _ _ pieces _; do
     [ -d "$O/$n" ] && echo "$n: $(find "$O/$n" -maxdepth 2 -name finished | wc -l) pieces of at most $pieces, $(computed "$O/$n") s$([ -e "$O/$n/failed" ] && ! name=$n closed && echo ', failed')"
   done
   tail -3 "$O/done.txt" 2>/dev/null
   echo "$(free) GB free" ;;
-*) sed -n 2,16p "$0"; exit 7 ;;
+*) sed -n 2,25p "$0"; exit 7 ;;
 esac

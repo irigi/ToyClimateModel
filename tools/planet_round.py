@@ -5,7 +5,7 @@
     $P tools/planet_round.py states           labelled copies of the old end states for item 7 (question 431 A); checks them if they exist
     $P tools/planet_round.py freeze           writes cases/bench/planets_jan/round.sha256: program, cases, spectra, start states, commit
     $P tools/planet_round.py first            before the start: four steps of every fresh case with the frozen program, the water of step 2 (question 436)
-    $P tools/planet_round.py read [ITEM ...]  the rows of section 4; items 1 2 3 4 5 6 7 9 (default all)
+    $P tools/planet_round.py read [ITEM ...]  the rows of section 4; items 2 3 4 5 6 7 9 (default all)
     $P tools/planet_round.py test             self-test
   used by tools/planet_round.sh:  queue | ready | piece NAME N | ended NAME
 
@@ -43,25 +43,24 @@ BIN = OUT / "bin/toyclim"
 PHYS = ROOT.parent / "tcm-wt-physfix/out/bench"
 STATES = {"i7_o00": "lin15_def_o00_t21_c4", "i7_o23p5": "lin15_def_o23p5_t21_c7", "i7_o54": "lin15_def_o54_t21_c2", "i7_o54_other": "lin15_def_o54_t21_c2", "i7_o60": "lin15_def_o60_t21_c1", "i7_o90": "lin15_def_o90_t21_c1"}
 DAY = 86400.0
-# The order since 1 January 2027: Hab 1, item 6, item 4 first, closest to an Earth-like locked planet; then the rest in the order of section 3, with the
-# information run at 60 degrees after the locked planets. What stands last is left out first. Within item 6 the run with 355 ppm CO2 comes first: it is
-# the only one of items 4 and 6 that the known fault of the longwave below 348 ppm does not touch.
-QUEUE = [("i3_hab1", 4), ("i6_s1200_355", 4), ("i6_s1200", 4), ("i6_s1600", 4), ("i6_s2000", 4), ("i4_3000k", 4), ("i4_2600k", 4), ("i4_3700k", 4),
-         ("i1_fast_98", 2), ("i1_fast_98_other", 2), ("i7_o54", 4), ("i7_o54_other", 4), ("i7_o23p5", 4), ("i7_o90", 4), ("i9_1bar", 2), ("i9_3bar", 2),
-         ("i5_sun", 4), ("i5_adleo", 4), ("i3_ben1", 2),
-         ("i1_fast_980", 2), ("i1_slow_98", 2), ("i1_slow_980", 2), ("i7_o60", 4), ("i7_o00", 4),
+# The order decided on 1 January 2027 (plan, section 9). Item 1 is not in the round: it comes back with 5 m and the mixing ratio as its judged pair.
+QUEUE = [("i3_hab1", 4), ("i6_s1200_355", 4), ("i6_s1200", 4), ("i3_ben1", 2), ("i5_sun", 4), ("i5_adleo", 4), ("i7_o60", 4),
+         ("i7_o54", 4), ("i7_o54_other", 4), ("i7_o23p5", 4), ("i7_o90", 4), ("i9_1bar", 2), ("i9_3bar", 2), ("i7_o00", 4),
          ("i2_rot1", 2), ("i2_rot2", 2), ("i2_rot4", 4), ("i2_g16", 2), ("i2_s1000", 2), ("i2_s600", 2)]
+# Only after the coordinator's own word, the line "last group: go" in the file DOOR: the queue ends before them.
+LAST = [("i6_s1600", 4), ("i6_s2000", 4), ("i4_3000k", 4), ("i4_2600k", 4), ("i4_3700k", 4)]
+QUEUE += LAST
 SHORTEST = min(c[1] for c in pc.CASES.values())  # days, before a trial shortens the pieces
 TRIAL = os.environ.get("PLANET_TRIAL") == "1" and OUT != ROOT / "out/planets_jan"  # never in the real folder
 if TRIAL and "PLANET_TRIAL_DAYS" in os.environ:  # short pieces, three of each
     pc.CASES = {k: (c[0], int(os.environ["PLANET_TRIAL_DAYS"]), c[2], 3, *c[4:]) for k, c in pc.CASES.items()}
-READ = {"1": 1, "2": 10, "3": 10, "4": 10, "5": 10, "6": 10, "7": 10, "9": 10}  # pieces of a run that are read
+READ = {"2": 10, "3": 10, "4": 10, "5": 10, "6": 10, "7": 10, "9": 10}  # pieces of a run that are read
 # question 433. THE FIRST PIECE: this many days after the start, the same number for every case. No row may read a mean with any of them in it.
 FIRST = 350
 # In a fresh start the books take the first step's rain one and a half times (plan, section 8). Only these runs of the information round are
 # excused for it, only for the water of the first day (the first saved row), and only if `first` has shown the cause; a judged run, a restart and
 # items 3 and 5 (which may come to count) never are.
-EXEMPT = ("i1_", "i2_", "i4_", "i6_", "i9_")
+EXEMPT = ("i2_", "i4_", "i6_", "i9_")
 # Items 2 and 9: fixed factor on the error of a ten-year mean, from tools/planet_error_factor.py (made-up series, seed 433, likeness 0.4 -> 95 %).
 FACTOR = 1.42
 # Question 436: largest difference [mm] between the water missing after step 2 and the exact sum that the cause gives. One number, for all cases.
@@ -171,7 +170,7 @@ def pc_check():
         raise SystemExit(f"no answer yet in winner.toml.txt: {', '.join(missing)}")
     if win["answers"]["constants"].split(",")[0] != "yes":
         raise SystemExit("winner.toml.txt: the owner has not said yes to these constants")
-    if win["answers"]["first_day_46"] not in ("yes", "no"):
+    if win["answers"]["first_day_46"].split(",")[0] not in ("yes", "no"):
         raise SystemExit("winner.toml.txt, first_day_46: yes or no")
     judged()
     if win["open"]:
@@ -219,7 +218,7 @@ def step2(d, area):
 
 def ice_allowed(name):
     """Items 4 and 6 freeze a little at the poles in step 1, which the words of 436 don't cover: only if winner.toml.txt says so."""
-    return name.startswith(("i4_", "i6_")) and pc.winner()["answers"]["first_day_46"] == "yes"
+    return name.startswith(("i4_", "i6_")) and pc.winner()["answers"]["first_day_46"].startswith("yes")
 
 
 def fits(q):
@@ -294,7 +293,7 @@ def first_of(name):
 def queue():
     for name, threads in QUEUE:
         _, days, first, pieces, *_ = pc.CASES[name]
-        print(name, threads, days, first, pieces)
+        print(name, threads, days, first, pieces, "last" if (name, threads) in LAST else "-")
 
 
 def piece(name, n):
@@ -382,7 +381,7 @@ class Joined:
         return float(self.missing[j] - self.missing[i])
 
     def exempt(self):
-        """Fresh, at T21, an information run of items 1, 2, 4, 6 or 9, no ice and nothing on the ground at the start, and `first` has shown the cause."""
+        """Fresh, at T21, an information run of items 2, 4, 6 or 9, no ice and nothing on the ground at the start, and `first` has shown the cause."""
         q = first_of(self.name) if self.name.startswith(EXEMPT) else None
         return bool(shown(q, ice_allowed(self.name)) and q["git_hash"] == self.meta["git_hash"] and self.origin is None and abs(self.day[0]) < 1e-6 and self.meta["truncation"] == 21)
 
@@ -591,16 +590,21 @@ def item3(runs):
         subprocess.run([sys.executable, str(HERE / "thai_hab1.py"), str(runs["i3_hab1"].view), *([] if counts else ["--info"])], check=True)
 
 
+def marks(runs):
+    """Words in front of every row of items 4 and 6: the longwave's fault without CO2 (question 394), the excused first day (question 434)."""
+    return {n: ("" if r.meta["config"]["system"]["composition"].get("CO2") else "LONGWAVE FAULT ") + ("DAY 1 EXCUSED " if r.exempt() else "") for n, r in runs.items()}
+
+
 def item6(runs):
     print("    KNOWN FAULT (question 394): without CO2 our longwave can hardly cool the vapour high up; every row of the sweep is touched by it. The run with 355 ppm is not.")
     planet_items.N = READ["6"]
-    planet_items.item6(OUT, runs)
+    planet_items.item6(OUT, runs, marks(runs))
 
 
 def item4(runs):
     print("    KNOWN FAULT (question 394): as in item 6, and here the winds too; an old run at 3000 K broke off on day 138 because of it.")
     planet_items.N = READ["4"]
-    planet_items.item4(OUT, runs if winds_open() else (), runs)
+    planet_items.item4(OUT, runs if winds_open() else (), runs, marks(runs))
 
 
 def item5(folders):
@@ -705,11 +709,11 @@ def read(items):
             elif r.head():
                 runs[name] = r
         if runs:
-            {"1": item1, "2": item2, "3": item3, "4": item4, "5": item5, "6": item6, "7": item7, "9": item9}[item](runs)
+            {"2": item2, "3": item3, "4": item4, "5": item5, "6": item6, "7": item7, "9": item9}[item](runs)
 
 
 def self_test():
-    assert sorted(n for n, _ in QUEUE) == sorted(pc.CASES)
+    assert sorted(n for n, _ in QUEUE) == sorted(n for n in pc.CASES if not n.startswith("i1_")) and QUEUE[-len(LAST):] == LAST
     assert place(-1.0, 0.5, -math.inf, 0) == "inside" and place(-1.0, 1.5, -math.inf, 0) == "undecided" and place(1.0, 0.5, -math.inf, 0) == "outside"
     assert seconds("2.4h") == 8640.0 and seconds("1200s") == 1200.0
     assert err_of_one([1.0, 2.0, 1.0, 2.0]) > err_of_mean([1.0, 2.0, 1.0, 2.0])[1]
@@ -742,7 +746,7 @@ def self_test():
         first_of = lambda name, bad=bad: bad  # noqa: E731
         assert not j.exempt(), bad
     first_of = lambda name: {**good, "ice": 0.3}  # noqa: E731
-    for name, said, want in (("i6_s1200", "yes", True), ("i6_s1200", "no", False), ("i6_s1200", "?", False), ("i9_3bar", "yes", False)):
+    for name, said, want in (("i6_s1200", "yes, 2027-01-01", True), ("i6_s1200", "no", False), ("i6_s1200", "?", False), ("i9_3bar", "yes", False)):
         j.name, pc.winner = name, lambda said=said: {**kept, "answers": {"first_day_46": said}}
         assert j.exempt() is want, (name, said)
     pc.winner, first_of = win, real

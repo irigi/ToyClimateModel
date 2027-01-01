@@ -2249,3 +2249,13 @@ x787 was not confirmed, so this replaces entry 4's preparation (kept as commit 1
 - **`/code-review` medium** of the tools: nine findings, all mended, among them: an owner's "no" would not have stopped the freeze; `first` would have stopped at Ben 1; runs could have been named judged after the freeze; item 4's largest wind could be worked out from the Courant number. The mends were not reviewed again; self-tests and a trial on an old run of item 6 pass.
 
 **In plain words.** The planet tests now carry the same constants as the model of today and begin with the planets most like a locked Earth. Two of these tests have a known flaw, air without CO₂ cools too little high up, so one of them is run with CO₂ as well. Everything waits for a few one-line answers.
+
+## 2027-01-01 (planet-tests-january, 6) — The planet round: new order, a last group behind its own word, threads that can change; nothing started (branch `planet-tests-january`)
+
+- **Order:** Hab 1; item 6 with 355 ppm; item 6 at 1200 W/m² without CO₂; Ben 1; item 5; item 7 at 60°; the rest. Item 6 at 1600 and 2000 and item 4 wait for the line `last group: go`. Item 1 has left the round.
+- **Items 4 and 6:** first day excused (decided), "DAY 1 EXCUSED" and "LONGWAVE FAULT" stand in front of each row they touch.
+- **Threads:** Hab 1 and item 6 with 355 ppm, four days with 1, 2, 3, 4 threads: 324 and 304 files bit-identical. Time 35.4 / 19.0 / 14.6 / 11.8 s and 35.7 / 19.3 / 14.9 / 12.4 s [measured]. The queue takes more or fewer threads while it works; tried with a stand-in for the model (6, 12, 4, 12 threads).
+- **Hours** [estimated], without the last group: 405 thread-hours; 35, 51, 64, 102 h on 12, 8, 6, 4 threads.
+- **`planet_round.sh prepare`** does all steps between the word and the start; about a minute [estimated; not run as a whole].
+
+**In plain words.** The most useful planets come first, the two tests with the known flaw in air without CO₂ come last and only on request. The number of processors doesn't change any result, so the queue can begin small beside other work and grow later.

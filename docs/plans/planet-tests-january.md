@@ -172,7 +172,9 @@ Earth: fresh start 0.013, restart 0.012, the tuning's start run at most 0.018 mm
 ## 9. Decided on 1 January, before any run
 x787 was not confirmed in years 4 to 6. **Prepared with today's constants, 2.4 h and the three repairs**; the preparation with x787 is commit 1c274a2. No number of the round exists.
 
-**Order:** Hab 1; item 6 (355 ppm, 1200, 1600, 2000); item 4 (3000, 2600, 3700 K); then the rest as in section 3, with item 7 at 60° after the locked planets and before 0°. Inside items 6 and 4 the order is ours: first the one run the longwave fault doesn't touch, then the sweep; in item 4 first the planet with both limits.
+**Order (decided later on 1 January):** Hab 1; item 6 with 355 ppm CO₂; item 6 at 1200 W/m² without CO₂; Ben 1; item 5, both; item 7 at 60°; the rest (item 7 at 54° with its twin, 23.5°, 90°, item 9, item 7 at 0°, item 2).
+**The last group waits for the coordinator's own word:** item 6 at 1600 and 2000, item 4's three stars. The queue ends before it; it goes on once the coordinator's file has the line `last group: go` and `start` is given again.
+**Item 1 is not in this round.** It comes back with 5 m and the mixing ratio as its judged pair; its cases stay in the folder.
 
 | new runs | set-up | length | threads, hours each [e] |
 |---|---|---|---|
@@ -181,14 +183,15 @@ x787 was not confirmed in years 4 to 6. **Prepared with today's constants, 2.4 h
 | **item 4:** stars of 3000, 2600, 3700 K | `info46/i4_*`, no CO₂, warm start | 20 pieces of 363, 366, 355 d: 10 + 10 | 4; 7.2 to 7.5 |
 | **item 7, information: 60°** | `lin15_def_o60`, old end state of day 7200 | 20 pieces of 360 d: 10 + 10 | 4; 8.3 (below the 12 asked about) |
 
-**Whole round** [e], without the two 980 Pa runs: 568 thread-hours. 49 h on 12 threads, 73 h on 8, 143 h on 4; with a quarter more 61, 91, 179 h; if both of item 5 go to their limit 56, 83, 162 h. No single run is longer than 16.3 h.
+**Whole round** [e], without the last group: 405 thread-hours. 35 h on 12 threads, 51 on 8, 64 on 6, 102 on 4; a quarter more with reserve; if both of item 5 go to their limit 42, 62, 76, 121 h. The last group adds 147 thread-hours (14 h on 12 threads). No single run is longer than 16.3 h.
+**Threads:** the results don't depend on their number: Hab 1 and item 6 with 355 ppm, four days each with 1, 2, 3 and 4 threads, all files bit-identical [m]. Two threads take 1.6 times, three 1.2 times as long as four [m]. `planet_round.sh threads N` changes the number while the queue works; a run takes it over at its next piece (about 20 minutes).
 
 **Items 4 and 6: rows as frozen in `planet-item-rules.md`, read over the last ten pieces.**
 - *Item 6:* albedo and day-side cloud cover rise at both steps of sunlight, each beyond its error. The 355 ppm run is no part of the sweep: its difference to the run without CO₂ is printed beside the paper's (T_s 237.5 against 230.0 K, albedo 0.45 in both; Yang et al. 2013, Table 1, group 6).
 - *Item 4:* wind over the equator above 0 (3000 and 2600 K), speed at most 59 m/s (3000 K), speed grows from the slow to the fast planet. **The winds stay unread** until the coordinator's file has the line `item 4: winds open`.
-- **Known fault, printed in front of both:** without CO₂ our longwave can hardly cool the vapour high up (question 394). It touches every row of item 4 and of the sweep of item 6. An old run of item 4 at 3000 K broke off on day 138 because of it, and that can happen again: a break-off is a result. The day-side cover was at its ceiling (0.94) in an old run, so that row will probably be undecided [g].
+- **Known fault, printed in front of every row without CO₂:** without CO₂ our longwave can hardly cool the vapour high up (question 394). It touches every row of item 4 and of the sweep of item 6. An old run of item 4 at 3000 K broke off on day 138 because of it, and that can happen again: a break-off is a result. The day-side cover was at its ceiling (0.94) in an old run, so that row will probably be undecided [g].
 - **They may not be settled:** the old run of item 6 at 1200 W/m² still cooled by 0.6 K in its sixth year, with ice growing [m, made with the fault]. Then "not settled" stands in front, as for every run; none is prolonged.
-- **Water of the first day:** they miss 0.42 to 0.84 mm after step 2 [m], so without the excuse of 436 they would be "not sound" (limit 1e-3 mm/day over the first piece: 0.36 mm). **The words of 436 do not cover them:** there is no ice at the start, but the sea at the poles starts just below freezing, and after one step a cell there is covered to 0.29 with ice [m: 1200 W/m² and 3000 K]. The water on the ground after step 2 was zero [m, 31 December], so none of the extra rain lies on the ice. *Proposed:* excuse the first day of these information runs all the same, if `first` finds the exact sum and nothing on the ground. The tool does so only if `winner.toml.txt` says `first_day_46 = "yes"`; otherwise their rows can't be read, and the runs should not be made.
+- **Water of the first day:** they miss 0.42 to 0.84 mm after step 2 [m], so without the excuse of 436 they would be "not sound" (limit 1e-3 mm/day over the first piece: 0.36 mm). **The words of 436 do not cover them:** there is no ice at the start, but the sea at the poles starts just below freezing, and after one step a cell there is covered to 0.29 with ice [m: 1200 W/m² and 3000 K]. *Decided:* excused all the same, for these information runs only, where `first` finds the exact sum and nothing lies on the ground after step 2 (zero [m, 31 December], so none of the extra rain lies on the ice). It is named in front of each row and ends with the mend of 434.
 
 **Ben 1: BT-Settl, the case is judged anew if the owner says so.** THAI protocol, Table 1 (Fauchez et al. 2020, p. 709): "2600 K BT-Settl with Fe/H = 0"; no gravity of the star is named. Ours: BT-Settl CIFIST2011, 2600 K, [M/H] 0, log g 5.0 (5.5 gives the same shares within 0.007), the file Hab 1 already uses, sha256 b5b770b4…1278. It is not in git; the recipe is `tools/star_spectra.py trappist1`. The correction moves a missed row (longwave 166.2, limit 166) towards met, by about 0.5 W/m² as estimated beforehand (section 6, D).
 
@@ -205,13 +208,15 @@ x787 was not confirmed in years 4 to 6. **Prepared with today's constants, 2.4 h
 | physics | PlaSim: Kuo convection, its own clouds and radiation | our own, tuned on Earth | the likely source of the differences in the rows [g] |
 | start | not copied: given for the sweep of sunlight only | warm sea, here from an old end state | small once settled [g] |
 
-**Item 2's name:** "met with an older set-up, not judged again". Its runs here are information. **Item 1** gets 5 m and the mixing ratio before its judged pair in January, not in this round.
+**Item 2's name:** "met with an older set-up, not judged again". Its runs here are information.
 
-**The owner's answers: one line each in `winner.toml.txt`, `[answers]`.** `freeze` and the queue refuse while `constants`, `judged` or `first_day_46` has no answer, and if `constants` is not "yes". What they say is part of the frozen record: **it can't be changed afterwards,** and the reading tool refuses if it was (only `first_day` may still be filled in). Nothing counts as judged until the coordinator says so.
+**The owner's answers: one line each in `winner.toml.txt`, `[answers]`.** `freeze` and the queue refuse while `constants` or `judged` has no answer, and if `constants` is not "yes". What they say is part of the frozen record: **it can't be changed afterwards,** and the reading tool refuses if it was (only `first_day` may still be filled in). Nothing counts as judged until the coordinator says so.
 
 | line | question | default | effect on hours |
 |---|---|---|---|
 | `constants` | Does the round run with today's constants and 2.4 h? | yes | none |
 | `judged` | Are Hab 1, Ben 1 and both of item 5 judged, everything else information? | "none" until answered | none; it must be there before the freeze |
-| `first_day_46` | *The coordinator's:* is the first day of items 4 and 6 excused although a little ice forms at the poles? | yes, as proposed above | "no" saves 205 thread-hours: items 4 and 6 (and the 355 ppm run) fall away |
+| `first_day_46` | *The coordinator's:* is the first day of items 4 and 6 excused although a little ice forms at the poles? | **answered: yes, 1 January** | none |
 | `first_day` | Is the first day of a judged fresh start over open water left out of the water closure? | no | none. **No run of this round waits for it:** Ben 1 has no water, Hab 1 misses 0.005 mm and item 5 0.0005 mm [m], far below the 0.36 mm at which the limit would bite |
+
+**After the word:** fill in the answers and `open = false`, then `bash tools/planet_round.sh prepare` (write, commit, states, freeze, commit, push, first), then `start`.
