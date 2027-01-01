@@ -14836,3 +14836,14 @@ Without `--fine` nothing changes. Worlds made before can be made again with one 
 
 - By the plan's rule the picks would have been x706, x596, x104. Decision of the advisor, this round only; every limit unchanged. `docs/plans/earth-tuning-round1.md`.
 - T42, 2.4 h, step 15 min, years 15 to 17 from the end of year 14, 3 × 3 threads. Nobody reads a result before all three are whole; then one reading.
+
+## 2027-01-01 (earth-tuning) — Round 1 read once: x787 is its winner by the written rule (branch `tuning-rounds`)
+
+**In plain words:** three sets of cloud constants ran for three model years each. All three keep the limits for a sound run. One of them, x787, is also clearly better than today's constants. It is not final: three further years and a run on the coarse grid have to confirm it. Nothing was started and no default was changed.
+
+- **Runs:** T42, 2.4 h, step 15 min, years 15 to 17, all nine with code 0, whole, no warning; energy closure about −0.03 W/m².
+- **J (start 17.01):** x787 14.67 (−2.34, chance 0.79); x706 14.02, but exact net +4.18 W/m² with a limit of +4.02 (N1), so out; x596 16.42 (−0.59, chance 1.25), not better beyond chance.
+- **Limits:** all three hold every one. x787: desert rain 206 mm/yr (limit 210), humidity 0.347 (limit 0.3518), Courant number 0.769 (limit 0.8). The corrected wording of question 450 made no difference for them.
+- **x787:** net +3.64 (today +2.60), clouds' sunlight error −2.32 W/m² (today −4.40), largest cloud-water miss 3.31 (today 3.96). Worse than the start beyond chance: winter low cloud (E5 +0.08) and the cloud-water term C (+0.10).
+- **To be known:** x787 came in by question 452, not by the plan's pick rule; about 1.0 of its gain is in terms the screen does not compute.
+- Full tables, forecast beside the runs, maps: `docs/plans/earth-tuning-round1.md`, second part.
