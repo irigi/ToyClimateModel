@@ -42,6 +42,10 @@ NO_AEROSOL = "+2.1, what a model without aerosol should fairly keep (estimate)"
 DRIEST = "driest <60°"
 DRY_RAIN, DRY_RH = 210.0, 0.347  # rows of step 3a the start run must keep (plan, section 1)
 DRY_S = 0.006809  # spread of that humidity between years at T42 (docs/plans/earth-tuning-dry-spread.md)
+# THE SWITCH for the rain of the driest land at T42 (docs/plans/earth-tuning-years-4-6.md, second wording). False: 210 mm/yr decides, IN FORCE.
+# True: missed only above 210 + DRY_RAIN_S / sqrt(n); NOT IN FORCE unless the owner decides so before years 4 to 6 are read.
+RAIN_ALLOWANCE = False
+DRY_RAIN_S = 31.637033  # spread of that rain between years at T42, mm/yr (tools/tuning_dry_spread.py rain)
 DAY, YEAR = 86400.0, 365.25
 
 
@@ -164,6 +168,26 @@ def dry_humidity(n):
     return DRY_RH + DRY_S / n**0.5
 
 
+def dry_rain(n, allowance=None):
+    """T42 limit [mm/yr] for the mean of n read years: 210, or 210 + s / sqrt(n) with the switch on. `allowance` overrides the switch."""
+    if n < 2:
+        raise SystemExit("the rain of the driest land is judged on two read years or more")
+    return DRY_RAIN + (DRY_RAIN_S / n**0.5 if (RAIN_ALLOWANCE if allowance is None else allowance) else 0.0)
+
+
+def rain_limit(r):
+    """Limit of a scored run; 210 for T21 and for single folders, as `humidity_limit`."""
+    n = len(r.get("pieces", []))
+    return dry_rain(n) if r["p5"].get("truncation") == 42 and n > 1 else DRY_RAIN
+
+
+def both_rain(mean, n):
+    """One line with both wordings for a T42 mean of n years; the one in force is named."""
+    word = lambda lim: f"{'kept' if mean <= lim else 'LOST'} (limit {lim:.4f}, {mean - lim:+.4f})"  # noqa: E731
+    return (f"driest land, rain {mean:.4f} mm/yr, mean of {n} years: 210 alone: {word(dry_rain(n, False))}; 210 + {DRY_RAIN_S:.6f}/sqrt({n}): {word(dry_rain(n, True))}; "
+            f"in force: {'the second' if RAIN_ALLOWANCE else '210 alone'}")
+
+
 def humidity_limit(r):
     """Limit of a scored run: with its allowance at T42, 0.347 as it was for T21 and for single folders."""
     n = len(r.get("pieces", []))
@@ -238,7 +262,7 @@ def show(name, r):
     print(f"P5 rows {p5['p5_count']} of {p5['p5_rows_counted']}; failed: " + (", ".join(f"{p5_rows.SHORT[i]} ({p5['p5_value'][i]})" for i, ok in enumerate(p5["p5_pass"]) if not ok) or "none"))
     print("filters failed: " + (", ".join(k for k, v in p5["filters"].items() if not v) or "none") + f"; cloud shape {'kept' if p5['p4']['shape'] else 'LOST'}")
     d = r["driest"]
-    print(f"driest land: rain {d['rain']:.0f} mm/yr (at most {DRY_RAIN:.0f}), humidity on rainless days "
+    print(f"driest land: rain {d['rain']:.0f} mm/yr (at most {rain_limit(r):.4f}), humidity on rainless days "
           + (f"{d['humidity']:.3f} (at most {humidity_limit(r):.4f})" if d["humidity"] is not None else "NOT READ: no hourly rain in the output"))
     for i, a in enumerate(r["sound"]):
         bad = [f"{k}: {t}" for k, (ok, t) in a.items() if ok is not True]
@@ -269,7 +293,7 @@ def compare(a, b):
     lost += ["cloud maxima and minima by latitude"] * (a["p5"]["p4"]["shape"] and not b["p5"]["p4"]["shape"]) + ["N1"] * (a["n1"] and not b["n1"])
     met = lambda r, k: all(x[k][0] is True for x in r["sound"])  # noqa: E731  in every piece
     lost += [f"sound run: {k}" + ("" if any(x[k][0] is False for x in b["sound"]) else " (not known)") for k in a["sound"][0] if met(a, k) and not met(b, k)]
-    for k, own, lim in (("rain", DRY_RAIN, DRY_RAIN), ("humidity", humidity_limit(a), humidity_limit(b))):
+    for k, own, lim in (("rain", rain_limit(a), rain_limit(b)), ("humidity", humidity_limit(a), humidity_limit(b))):
         x, y = a["driest"][k], b["driest"][k]
         if y is None or y > lim:  # the written number decides, also where the reference misses it (docs/plans/earth-tuning-amendment-c.md)
             lost.append(f"driest land, {k}" + (" (not read)" if y is None else "" if x is not None and x <= own else " (the reference does not keep it either)"))
@@ -315,6 +339,9 @@ def main():
     for n, d, own, ok in rows:
         print(f"  {n:12s} {d:+.2f}   own scatter between years {own:.2f}   {'COUNTS' if ok else 'within chance'}")
     print("named rows lost: " + (", ".join(lost) or "none"))
+    for r in (x, y):
+        if r["p5"].get("truncation") == 42 and len(r["pieces"]) > 1:
+            print(f"  {r['name']}: {both_rain(r['driest']['rain'], len(r['pieces']))}")
     if a.screen:
         print("change foretold by the screen, real change:")
         for n, f, r in foretold(x, y, json.loads(pathlib.Path(a.screen[0]).read_text()), a.screen[1]):

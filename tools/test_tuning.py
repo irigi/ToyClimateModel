@@ -114,6 +114,20 @@ def lost_rows():
         assert abs(ts.dry_humidity(n) - lim) < 1e-12
         assert ts.compare(many(0.34), many(lim - 1e-7))[1] == [] and ts.compare(many(0.34), many(lim + 1e-7))[1] == ["driest land, humidity"]
         assert ts.compare(many(0.34, 21), many(lim - 1e-7, 21))[1] == ["driest land, humidity"]
+    # rain: both wordings, whichever the switch has; T21 and single folders keep 210
+    was = ts.RAIN_ALLOWANCE
+    try:
+        for on in (False, True):
+            ts.RAIN_ALLOWANCE = on
+            for n in (2, 3):
+                rain = lambda q, t=42, n=n: run_row() | {"pieces": ["y"] * n, "p5": run_row()["p5"] | {"truncation": t}, "driest": {"rain": q, "humidity": 0.3}}  # noqa: E731
+                lim = 210 + (31.637033 / n**0.5 if on else 0)
+                assert ts.compare(rain(200.0), rain(lim))[1] == [] and ts.compare(rain(200.0), rain(lim + 1e-6))[1] == ["driest land, rain"]
+                assert ts.compare(rain(200.0, 21), rain(210.0, 21))[1] == [] and ts.compare(rain(200.0, 21), rain(210.1, 21))[1] == ["driest land, rain"]
+            one = lambda q: run_row() | {"driest": {"rain": q, "humidity": 0.3}}  # noqa: E731
+            assert ts.compare(one(200.0), one(210.1))[1] == ["driest land, rain"]
+    finally:
+        ts.RAIN_ALLOWANCE = was
     old = {"name": "own", "E": {"E1": 1.0, "E2": 1.0}, "sw_cre": -50.0, "lw_cre": 25.0, "net_exact": 1.0, "bands": {}}
     f = ts.foretold(a, run_row(net=2.0), {"run": "A", "sets": [old, old | {"name": "x1", "net_exact": 1.5}]}, "x1")
     assert ("exact net", 0.5, 1.0) in f

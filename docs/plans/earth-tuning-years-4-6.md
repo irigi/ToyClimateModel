@@ -54,6 +54,19 @@ These answers go before the proposals above. They hold unless the advisor or the
 - Printed beside it, *information only, no effect on the verdict:* the spread between years (31.6 mm/yr), the chance error of a three-year mean (31.6/√3 = 18.3), and whether the excess over 210 lies inside it, that is whether the mean is at most 228.3. The same for the start run.
 - **Known beforehand:** a miss by chance alone was about 45 % likely (*estimated* from the two years of round 1).
 
+## Second wording for the desert rain: NOT IN FORCE unless the owner decides so before the reading
+Prepared on 1 January 2027, morning, while the runs were computing. **Until the owner decides, the 210 mm/yr above are the rule.**
+
+> *Rain of the driest land, T42:* the limit stays 210 mm/yr. The row is lost only if the mean of the n years read exceeds 210 by more than its uncertainty, that is if it is above **210 + s/√n**, with **s = 31.637033 mm/yr** (spread between years, pooled within runs: 34 years, 12 runs, 22 degrees of freedom; list and formula of question 450, `earth-tuning-dry-spread.md`). **For three years: 228.2656.** The same formula holds for the start run and the winner.
+
+**To be recorded with it if it is taken:** changed on 1 January 2027, *after* round 1 was seen (x787 at 206), *before* years 4 to 6 were read.
+
+- **Only for years 4 to 6.** No earlier verdict is read again. *Known side effect:* for two years the limit would be 232.3708, and the 12 h start run at T42 (232.2615), which lost this row, would just have kept it. The choice of 2.4 h stands; 12 h also did clear harm at T21.
+- T21 keeps 210 in either case.
+- *Known fault:* a desert really too wet by up to 18 mm/yr can pass.
+- **The switch:** `RAIN_ALLOWANCE` in `tools/tuning_score.py`, now `False`. If the owner takes the second wording, that one line is changed and pushed before the reading; the limits tool and the comparison both follow it.
+- **Whichever holds, both readings are printed,** with the exact limits, for the start run and the winner, and which one is in force.
+
 ## What the T21 run is read for
 - **The winner once at T21, years 14 to 18, against `t21_2p4h` (today's constants), same years, same beginning.** A named row lost there is **a question, not an exclusion**; it cannot take the win away.
 - The rows are those of T21 as fixed on 30 December: driest land at most 210 mm/yr and 0.347, no allowance. Today's constants already miss both there, so this question is likely; what matters then is whether x787 is better or worse than they are.

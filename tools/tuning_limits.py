@@ -5,6 +5,7 @@ TWO LIMITS WERE CORRECTED BY THE OWNER ON 2026-12-31, AFTER THE START RUNS WERE 
 - horizontal Courant number, T42: 0.8 in the years that are read, 1 in the left-out settling year (30 December: 0.8 in all three);
 - humidity of the driest land on rainless days, T42: missed only if the mean of the n years read is above 0.347 + 0.006809 / sqrt(n)
   (docs/plans/earth-tuning-dry-spread.md; 30 December: above 0.347).
+Rain of the driest land: 210 mm/yr. A second wording with an allowance is ready, NOT IN FORCE: switch RAIN_ALLOWANCE in tools/tuning_score.py.
 Under the wording of 30 December the start run with 2.4 h MISSED both. Everything else, all of T21 included, is as fixed on 30 December.
 
     P=/home/blue-whale/Projects/ToyClimateModel/.venv/bin/python
@@ -73,7 +74,7 @@ def named(s, dry=True):
         o |= {f"year {i + 1}, {k}": (ok, v) for k, (ok, v) in part.items() if "own share" not in k}
     if dry:
         o |= {f"driest land, {k}": (None if s["driest"][k] is None else s["driest"][k] <= lim, s["driest"][k])
-              for k, lim in (("rain", DRY["rain"]), ("humidity", tuning_score.dry_humidity(len(s["pieces"]))))}
+              for k, lim in (("rain", tuning_score.dry_rain(len(s["pieces"]))), ("humidity", tuning_score.dry_humidity(len(s["pieces"]))))}
     return o
 
 
@@ -161,6 +162,9 @@ def t42(paths, score, dry=True, left=1):
     if s["pieces"] != [str(p) for p in paths[left:]]:
         raise SystemExit(f"NOT READ: the score is of {s['pieces']}")
     x = [year(p, i >= left) for i, p in enumerate(paths)], named(s, dry), share(paths[-1])
+    if dry:
+        import tuning_score
+        print("  both readings: " + tuning_score.both_rain(s["driest"]["rain"], len(s["pieces"])))
     return say(judge(*x, left), what + ("" if left else ", THREE READ YEARS")), x
 
 
