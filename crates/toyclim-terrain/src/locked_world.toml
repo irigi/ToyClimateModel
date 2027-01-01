@@ -1,0 +1,58 @@
+# Template of `locked` (docs/plans/star-overhead.md). [star], [orbit], geography and the sea's depth are set by the writer.
+# Physics: the program's defaults, and the three repairs the trial of 1 January 2027 ran with.
+schema = 2
+description = ""
+model = "primitive"
+truncation = 21
+levels = "L26"
+dt = "1200s"
+length = "3660day"
+output_every = "61day"
+diagnostics_every = "1day"
+output_fields = ["ts", "tas", "precip", "uas", "vas", "clt", "sic", "snw"]
+initial_condition = { case = "isothermal", temperature = 300.0 }
+
+[planet]
+preset = "earth"
+
+[atmosphere]
+surface_pressure = 100000.0
+composition = { N2 = 0.9996, CO2 = 0.0004 }
+
+[moisture]
+condensable = "water"
+initial = "tj16"
+
+[radiation]
+scheme = "semigray"
+
+[clouds]
+scheme = "diagnostic"
+
+[boundary_layer]
+scheme = "kprofile"
+ocean_scalar_roughness = "smooth"
+
+[condensation]
+reevaporation = true
+
+[convection]
+scheme = "sbm"
+
+[surface.ocean]
+model = "slab"
+initial = 300.0
+
+[surface.sea_ice]
+enabled = true
+
+[diffusion]
+order = 4
+tau = "2.4h"
+conserve_energy = true
+
+[climatology]
+start = "1830day"
+every = "6h"
+maps = ["ts", "tas", "precip", "evap", "pw", "olr", "asr", "rsdt", "clt", "sic", "snw", "psl", "uas", "vas", "u850", "v850"]
+monthly = true
