@@ -12,6 +12,7 @@ Under the wording of 30 December the start run with 2.4 h MISSED both. Everythin
     P=/home/blue-whale/Projects/ToyClimateModel/.venv/bin/python
     $P tools/tuning_limits.py t42 LEFT_OUT YEAR1 YEAR2 --score S.json    # a T42 run: "HOLDS" or "DOES NOT HOLD", with its smoothing and step
     $P tools/tuning_limits.py t42 YEAR4 YEAR5 YEAR6 --all-read --score S3.json  # years 4 to 6 of winner and start: nothing left out
+    $P tools/tuning_limits.py t42 LEFT_OUT YEAR1 YEAR2 YEAR3 --score S.json     # one left out, three read (question 457, docs/plans/earth-tuning-12h-again.md)
     $P tools/tuning_limits.py t21 DIR_12H DIR_2P4H                       # 12 h at T21 against 2.4 h: years 14 to 18 (13 is left out)
     $P tools/tuning_limits.py trial YEAR... --score S.json --t21 DIR_12H DIR_2P4H   # saved years, then every limit broken on made-up numbers
 
@@ -129,17 +130,17 @@ def settings(paths):
         if not (c["diffusion"].get("conserve_energy") and (q.get("condensation") or {}).get("reevaporation") and q["boundary_layer"].get("ocean_scalar_roughness") == "smooth"):
             raise SystemExit(f"NOT READ: {p} does not have the three repairs on")
         out.add((c["diffusion"]["tau"], c["dt"]))
-    if len(out) != 1 or (one := out.pop()) not in ((43200.0, 600.0), (8640.0, 900.0)):
+    if len(out) != 1 or (one := out.pop()) not in ((43200.0, 600.0), (8640.0, 900.0), (43200.0, 900.0)):
         raise SystemExit(f"NOT READ: smoothing and step are not those of the plan: {out or one}")
     return f"{one[0] / 3600:g} h WITH A STEP OF {one[1] / 60:g} min AT T42"
 
 
-def pieces(paths):
-    """The three years follow each other, all ended with code 0."""
+def pieces(paths, left):
+    """The years follow each other, all ended with code 0: three, or four of which the first is left out."""
     paths = [pathlib.Path(p).resolve() for p in paths]
     end = [el.health(p)["model_day"] for p in paths]
-    if len(paths) != 3 or any(el.code(p) != "0" for p in paths) or any(abs(b - a - ls.YEAR) > 1e-6 for a, b in zip(end, end[1:])):
-        raise SystemExit(f"NOT READ: not three finished years in a row: {[(p.name, el.code(p)) for p in paths]}, last days {end}")
+    if len(paths) not in ((3, 4) if left else (3,)) or any(el.code(p) != "0" for p in paths) or any(abs(b - a - ls.YEAR) > 1e-6 for a, b in zip(end, end[1:])):
+        raise SystemExit(f"NOT READ: not three finished years in a row (or one left out and three read): {[(p.name, el.code(p)) for p in paths]}, last days {end}")
     return paths
 
 
@@ -156,7 +157,7 @@ def t42(paths, score, dry=True, left=1):
         if el.code(p.resolve()) not in (None, "0"):
             print(f"  BROKEN  a stop by the model itself: {p.name}, code {el.code(p.resolve())}\nTHIS T42 RUN DOES NOT HOLD: a stop by the model itself")
             return 3, None
-    paths = pieces(paths)
+    paths = pieces(paths, left)
     if (paths[0] / "weather/precip").is_dir() == bool(left):  # only a left-out year has no hourly stream of the rain (tools/tuning_start.py)
         raise SystemExit(f"NOT READ: {paths[0]} is " + ("not a left-out year: three read years are judged with --all-read" if left else "a left-out year: it is judged without --all-read"))
     what, s = settings(paths) if dry else "SAVED YEARS WITHOUT 3a AT T42", json.loads(pathlib.Path(score).read_text())
@@ -249,13 +250,13 @@ def broken42(x, left=1):
     cases = {"vertical Courant": ("vertical", 1.01), "skin too cold": ("skin", (180.6, 330.0)), "skin too warm": ("skin", (190.0, 340.2)),
              "air too cold": ("air", (158.0, 310.0)), "air too warm": ("air", (165.0, 323.5)), "not finite": ("not finite", ["shf"])}
     made = {}
-    tries = [(f"horizontal Courant 0.801, read, year {i}", i, "horizontal", 0.801) for i in range(left, 3)] + [(f"a step above 0.8, read, year {i}", i, "above 0.8", 1) for i in range(left, 3)]
+    tries = [(f"horizontal Courant 0.801, read, year {i}", i, "horizontal", 0.801) for i in range(left, len(years))] + [(f"a step above 0.8, read, year {i}", i, "above 0.8", 1) for i in range(left, len(years))]
     for n, i, k, v in tries + [("horizontal Courant 1.001, left out", 0, "horizontal", 1.001), ("a step above 1, left out", 0, "above 1", 1)] * left:
         y = copy.deepcopy(years)
         y[i][k] = v
         made[n] = (y, rows, own)
     for n, (k, v) in cases.items():
-        for i in range(3):  # also in the left-out year
+        for i in range(len(years)):  # also in the left-out year
             y = copy.deepcopy(years)
             y[i][k] = v
             made[f"{n}, year {i}"] = (y, rows, own)
@@ -326,7 +327,7 @@ def main():
     sub = ap.add_subparsers(dest="cmd", required=True)
     for n in ("t42", "trial"):
         s = sub.add_parser(n)
-        s.add_argument("years", nargs=3)
+        s.add_argument("years", nargs="+", help="three years, or four: the first is left out (not with --all-read)")
         s.add_argument("--score", required=True)
         s.add_argument("--all-read", action="store_true", help="years 4 to 6: no year is left out")
         if n == "trial":
