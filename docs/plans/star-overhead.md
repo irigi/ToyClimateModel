@@ -62,7 +62,7 @@ Added for a star outside the range: "Our absorption of starlight was fitted for 
 - **Left out:** tilt and oval orbits, other air, sea currents, plants, turning the plate history, the generator panel, any long run.
 
 ## 7. Trial before the viewer
-Written and pushed before the run starts. **Information, no benchmark.** Case: [star-overhead-trial.toml](star-overhead-trial.toml), where every setting and its source is named. In short: the committed test world at T21, star over the coast at 0° N, 215° E, TRAPPIST-1's computed spectrum, 900 W/m², 6.1 days, Earth's size and gravity, 1 m sea, 300 K, air at rest, the three repairs and the not yet confirmed cloud constants x787 as in the planet round.
+Written and pushed before the run starts. **Information, no benchmark.** Case: [star-overhead-trial.toml](star-overhead-trial.toml), where every setting and its source is named. In short: the committed test world at T21, star over the coast at 0° N, 215° E, TRAPPIST-1's computed spectrum, 900 W/m², 6.1 days, Earth's size and gravity, 1 m sea, 300 K, air at rest, the three repairs and the cloud constants x787 (at that time not yet confirmed; on the same afternoon they were **not** confirmed) as in the planet round.
 
 **It holds if all of these are met** (`tools/star_trial.py` reads them and nothing else):
 1. The program ends with 0 on the last day; every saved number is finite.
@@ -74,4 +74,4 @@ The global mean is printed beside the tested range of 285 to 302 K; leaving that
 
 **Order:** 30 days. If they hold, 200 days from the start with the same case. If either does not hold: stop, no viewer code, no change of physics; report day, place, values and the last output. One or two maps are looked at as information. Then wait for the coordinator.
 
-**Result, 1 January 2027: both runs hold by this rule.** Numbers and figure: `docs/progress.md`, entry "A locked world with land, mountains and sea holds for 200 days". The climate is far from settled after 200 days.
+**Result, 1 January 2027: both runs hold by this rule.** Numbers and figure: `docs/progress.md`, entry "A locked world with land, mountains and sea holds for 200 days". The climate is far from settled after 200 days. The 30 days repeated with the program's default cloud constants, which the page uses, hold too.

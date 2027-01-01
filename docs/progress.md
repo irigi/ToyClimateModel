@@ -2188,19 +2188,20 @@ The carried vapour above 7.3 hPa is not the cause; what remains is the adding of
 
 **Information, no benchmark, nothing tuned.** Plan, rule and case were pushed before the start (7bdaed4): [star-overhead.md](plans/star-overhead.md), section 7; [star-overhead-trial.toml](plans/star-overhead-trial.toml). Program 7bdaed4 (code of main 3f87be0), sha256 91399d29…, T21 L26, 20 min step, 2 threads. Raw: `tcm-wt-star/out/trial/` (`d30`, `d200`, `sha256.txt`, `*.log`, `*.rc`, `*.read`), not in git.
 
-**Set-up:** committed test world, star over the coast at 0° N, 215° E; TRAPPIST-1 by its computed spectrum (BT-Settl, 2600 K), 900 W/m², 6.1 days; Earth's size and gravity; 1 bar N₂ with 400 ppm CO₂, no ozone; 1 m sea; 300 K, air at rest; repairs 1, 2 and 3; cloud constants x787 of the tuning, **not yet confirmed**.
+**Set-up:** committed test world, star over the coast at 0° N, 215° E; TRAPPIST-1 by its computed spectrum (BT-Settl, 2600 K), 900 W/m², 6.1 days; Earth's size and gravity; 1 bar N₂ with 400 ppm CO₂, no ozone; 1 m sea; 300 K, air at rest; repairs 1, 2 and 3; cloud constants x787 of the tuning. They were not yet confirmed when the runs started; in the afternoon of 1 January they were **not confirmed**. The case file's comment says so since then, so its checksum differs from the one in `sha256.txt`; no setting changed.
 
-| row | limit | 30 days | 200 days |
-|---|---|---|---|
-| return code, last day, all numbers finite | 0, reached, yes | yes | yes |
-| largest spectral / vertical Courant number | 1.0 | 0.23 / 0.12 | 0.61 / 0.24 |
-| energy closure, W/m² | 0.5 | 0.012 | 0.001 |
-| water closure from day 1, mm/day | 0.001 | −0.000013 | 0.000026 |
-| ground, coldest and warmest cell, K | 150 to 350 | 242.1 / 320.9 | 208.5 / 320.9 |
-| air in the snapshots, K | 120 to 350 | 235.8 / 317.1 | 152.3 / 317.1 |
-| time | – | 134 s | 948 s |
+| row | limit | 30 days, x787 | 200 days, x787 | 30 days, default clouds |
+|---|---|---|---|---|
+| return code, last day, all numbers finite | 0, reached, yes | yes | yes | yes |
+| largest spectral / vertical Courant number | 1.0 | 0.23 / 0.12 | 0.61 / 0.24 | 0.21 / 0.12 |
+| energy closure, W/m² | 0.5 | 0.012 | 0.001 | 0.011 |
+| water closure from day 1, mm/day | 0.001 | −0.000013 | 0.000026 | 0.000022 |
+| ground, coldest and warmest cell, K | 150 to 350 | 242.1 / 320.9 | 208.5 / 320.9 | 242.2 / 320.8 |
+| air in the snapshots, K | 120 to 350 | 235.8 / 317.1 | 152.3 / 317.1 | 235.6 / 317.4 |
+| time | – | 134 s | 948 s | 148 s |
 
 - **By the rule fixed before: both hold.** No step passed a Courant number of 0.8. The temperature limits were chosen for this trial; the model has none of its own.
+- **Default clouds** (`out/trial/def30`: the same case without the eight `[clouds]` constants; run after x787 was not confirmed): holds as well. The viewer page writes the defaults.
 - First day's water, not judged because its books are known to be off (question 434): −0.033 mm.
 - The 91 saved maps of the 30-day run are byte for byte those of the 200-day run.
 - **Not settled.** The global ground temperature was 277.6 K on day 30, 270.6 on day 100, 259.6 on day 200, below the tested range of 285 to 302 K from day 14 on. From day 150 to 200 the planet lost 29 W/m² at the top. Freezing sea is the likely place [inference; ice thickness was not saved].
@@ -2217,3 +2218,25 @@ The carried vapour above 7.3 hPa is not the cause; what remains is the adding of
 **Not done:** no viewer code, no change of physics. `/code-review` (low) of the reader `tools/star_trial.py` before the run: three findings, all about runs that break down; mended. `tools/star_trial_map.py` draws the figure and has had no review.
 
 **In plain words.** We put a small red star for good over one coast of an invented world with continents and mountains, and let the model run for 200 days. It did not break down, and it lost neither energy nor water. The side under the star is mild and rainy, the other side is frozen. The planet was still cooling at the end, so this shows that the model can run such a world, not what its climate would be.
+
+## 2027-01-01 — The viewer page "Locked world" (question 460, step 1; branch `star-overhead`)
+
+**Information, no benchmark, nothing tuned, no change in `toyclim-core`.** Plan: [star-overhead.md](plans/star-overhead.md), sections 2, 4 and 5.
+
+**What is new**
+- The start page lists the worlds with a map (`worlds/<name>/heightmap.npy` and `worlds/<name>.npy`). Each opens the page "Locked world" (`godot/locked_world.gd`): click a place, "Star overhead here", star, light, sea, "Make the case". The case goes into the world's folder under a name of its own and opens in the Explorer, paused. The world's own case stays. A case that exists with other contents is kept, and the new one gets a number.
+- Off the equator the page says that only the longitude can be used, and how high the star stands at the place clicked. The ring is drawn where the star stands.
+- **Stars:** the Sun, TRAPPIST-1, a black body. TRAPPIST-1 is grey without its file, with the file's name and `tools/star_spectra.py` (byte for byte the file of `planet-item-rules`, blob 9d70989e). It is never replaced by a black body. AD Leo is always grey until a published luminosity and mass are cited.
+- **Physics of the case:** as the trial, with the program's default cloud constants. Star and light as chosen; TRAPPIST-1 has the luminosity and mass of Agol et al. (2021), so its year at 900 W/m² is 6.0 days, where the trial had 6.1 by hand.
+- **Mended:** the live view took a sun over 0° N, 0° E for "no sun" and drew no night. `get_sun` now gives null when there is none.
+- Options `--locked=`, `--star=`, `--light=`, `--sea=`, `--make-case`, `--locked-check` (head of `godot/main.gd`).
+
+**Checked**
+- Case writer (`crates/toyclim-terrain/src/locked.rs`), four tests: the written case loads and builds a model with the star, light, year, sea and longitude asked for; a place off the equator; a missing spectrum is refused by name; values outside the supported range, and AD Leo, are refused; nothing is overwritten.
+- `scripts/viewer_check` has a new part, `--locked-check`: layout at two window sizes, clicks on globe and map, grey stars, and the case opened, paused, with star and light over 0° N, 40° E and 0° N, 0° E. With the old rule for (0, 0) put back, that last check fails; with the TRAPPIST-1 file taken away, the star is grey.
+- A case written by the page (TRAPPIST-1, 900 W/m², 1 m sea, star over 0° N, 215° E) ran 10 days from the command line: return code 0, Courant 0.14 / 0.11, energy 0.002 W/m², water −0.0004 mm/day, ground 242.1 to 321.0 K. It saves every 61 days, so the air was not read.
+- Four screenshots opened, test world, not in git. *Start page:* the world under "Worlds: choose the star's place". *Globe, TRAPPIST-1, 35° N, 215° E:* cross at the click, gold ring on the equator below it, "55° above the horizon", 6.0 days, AD Leo's reason. *Flat map, black body of 3000 K, 20° S, 40° E:* day between the two dashed lines at 50° W and 130° E, night black, 8.8 days at 1300 W/m². *After "Make the case":* the Explorer with the ring in the middle of the disc, day 0, paused. The first shots showed three faults, mended: stripes on coarse maps, a cut-off star name, and "6 days" for 6.0. They also led to a wrong light in the case when it was made at once (409 for 900 W/m²), mended too.
+
+**Not shown:** that a 50 m sea, T42, another world or another star holds, or that any such climate is right.
+
+**In plain words.** In the viewer one can now take a world, click where a star shall stand overhead for good, choose the star and how bright it is, and start the planet. If the place is not on the equator, the page says what happens instead. It also says plainly that the result is a picture to look at, not a tested climate.

@@ -6,7 +6,7 @@
 # Planet: Earth's size and gravity (not TRAPPIST-1e's); 1 bar N2 with 400 ppm CO2, no ozone; no tilt, circular.
 # Physics: as cases/bench/planets_jan/i3_hab1_t21.toml and i5_sun_t21.toml on planet-tests-january 1c274a2: the repairs 1, 2, 3
 #   (smooth-sea roughness, drying rain, smoothing that keeps the energy), 2.4 h smoothing, 20 min step, and the cloud
-#   constants of x787, the round 1 winner, NOT YET CONFIRMED. Repair 1 is on: THAI's fixed roughness is not used here.
+#   constants of x787, the round 1 winner; NOT CONFIRMED in the afternoon of 1 January 2027, after this run. Repair 1 is on: THAI's fixed roughness is not used here.
 #   THAI's fixed albedo of ice and snow is not used either. Land, albedo, mountains: the program's defaults.
 # Sea: 1 m, as the UM in THAI (Sergeev et al. 2022, Planet. Sci. J. 3, 212, Table 2; "it does not affect the time averaged
 #   steady state of the atmosphere", p. 2; said of a planet without land).
