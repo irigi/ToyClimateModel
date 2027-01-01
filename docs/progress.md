@@ -2093,11 +2093,14 @@ tables, logs, cases, scripts and figures stay; `out/regress` in seven worktrees 
 `physfix/out/regress/kept-energy-smoothing-against-aa0e175a59d3`. Kept whole: `maps/out/ladder` and `physfix/out/energy_smoothing`, because
 `tools/tuning_dry_spread.py` and `tools/ladder_sheet.py` read the weather files of these years; and everything else. 98 GB free.
 
-**2027-01-01, 22:40, question 434: the mend waits.** The water closes in all moist cases, but the mend also corrects the land's heat, and the
+**2027-01-01, 22:35, question 434: the mend waits.** The water closes in all moist cases, but the mend also corrects the land's heat, and the
 land's surface after a fresh start is then worse for some hours (test world, against steps of 60 s: 7.8 K instead of 3.0 K after step 2, 0.55
 instead of 0.40 K after 6 h; `first-step-rain` 97c95f4). Coordinator: no new reference and no pull request; a variant that corrects only the water
 over land is built and tested, with limits for the land's first day set beforehand. The anchor of today's Earth in `scripts/regress`
-is not touched: the owner's yes names the six cases only. Both points are with the advisor.
+is not touched: the owner's yes names the six cases only. Advisor, 22:36: the water-only variant is covered by the owner's yes if the limits are set before its first run
+(land surface no worse than today at step 2, 80 min and 6 h beyond the twins' spread), its heat books of the first day are reported and stay
+within today's closure limit, and the record names the harm of the first form. The new anchor of the T42 Earth goes to the owner as one question
+after the measurement, by 5 January.
 
 ## 2026-12-30 (coast-specks) — P10 G2: coast specks and frayed teeth: count, cause, form and limits written; nothing built (branch `coast-specks`, on `world-tiles`)
 
