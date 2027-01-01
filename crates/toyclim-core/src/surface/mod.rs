@@ -480,6 +480,12 @@ impl Surface {
     /// implicit increment. `exchange` holds [`crate::physics::driver::Exchange`] slots per
     /// point. Fills [`Self::fluxes`].
     pub fn apply_physics(&mut self, exchange: &[f64], frac: f64, dt: f64) {
+        self.apply_sea_land(exchange, exchange, frac, dt);
+    }
+
+    /// [`Self::apply_physics`] with an exchange of its own for the land tiles (tile fluxes, rain
+    /// and snow); all else comes from `exchange`.
+    pub(crate) fn apply_sea_land(&mut self, exchange: &[f64], land: &[f64], frac: f64, dt: f64) {
         use crate::physics::driver::Exchange as X;
         for p in 0..self.len() {
             let e = &exchange[p * X::N..(p + 1) * X::N];
@@ -507,14 +513,15 @@ impl Surface {
                 cap += (1.0 - fl) * r.ice_cap;
             }
             if fl > 0.0 {
+                let l = &land[p * X::N..(p + 1) * X::N];
                 let r = land::step(
                     self,
                     p,
-                    e[X::GROUND + SLOT_LAND],
-                    e[X::TEVAP + SLOT_LAND],
-                    e[X::MELT + SLOT_LAND],
-                    rain,
-                    snow,
+                    l[X::GROUND + SLOT_LAND],
+                    l[X::TEVAP + SLOT_LAND],
+                    l[X::MELT + SLOT_LAND],
+                    l[X::RAIN],
+                    l[X::SNOW],
                     dt,
                 );
                 runoff += fl * r.runoff;

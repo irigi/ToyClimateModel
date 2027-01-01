@@ -107,8 +107,9 @@ fn fresh_start_books_close() {
 }
 
 /// A world of sea, sea ice, snow and bare land, where step 2 takes back more rain, snow, dew and
-/// heat than it brings: nothing goes below zero, and the ground's water and heat change by
-/// exactly 2 F₂ − F₁. The ice cover changes between the steps.
+/// heat than it brings: nothing goes below zero, the ground's water and the sea's heat change by
+/// exactly 2 F₂ − F₁. The soil has the temperatures of a step 2 without correction, and the heat
+/// that is booked is what the ground got. The ice cover changes between the steps.
 #[test]
 fn takes_back_more_than_it_brings() {
     let (dt, n) = (1200.0, 6);
@@ -120,7 +121,20 @@ fn takes_back_more_than_it_brings() {
     }
     s.snow = vec![0.0, 0.0, 0.5, 0.0, 0.0, 0.1];
     s.bucket = vec![0.0, 0.0, 10.0, 0.0, 150.0, 3.0];
-    let exchange = |k: f64| -> Vec<f64> {
+    // heat into the ground per cell area
+    let heat_in = |ex: &[f64], s: &Surface| -> Vec<f64> {
+        (keep(ex, Some(s))
+            .as_chunks::<{ super::first_step::N }>()
+            .0
+            .iter())
+        .enumerate()
+        .map(|(p, a)| {
+            let fl = s.land_fraction[p];
+            fl * a[7] + (1.0 - fl) * a[9] - s.params.lf * a[1]
+        })
+        .collect()
+    };
+    let exchange = |k: f64, s: &Surface| -> Vec<f64> {
         let mut ex = vec![0.0; n * X::N];
         for (p, e) in ex.as_chunks_mut::<{ X::N }>().0.iter_mut().enumerate() {
             let f = s.fractions(p);
@@ -133,9 +147,13 @@ fn takes_back_more_than_it_brings() {
                 e[X::EVAP] += f[t] * e[X::TEVAP + t];
             }
         }
+        let heat = heat_in(&ex, s);
+        for (e, a) in ex.as_chunks_mut::<{ X::N }>().0.iter_mut().zip(heat) {
+            e[X::SFC_NET] = a;
+        }
         ex
     };
-    let (f1, f2) = (exchange(1.0), exchange(0.45));
+    let f1 = exchange(1.0, &s);
     let mut first = keep(&f1, Some(&s));
     s.apply_physics(&f1, 1.0, dt);
     keep_runoff(&mut first, &s);
@@ -143,22 +161,24 @@ fn takes_back_more_than_it_brings() {
     assert!(ran_off > 8.0 && s.bucket[4] == 150.0);
     s.ice_h[1] = 0.1; // another cover in step 2
     s.ice_snow[1] = 0.0; // and its snow has melted
+    let f2 = exchange(0.45, &s);
+    let mut plain = s.clone();
+    plain.apply_physics(&f2, 0.5, dt);
     let (want, before) = {
         let a = keep(&f2, Some(&s));
         let stores: Vec<(f64, f64)> = (0..n).map(|p| (s.water(p), s.energy(p))).collect();
         (a, stores)
     };
     let mut ex = f2.clone();
-    let laid = correct(&mut ex, &first, Some(&mut s), dt);
-    assert!(laid[1][1] > 0.0);
+    let rest = correct(&mut ex, &first, Some(&mut s), dt);
+    assert!(rest[1].ice > 0.0);
+    s.apply_sea_land(&ex, &f2, 0.5, dt);
     // land that melted its snow in step 1 gives it back as water
-    assert!(laid[3][0] > 0.0);
-    s.apply_physics(&ex, 0.5, dt);
-    settle(&mut s, &ex, &first, &laid, dt);
+    assert!(rest[3].frozen < 0.0 && s.snow[3] == 0.0);
+    settle(&mut s, &mut ex, &first, &rest, dt);
     // the full bucket stays full but for a little evaporation: what is taken back ran off
     let lost = 150.0 - s.bucket[4];
-    let evap = ex[4 * X::N + X::TEVAP + 2] * dt;
-    assert!((lost - evap).abs() < 1e-9 && evap < 0.01, "{lost} {evap}");
+    assert!(lost < 0.01, "{lost}");
     assert!(s.fluxes.runoff[4] * dt < -0.5);
     for p in 0..n {
         assert!(
@@ -176,7 +196,15 @@ fn takes_back_more_than_it_brings() {
         // evaporation and heat per land (6, 7) and per sea area (8, 9)
         let evap = fl * a[6] + (1.0 - fl) * a[8];
         let water = (a[0] + a[1] - evap - s.fluxes.runoff[p] - s.fluxes.ocean_uptake[p]) * dt;
-        let heat = (fl * a[7] + (1.0 - fl) * a[9] - s.params.lf * a[1]) * dt;
+        let heat = if fl > 0.0 {
+            assert_eq!(
+                s.soil_t[p], plain.soil_t[p],
+                "point {p}: the soil is touched"
+            );
+            ex[p * X::N + X::SFC_NET] * dt
+        } else {
+            (a[9] - s.params.lf * a[1]) * dt
+        };
         let got = (s.water(p) - before[p].0, s.energy(p) - before[p].1);
         assert!(
             (got.0 - water).abs() < 1e-9,
@@ -229,5 +257,51 @@ fn restart_after_any_step() {
                 .collect()
         };
         assert!(bits(&a) == bits(&b), "restart after step {stop}");
+    }
+}
+
+/// One column of land, bare or under snow, through a start in which the skin jumps: the soil goes
+/// as without the correction, bucket and snow get 2 F₂ − F₁, and the heat books close.
+#[test]
+fn land_column_keeps_its_heat() {
+    let dt = 1200.0;
+    for (snow0, t0) in [(0.0, 290.0), (20.0, 262.0), (0.02, 273.0)] {
+        for (k1, k2) in [(1.0, 0.1), (0.1, 1.0)] {
+            let mut s = Surface::aquaplanet(SurfaceParams::default(), vec![t0; 1]);
+            s.land_fraction = vec![1.0];
+            s.snow = vec![snow0];
+            s.bucket = vec![60.0];
+            let (w0, e0) = (s.water(0), s.energy(0));
+            let exchange = |k: f64, s: &Surface| -> Vec<f64> {
+                let mut e = vec![0.0; X::N];
+                (e[X::RAIN], e[X::SNOW]) = (k * 2e-3, k * 1e-3);
+                e[X::PRECIP] = e[X::RAIN] + e[X::SNOW];
+                e[X::TEVAP + 2] = k * 1e-4;
+                e[X::EVAP] = e[X::TEVAP + 2];
+                e[X::GROUND + 2] = -k * 400.0;
+                let a = keep(&e, Some(s));
+                e[X::SFC_NET] = a[7] - s.params.lf * a[1];
+                e
+            };
+            let f1 = exchange(k1, &s);
+            let mut first = keep(&f1, Some(&s));
+            s.apply_physics(&f1, 1.0, dt);
+            keep_runoff(&mut first, &s);
+            let mut booked = f1[X::SFC_NET];
+            let f2 = exchange(k2, &s);
+            let mut plain = s.clone();
+            plain.apply_physics(&f2, 0.5, dt);
+            let mut ex = f2.clone();
+            let rest = correct(&mut ex, &first, Some(&mut s), dt);
+            s.apply_sea_land(&ex, &f2, 0.5, dt);
+            settle(&mut s, &mut ex, &first, &rest, dt);
+            booked += ex[X::SFC_NET];
+            assert_eq!(s.soil_t[0], plain.soil_t[0]);
+            let water = 2.0 * (f2[X::PRECIP] - f2[X::EVAP]) * dt;
+            let (dw, de) = (s.water(0) - w0, s.energy(0) - e0);
+            assert!((dw - water).abs() < 1e-9, "snow {snow0}: {dw} {water}");
+            assert!((de - booked * dt).abs() < 1e-2, "snow {snow0}: {de}");
+            assert!(s.snow[0] >= 0.0 && (snow0 < 1.0 || s.snow[0] != plain.snow[0]));
+        }
     }
 }

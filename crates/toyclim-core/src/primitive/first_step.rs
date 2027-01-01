@@ -6,7 +6,12 @@
 //! would hold Δt (F₁ + F₂). In step 2 of a fresh start they therefore get 2 F₂ − F₁ in place of
 //! F₂. Without it an oversaturated start air rains out one and a half times at the ground.
 //!
-//! Only the amounts are corrected (rain, snow, evaporation, heat, the flux at the top). The
+//! Land gets the correction of its water alone (rain, snow, evaporation), its heat stays F₂: its
+//! skin jumps in step 1, so F₁ and F₂ are far apart, and 2 F₂ − F₁ of the heat makes the thin top
+//! layer swing (test world, after step 2: 7.8 K off instead of 3.0). The ground's books hold what
+//! the land got; the air's miss F₂ − F₁ of the land's heat, as in a start without the correction.
+//!
+//! Only the amounts are corrected (rain, snow, evaporation, the sea's heat, the flux at the top). The
 //! skin temperatures, the stress and the friction velocity are states and stay those of step 2;
 //! so do all output fields of step 2. A run that goes on from a restart is not touched, unless
 //! the restart was written after the very first step: it carries F₁ for this.
@@ -74,19 +79,31 @@ pub(super) fn keep(exchange: &[f64], sfc: Option<&Surface>) -> Vec<f64> {
         .collect()
 }
 
-/// Turn the exchange F₂ of step 2 into 2 F₂ − F₁. The sea's part is spread evenly over open
-/// water and ice, whose shares may have changed since step 1.
+/// What [`settle`] has to do at one point.
+#[derive(Debug, Clone, Copy, Default)]
+pub(super) struct Rest {
+    /// Snow laid on the ice here, to be taken back from the sea \[kg m⁻² of sea\].
+    pub ice: f64,
+    /// The land's correction \[kg m⁻² of land\]: into the bucket, into the snow, and how much of
+    /// it is rain and dew taken back.
+    pub liquid: f64,
+    pub frozen: f64,
+    pub back: f64,
+}
+
+/// Turn the exchange F₂ of step 2 into 2 F₂ − F₁, but for the land tile, whose water follows in
+/// [`settle`]. The sea's part is spread evenly over open water and ice, whose shares may have
+/// changed since step 1.
 ///
-/// Where a tile is to give back more snow than lies on it, the rest has melted since. That much
-/// is laid on it here, with its heat; [`settle`] takes it back as water. Returns what was laid on
-/// the land and on the ice, per land and per sea area \[kg m⁻²\].
+/// Where the ice is to give back more snow than lies on it, the rest has melted since. That much
+/// is laid on it here, with its heat; [`settle`] takes it back as water.
 pub(super) fn correct(
     exchange: &mut [f64],
     first: &[f64],
     mut sfc: Option<&mut Surface>,
     dt: f64,
-) -> Vec<[f64; 2]> {
-    let mut laid = vec![[0.0; 2]; first.len() / N];
+) -> Vec<Rest> {
+    let mut rest = vec![Rest::default(); first.len() / N];
     for (p, (e, f1)) in exchange
         .as_chunks_mut::<{ X::N }>()
         .0
@@ -102,58 +119,76 @@ pub(super) fn correct(
         let Some(s) = sfc.as_deref_mut() else {
             continue;
         };
-        for (slot, at) in [(SLOT_LAND, LAND), (SLOT_OCEAN, SEA), (SLOT_ICE, SEA)] {
+        for (slot, at) in [(SLOT_OCEAN, SEA), (SLOT_ICE, SEA)] {
             if f[slot] > 0.0 {
                 e[X::TEVAP + slot] += a[at] - f1[at];
                 e[X::GROUND + slot] += a[at + 1] - f1[at + 1] - lf[slot] * (a[at] - f1[at]);
             }
         }
-        let back = -e[X::SNOW] * dt;
-        if f[SLOT_LAND] > 0.0 && back > s.snow[p] {
-            let d = back - s.snow[p];
-            s.snow[p] += d;
-            laid[p][0] = d;
-            // with more snow on it, more of the evaporation comes from the snow
-            let share = tiles(Some(s), p).1[SLOT_LAND] - lf[SLOT_LAND];
-            e[X::GROUND + SLOT_LAND] += s.params.lf * d / dt - share * e[X::TEVAP + SLOT_LAND];
+        if f[SLOT_LAND] > 0.0 {
+            // CELL holds rain and snow first
+            let (rain, snow) = (a[0] - f1[0], a[1] - f1[1]);
+            let evap = a[LAND] - f1[LAND];
+            let from_snow = if s.params.lf > 0.0 {
+                evap * lf[SLOT_LAND] / s.params.lf
+            } else {
+                0.0
+            };
+            rest[p].liquid = (rain - (evap - from_snow)) * dt;
+            rest[p].frozen = (snow - from_snow) * dt;
+            let dew = (-f1[LAND]).max(0.0) - (-a[LAND]).max(0.0);
+            rest[p].back = ((-rain).max(0.0) + dew.max(0.0)) * dt;
+            // the land keeps F₂'s heat; the heat of the snow that settle moves is booked there
+            e[X::SFC_NET] -= f[SLOT_LAND] * (a[LAND + 1] - f1[LAND + 1] - s.params.lf * snow);
         }
+        let back = -e[X::SNOW] * dt;
         // prescribed ice without snow on it has no such store
         let store = !s.params.fixed || s.prescribed.as_ref().is_some_and(|x| x.snow_cap > 0.0);
         if f[SLOT_ICE] > 0.0 && store {
             let d = back * f[SLOT_ICE] / (f[SLOT_OCEAN] + f[SLOT_ICE]) - s.ice_snow[p];
             if d > 0.0 {
                 s.ice_snow[p] += d;
-                laid[p][1] = d;
+                rest[p].ice = d;
                 for slot in [SLOT_OCEAN, SLOT_ICE] {
                     e[X::GROUND + slot] += s.params.lf * d / dt;
                 }
             }
         }
     }
-    laid
+    rest
 }
 
-/// After the corrected surface step: the sea gives back the water laid on the ice, and rain
-/// taken back from land comes first out of what ran off in step 1, then out of the bucket. What a
-/// bucket still lacks comes out of the runoff.
-pub(super) fn settle(s: &mut Surface, exchange: &[f64], first: &[f64], laid: &[[f64; 2]], dt: f64) {
-    for (p, (e, f1)) in exchange
-        .as_chunks::<{ X::N }>()
+/// After the surface step: the sea gives back the water laid on the ice, and the land's snow and
+/// bucket get their correction. No temperature is touched: snow comes and goes with its latent
+/// heat, which is booked; snow to be taken back that has melted since is taken as water. Water
+/// taken back comes first out of what ran off in step 1, then out of the bucket; what a bucket
+/// still lacks comes out of the runoff.
+pub(super) fn settle(s: &mut Surface, exchange: &mut [f64], first: &[f64], rest: &[Rest], dt: f64) {
+    for (p, ((e, f1), r)) in exchange
+        .as_chunks_mut::<{ X::N }>()
         .0
-        .iter()
+        .iter_mut()
         .zip(first.as_chunks::<N>().0)
+        .zip(rest)
         .enumerate()
     {
         let fl = s.land_fraction[p];
-        s.fluxes.ocean_uptake[p] -= (1.0 - fl) * laid[p][1] / dt;
+        s.fluxes.ocean_uptake[p] -= (1.0 - fl) * r.ice / dt;
         if fl > 0.0 {
-            let taken = laid[p][0] - e[X::RAIN] * dt;
-            s.bucket[p] -= laid[p][0];
-            let room = s.bucket_capacity(p) - s.bucket[p];
-            let back = taken.min(f1[RUNOFF] * dt / fl).min(room);
-            let d = back.max(-s.bucket[p]).max(0.0);
-            s.bucket[p] += d;
-            s.fluxes.runoff[p] -= fl * d / dt;
+            let (lf, all) = (s.params.lf, s.snow[p] + r.frozen);
+            let snow = all.clamp(0.0, s.params.snow_cap);
+            let (melted, shed) = ((-all).max(0.0), (all - snow).max(0.0));
+            e[X::SFC_NET] -= fl * lf * (snow + shed - s.snow[p]) / dt;
+            s.fluxes.ice_cap[p] += fl * lf * shed / dt;
+            s.snow[p] = snow;
+
+            let (w, capacity) = (s.bucket[p] + r.liquid - melted, s.bucket_capacity(p));
+            let back = (r.back + melted)
+                .min(f1[RUNOFF] * dt / fl)
+                .min(capacity - w)
+                .max(0.0);
+            s.bucket[p] = (w + back).clamp(0.0, capacity);
+            s.fluxes.runoff[p] += fl * (shed + w - s.bucket[p]) / dt;
         }
     }
 }
@@ -162,7 +197,7 @@ pub(super) fn settle(s: &mut Surface, exchange: &[f64], first: &[f64], laid: &[[
 pub(super) struct Corrected {
     real: Vec<f64>,
     first: Vec<f64>,
-    laid: Vec<[f64; 2]>,
+    rest: Vec<Rest>,
 }
 
 impl Primitive {
@@ -175,13 +210,21 @@ impl Primitive {
         }
         let first = self.first_step.take()?;
         let real = self.physics.exchange.clone();
-        let laid = correct(
+        let rest = correct(
             &mut self.physics.exchange,
             &first,
             self.surface.as_mut(),
             self.settings.dt,
         );
-        Some(Corrected { real, first, laid })
+        Some(Corrected { real, first, rest })
+    }
+
+    /// The surface step; in step 2 of a fresh start the land gets the real exchange.
+    pub(super) fn first_step_surface(&mut self, corrected: Option<&Corrected>, frac: f64, dt: f64) {
+        if let Some(s) = self.surface.as_mut() {
+            let ex = &self.physics.exchange;
+            s.apply_sea_land(ex, corrected.map_or(ex, |c| &c.real), frac, dt);
+        }
     }
 
     /// After the surface step: keeps the runoff in step 1, settles the corrected step 2.
@@ -192,9 +235,9 @@ impl Primitive {
         if let Some(c) = corrected {
             settle(
                 s,
-                &self.physics.exchange,
+                &mut self.physics.exchange,
                 &c.first,
-                &c.laid,
+                &c.rest,
                 self.settings.dt,
             );
         } else if let Some(f) = self.first_step.as_mut() {

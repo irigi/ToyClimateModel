@@ -32,9 +32,7 @@ impl Primitive {
         self.physics.run(&cx, &self.prev);
         let dt = self.settings.dt;
         let corrected = self.first_step_books();
-        if let Some(sfc) = self.surface.as_mut() {
-            sfc.apply_physics(&self.physics.exchange, dt / dtp, dt);
-        }
+        self.first_step_surface(corrected.as_ref(), dt / dtp, dt);
         self.first_step_settle(corrected.as_ref());
         self.vegetation_after_step(self.steps as f64 * dt, dt);
         if let Some(sfc) = &self.surface {
