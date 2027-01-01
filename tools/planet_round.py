@@ -66,6 +66,7 @@ EXEMPT = ("i2_", "i4_", "i6_", "i9_")
 FACTOR = 1.42
 # Question 436: largest difference [mm] between the water missing after step 2 and the exact sum that the cause gives. One number, for all cases.
 ALLOWED = 0.01
+TRACE = 1e-4  # mm that may lie on the ground after step 2 in items 4 and 6 only (coordinator, 1 January 2027, after 2e-9 to 1.4e-7 had been seen)
 
 
 def sha(p):
@@ -236,8 +237,8 @@ def fits(q):
 
 
 def shown(q, ice_allowed=False):
-    """Has `first` shown that only the books of step 2 are wrong, with no ice (unless allowed) and nothing on the ground?"""
-    return q is not None and fits(q) and q["ground"] == 0 and (q["ice"] == 0 or ice_allowed)
+    """Has `first` shown that only the books of step 2 are wrong, with no ice and nothing on the ground? Items 4 and 6 (`ice_allowed`): ice, and a trace on the ground, are let through."""
+    return q is not None and fits(q) and 0 <= q["ground"] <= (TRACE if ice_allowed else 0) and (q["ice"] == 0 or ice_allowed)
 
 
 def frozen_sums(name):
@@ -286,7 +287,7 @@ def first():
         shutil.rmtree(d / "run")
         diff = q["missing"] - q["sum"]
         worst = max(worst, abs(diff))
-        print(f"    {name:18} {q['missing']:+9.4f} {q['sum']:+9.4f} {diff:+9.5f} {q['ground']:8.4f} {q['ice']:5.2f}  {'fits' if fits(q) else 'DOES NOT FIT: no exemption'}")
+        print(f"    {name:18} {q['missing']:+9.4f} {q['sum']:+9.4f} {diff:+9.5f} {q['ground']:8.1e} {q['ice']:5.2f}  {'fits' if fits(q) else 'DOES NOT FIT: no exemption'}")
     print(f"    worst difference {worst:.5f} mm")
 
 
@@ -754,13 +755,17 @@ def self_test():
         setattr(j, k, v)
         assert not j.exempt(), (k, v)
         setattr(j, k, old)
-    for bad in (None, {**good, "sum": 6.99}, {**good, "ground": 0.1}, {**good, "ice": 0.01}, {**good, "missing": math.nan}):
+    for bad in (None, {**good, "sum": 6.99}, {**good, "ground": 0.1}, {**good, "ground": 1e-9}, {**good, "ice": 0.01}, {**good, "missing": math.nan}):
         first_of = lambda name, bad=bad: bad  # noqa: E731
         assert not j.exempt(), bad
     first_of = lambda name: {**good, "ice": 0.3}  # noqa: E731
     for name, said, want in (("i6_s1200", "yes, 2027-01-01", True), ("i6_s1200", "no", False), ("i6_s1200", "?", False), ("i9_3bar", "yes", False)):
         j.name, pc.winner = name, lambda said=said: {**kept, "answers": {"first_day_46": said}}
         assert j.exempt() is want, (name, said)
+    for name, ground, want in (("i6_s1200", 1.4e-7, True), ("i4_2600k", TRACE, True), ("i6_s1200", 1.01e-4, False), ("i6_s1200", math.nan, False), ("i9_3bar", 1.4e-7, False), ("i5_sun", 1.4e-7, False)):
+        first_of = lambda name, ground=ground: {**good, "ice": 0.3 if name[:2] == "i6" else 0.0, "ground": ground}  # noqa: E731
+        j.name, pc.winner = name, lambda: {**kept, "answers": {"first_day_46": "yes, 2027-01-01"}}
+        assert j.exempt() is want, (name, ground)
     pc.winner, first_of = win, real
     d = np.array([(0, 0, 0, 0, 0), (1, -13.0 * 2.5e6, 0, 13.0, 0), (2, -12.0 * 2.5e6, 0, 19.0, 0)], dtype=[(n, float) for n in ("time_s", "latent_energy", "surface_water", "cum_precip", "cum_evap")])
     assert step2(d, 1.0) == {"missing": -12.0, "sum": 7.0, "ground": 0.0}

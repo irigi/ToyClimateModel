@@ -2270,3 +2270,11 @@ x787 was not confirmed, so this replaces entry 4's preparation (kept as commit 1
 - **Disk:** 42 GB free; the round without the last group writes about 2.5 GB, the last group 0.5 [estimated from old pieces of 5 MB]. The queue starts no new run below 15 GB.
 
 **In plain words.** Everything is sealed and ready, but one check is stricter than it was meant to be: a trace of snow thinner than an atom counts as snow. Somebody has to decide whether such a trace matters before the computing begins.
+
+## 2027-01-01 (planet-tests-january, 8) — A trace of snow no longer stops items 4 and 6; the round may start (branch `planet-tests-january`)
+
+- **Coordinator's decision:** in the information runs of items 4 and 6 "nothing on the ground after step 2" means at most 1e-4 mm. The limit was chosen after the numbers were seen (2e-9 to 1.4e-7 mm); the "zero" of 31 December was a rounded print. Items 2 and 9 keep exactly zero, judged runs have no excuse at all. The exact sum within 0.01 mm is unchanged.
+- **Changed:** one test in `tools/planet_round.py` and its self-test (1.4e-7 and 1e-4 pass, 1.01e-4 is refused, item 9 with 1.4e-7 is refused); `first` now prints the amount with its power of ten. Program, cases and frozen record are untouched. `ready` passes.
+- Nothing is read before the owner's two answers; only health is looked at.
+
+**In plain words.** A film of snow a thousand times thinner than the allowed limit no longer blocks the start. The computing can begin; the results stay closed until the owner has answered.
