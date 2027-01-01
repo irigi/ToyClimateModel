@@ -844,5 +844,28 @@ func locked_world() -> int:
 	lw.put_star()
 	var text := FileAccess.get_file_as_string(lw.world_data.write_case(lw.asked()))
 	_report("locked world: a luminosity of 0.000553 is written as typed", text.contains("\nluminosity = 0.000553\n"), str(lw.ui.luminosity.value))
+	# the turned world: the height that was at the place lies under the star, the choices stay, the turn is made once
+	_report("locked world: no turn is offered on the equator", not lw.ui.turn.visible)
+	# inside one pixel of the test world's 1° map, and of the 0.25° map after the turn
+	var at := Vector2(35.4, 215.4)
+	for again in ["", " again"]:
+		host.open_locked(found[0]["heightmap"])
+		lw._select_star(lw.stars.size() - 1)
+		lw.ui.luminosity.value = 0.000553
+		lw._select_sea(50)
+		lw.pick(at.x, at.y)
+		lw.put_star()
+		var before: float = lw.world_data.get_relief_image(360, 180).get_pixel(215, 54).r
+		lw.ui.turn.pressed.emit()
+		await _frames(6)
+		_report("locked world: the turned world opens%s, star over the place" % again, host.mode == "locked" and lw.ui.status.text == ""
+				and lw.world_data.get_name() == "%s_turned_35N_215E" % found[0]["name"] and lw.chosen == Vector2(0.0, at.y) and not lw.ui.turn.visible, lw.world_data.get_name() + lw.ui.status.text)
+		var after: float = lw.world_data.get_relief_image(1440, 720).get_pixel(861, 360).r
+		_report("locked world: the place's own height lies there", after == before, "%.1f and %.1f m" % [before, after])
+		_report("locked world: star and sea stay as chosen", lw.sea == 50 and lw.stars[lw.star_index]["id"] == "blackbody" and is_equal_approx(lw.ui.luminosity.value, 0.000553))
+		_report("locked world: the start page lists one new world", lw.list_worlds().size() == found.size() + 1)
+	lw.ui.make.pressed.emit()
+	await _frames(6)
+	_report("locked world: a case of the turned world opens", host.mode == "explorer" and host.explorer.star.is_equal_approx(Vector2(0.0, at.y)), lw.ui.status.text)
 	print("toyclim ui-check: locked world: %d failed" % failures)
 	return failures

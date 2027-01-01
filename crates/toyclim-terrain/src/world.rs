@@ -47,7 +47,7 @@ pub struct WorldFiles {
     pub case: PathBuf,
 }
 
-fn check_name(name: &str) -> Result<(), String> {
+pub(crate) fn check_name(name: &str) -> Result<(), String> {
     if name.is_empty()
         || !name
             .chars()

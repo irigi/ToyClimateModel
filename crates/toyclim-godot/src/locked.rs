@@ -9,6 +9,7 @@ use toyclim_core::atlas::{surface, Relief};
 use toyclim_terrain::locked::{
     orbit, star_height, worlds_in, Locked, Sea, StarChoice, World, BLACK_BODY, LIGHT, T_EFF,
 };
+use toyclim_terrain::turn::turn_beside;
 
 const RECIPE: &str = "tools/star_spectra.py";
 
@@ -231,6 +232,21 @@ impl LockedWorld {
         });
         match r {
             Ok(p) => GString::from(p.to_string_lossy().as_ref()),
+            Err(e) => {
+                self.error = e;
+                GString::new()
+            }
+        }
+    }
+
+    /// Turn the open world so that a place comes to the equator (`toyclim world turn`): a new world beside it, or the one
+    /// made before by the same turn. The path of its map, or "" on an error. The open world stays open.
+    #[func]
+    fn turn_world(&mut self, lat: f64, lon: f64) -> GString {
+        self.error.clear();
+        let w = self.world.as_ref().ok_or("no world is open".to_string());
+        match w.and_then(|w| turn_beside(w, typed(lat), typed(lon), &self.root)) {
+            Ok(f) => GString::from(f.heightmap.to_string_lossy().as_ref()),
             Err(e) => {
                 self.error = e;
                 GString::new()

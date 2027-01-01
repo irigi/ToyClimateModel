@@ -44,7 +44,8 @@ extends Node3D
 ##   --history-check, --history-fps, --history-frames=<folder>: see history_check.gd
 ##   --locked=<world of --worlds-dir, by name>: the page "Locked world"; with --star=<sun|trappist1|blackbody>
 ##     --pick=<lat>,<lon> (the star's place) --light=<W/m²> --sea=<1|50> --make-case (write the case and
-##     open it) --projection= --look= --zoom= as above
+##     open it) --turn (first turn the world so that the place lies on the equator)
+##     --projection= --look= --zoom= as above
 ##   --worlds-dir=<folder with worlds for the start page>   default: worlds/ of the repository
 ##   --locked-check: headless check of the page "Locked world"; writes cases into --worlds-dir (ui_check.gd)
 ##   --ui-check: headless layout check of the left side (ui_check.gd, scripts/viewer_check)
