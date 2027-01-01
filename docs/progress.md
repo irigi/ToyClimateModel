@@ -2376,7 +2376,8 @@ Land surface, root mean square error against the run with 60 s steps, all-land c
 
 1. *Land: met.* At no step more than 0.0004 K worse than before (allowed 0.005), 2 m air 0.0002 K; equal bit for bit after step 2. (7.8 and 3.0 K in the record above are over all cells with more than half land; over all-land cells 8.3 and 3.2.)
 2. *Water: met.* The books after step 2 are the first mend's to the last digit; ground within 2e-14 mm. The bucket after step 2 is 0.080 mm off instead of 0.095 (Earth 0.045 instead of 0.059). After 6 h in the test world it is 0.377 instead of 0.350: later rain, no limit asks for it. The air's own water books over the whole first day, with the leapfrog's wobble in them: before -0.002 mm, first mend -0.012, narrower -0.016 (Earth -0.004, -0.008, -0.008); all above the 1e-3 mm/day that a long run has to keep.
-3. *Heat: 0.5 W/m² kept, "no larger than before" missed at T42.* Missing after step 2, global mean, spread over the first day: test world 0.0014 W/m² (before -0.13); **Earth 0.458 W/m² (39.5 kJ/m² once), before 0.429** (0.264 from the surface alone, the rest from the flux at the top). The land's part is the same as before; before, the errors of sea and top took part of it away, and those are now mended. The run's own closure over the first day: before -0.326, narrower -0.355, first mend +0.116. Spread over a year the 39.5 kJ/m² are 0.0013 W/m². The ground's books close within 1e-5 J/m² in the test world; with the Earth's prescribed sea, which stores nothing, they can't be read so, but land and books moved by the same amount.
+3. **Limit 3 of the worker, set beforehand, MISSED: 0.458 against 0.429 W/m².** *Cause:* before, the errors of sea and top hid part of the land's; those two are mended now. The advisor let it stand (1 January), under a reserve for the water; the limit is not reworded.
+   *Heat: 0.5 W/m² kept, "no larger than before" missed at T42.* Missing after step 2, global mean, spread over the first day: test world 0.0014 W/m² (before -0.13); **Earth 0.458 W/m² (39.5 kJ/m² once), before 0.429** (0.264 from the surface alone, the rest from the flux at the top). The land's part is the same as before; before, the errors of sea and top took part of it away, and those are now mended. The run's own closure over the first day: before -0.326, narrower -0.355, first mend +0.116. Spread over a year the 39.5 kJ/m² are 0.0013 W/m². The ground's books close within 1e-5 J/m² in the test world; with the Earth's prescribed sea, which stores nothing, they can't be read so, but land and books moved by the same amount.
 4. *Snow: met.* Unit tests: one land column bare, under snow and with snow about to melt; a bucket that fills in step 1; snow at its cap.
 5. *Dry case identical (120 files); runs from a saved state identical* but the commit in `meta.json`: T21 one day 591 files, T42 six hours 543.
 6. *Cases without land: met*, identical to the first mend (329 and 312 files).
@@ -2387,3 +2388,16 @@ Land surface, root mean square error against the run with 60 s steps, all-land c
 - **`/code-review` medium:** two findings, both mended with a test (a bucket that overflows in step 2, and snow at its cap, lost what should have come out of the runoff). The mends weren't reviewed again.
 
 **In plain words.** The narrower repair counts the rain rightly and leaves the ground's temperature as it is today. The price is a small one-time gap in the heat books of the first day, which was there before too. At T42 it looks slightly larger than before only because two other errors no longer hide part of it.
+
+## 2027-01-01 (first-step-rain, 4) — Is the air's water gap of the first day only the leapfrog's wobble? (question 434)
+
+Coordinator's and advisor's question: over the whole first day the air's water books miss 0.016 mm with the narrower mend, 0.012 with the first one, 0.002 before (test world). It stands only if air, ground and sea together close and the air's number returns to today's after day 1. **Expected, written before the step-by-step numbers are read** (known: those daily numbers and the ones after steps 2 and 3).
+
+*If it is only wobble:* the gap (air less books) changes sign between odd and even steps, or follows the size of the present flux, and the mean of two neighbouring time levels closes to zero.
+
+*What the scheme's algebra says instead.* With F_n the net amount (evaporation less rain) of step n, the air goes W1 = W0 + F1, W2 = W0 + 2 F2, then W(n+1) = W(n-1) + 2 F. So the mean of two levels grows by exactly one F a step, as the books do: **its gap is settled at step 2 and stays for good** (but for the time filter's small leak). It is
+- before: F1 + F2 booked, gap **-F1/2**;
+- both mends: 2 F2 booked, gap **F1/2 - F2**;
+- it would be zero with F1/2 + F2 booked, that is F2 - F1/2 in step 2.
+
+One level alone stands half a step's flux above the mean, so a start with steady flux has no gap before, and the mends have none either (F1 = F2 = F). If F1 and F2 differ, neither is right. I expect this second picture: the closure right after step 2 holds for the even levels only, and something stays missing. Then the small number before is two errors that cancel: -F1/2 and the half step F/2. Air, ground and sea together then miss the same as the air alone, because ground and sea hold what is booked.
