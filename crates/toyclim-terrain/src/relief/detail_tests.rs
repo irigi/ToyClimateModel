@@ -15,6 +15,9 @@ fn settings(seed: u64) -> DetailSettings {
         beta_sea: 3.17,
         amplitude: earth_amplitude(),
         first: 2.0,
+        size: None,
+        lows: None,
+        lows_last: false,
     }
 }
 
@@ -50,6 +53,7 @@ fn amplitude_interpolates() {
     let a = Amplitude {
         continental: vec![(0.0, 100.0), (1000.0, 300.0)],
         oceanic: vec![],
+        near_sea: vec![],
     };
     assert_eq!(a.at(-50.0, true), 100.0);
     assert_eq!(a.at(500.0, true), 200.0);

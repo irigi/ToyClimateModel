@@ -28,9 +28,10 @@ or ±3°; one model, other physics → ±30 %, ±6 K, ±6°; sweeps → sign and
 | 8 Eccentric, 3:2 | **not run** | record only | everything |
 | 9 Pressure | 0.3 / 1 / 3 bar: 290.2 / 297.4 / 303.7 K; equator − pole 62.4 / 59.8 / 59.1 (paper 46 / 42 / 37) | signs right; 1 → 3 bar only −0.7 K | right insolation, full length |
 
-Sources: scouting record, run table and per-item sections; `docs/progress.md:1014-1018` (reruns with fidelity keys), 1177 ff
-(90°), 1323–1325 (Hab 1, Yang), 741–745 (Haqq-Misra). Owner ruling: 60° is the obliquity benchmark, 90° is recorded NOT MET
-(`docs/progress.md:913`, `docs/papers/linsenmeier2015.md`).
+Sources: scouting record, run table and per-item sections; in `docs/progress/P7.md` the entries "2026-12-15 — Owner decision on
+questions 39 and 42" (reruns with fidelity keys), "2026-12-16 — Owner decision on questions 43–45" (90°), "2026-12-16 — Owner
+decision on questions 43, 46 and 47" (Hab 1, Yang) and "2026-12-14 — P7, first scouting item" (Haqq-Misra). Owner ruling: 60° is the obliquity benchmark, 90° is recorded NOT MET
+(`docs/progress/P7.md`, entry "2026-12-15 — Owner decision on questions 39 and 42"; `docs/papers/linsenmeier2015.md`).
 
 ## 2. Work that does not wait
 
@@ -52,7 +53,7 @@ that point at T42 after timing 30 days, and report both.
 **Step C. Item 1 again.** (1) Rerun the fast and slow cases with `z0_ocean = [5e-3, 1e-5]`; the key exists, but the case was
 never rerun with it. About 16 min per 730 d on 4 threads was measured for gray runs. (2) The larger suspect is the
 longwave: the paper spreads the water opacity as σ⁴ times the column total; the model uses the vapour above each level.
-That form is not built (`docs/progress.md:1043`, B8b and B8c "wait"). It needs the owner's yes: a gray-only key, off by
+That form is not built (`docs/progress/P7.md`, entry "2026-12-15 — Owner decision on questions 39 and 42", B8b and B8c "wait"). It needs the owner's yes: a gray-only key, off by
 default, column test first (surface opacity equal to 1e-12, profile equal to eq. 2.2). *Expected, not measured:* a dry
 night side aloft leaks heat in our form. (3) Still below 237 K after both → "not met", with the steps' contributions.
 
@@ -105,7 +106,7 @@ fetched and is the alternative, so it is not needed.
 
 **Item 7, obliquity.** Add 0°, 23.5° and 54° beside 60° and 90°, same case (3600 d took 98 min on 6 threads; 90° needs `star_bands`).
 Result: pole − equator goes from negative to positive near 54°, interpolated. Linsenmeier ran only 0, 60, 90, so 23.5° and 54° are
-tested by sign. The cold equator at 60° (−12 K) is diagnosed as too much cloud reflection (`docs/progress.md:1060` ff): record it, do not tune.
+tested by sign. The cold equator at 60° (−12 K) is diagnosed as too much cloud reflection (`docs/progress/P7.md`, entry "2026-12-16 — Owner decision on questions 43–45", step 1): record it, do not tune.
 Ferreira et al. (2014) uses a dynamic ocean (from memory) and is not a like-for-like comparison.
 
 **Item 3, Hab 1 finish.** After the new defaults: rerun `q46/hab1_keys_both.toml` (measured 28 806 s on a shared machine), then
