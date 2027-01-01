@@ -24,6 +24,7 @@ mod disk_cache;
 mod history;
 mod idle;
 mod inputs;
+mod locked;
 mod play;
 
 /// Data root for case inputs (`--data-root=`): where relative input paths are also looked
@@ -456,17 +457,18 @@ impl ClimateModel {
         d
     }
 
-    /// Sun now: (declination, substellar longitude) in degrees; zero without an orbit.
+    /// Sun now: (declination, substellar longitude) in degrees; null without an orbit or before the first snapshot.
     #[func]
-    fn get_sun(&self) -> Vector2 {
+    fn get_sun(&self) -> Variant {
         let (Some(o), Some(s)) = (&self.orbit, &self.snap) else {
-            return Vector2::ZERO;
+            return Variant::nil();
         };
         let p = o.sun(s.time);
         Vector2::new(
             p.declination.to_degrees() as real,
             p.substellar_lon.to_degrees() as real,
         )
+        .to_variant()
     }
     /// Same data as a flat PackedFloat32Array (for custom processing in GDScript).
     #[func]
