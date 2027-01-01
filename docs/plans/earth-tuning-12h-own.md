@@ -1,5 +1,7 @@
 # Second look at the 12 h smoothing, with today's constants, T42 only: the rule, written before the start (2027-01-01, late afternoon)
 
+**READ on 1 January 2027 at 23:55: 2.4 h stays. `earth-tuning-12h-own-reading.md`.**
+
 **STARTED on 1 January 2027 at 16:03:55** by the coordinator, after this page was pushed (c93b16e). Nothing of it is opened before "all lanes ended, code 0" and the coordinator's word. This page takes the place of `earth-tuning-12h-again.md` (the same look with the constants of x787), which is not run.
 
 **In plain words:** on the fine grid the longer smoothing time of 12 h had the better score in December, but too much desert rain by the limit of that day. That limit has since got an allowance for chance. So 12 h gets three new years with today's settings, next to the three years that 2.4 h has just had. It replaces 2.4 h only if it holds every limit and scores better than chance allows. Otherwise nothing changes.

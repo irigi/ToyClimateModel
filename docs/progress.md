@@ -14878,3 +14878,14 @@ Without `--fine` nothing changes. Worlds made before can be made again with one 
 - **The second look at 12 h is changed (question 457, the advisor, after the reading above): today's constants, T42 only,** years 17 to 20 from the converted end of year 16 of `t42_12h`, 17 left out, compared with the start run's years 15 to 17. Rule for T42 unchanged; known beforehand that 12 h needs J below 15.26. Page: `docs/plans/earth-tuning-12h-own.md`. Set `h12own` prepared and loaded with zero length, not started; the set for x787 is not run.
 - `h12own` started 16:03:55 by the coordinator, after the page was pushed (c93b16e). Step, smoothing and constants in its own record as planned.
 - Code review (medium) of `tools/tuning_t21_pair.py`: three findings, all mended; run again on the same runs. Measured values unchanged. The column "in allowances" was 1.41 times too large (allowances for ten years used on five); the same five T21 rows of x787 stay beyond two allowances (net +3.7, land evaporation +2.8, driest class +2.7, land rain +2.4, Amazon and Congo +2.0).
+
+## 2027-01-01 (night) — The 12 h smoothing with today's constants at T42, read once: 2.4 h stays (branch `tuning-rounds`, question 457)
+
+**In plain words:** the longer smoothing time is sound on the fine grid and makes the deserts drier, as they should be. But it does not describe the Earth better than today's value, so by the rule today's value stays. Nothing was switched.
+
+- Run `h12own_t42`, years 17 to 20, 15 min, ended 23:54:01 with code 0; read once at 23:55 by the four commands of `docs/plans/earth-tuning-12h-own.md`.
+- **Every limit holds:** horizontal Courant number 0.796 (limit 0.8; left-out year 0.775), vertical 0.604, last waves 1.062 (1.14), G 1.53, 1.64, 1.64, desert rain 184.0 mm/yr (228.2656; also under 210), desert humidity 0.3351 (0.3509), exact net +2.70 W/m², H2 −4.37.
+- **J is not lower:** 16.62 (16.48, 16.43, 17.05) against 16.07 (15.67, 15.99, 16.47), +0.55, chance 0.81. It needed less than 15.26. **2.4 h stays at T42;** T21 keeps 2.4 h as decided before.
+- One row changes side: desert humidity, missed by 2.4 h (0.3518), kept by 12 h.
+- Coupled run: 2.4 h and 15 min at T42; 400/800 ppm pair: 2.4 h and 20 min at T21. Neither made nor started; their constants wait for the owner's decision on x787.
+- Page: `docs/plans/earth-tuning-12h-own-reading.md`.
