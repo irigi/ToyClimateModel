@@ -2278,3 +2278,12 @@ x787 was not confirmed, so this replaces entry 4's preparation (kept as commit 1
 - Nothing is read before the owner's two answers; only health is looked at.
 
 **In plain words.** A film of snow a thousand times thinner than the allowed limit no longer blocks the start. The computing can begin; the results stay closed until the owner has answered.
+
+## 2027-01-02 (planet-tests-january, 9) — The reason in the rules of 436 and 459 corrected: a lasting gap, not only the first day's (branch `planet-tests-january`)
+
+- **Corrected before any run of the round was read:** what is excused in items 2, 4, 6 and 9 is a gap in the water books that is fixed at step 2 and lasts. Its size is half of the first step's evaporation less rain. The old text said the first day's books are wrong and then close. Why: measured step by step on `first-step-rain` (entry 4 of 1 January).
+- **Unchanged:** limits (0.01 mm, 1e-4 mm, 1e-3 mm/day from day 1 on), scope (this information round), cases, program, frozen record. `planet_round.py ready` passes after the edit: neither the plan nor the tool is in the record.
+- **Half of the first rain:** `first` now saves and prints it, and the reading has a line for it. This round's four-step runs were made before and did not keep it; no run was repeated, so the line points to the table in section 8 of the plan (item 9 at 3 bar 6.915 mm, the largest of the round).
+- No mend comes (434, 2 January).
+
+**In plain words.** The rule for the water books stays as it was. Only its explanation was wrong: the small error at the start doesn't heal after a day, it stays the same size for the whole run. That harms no result, because it doesn't grow.

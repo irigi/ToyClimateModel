@@ -58,9 +58,9 @@ if TRIAL and "PLANET_TRIAL_DAYS" in os.environ:  # short pieces, three of each
 READ = {"2": 10, "3": 10, "4": 10, "5": 10, "6": 10, "7": 10, "9": 10}  # pieces of a run that are read
 # question 433. THE FIRST PIECE: this many days after the start, the same number for every case. No row may read a mean with any of them in it.
 FIRST = 350
-# In a fresh start the books take the first step's rain one and a half times (plan, section 8). Only these runs of the information round are
-# excused for it, only for the water of the first day (the first saved row), and only if `first` has shown the cause; a judged run, a restart and
-# items 3 and 5 (which may come to count) never are.
+# In a fresh start the books take half of a first downpour too much. The gap is fixed at step 2 and lasts; it does not grow (plan, section 8,
+# corrected 2 January 2027). Only these runs of the information round are excused for it: the water closure is asked from day 1 on. And only if
+# `first` has shown the cause; a judged run, a restart and items 3 and 5 (which may come to count) never are.
 EXEMPT = ("i2_", "i4_", "i6_", "i9_")
 # Items 2 and 9: fixed factor on the error of a ten-year mean, from tools/planet_error_factor.py (made-up series, seed 433, likeness 0.4 -> 95 %).
 FACTOR = 1.42
@@ -219,12 +219,12 @@ def water_mm(d, area):
 
 
 def step2(d, area):
-    """What the books miss after step 2, the sum (rain 1 - rain 2) + (evaporation 2 - evaporation 1), and the water lying on the ground [mm]."""
+    """What the books miss after step 2, the sum (rain 1 - rain 2) + (evaporation 2 - evaporation 1), the water lying on the ground, and half of step 1's rain [mm]."""
     x = water_mm(d, area)
     if "latent_energy" not in d.dtype.names:
-        return {"missing": 0.0, "sum": 0.0, "ground": 0.0}
+        return {"missing": 0.0, "sum": 0.0, "ground": 0.0, "half_rain": 0.0}
     p, e = (np.diff(d[k][:3]) / area for k in ("cum_precip", "cum_evap"))
-    return {"missing": float(x[2] - x[0]), "sum": float(p[0] - p[1] + e[1] - e[0]), "ground": float(np.max(d["surface_water"][:3])) / area}
+    return {"missing": float(x[2] - x[0]), "sum": float(p[0] - p[1] + e[1] - e[0]), "ground": float(np.max(d["surface_water"][:3])) / area, "half_rain": float(p[0] / 2)}
 
 
 def ice_allowed(name):
@@ -287,7 +287,7 @@ def first():
         shutil.rmtree(d / "run")
         diff = q["missing"] - q["sum"]
         worst = max(worst, abs(diff))
-        print(f"    {name:18} {q['missing']:+9.4f} {q['sum']:+9.4f} {diff:+9.5f} {q['ground']:8.1e} {q['ice']:5.2f}  {'fits' if fits(q) else 'DOES NOT FIT: no exemption'}")
+        print(f"    {name:18} {q['missing']:+9.4f} {q['sum']:+9.4f} {diff:+9.5f} {q['ground']:8.1e} {q['ice']:5.2f}  {'fits' if fits(q) else 'DOES NOT FIT: no exemption'}; half of step 1's rain {q['half_rain']:.4f}")
     print(f"    worst difference {worst:.5f} mm")
 
 
@@ -453,9 +453,10 @@ class Joined:
         print(f"    {'sound' if sound else 'NOT SOUND: the rows are not read'}: largest closure error of a piece {e:.3f} W/m2 (0.5), {w:.1e} mm/day (1e-3); largest spectral Courant number {'not printed, it would give the strongest wind away' if self.name.startswith('i4_') and not winds_open() else f'{top:.2f}'}"
               + (" ABOVE 0.8: a judged run needs a shorter step" if top > 0.8 else ""))
         print(f"    MISSING WATER of the first piece (days 0 to {FIRST}): {self.missed(0, FIRST):+.3f} mm, of it on day 1 {self.missed(0, 1):+.3f}; "
-              + ("day 1 is excused in this information round only (questions 433, 436), read by no row" if self.exempt() else "not excused: the water closure is asked of every piece"))
+              + ("the gap of a fresh start, fixed at step 2, is excused in this information round only (questions 433, 436): closure is asked from day 1 on" if self.exempt() else "not excused: the water closure is asked of every piece"))
         if q := first_of(self.name):
             print(f"    after step 2, four steps run before the start: missing {q['missing']:+.4f} mm, exact sum {q['sum']:+.4f}, difference {q['missing'] - q['sum']:+.5f} (at most {ALLOWED:g})")
+            print(f"    half of the first step's rain, what the books take too much for good: {'%.4f mm' % q['half_rain'] if 'half_rain' in q else 'not saved by this `first`; plan, section 8, table'}")
         x = {n: self.per(n) for n in ("ts", "asr", "olr") if (self.read[-1] / f"climatology/mean_{n}.npy").exists()}
         if "asr" in x:  # without a map of the incoming light: the case's own, S/4 (the gray cases; no eccentric orbit among them)
             sun = self.per("rsdt") if (self.read[-1] / "climatology/mean_rsdt.npy").exists() else c["orbit"]["instellation"] / 4
@@ -602,7 +603,7 @@ def item3(runs):
 
 
 def marks(runs):
-    """Words in front of every row of items 4 and 6: the longwave's fault without CO2 (question 394), the excused first day (question 434)."""
+    """Words in front of every row of items 4 and 6: the longwave's fault without CO2 (question 394), the excused gap of a fresh start, fixed at step 2 (question 434)."""
     return {n: ("" if r.meta["config"]["system"]["composition"].get("CO2") else "LONGWAVE FAULT ") + ("DAY 1 EXCUSED " if r.exempt() else "") for n, r in runs.items()}
 
 
@@ -768,7 +769,7 @@ def self_test():
         assert j.exempt() is want, (name, ground)
     pc.winner, first_of = win, real
     d = np.array([(0, 0, 0, 0, 0), (1, -13.0 * 2.5e6, 0, 13.0, 0), (2, -12.0 * 2.5e6, 0, 19.0, 0)], dtype=[(n, float) for n in ("time_s", "latent_energy", "surface_water", "cum_precip", "cum_evap")])
-    assert step2(d, 1.0) == {"missing": -12.0, "sum": 7.0, "ground": 0.0}
+    assert step2(d, 1.0) == {"missing": -12.0, "sum": 7.0, "ground": 0.0, "half_rain": 6.5}
     j.day, j.missing = np.array([0.0, 1, 350, 730]), np.array([0.0, 7, 7, 7.38])
     assert abs(j.missed(0, FIRST) - 7) < 1e-12 and abs(j.missed(FIRST, 730) - 0.38) < 1e-9
     assert j.refusal(FIRST) is None and "REFUSED" in j.refusal(0.0)
