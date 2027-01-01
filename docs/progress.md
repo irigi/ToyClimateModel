@@ -2401,3 +2401,41 @@ Coordinator's and advisor's question: over the whole first day the air's water b
 - it would be zero with F1/2 + F2 booked, that is F2 - F1/2 in step 2.
 
 One level alone stands half a step's flux above the mean, so a start with steady flux has no gap before, and the mends have none either (F1 = F2 = F). If F1 and F2 differ, neither is right. I expect this second picture: the closure right after step 2 holds for the even levels only, and something stays missing. Then the small number before is two errors that cancel: -F1/2 and the half step F/2. Air, ground and sea together then miss the same as the air alone, because ground and sea hold what is booked.
+
+**Result [measured, every step saved; T21 31 days, Earth T42 one day]: no, it is not only wobble. Something lasting is missed, in both mends; stopped. The closure right after step 2 was the wrong yardstick, my error.** (before = 47ebeb3, first mend = db7e715, narrower = 5a158a4)
+
+The gap of the two-level mean is settled at step 2 and then the same to 0.0001 mm in every step to day 31, as the algebra says [mm, air less books; + means too much rain booked]:
+
+| | F1 | F2 | before | first mend | narrower |
+|---|---|---|---|---|---|
+| test world | +0.0077 | +0.0211 | -0.0029 | -0.0162 | -0.0163 |
+| gray aquaplanet | +0.0069 | +0.0082 | -0.0035 | - | -0.0048 |
+| tidally locked | -2.3146 | -1.4740 | **+1.1573** | - | **+0.3166** |
+| Earth T42 (one day) | +0.0073 | +0.0119 | -0.0025 | -0.0070 | -0.0071 |
+
+(Test world and Earth are 0.001 off -F1/2 and F1/2 - F2: the humidity fixer's 0.003 to 0.004 mm in step 1, which is not in F.)
+
+The gap of one level swings about that by half a step's flux. Test world, daily means on days 1, 2, 5, 10, 30: before -0.002, -0.008, -0.011, -0.005, -0.004; narrower -0.015, -0.022, -0.025, -0.018, -0.018. Locked: before 1.118, 1.139, 1.151, 1.159, 1.156; narrower 0.289, 0.299, 0.310, 0.318, 0.315. Growth over days 2 to 10 is as before in both (test world 0.0004 and 0.0003 mm/day).
+
+1. **Air, ground and sea together** miss exactly what the air misses, in every step: ground and sea hold what is booked, to 4e-13 mm. So with the narrower mend the whole system does not close either, and the air's number does **not** return to today's after day 1.
+2. **Where it is lost:** in step 2 itself. The air keeps two chains, of odd and even steps. 2 F2 - F1 makes the even chain close and forgets that the odd one still holds F1 once. In the long run the air has given up half of F1, not none and not all of it.
+3. **Before:** the small 0.002 is two terms that nearly cancel, -F1/2 and the half step of the present flux. For a flux that runs on steadily that is no accident but right: the old books are then exact. They are wrong only where step 1 is a shock that doesn't go on: the first rain. There half of it is booked too much (locked case 1.157 mm), not "once and a half".
+4. **Corrected:** the entry of 1 January said of items 4 and 6 "what stays is the leapfrog's own wobble" (0.32 and 0.10 mm after two days). By this algebra it is a lasting gap, F1/2 - F2. The frozen planet round runs with the program without the mend; its gap is settled at step 2, so the days it reads are not touched.
+
+**Heat of the first day**, air's books, W/m² over the day, beside the limit 0.5. Left: after step 2, as asked. Right: what lasts (two-level mean plus half a step of the day's mean flux):
+
+| case | after step 2: before | narrower | lasting: before | narrower |
+|---|---|---|---|---|
+| three Held-Suarez cases | no books of heat | | | |
+| gray aquaplanet | 0.128 | 0.000 | +0.04 | -0.09 |
+| test world | 0.133 | 0.001 | -0.07 | -0.20 |
+| tidally locked | 0.002 | 0.000 | +0.05 | +0.05 |
+| Earth T42 | 0.429 | 0.458 | -0.28 | -0.31 |
+
+All below 0.5. But by the lasting measure both mends make the heat books worse, over sea too: the heat flux runs on, so the old books were nearly right. A land surface with more land may exceed 0.5 by the left measure.
+
+**Proposed, not built:** change the rain and snow alone. In step 2 of a fresh start ground and books get F2 - F1/2 of them; evaporation, all heat and the flux at the top stay as before. By arithmetic from the saved numbers the locked case's lasting gap goes from 1.157 to about 0.000 mm, and test world, aquaplanet and Earth stay as before within 0.001 mm, since their first rain is 0.0003 mm or less. Land and sea temperatures would change only through that water.
+
+**Review of the two mended findings** (`/code-review` medium, commit 5a158a4): two rare cases remain, both on land with snow at its cap: step 1 shed more snow than step 2, so the store ends below the cap; and on coasts the sea ice's shed heat is taken for the land's. Water and heat still close. Not mended: with the proposal this code goes or shrinks.
+
+**In plain words.** The repair aimed at the wrong moment. Right after the second step its books looked perfect, but the air remembers half of the first step for good, and the repair forgot that. For planets with a first downpour it removes three quarters of the error; for quiet starts it makes a tiny error larger. Taking back half of the first rain, and nothing else, should be both simpler and right.
