@@ -76,22 +76,22 @@ The change of question 455 made no difference to this reading.
 ## T21: x787 against today's constants (years 14 to 18)
 **No row is lost that today's constants keep.** Both lose the same two of 34, both of the driest land, and x787 is further off: rain 292 mm/yr (299, 277, 264, 296, 323) against 251 (242, 287, 236, 255, 237), limit 210; humidity 0.400 against 0.390, limit 0.347. No step above Courant number 1; G 1.75 against 1.61.
 
-Change in units of the December allowances, as a measure of chance only (that rule was made for the smoothing and gives no verdict here):
+Change in units of the December allowances, as a measure of chance only (that rule was made for the smoothing and gives no verdict here). *Corrected after the code review the same day:* those allowances are for means of ten years; for five years against five they are larger by √2, so the numbers first reported were 1.41 times too large (the net +5.3, now +3.7). The same five rows stay beyond two allowances:
 
 | row | today's | x787 | in allowances |
 |---|---|---|---|
-| net at the top, distance from the reference, W/m² | 1.77 | 3.76 | **+5.3** |
-| evaporation of land, distance, W/m² | 14.1 | 17.4 | **+3.9** |
-| rain, driest class | 0.759 | 0.908 | **+3.8** |
-| rain, all land | 0.175 | 0.247 | **+3.4** |
-| evaporation of Amazon and Congo, W/m² | 6.8 | 11.2 | **+2.9** |
-| evaporation by region and month, W/m² | 30.1 | 31.8 | +1.2 |
-| too warm in local summer, K | 0.47 | 0.68 | +0.9 |
+| net at the top, distance from the reference, W/m² | 1.77 | 3.76 | **+3.7** |
+| evaporation of land, distance, W/m² | 14.1 | 17.4 | **+2.8** |
+| rain, driest class | 0.759 | 0.908 | **+2.7** |
+| rain, all land | 0.175 | 0.247 | **+2.4** |
+| evaporation of Amazon and Congo, W/m² | 6.8 | 11.2 | **+2.0** |
+| evaporation by region and month, W/m² | 30.1 | 31.8 | +0.8 |
+| too warm in local summer, K | 0.47 | 0.68 | +0.7 |
 | rain, 13 regions | 0.398 | 0.400 | 0.0 |
-| 2 m temperature by region and month, K | 2.85 | 2.75 | −0.4 |
-| sensible heat by region, W/m² | 28.6 | 27.5 | −1.0 |
-| rain map, 1 − correlation | 0.183 | 0.163 | −1.3 |
-| runoff share | 0.086 | 0.074 | −1.3 |
+| 2 m temperature by region and month, K | 2.85 | 2.75 | −0.3 |
+| sensible heat by region, W/m² | 28.6 | 27.5 | −0.7 |
+| rain map, 1 − correlation | 0.183 | 0.163 | −0.9 |
+| runoff share | 0.086 | 0.074 | −0.9 |
 
 **The same constants on both grids**
 
@@ -116,7 +116,7 @@ Change in units of the December allowances, as a measure of chance only (that ru
 
 ## Not read, not checked
 - **The independent rows** (daily range at the stations, land evaporation, heat of the sea surface, jets) were not read: the tool that has them, `tools/ladder_sheet.py`, has not been tried on joined yearly pieces. They choose nothing.
-- `tools/tuning_t21_pair.py` was written during the reading, because the frozen T21 rule compares two smoothings only. It reuses that rule's functions; its values for today's constants are those of the December reading. It was not tried on other runs beforehand and not reviewed.
-- The second look at 12 h (question 457) was tied to a confirmed x787. It has not been started.
+- `tools/tuning_t21_pair.py` was written during the reading, because the frozen T21 rule compares two smoothings only. It reuses that rule's functions; its values for today's constants are those of the December reading. Reviewed afterwards (medium): three findings, all mended (the factor √2 above; it now checks the constants and settings of both T21 runs and of the T42 scores). Run again: every measured value is the same, only the column in allowances changed.
+- The second look at 12 h with x787 (question 457) was tied to a confirmed x787 and is not run. Another one, with today's constants, took its place: `earth-tuning-12h-own.md`.
 
 Files, not in git: `tcm-wt-tuning/out/reading_y4to6.txt` (raw output), `out/tuning/more/{start_more,win_more}.json`, `joined_*`.
