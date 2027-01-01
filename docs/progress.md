@@ -2362,3 +2362,28 @@ Anything else stops the work.
 6. Cases without land (`gray_aquaplanet`, `tidally_locked_gray`): every file as with the first mend.
 
 *Two footings:* the evaporation's correction on land now moves water without its heat: 2.5e6 J/m² per mm, 2.8e6 from snow less the 3.34e5 booked. Rain carries no heat in this model. How many mm that is, is measured.
+
+**Result (program 5a158a4, all [measured]): the harm over land is gone, but one part of limit 3 is missed at T42. Stopped there; nothing is decided, no new reference, no pull request.**
+
+Land surface, root mean square error against the run with 60 s steps, all-land cells [K]:
+
+| | test world: before | first mend | narrower | Earth T42: before | first mend | narrower |
+|---|---|---|---|---|---|---|
+| step 2 | 3.186 | 8.344 | 3.186 | 4.022 | 8.991 | 4.022 |
+| 80 min (Earth 75) | 1.447 | 2.869 | 1.447 | 1.748 | 2.788 | 1.747 |
+| 6 h | 0.428 | 0.587 | 0.428 | 0.459 | 0.573 | 0.458 |
+| 24 h | 0.405 | 0.432 | 0.405 | 0.510 | 0.550 | 0.509 |
+
+1. *Land: met.* At no step more than 0.0004 K worse than before (allowed 0.005), 2 m air 0.0002 K; equal bit for bit after step 2. (7.8 and 3.0 K in the record above are over all cells with more than half land; over all-land cells 8.3 and 3.2.)
+2. *Water: met.* The books after step 2 are the first mend's to the last digit; ground within 2e-14 mm. The bucket after step 2 is 0.080 mm off instead of 0.095 (Earth 0.045 instead of 0.059). After 6 h in the test world it is 0.377 instead of 0.350: later rain, no limit asks for it. The air's own water books over the whole first day, with the leapfrog's wobble in them: before -0.002 mm, first mend -0.012, narrower -0.016 (Earth -0.004, -0.008, -0.008); all above the 1e-3 mm/day that a long run has to keep.
+3. *Heat: 0.5 W/m² kept, "no larger than before" missed at T42.* Missing after step 2, global mean, spread over the first day: test world 0.0014 W/m² (before -0.13); **Earth 0.458 W/m² (39.5 kJ/m² once), before 0.429** (0.264 from the surface alone, the rest from the flux at the top). The land's part is the same as before; before, the errors of sea and top took part of it away, and those are now mended. The run's own closure over the first day: before -0.326, narrower -0.355, first mend +0.116. Spread over a year the 39.5 kJ/m² are 0.0013 W/m². The ground's books close within 1e-5 J/m² in the test world; with the Earth's prescribed sea, which stores nothing, they can't be read so, but land and books moved by the same amount.
+4. *Snow: met.* Unit tests: one land column bare, under snow and with snow about to melt; a bucket that fills in step 1; snow at its cap.
+5. *Dry case identical (120 files); runs from a saved state identical* but the commit in `meta.json`: T21 one day 591 files, T42 six hours 543.
+6. *Cases without land: met*, identical to the first mend (329 and 312 files).
+
+- **Two footings:** the evaporation's correction on land and sea together is 0.014 mm (test world) and 0.005 mm (Earth) in the global mean; at 2.5e6 J/m² per mm that is at most 34 and 12 kJ/m², part of the numbers above where it falls on land.
+- **Today's Earth against its anchor:** still 252 of 498 files differ, but the land surface by 0.002 K after 3 h (at most 0.007) and 0.004 K after one day (at most 0.07); with the first mend 0.29 (0.56) and 0.10 (0.26).
+- **After 45 and 60 days, T21, test world:** new - old is 0.88 to 1.14 times the largest of three twins: chance. The two cases without land stand in the entry before (0.70 to 1.10). The same for the Earth at T42 would cost about 7 thread-hours (four runs of 60 days, 106 s a day on one thread).
+- **`/code-review` medium:** two findings, both mended with a test (a bucket that overflows in step 2, and snow at its cap, lost what should have come out of the runoff). The mends weren't reviewed again.
+
+**In plain words.** The narrower repair counts the rain rightly and leaves the ground's temperature as it is today. The price is a small one-time gap in the heat books of the first day, which was there before too. At T42 it looks slightly larger than before only because two other errors no longer hide part of it.
