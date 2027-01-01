@@ -1,5 +1,7 @@
 # Second look at the 12 h smoothing, with the constants of x787: the rule, written before the start (2027-01-01)
 
+**NOT RUN. Replaced on 1 January 2027, after years 4 to 6 were read and x787 was not confirmed, by the same look with today's constants: `earth-tuning-12h-own.md`.** The set `out/tuning/h12` stays unstarted.
+
 **NOT STARTED.** It starts only if x787 is confirmed by the one reading of years 4 to 6, and only on the coordinator's word (question 457, the advisor's decision). When this was written nothing of years 15 to 20 had been opened.
 
 **In plain words:** the longer smoothing time of 12 h lost in December, when today's constants were still in use. On the fine grid it failed by desert rain, a limit that has since got an allowance for chance; its score was better. On the coarse grid it made the rain map clearly worse. Here it gets a second try with the new constants. It must earn its place on each grid separately. Whatever comes out, 2.4 h stays until the owner decides to switch.
