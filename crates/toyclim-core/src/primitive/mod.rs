@@ -10,6 +10,7 @@
 //! physics driver a state and receives total tendencies (SPEC.md §9.3.1).
 
 pub mod cases;
+mod first_step;
 pub mod health;
 mod sl_step;
 mod tdiff;
@@ -125,6 +126,8 @@ pub struct Primitive {
     diff_leap: Vec<Real>,
     diff_first: Vec<Real>,
     steps: u64,
+    /// What step 1 of a fresh start exchanged, until step 2 has used it ([`first_step`]).
+    first_step: Option<Vec<f64>>,
     /// Reused buffers: dynamics workspace, explicit tendencies, the recycled state.
     work: DynWork,
     ntend: PeState,
@@ -220,6 +223,7 @@ impl Primitive {
             curr: init.state,
             coriolis_row,
             steps: 0,
+            first_step: None,
             last_courant: 0.0,
             mass_target: 0.0,
             condensable: None,
@@ -697,6 +701,8 @@ impl Model for Primitive {
     }
 }
 
+#[cfg(test)]
+mod first_step_tests;
 #[cfg(test)]
 mod tests;
 #[cfg(test)]

@@ -544,6 +544,17 @@ impl Surface {
         }
     }
 
+    /// After the corrected step 2 of a fresh start, which may take back rain (question 434): water
+    /// that is no longer in the bucket comes out of the runoff.
+    pub fn no_negative_water(&mut self, dt: f64) {
+        for p in 0..self.len() {
+            if self.land_fraction[p] > 0.0 && self.bucket[p] < 0.0 {
+                self.fluxes.runoff[p] += self.land_fraction[p] * self.bucket[p] / dt;
+                self.bucket[p] = 0.0;
+            }
+        }
+    }
+
     /// Heat into the mixed layer per ocean area besides the surface fluxes \[W m⁻²\]: the
     /// prescribed q-flux plus, with the ocean transport on, its Ekman and diffusive heating.
     pub fn ocean_heat_in(&self, p: usize) -> f64 {

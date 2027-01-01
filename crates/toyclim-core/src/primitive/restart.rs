@@ -34,6 +34,9 @@ impl Primitive {
                     .map(|(n, x)| (n.to_string(), pack_f64(&x))),
             );
         }
+        if let Some(f) = &self.first_step {
+            a.push(("first_step".to_string(), pack_f64(f)));
+        }
         let mem = self.physics.memory();
         if !mem.is_empty() {
             a.push(("physics_memory".to_string(), pack(mem)));
@@ -188,6 +191,21 @@ impl Primitive {
                 "budget_qflux" => self.budget.qflux = *v,
                 _ => {}
             }
+        }
+        self.first_step = arrays
+            .iter()
+            .find(|(n, _)| n == "first_step")
+            .map(|(_, a)| unpack_f64(a));
+        let want = self.physics.exchange.len() / crate::physics::driver::Exchange::N
+            * super::first_step::N;
+        if self.first_step.as_ref().is_some_and(|f| f.len() != want) {
+            return Err("first_step: wrong grid".into());
+        }
+        if self.steps == 1 && self.first_step.is_none() && !self.physics.is_empty() {
+            log::warn!(
+                "restart after the first step without what it exchanged: the water and heat \
+                 books of step 2 will not close"
+            );
         }
         if fresh_vegetation {
             let t = self.steps as f64 * self.settings.dt;
