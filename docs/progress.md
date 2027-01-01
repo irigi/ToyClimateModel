@@ -2017,6 +2017,23 @@ x706 is out by N1, x596 is within chance. *To be known:* x787 was in the round t
 
 *Correction to the side piece of 31 December (454):* its largest miss, 58.9 K/day, lies above 0.5 hPa, where the line-by-line judge held its absorption constant; for one warm layer it is 11 % too high at 0.2 hPa and within 1 % from 0.5 to 50 hPa. The number should not be quoted without this. Inside the judge's range the largest miss is 32.5 K/day (limit 10.8), so the verdict stands.
 
+**1 January 2027, 15:58, tuning, years 4 to 6 read once: GAIN NOT CONFIRMED** (rule at `tuning-rounds` adfa58f; checked in the raw output). All 12 years ended with code 0.
+
+| T42, three years | today's constants | x787 |
+|---|---|---|
+| score J, lower is better | 16.07 | 15.51 (gain 0.56, chance 0.81) |
+| J without cloud water | 12.95 | 11.88 (gain 1.08, chance 1.08) |
+| exact net, W/m2 | +2.71 | +3.57 |
+| clouds' sunlight error H2, W/m2 | -4.31 | -2.06 |
+
+- x787 also loses a named row: storm index G 2.15 in year 18 (limit 2.0 in each year); the other years have 1.52. Every other limit holds. Desert rain 186 mm a year, kept under both wordings, so question 455 changed nothing in the verdict.
+- Today's constants miss one limit too: desert humidity 0.3518 of 0.3509.
+- Most of round 1's gain of 2.34 is gone. About 1.0 of it came from two terms (E6, E7), which now show none.
+- T21, years 14 to 18: no row lost by x787 alone, but it is further off than today's constants in the net (+4.81 against +2.82 W/m2), land rain and land evaporation; the rain map is slightly better. *The tool for this T21 comparison was written during the reading and is not reviewed.*
+- By the rule no other set moves up, no second round starts, no constant changes; the owner decides. The second look at 12 h (457) had x787's confirmation as its condition, so it isn't started. The independent rows weren't read.
+
+**Question 458, open, for the owner: what follows?** *Coordinator's advice:* keep today's constants and end the tuning here.
+
 ## 2026-12-30 (coast-specks) — P10 G2: coast specks and frayed teeth: count, cause, form and limits written; nothing built (branch `coast-specks`, on `world-tiles`)
 
 **In plain words:** we now have a count for small islands, ponds and frayed teeth along coasts, the same for Earth and for our worlds. Our coasts have 1.4 to 3.3 times too many. The cause is the fine bumpiness added everywhere: near sea level it is about three times stronger than on Earth, so it pushes land under water and sea floor above it. The plan is to use Earth's own measured strength there.

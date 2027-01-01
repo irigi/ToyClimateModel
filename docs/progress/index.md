@@ -345,6 +345,7 @@ A new question or entry gets its line here when it is moved to the archive.
 | 455 | closed | desert rain at T42 judged with its uncertainty, 210 + 31.6/√n (owner, 1 Jan) | progress.md |
 | 456 | closed | radiation: nothing built before 20 January; one-day paper test of published vapour tables (owner, 1 Jan): not usable as read | progress.md |
 | 457 | closed | second look at 12 h smoothing with x787, only if x787 is confirmed; rule fixed beforehand | progress.md |
+| 458 | open | tuning: gain of x787 not confirmed in years 4 to 6; what follows (owner) | progress.md |
 
 Numbers without a question found in the notes of main: 57–79, 93–100, 136–139, 152–159, 171–179, 184–189, 205–229, 258, 267–269, 276, 298–304, 308–309, 319, 333–339, 346–349, 354, 357–364, 382–384. Blocks were handed out to sessions and not all used up.
 
