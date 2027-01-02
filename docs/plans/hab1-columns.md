@@ -239,3 +239,24 @@ No way of computing the reference carries either row over a limit. **This is an 
 - The statement in `red-star-warmth.md` that our outgoing longwave is right on average on this planet (−0.2) came from RRTMG outside its tables. Line by line the globe loses 1.4 too little: +0.05 on the night half, and all of it on the day half.
 
 **In plain words.** We compared our heat and light with exact programs on 256 columns of air of this planet. On the night side our air shines too much heat onto the ground, enough for roughly two of the six degrees by which we are too warm there. For the planet as a whole, our radiation keeps about 4 W/m² too much, enough for about half of the three degrees; most of that is not heat radiation but starlight that our day-side clouds fail to send back. So the longwave is one cause that is large enough to matter, not the whole story. These are sizes of errors, not a proof of what the temperature would do once they are mended.
+
+---
+# January's judged run, the same column reading (2 January 2027)
+**Information, no verdict, no new limit.** Tools and settings as before, only the paths changed (program 73f657c9, last saved state, day 7320, of `planets_jan/i3_hab1`). New in that run are the drying rain and the energy-keeping smoothing; the radiation code is the same (compared line by line), and so are the cloud constants. All checks held again: A to C at most 0.07, D 0.000, E the same numbers. The machine was restarted after the fluxes were saved; the file is whole (256 columns, fingerprint accepted).
+
+| W/m², ours less reference | old information run | **January's run** | places | older continuum | varying layers | class |
+|---|---|---|---|---|---|---|
+| **night half, heat down at the ground, with clouds** | +6.5 | **+6.0** | 0.2 | +6.2 | +6.4 | a part, as before |
+| the same without clouds | +6.6 | +6.6 | 0.1 | +6.8 | +7.1 | |
+| **globe, heat kept at the top** | +4.3 | **+5.3** | 0.2 | +5.3 | +4.1 | a part, as before |
+| of it light / heat | +2.9 / +1.4 | +3.7 / +1.6 | | | | |
+| night half, heat lost at the top, with clouds | +0.05 | −0.5 | 0.1 | −0.4 | +0.2 | |
+| day half, light in clouds, at the top | +5.3 | +7.0 | 0.3 | | | |
+
+![January's run, ours less reference by term](../figures/hab1_columns_jan.png)
+
+*The figure:* as the old one. Left, the day half's point for light in clouds lies furthest right (+7.0); the night half is near zero. Right, the night half stands at +6.6 in clear-sky heat and the day half loses 5.2 in clear-sky light.
+
+**The budget against the four THAI models** (`tools/red_star_warmth.py`, means over ten years): as before, only the clear-sky greenhouse lies above all four, 0.177 (old run 0.171; models 0.087 to 0.144), on both halves: day 0.274 (0.270), night +0.003 (−0.013; models −0.284 to −0.063). Clouds on light −33.4 and on heat +11.1 stay inside, as do column water 7.1 kg/m² and the light taken by the air.
+
+**So the explanation has not changed: our longwave sends about 6 W/m² too much to the night ground.** One saved state each: the last state of this run has a warmer, cloudier night than the old one (152.8 against 139.7 W/m² down), which is weather. The errors hardly depend on it.
