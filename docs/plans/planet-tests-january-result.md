@@ -42,3 +42,47 @@ The tool gives each row a place and the item one word; the word holds for every 
 - **If it is still not settled, "undecided" stands.** There is no second prolonging.
 - **For Hab 1 only.** For every other run of the round rule 5 stands; an unsettled one is a question of its own, this is no precedent.
 - It runs beside the queue in a folder of its own, `out/planets_jan_hab1_long` (`tools/hab1_long.sh`, `tools/hab1_long.py`); the 20 finished pieces and the frozen files stay untouched. Nothing of the new years is read before the coordinator's word, the line `hab1 long: open` in the same file as before.
+
+## Item 3, Ben 1 (judged): read once on 2 January 2027
+
+**Result by the rules: UNDECIDED at T21, because the run is not settled.** T_s lies outside its limits, the other two rows inside with their whole error. By the gate's count "undecided" is not met.
+
+Raw output: `out/planets_jan/i3_ben1/reading_2027-01-02.txt` (sha256 643b4cb1…731a4df8c5, not in git), command `tools/planet_round.py read 3`, commit 16c9278. Case d0e42247…391feb950 and program equal to the freeze; the reading tool is the one that read Hab 1. The command prints both runs of item 3, so Hab 1's first 20 years were printed a second time; they are the same numbers.
+
+| row | this run | limit (P-2) | place | word | old information run |
+|---|---|---|---|---|---|
+| global T_s [K] | 228.1 ± 0.2 | 209.5 to 223.5 | **outside, 4.6 above the warm edge** | undecided (not settled) | 228.3 |
+| albedo | 0.266 ± 0.000 | 0.255 to 0.315 | inside, 0.011 from the lower edge | undecided (not settled) | 0.2635 |
+| outgoing longwave [W/m²] | 165.2 ± 0.3 | 158 to 166 | inside, 0.8 from the upper edge | undecided (not settled) | 166.2 (outside) |
+
+- **Settled? No.** Trend −0.036 ± 0.054 K/yr, limit 0.02. The error is larger than the trend, so the data fit a planet at rest as well as one that cools; the decided rule takes the trend without its error. The balance passes: −0.14 W/m², limit 0.3.
+- **The old run** had a blackbody star of 2600 K, this one the protocol's BT-Settl star. The longwave row moved from outside to inside, by 1.0 W/m²; about 0.5 was estimated beforehand.
+- **Health.** Sound: largest closure error 0.060 W/m² (limit 0.5), no water. Largest spectral Courant number 0.52 (limit 0.8).
+- **Read:** days 366 to 4026, ten blocks of 366 days.
+- **Not prolonged** (rule 5). It goes to the advisor as a question of its own.
+
+**In plain words.** The dry planet is about 5 degrees warmer than the warmest value allowed. At the measured rate of cooling it would take more than a hundred years to come down that far, and the rate itself is hardly different from zero. But the rule wants a smaller trend before anything may be called failed, so the word is "undecided".
+
+## Item 6 at 1200 W/m² (information, no verdict): read once on 2 January 2027
+
+Raw output: `out/planets_jan/i6_s1200/reading_2027-01-02.txt` (not in git), command `tools/planet_round.py read 6`, commit 16c9278. Cases a8fcf253…ae5ae0dda8 (no CO₂) and 89531b46…2f326daca5 (355 ppm), both equal to the freeze. No limit applies to a single run; the item's rule needs 1600 and 2000 W/m², which have not run.
+
+**Both runs are not settled,** and the tool's words stand in front of every number below: "NOT SETTLED", "DAY 1 EXCUSED" (the water gap of a fresh start, 433 and 436), and for the run without CO₂ also "LONGWAVE FAULT" (394).
+
+| | no CO₂ | 355 ppm CO₂ | 355 ppm less none | paper: none; 355 ppm; step |
+|---|---|---|---|---|
+| albedo, reflected / incoming (row A) | 0.369 ± 0.001 | 0.403 ± 0.001 | +0.034 ± 0.001 | 0.45; 0.45; 0.00 |
+| day-side cloud cover (row B) | 0.868 ± 0.005 | 0.806 ± 0.007 | −0.061 ± 0.008 | not given |
+| global T_s [K] | 240.8 ± 0.5 | 246.3 ± 0.6 | +5.5 ± 0.8 | 230; 237.5; +7.5 |
+| day-side cloud warming [W/m²] | 32.1 ± 0.4 | 40.9 ± 0.4 | – | about 47; not given |
+| ice cover, day side | 0.523 ± 0.004 | 0.432 ± 0.005 | – | not given |
+| trend of T_s [K/yr], limit 0.02 | −0.117 | −0.119 | | |
+| balance [W/m²], limit 0.3 | −0.004 | −0.059 | | |
+| largest closure error [W/m²; mm/day] | 0.014; 5.6e-5 | 0.010; 4.6e-5 | | |
+| water missing in the first 350 days [mm] | +0.584 (excused) | +0.589 (excused) | | |
+| largest spectral Courant number | 0.23 | 0.20 | | |
+
+- **Old value: none.** The old run at 1200 W/m² was stopped in its seventh year and never read for these rows; with 355 ppm there was none.
+- **Read:** the last 10 of 20 years of 360 days each.
+
+**In plain words.** With CO₂ the planet is 5.5 degrees warmer than without, in the paper 7.5. Our planet is about 10 degrees warmer and reflects less light than the paper's. Both runs still cool by a tenth of a degree a year, so these are not final numbers.
