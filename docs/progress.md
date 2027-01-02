@@ -2287,3 +2287,13 @@ x787 was not confirmed, so this replaces entry 4's preparation (kept as commit 1
 - No mend comes (434, 2 January).
 
 **In plain words.** The rule for the water books stays as it was. Only its explanation was wrong: the small error at the start doesn't heal after a day, it stays the same size for the whole run. That harms no result, because it doesn't grow.
+
+## 2027-01-02 (planet-tests-january, 10) — Hab 1 read once, as judged: undecided at T21, not settled (branch `planet-tests-january`)
+
+- **Before reading:** program, case and spectrum equal to the frozen checksums. Run ended 02:33, 20 of 20 pieces, 25645 s of computing.
+- **All five rows inside with their whole error:** T_s 248.9 ± 0.4, day 267.0 ± 0.2, night 230.8 ± 0.6 K, cloud cover 0.579 ± 0.004, albedo 0.240 ± 0.001.
+- **Not settled:** trend −0.091 ± 0.038 K/yr (limit 0.02); the balance passes with the ice counted (−0.03 W/m², limit 0.3). So by the rule the item is **undecided**, neither met nor not met. The length was fixed beforehand; the run is not prolonged.
+- **Health:** closure 0.013 W/m² and 1.1e-4 mm/day, Courant number 0.65. Close to the old information run.
+- **Written down** in `docs/plans/planet-tests-january-result.md`, a new page, because the plan must not change after the first number.
+
+**In plain words.** The temperatures and clouds are where the other models put them, but the planet still cools slowly. So this test gives no verdict yet.
