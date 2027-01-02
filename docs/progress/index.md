@@ -349,7 +349,7 @@ A new question or entry gets its line here when it is moved to the archive.
 | 459 | closed | planet round: information, except Hab 1, Ben 1 and item 5, which are judged (owner, 1 Jan) | progress.md |
 | 460 | closed | a place under the star for a locked world: plan accepted, trial first | progress.md |
 | 461 | known fault | a coarse map is shared out to the model's cells by whole pixels; small for Earth | progress.md |
-| 462 | open | Ben 1 is not settled because of the first year read alone: one more year, or undecided? | progress.md |
+| 462 | closed | Ben 1 is not settled because of the first year read alone: one more year, read once (advisor) | progress.md |
 
 Numbers without a question found in the notes of main: 57–79, 93–100, 136–139, 152–159, 171–179, 184–189, 205–229, 258, 267–269, 276, 298–304, 308–309, 319, 333–339, 346–349, 354, 357–364, 382–384. Blocks were handed out to sessions and not all used up.
 

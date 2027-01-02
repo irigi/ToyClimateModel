@@ -84,7 +84,6 @@ Full texts:
 | 320 | known fault | search for the cloud top stops too early |
 | 434 | closed | first step's rain: half of a first rain that is a shock is booked too much, once per fresh start; no mend (advisor, 2 Jan), known fault |
 | 461 | known fault | a coarse map is shared out to the model's cells by whole pixels; small for Earth |
-| 462 | open | Ben 1 is not settled because of the first year read alone: one more year, or undecided? |
 
 ## Status
 
@@ -2183,6 +2182,13 @@ ice still growing). The run without CO₂ carries the known longwave fault (394)
 **Hab 1's 30 more years run since 15:54** (length and years read fixed before, 9795cd2; 4 threads beside item 5's 8; first new piece 1190 s; end about 01:50 on 3 January).
 **GABLS1:** measured on 26 December, as the list of known faults says; the coordinator's doubt of 16:20 was wrong. An information test of mixing under stable
 air on Hab 1 (`ri_crit` 0.25, five years, no default touched) is being prepared; read only after the judged reading of Hab 1's new years.
+
+**2 January 2027, 16:50: 462 decided (advisor): Ben 1 gets one more year, years 3 to 12 read once, same rows and limits.** First reading UNDECIDED, the trend coming
+from year 2 alone. Plan rule 5 was changed for this run **after the result was seen**; the owner is informed on 2 January. The expected verdict, NOT MET for the
+temperature, is named before the year is run: the change can only go against us. With the verdict stands the known cause, today's longwave in cold dry air
+(the 54-term form gave 215.2 K on its branch, inside), and no more than that. For the rest of the round, written before item 5 is read: a judged run whose first
+read year still shows the start may have its read window moved one year later, once, fixed before the extra year is run (the coordinator adds how it is recognised:
+the trend of the ten years read misses its limit, that of the last nine keeps it). Hab 1's prolongation stays without a second one. The year runs as soon as threads are free.
 
 ## 2026-12-30 (coast-specks) — P10 G2: coast specks and frayed teeth: count, cause, form and limits written; nothing built (branch `coast-specks`, on `world-tiles`)
 
