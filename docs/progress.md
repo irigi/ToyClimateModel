@@ -2143,6 +2143,15 @@ members of the pair together; the pair keeps December's smoothing form, which pa
 expected and recorded as MISSED if it comes. Second review and one
 model day of each case done (87e92a7: code 0, finite, Courant number at most 0.55, repairs on); about 26 years in the 30 h, the pair about 12 h. Ready.
 
+**2 January 2027, 02:40: Hab 1 (item 3, judged, T21) read once: UNDECIDED, because the run is not settled.**
+All five rows lie inside their limits with their whole error: global 248.9 ± 0.4 K (224.6 to 252.6), day side 267.0 ± 0.2 (257.6 to 270.0),
+night side 230.8 ± 0.6 (191.6 to 235.1), cloud cover 0.579, albedo 0.240. But the trend of the last ten years is −0.091 ± 0.038 K/yr (limit 0.02),
+while ice on the dark side grows from 6.2 to 8.7 m; with its heat counted the balance passes (−0.03 W/m², limit 0.3). By the gate's count
+"undecided" is not met. Against the four THAI models the planet is warm: 3.3 K above the warmest in the global mean, 6.6 K on the night side.
+Checked by the coordinator from the daily output: yearly means fall from 249.46 K (year 11) to 248.47 K (year 20), trend −0.0912 K/yr.
+Result page `docs/plans/planet-tests-january-result.md` on `planet-tests-january` (6da869a). The round's rule says no run is prolonged; whether this
+one is, is asked of the advisor. The queue is held after item 5 (items 7, 9 and 2 passed over) so that the coupled run can go in.
+
 ## 2026-12-30 (coast-specks) — P10 G2: coast specks and frayed teeth: count, cause, form and limits written; nothing built (branch `coast-specks`, on `world-tiles`)
 
 **In plain words:** we now have a count for small islands, ponds and frayed teeth along coasts, the same for Earth and for our worlds. Our coasts have 1.4 to 3.3 times too many. The cause is the fine bumpiness added everywhere: near sea level it is about three times stronger than on Earth, so it pushes land under water and sea floor above it. The plan is to use Earth's own measured strength there.
