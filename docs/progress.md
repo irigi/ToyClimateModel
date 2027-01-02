@@ -2161,6 +2161,14 @@ no second prolonging. For every other run of the round rule 5 stands; an unsettl
 *Noted for the land-and-sea run of a locked planet, to be offered to the owner afterwards:* start colder or with ice, since growing ice under a 1 m
 water layer needs about 50 years to settle. Ordered beside it: a look inside the night side on years 11 to 20 (heat carried over, cold layer, clouds, ice).
 
+**2 January 2027, 16:15: why Hab 1's night side is warm (information, years 11 to 20; `planet-item-rules` f9b004b, page `hab1-columns.md`).**
+The air carries no more heat to the night side than in the warmest model at most (157.1 W/m²; models at most 131 to 159). The excess sits in the clear
+air between air and ground: 152 W/m² come down there, 97 to 136 in the models, and the air at 850 hPa is 20 K warmer than the ground, 27 to 35 in theirs.
+Of the 7.5 to 11.9 K of excess against the three warmer models, in the ground's emission temperature, clear air is 4.1 to 7.5 (of it about 2.2 the known fault of our longwave, an estimate),
+growing ice about 1.5 (estimate), clouds under 1. **1.9 to 5.4 K stay without a proven cause.** Columns against line by line: 6.0 W/m² too much heat
+down at the night ground (old run 6.5). Night budget closes to 0.01 W/m². No fix proposed; sent to the advisor.
+After the restart of the machine (15:45) the queue goes on with item 5; 355 ppm, 1200 W/m² and Ben 1 have ended and are not read yet.
+
 ## 2026-12-30 (coast-specks) — P10 G2: coast specks and frayed teeth: count, cause, form and limits written; nothing built (branch `coast-specks`, on `world-tiles`)
 
 **In plain words:** we now have a count for small islands, ponds and frayed teeth along coasts, the same for Earth and for our worlds. Our coasts have 1.4 to 3.3 times too many. The cause is the fine bumpiness added everywhere: near sea level it is about three times stronger than on Earth, so it pushes land under water and sea floor above it. The plan is to use Earth's own measured strength there.
