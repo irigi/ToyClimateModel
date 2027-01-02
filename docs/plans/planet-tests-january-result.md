@@ -55,13 +55,23 @@ Raw output: `out/planets_jan/i3_ben1/reading_2027-01-02.txt` (sha256 643b4cb1…
 | albedo | 0.266 ± 0.000 | 0.255 to 0.315 | inside, 0.011 from the lower edge | undecided (not settled) | 0.2635 |
 | outgoing longwave [W/m²] | 165.2 ± 0.3 | 158 to 166 | inside, 0.8 from the upper edge | undecided (not settled) | 166.2 (outside) |
 
-- **Settled? No.** Trend −0.036 ± 0.054 K/yr, limit 0.02. The error is larger than the trend, so the data fit a planet at rest as well as one that cools; the decided rule takes the trend without its error. The balance passes: −0.14 W/m², limit 0.3.
+- **Settled? No.** Trend −0.036 ± 0.054 K/yr, limit 0.02. The decided rule takes the trend without its error. *Added the same day:* the trend comes from year 2 alone, which still shows the warm start. Yearly means of years 2 to 11: 228.72, 228.04, 227.99, 228.01, 227.97, 228.06, 228.04, 227.91, 228.05, 228.07 K; over years 3 to 11 the trend is +0.003 K/yr. So the planet is at rest. The balance passes: −0.14 W/m², limit 0.3.
 - **The old run** had a blackbody star of 2600 K, this one the protocol's BT-Settl star. The longwave row moved from outside to inside, by 1.0 W/m²; about 0.5 was estimated beforehand.
 - **Health.** Sound: largest closure error 0.060 W/m² (limit 0.5), no water. Largest spectral Courant number 0.52 (limit 0.8).
 - **Read:** days 366 to 4026, ten blocks of 366 days.
-- **Not prolonged** (rule 5). It goes to the advisor as a question of its own.
+- It went to the advisor as a question of its own (462); the answer is in the next section.
 
-**In plain words.** The dry planet is about 5 degrees warmer than the warmest value allowed. At the measured rate of cooling it would take more than a hundred years to come down that far, and the rate itself is hardly different from zero. But the rule wants a smaller trend before anything may be called failed, so the word is "undecided".
+**In plain words.** The dry planet is about 5 degrees warmer than the warmest value allowed. It has come to rest, but the first of the ten years read still carries the warm start, and that alone breaks the rule for "at rest". So the word is "undecided" for now. *(Corrected the same day: an earlier text spoke of slow cooling; there is none after year 2.)*
+
+### Ben 1, one more year (written 2 January 2027, before the year was run)
+
+**First reading UNDECIDED (trend from year 2 alone). Plan rule 5 was changed for this run after the result had been seen, by the advisor; the owner is informed on 2 January.**
+
+- **One more piece of 366 days,** the twelfth, to day 4392. **Years 3 to 12 (days 732 to 4392) are read once;** same program, case, rows, limits and settling rule.
+- **Expected verdict, named before the year is run: NOT MET, for the temperature.**
+- **Why it is allowed** (the advisor, question 462): the change can only go against us. The planet is at rest and 4.6 K outside; "undecided" would hide a miss.
+- **Once.** If years 3 to 12 are not settled either, "undecided" stands.
+- It runs in a folder of its own, `out/planets_jan_ben1_y12`, when threads are free; the 11 finished pieces stay untouched. It is read on the coordinator's word, the line `ben1 year 12: open`.
 
 ## Item 6 at 1200 W/m² (information, no verdict): read once on 2 January 2027
 
