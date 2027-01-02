@@ -13201,6 +13201,16 @@ Paper: Shields et al. (2013), Fig. 8, p. 51, read from the drawing (about 1 K, 1
 
 **In plain words.** We checked whether our planet at the red star is too warm because our model handles light and heat rays wrongly. It is not: against a much finer program the error is only a tenth of what would be needed, and it is the same at the Sun. Two errors of about three watts each cancel almost completely. So the cause lies elsewhere: in the clouds our model makes, in the winds, or in the study itself. There is a hint for the last: the older radiation program behind the study is known to be too cold at red stars.
 
+## 2027-01-02 (planet-item-rules, 8) — January's Hab 1: columns read as before, and a look inside the night half
+Information, no verdict, no fix proposed. Page: `docs/plans/hab1-columns.md`, the last three sections. Tools: `tools/hab1_columns.py` unchanged, `tools/hab1_night.py` new (code review medium, seven findings mended before it touched the run). No run started.
+- **Columns:** night half, heat down at the ground +6.0 W/m² (old run +6.5); globe, heat kept at the top +5.3 (+4.3), of it light +3.7. Both still "a part". All checks held.
+- **Night half, years 11 to 20:** the air brings 157.1 ± 0.3 W/m², 153.6 dry and 3.4 as moisture; growing ice and snow give 4.3 ± 0.8; heat down 152.0 (models 97 to 136); air at 850 hPa 20.4 K warmer than the ground (models 27 to 35). Remainders: ground 0.01, air −0.21 W/m².
+- **Extra warmth of the night ground** against ExoCAM / LMD-G / ROCKE-3D / UM, 7.5 / 11.9 / 7.6 / 28.1 K: clear air 5.9 / 7.5 / 4.1 / 14.1, of it the longwave's own fault about 2.2 [estimate]; ice about 1.6 [estimate]; clouds 0.3 to 2.8; heat carried over −0.5 to +9.6 [estimate].
+- Not saved as means: lowest level, 700 hPa, clear-sky heat down (ten saved year ends used); snowfall map (0 °C rule, 1.11 against 1.01 W/m²). Not in the models' files: moisture carried, heat of ice, clear-sky heat down.
+- Figure `docs/figures/hab1_columns_jan.png`, opened and described on the page.
+
+**In plain words.** Our night side is not too warm because too much heat is blown over to it. The clear air above it sends too much heat down, and a faulty part of our heat radiation explains about two degrees of that.
+
 ## 2027-01-01 (planet-item-rules, 7) — Hab 1's columns read: our radiation is large enough for a part of the warmth, on both rows
 Information only, no verdict, no tuning target. Page: `docs/plans/hab1-columns.md`, third part and "The reading". Tools `tools/hab1_columns.py`, `tools/lbl_cloudy.py` (new), `tools/lbl_ref.py` and `tools/lbl_columns.py` (unchanged from `longwave-ozone`). No 3-D run, no wind read.
 - **Check E was changed after its miss,** with the reason written first: RRTMG carries an older vapour continuum and lets the temperature vary inside a layer, the code used before did neither. Not blind. Like against like, 12 Earth columns, mean size: heat lost 0.18 clear, 0.60 with clouds (limit 2); heat down 0.63 and 0.22 (limit 5). Held. Code review medium: four findings, mended before the checks.

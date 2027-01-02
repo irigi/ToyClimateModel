@@ -270,3 +270,55 @@ No way of computing the reference carries either row over a limit. **This is an 
 - **Saved as means over the ten years:** ground, air at 2 m and at 850 hPa, clouds, heat and light, rain and evaporation. **Not saved as means:** air of the lowest level and at 700 hPa, clear-sky heat down. They come from the ten saved year ends (the last two by interpolation and by our own radiation), so they are ten moments and not ten years. Snowfall is saved for the planet only; on the map it is all precipitation where the air is below 0 °C, and that rule is checked against the planet's number.
 - **The models:** computed from their published mean files. The paper itself prints for the night half only the effect of clouds at the top (Sergeev et al. 2022, Table 4); surface temperatures, cloud water and ice-free sea are drawn as curves (Fig. 2). It prints no heat carried over, no heat down at the ground, no ice thickness.
 - **Where the extra warmth sits,** exact sums, two views of the same number: *from the top* (more heat to lose, clear air, clouds) and *from below* (more heat down, more of the rest). The longwave's own part is the 6.0 W/m² of the column reading divided by 4σT³: an estimate.
+
+## What was read (2 January 2027, once)
+*Code review, medium, before the run was touched:* seven findings, all mended and tried on the old run only. The main ones: the ground's emission is now the saved one, and the models' lowest air is read at our height (their own lowest levels lie between 0 and 73 m).
+
+**The budget closes.** Night ground: 0.01 W/m² between heat taken out and ice and snow formed. Air: day and night together −0.21 W/m². (Day ground 0.19, because the 0 °C rule gives 1.11 instead of 1.01 W/m² of snow for the planet.)
+
+| night half, years 11 to 20 | ours | old run | ExoCAM | LMD-G | ROCKE-3D | UM |
+|---|---|---|---|---|---|---|
+| surface temperature, K (printed, Fig. 2: 224, 220, 224, 202) | 230.8 ± 0.6 | 230.0 | 224.2 | 219.6 | 224.2 | 202.4 |
+| heat carried over by the air, W/m² | **157.1 ± 0.3** | 157.3 | at most 158.6 | at most 151.9 | at most 152.5 | at most 131.3 |
+| of it dry / as moisture | 153.6 / 3.4 | 154.1 / 3.2 | – | – | – | – |
+| air at the lowest level (about 50 m) less ground, K | 5.3 * | 5.2 * | 1.8 | 3.2 | 6.6 | 7.7 |
+| air at 850 hPa less ground, K | **20.4** | 22.4 | 27.1 | 35.2 | 31.9 | 35.1 |
+| air at 850 hPa itself, K | 251.2 ± 0.2 | 252.4 | 251.3 | 254.8 | 256.1 | 237.5 |
+| air at 700 hPa less ground, K | 22.8 * | 24.5 * | 29.1 | 35.3 | 31.7 | 43.2 |
+| cloud cover | 0.45 | 0.38 | 0.32 | 0.14 | 0.73 | 0.43 |
+| cloud water, g/m² | 10.8 | 5.7 | 42.0 | 3.3 | 4.5 | 11.6 |
+| clouds' effect at the top, W/m² (printed, Table 4: −0.3, −1.2, +0.3, −5.0) | +1.3 | +1.2 | −0.2 | −1.2 | +0.3 | −5.0 |
+| **heat down at the ground, W/m²** | **152.0 ± 0.9** | 148.1 | 136.4 | 126.9 | 125.2 | 97.0 |
+| of it under a clear sky / added by clouds | 141.6 / 12.3 * | 132.6 / 7.8 * | – | – | – | – |
+| ground gives off less heat down, W/m² | 12.7 | 14.1 | 8.2 | 6.7 | 18.9 | 1.4 |
+| ice thickness, m; cover | 11.8 ± 2.0; 1.00 | 11.8; 1.00 | –; 1.00 | 1.1; – | –; 1.00 | –; 1.00 |
+| heat of growing ice and snow, W/m² | **4.3 ± 0.8** | 4.3 | – | – | – | – |
+
+*Models:* computed here from their published mean files; "printed" says what the paper itself prints (Sergeev et al. 2022). "–" = neither in the files nor printed. Heat carried over is "at most" because the files don't say what their ice gives off. ExoCAM and UM save only the net heat at the ground, so their heat down is a little low. \* = from saved year ends, ten moments (old run: one); those ten have a ground 1.3 K warmer than the mean, so heat down by our own radiation is 154.0 there against 152.0.
+
+**Day half:** ground 267.0 K (261 to 267), 850 hPa 5.3 K colder than the ground (3.6 colder to 0.3 warmer), cloud cover 0.71 (0.41 to 0.81), cloud water 71 g/m² (63 to 215), heat down 246 (214 to 249), ice 3.2 m thick on 0.53 of it, growing ice and snow 1.5 W/m². The air carries off 157.3, of it 3.5 as moisture.
+
+**Where the night half's extra warmth sits** [K of the ground's emission temperature; exact sums except the two marked rows]
+
+| ours less | ExoCAM | LMD-G | ROCKE-3D | UM |
+|---|---|---|---|---|
+| all | 7.5 | 11.9 | 7.6 | 28.1 |
+| heat carried over by the air † | −0.5 | +1.9 | +1.7 | +9.6 |
+| heat of growing ice † | +1.5 | +1.6 | +1.6 | +1.6 |
+| clouds | +0.5 | +0.9 | +0.3 | +2.8 |
+| clear air holds back more | **+5.9** | **+7.5** | **+4.1** | **+14.1** |
+| *of it our longwave's own fault* † | 2.2 | 2.2 | 2.2 | 2.2 |
+| *left: the state of our air and ground* † | 3.8 | 5.4 | 1.9 | 11.9 |
+
+- "All" is 0.9 to 1.5 K more than the difference of the mean temperatures, because the ground's heat follows the fourth power and ours swings more.
+- † **Estimates.** The models' ice is taken to give off nothing; where theirs grows, our ice term shrinks and the transport term grows by as much. The longwave's part is 6.0 W/m² divided by 4σT³ = 2.8 W/m² per K, everything else held.
+- *Seen from below:* in all four the heat down is the larger part of the difference (+5.8, +9.6, +9.9, +23.3 K). Touch and ice add +1.7, +2.3, −2.3, +4.8.
+
+**What is measured:** our air brings no more heat to the night side than ExoCAM's, and 5 W/m² more than LMD-G's and ROCKE-3D's at the least. Our air at 850 hPa is as warm as ExoCAM's and colder than the next two, yet our ground is 7 to 11 K warmer beneath it. Our cold layer is the weakest of the five up to 850 hPa. Clouds explain little.
+**What is a guess:** the kelvins for the longwave and the split between ice and transport. **Not known:** why the rest of the clear air holds back more. Part of it may follow from the warm ground itself, since a warmer ground warms the air above it, which sends more down; saved means can't tell cause from effect.
+
+**Against the old run** the picture is the same. The night has more cloud (0.45 for 0.38, twice the water) and gets 4 W/m² more heat down; heat carried over and heat of ice are unchanged.
+
+*Disclosed:* comparing the two runs' settings files printed four numbers of wind from their health records (largest 139.8 m/s in this run, 159.2 in the old one; at the top 21.3 and 26.8). They were not looked for and not used.
+
+**In plain words.** The night side gets almost all its heat from the air blown over from the day side, and our air brings about as much as the published models'. Yet our ground is warmer. The reason lies between air and ground: our clear air sends too much heat down, so the very cold layer that the other models have near the ground is weaker in ours. A known fault of our heat radiation is worth about 2 degrees, the growing ice about 1.5, clouds less than 1. Two to five degrees against the three warmer models stay without a proven cause.
