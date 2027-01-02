@@ -2143,7 +2143,7 @@ members of the pair together; the pair keeps December's smoothing form, which pa
 expected and recorded as MISSED if it comes. Second review and one
 model day of each case done (87e92a7: code 0, finite, Courant number at most 0.55, repairs on); about 26 years in the 30 h, the pair about 12 h. Ready.
 
-**2 January 2027, 02:40: Hab 1 (item 3, judged, T21) read once: UNDECIDED, because the run is not settled.**
+**2 January 2027, 02:37: Hab 1 (item 3, judged, T21) read once: UNDECIDED, because the run is not settled.**
 All five rows lie inside their limits with their whole error: global 248.9 ± 0.4 K (224.6 to 252.6), day side 267.0 ± 0.2 (257.6 to 270.0),
 night side 230.8 ± 0.6 (191.6 to 235.1), cloud cover 0.579, albedo 0.240. But the trend of the last ten years is −0.091 ± 0.038 K/yr (limit 0.02),
 while ice on the dark side grows from 6.2 to 8.7 m; with its heat counted the balance passes (−0.03 W/m², limit 0.3). By the gate's count
@@ -2152,7 +2152,7 @@ Checked by the coordinator from the daily output: yearly means fall from 249.46 
 Result page `docs/plans/planet-tests-january-result.md` on `planet-tests-january` (6da869a). The round's rule says no run is prolonged; whether this
 one is, is asked of the advisor. The queue is held after item 5 (items 7, 9 and 2 passed over) so that the coupled run can go in.
 
-**2 January 2027, 02:45: Hab 1 is prolonged once, by 30 years (advisor's decision; the owner is informed on 2 January).**
+**2 January 2027, 02:38: Hab 1 is prolonged once, by 30 years (advisor's decision; the owner is informed on 2 January).**
 First reading after 20 years: UNDECIDED, not settled (trend −0.091 K/yr, limit 0.02). Plan rule 5 (no prolonging) was changed for this one run
 **after the result had been seen**. Reason: the rule is there so that no run is lengthened until a row happens to pass; here every row is inside,
 the cooling moves the planet away from the near limits, and only the settling is missing. Same program, case, rows and limits; 30 pieces of 366 days
@@ -2161,7 +2161,7 @@ no second prolonging. For every other run of the round rule 5 stands; an unsettl
 *Noted for the land-and-sea run of a locked planet, to be offered to the owner afterwards:* start colder or with ice, since growing ice under a 1 m
 water layer needs about 50 years to settle. Ordered beside it: a look inside the night side on years 11 to 20 (heat carried over, cold layer, clouds, ice).
 
-**2 January 2027, 16:15: why Hab 1's night side is warm (information, years 11 to 20; `planet-item-rules` f9b004b, page `hab1-columns.md`).**
+**2 January 2027, 16:08: why Hab 1's night side is warm (information, years 11 to 20; `planet-item-rules` f9b004b, page `hab1-columns.md`).**
 The air carries no more heat to the night side than in the warmest model at most (157.1 W/m²; models at most 131 to 159). The excess sits in the clear
 air between air and ground: 152 W/m² come down there, 97 to 136 in the models, and the air at 850 hPa is 20 K warmer than the ground, 27 to 35 in theirs.
 Of the 7.5 to 11.9 K of excess against the three warmer models, in the ground's emission temperature, clear air is 4.1 to 7.5 (of it about 2.2 the known fault of our longwave, an estimate),
@@ -2169,7 +2169,7 @@ growing ice about 1.5 (estimate), clouds under 1. **1.9 to 5.4 K stay without a 
 down at the night ground (old run 6.5). Night budget closes to 0.01 W/m². No fix proposed; sent to the advisor.
 After the restart of the machine (15:45) the queue goes on with item 5; 355 ppm, 1200 W/m² and Ben 1 have ended and are not read yet.
 
-**2 January 2027, 16:45: Ben 1 (item 3, judged, T21) read once: UNDECIDED, not settled; one row lies outside. Question 462.**
+**2 January 2027, 16:14: Ben 1 (item 3, judged, T21) read once: UNDECIDED, not settled; one row lies outside. Question 462.**
 T_s 228.1 ± 0.2 K, limit 209.5 to 223.5: **outside by 4.6 K**; albedo 0.266 inside (0.255 to 0.315); outgoing longwave 165.2 ± 0.3 W/m² inside (158 to 166;
 166.2 in the old run with a blackbody star). Trend −0.036 ± 0.054 K/yr (limit 0.02), balance −0.14 W/m² (passes). Checked by the coordinator from the
 daily output: the trend comes from the first year read alone (228.72 K in year 2; 227.91 to 228.07 K in years 3 to 11, trend +0.003 K/yr over these nine).
@@ -2180,15 +2180,19 @@ daily output: the trend comes from the first year read alone (228.72 K in year 2
 ice still growing). The run without CO₂ carries the known longwave fault (394). Pages on `planet-tests-january` (c803151, checks green).
 
 **Hab 1's 30 more years run since 15:54** (length and years read fixed before, 9795cd2; 4 threads beside item 5's 8; first new piece 1190 s; end about 01:50 on 3 January).
-**GABLS1:** measured on 26 December, as the list of known faults says; the coordinator's doubt of 16:20 was wrong. An information test of mixing under stable
+**GABLS1:** measured on 26 December, as the list of known faults says; the coordinator's doubt of this afternoon was wrong. An information test of mixing under stable
 air on Hab 1 (`ri_crit` 0.25, five years, no default touched) is being prepared; read only after the judged reading of Hab 1's new years.
 
-**2 January 2027, 16:50: 462 decided (advisor): Ben 1 gets one more year, years 3 to 12 read once, same rows and limits.** First reading UNDECIDED, the trend coming
+**2 January 2027, 16:15: 462 decided (advisor): Ben 1 gets one more year, years 3 to 12 read once, same rows and limits.** First reading UNDECIDED, the trend coming
 from year 2 alone. Plan rule 5 was changed for this run **after the result was seen**; the owner is informed on 2 January. The expected verdict, NOT MET for the
 temperature, is named before the year is run: the change can only go against us. With the verdict stands the known cause, today's longwave in cold dry air
-(the 54-term form gave 215.2 K on its branch, inside), and no more than that. For the rest of the round, written before item 5 is read: a judged run whose first
+(the 54-term form gave 215.2 K on its branch, inside, but that run was itself undecided by its frozen rules, question 322:
+"strongly supported, not established"), and no more than that. For the rest of the round, written before item 5 is read: a judged run whose first
 read year still shows the start may have its read window moved one year later, once, fixed before the extra year is run (the coordinator adds how it is recognised:
 the trend of the ten years read misses its limit, that of the last nine keeps it). Hab 1's prolongation stays without a second one. The year runs as soon as threads are free.
+
+**2 January 2027, 16:26: Ben 1's extra year is armed, not run** (`planet-tests-january` 5d56c85; rule and expected NOT MET committed before, a078469). It starts with 2 threads
+by itself once Hab 1 or a run of item 5 has ended. Five entries above had times ahead of the clock by up to 35 minutes; corrected to the commit times.
 
 ## 2026-12-30 (coast-specks) — P10 G2: coast specks and frayed teeth: count, cause, form and limits written; nothing built (branch `coast-specks`, on `world-tiles`)
 
