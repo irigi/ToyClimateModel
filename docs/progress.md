@@ -2152,6 +2152,15 @@ Checked by the coordinator from the daily output: yearly means fall from 249.46 
 Result page `docs/plans/planet-tests-january-result.md` on `planet-tests-january` (6da869a). The round's rule says no run is prolonged; whether this
 one is, is asked of the advisor. The queue is held after item 5 (items 7, 9 and 2 passed over) so that the coupled run can go in.
 
+**2 January 2027, 02:45: Hab 1 is prolonged once, by 30 years (advisor's decision; the owner is informed on 2 January).**
+First reading after 20 years: UNDECIDED, not settled (trend −0.091 K/yr, limit 0.02). Plan rule 5 (no prolonging) was changed for this one run
+**after the result had been seen**. Reason: the rule is there so that no run is lengthened until a row happens to pass; here every row is inside,
+the cooling moves the planet away from the near limits, and only the settling is missing. Same program, case, rows and limits; 30 pieces of 366 days
+in one go from the restart state, the last ten years read; the 20-year numbers stay beside the later ones. Still not settled: "undecided" stands,
+no second prolonging. For every other run of the round rule 5 stands; an unsettled Ben 1 or item 5 is a question of its own. The coupled run waits for it.
+*Noted for the land-and-sea run of a locked planet, to be offered to the owner afterwards:* start colder or with ice, since growing ice under a 1 m
+water layer needs about 50 years to settle. Ordered beside it: a look inside the night side on years 11 to 20 (heat carried over, cold layer, clouds, ice).
+
 ## 2026-12-30 (coast-specks) — P10 G2: coast specks and frayed teeth: count, cause, form and limits written; nothing built (branch `coast-specks`, on `world-tiles`)
 
 **In plain words:** we now have a count for small islands, ponds and frayed teeth along coasts, the same for Earth and for our worlds. Our coasts have 1.4 to 3.3 times too many. The cause is the fine bumpiness added everywhere: near sea level it is about three times stronger than on Earth, so it pushes land under water and sea floor above it. The plan is to use Earth's own measured strength there.
