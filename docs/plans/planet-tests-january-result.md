@@ -31,3 +31,14 @@ The tool gives each row a place and the item one word; the word holds for every 
 **Not looked at:** winds, and every other run of the round.
 
 **In plain words.** The planet's numbers all fall where the published models allow them. But it has not come to rest: after twenty years it still cools by about a tenth of a degree a year, while ice grows on its dark side. Our rule says that such a run can't be called passed or failed.
+
+### Hab 1 prolonged, this one run only (written 2 January 2027, before the prolonged run was started)
+
+**First reading after 20 years: UNDECIDED, not settled (trend −0.091 K/yr, limit 0.02). Plan rule 5 (no prolonging) was changed for this one run after the result had been seen, by the advisor; the owner is informed on 2 January.**
+
+- **Why it is allowed** (the advisor): the rule is there so that no run is lengthened until a row happens to pass. Here no row is in doubt, and the cooling moves the planet away from the near limits. Only the settling is missing. No criterion and no default changes.
+- **Length, fixed now:** 30 more pieces of 366 days, in one go from the end of piece 20, to day 18300. **Years read:** the last ten, days 14640 to 18300.
+- **Same** program, case, rows, limits and settling rule. The numbers after 20 years stay in the table, beside the later ones.
+- **If it is still not settled, "undecided" stands.** There is no second prolonging.
+- **For Hab 1 only.** For every other run of the round rule 5 stands; an unsettled one is a question of its own, this is no precedent.
+- It runs beside the queue in a folder of its own, `out/planets_jan_hab1_long` (`tools/hab1_long.sh`, `tools/hab1_long.py`); the 20 finished pieces and the frozen files stay untouched. Nothing of the new years is read before the coordinator's word, the line `hab1 long: open` in the same file as before.

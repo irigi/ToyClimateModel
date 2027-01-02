@@ -2297,3 +2297,10 @@ x787 was not confirmed, so this replaces entry 4's preparation (kept as commit 1
 - **Written down** in `docs/plans/planet-tests-january-result.md`, a new page, because the plan must not change after the first number.
 
 **In plain words.** The temperatures and clouds are where the other models put them, but the planet still cools slowly. So this test gives no verdict yet.
+
+## 2027-01-02 (planet-tests-january, 11) — Hab 1 is prolonged by 30 years, once (branch `planet-tests-january`)
+
+- **Before the start:** first reading after 20 years: UNDECIDED, not settled (trend −0.091 K/yr, limit 0.02). Plan rule 5 (no prolonging) was changed for this one run after the result had been seen, by the advisor; the owner is informed on 2 January.
+- **Fixed:** 30 more pieces of 366 days, to day 18300; read are days 14640 to 18300; program, case, rows, limits and settling rule unchanged; the 20-year numbers stay beside the later ones. Still not settled means "undecided" for good. For every other run rule 5 stands.
+
+**In plain words.** The planet was still cooling slowly when its time was up, so the test gave no verdict. It now gets thirty more years, once. That was decided after the first numbers were known, and is written here for that reason.
