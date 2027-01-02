@@ -2194,6 +2194,14 @@ the trend of the ten years read misses its limit, that of the last nine keeps it
 **2 January 2027, 16:26: Ben 1's extra year is armed, not run** (`planet-tests-january` 5d56c85; rule and expected NOT MET committed before, a078469). It starts with 2 threads
 by itself once Hab 1 or a run of item 5 has ended. Five entries above had times ahead of the clock by up to 35 minutes; corrected to the commit times.
 
+**2 January 2027, 16:30: the mixing test on Hab 1 is ready, not started** (`planet-item-rules` bec3080, page `hab1-columns.md`; rule committed at 00989ff before the trial days).
+One key differs, `ri_crit` 0.25 instead of 1 (a published value); five years from day 7320, years 24 and 25 read beside the unchanged run's. Mixing "is a part" if the air at 850 hPa
+less the ground, night half, grows by more than 0.86 K (ours 20.4 K, models 27 to 35 K). Accepted although the key also makes the layer shallower over warm ground by day: the test
+gives a direction, not a size, and no default follows from it. The night ground's budget: touch, ice and the rest give 12.7 W/m² in ours, 1.4 to 18.9 in the models, so it shows
+neither too strong a mixing nor the contrary. Read only after the judged reading of Hab 1's new years.
+**Order of the night, by a small script that needs no session:** Ben 1's extra year when threads are free, then the mixing test (4 threads) once Hab 1 and Ben 1 are done,
+and the coupled run (8 threads, 30 h) once both runs of item 5 have ended too. Never above 12 threads. The owner was told of the coupled run on 2 January.
+
 ## 2026-12-30 (coast-specks) — P10 G2: coast specks and frayed teeth: count, cause, form and limits written; nothing built (branch `coast-specks`, on `world-tiles`)
 
 **In plain words:** we now have a count for small islands, ponds and frayed teeth along coasts, the same for Earth and for our worlds. Our coasts have 1.4 to 3.3 times too many. The cause is the fine bumpiness added everywhere: near sea level it is about three times stronger than on Earth, so it pushes land under water and sea floor above it. The plan is to use Earth's own measured strength there.
