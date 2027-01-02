@@ -366,3 +366,10 @@ Our last line is heat from growing ice and snow lying down, +3.8, less 0.2 of he
 **What it can't show.** Two years against a planet that still cools by 0.09 K a year: both runs drift, and only their difference counts. An effect below 0.86 K can't be seen; the gap to the models is 7 to 15 K. It can't say how much of the gap is mixing, which rule would be right, or whether night mixing or the day side did it. Three years to adjust may be too few for the ice, which goes on growing for decades. And "a part" would not prove a fault: that is shown on Earth, not here.
 
 **Code review** (medium, before any run): six findings, all mended. Among them: the reader could have opened the unchanged run's years before their judged reading; my first formula gave 1.25 K, too wide for the difference of two short means, so a real effect of 1 K would have been called "not shown"; the energy balance was printed and not tested.
+
+**Trial days (2 January 2027, after the rule was pushed at 00989ff; 1 thread; no climate number read but the layer's depth).**
+- Unchanged case, one day from day 6954: its row is byte for byte that of the judged run. So program, case and restart are the same in this folder.
+- Changed case, the same day: the mixed layer is 586 m deep instead of 1044 (planet's mean on that day). The key acts.
+- Changed case, one day from day 7320: starts, all numbers finite, energy −0.06 W/m² (limit 0.5), Courant number 0.53 (0.8).
+- The water of the changed days is off by 0.002 and 0.0035 mm. The limit, 0.001 mm a day, is for a whole piece; the judged run itself jitters by 0.0024 mm from day to day and comes to under 0.00002 a day over a year. So the single days say nothing; the whole pieces are tested.
+- Expected time: about 20 minutes a piece on 4 threads, 1.6 hours in all.

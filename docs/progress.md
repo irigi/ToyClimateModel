@@ -13201,6 +13201,15 @@ Paper: Shields et al. (2013), Fig. 8, p. 51, read from the drawing (about 1 K, 1
 
 **In plain words.** We checked whether our planet at the red star is too warm because our model handles light and heat rays wrongly. It is not: against a much finer program the error is only a tenth of what would be needed, and it is the same at the Sun. Two errors of about three watts each cancel almost completely. So the cause lies elsewhere: in the clouds our model makes, in the winds, or in the study itself. There is a hint for the last: the older radiation program behind the study is known to be too cold at red stars.
 
+## 2027-01-02 (planet-item-rules, 9) — Is mixing a part of Hab 1's warm night ground? Rule, case and tools ready; the run waits for the coordinator's word
+Information only, never a tuning, no default touched. Page: `docs/plans/hab1-columns.md`, "The night ground's budget in four lines" and "Is mixing a part?".
+- **Budget of the night ground, W/m²:** longwave down 152.0 (models 97 to 136), up 164.8, sensible heat 9.1, ice and the rest 3.6. All gains but longwave down 12.7, inside the models (1.4 to 18.9).
+- **Test:** `ri_crit` 0.25 instead of 1 (Cuxart et al. 2006; the candidate the GABLS1 test left), five years from day 7320 with the frozen program, years 24 and 25 read beside the unchanged run. "Mixing is a part" if the air at 850 hPa less ground grows by more than 0.86 K (from the spread of years 11 to 20). It changes the day half too.
+- **Trial days:** the unchanged day repeats the judged run byte for byte; the changed one has a layer of 586 m instead of 1044. Code review medium, six findings mended.
+- **Not started.** About 1.6 hours on 4 threads.
+
+**In plain words.** We want to know whether our air stirs heat down to the night ground too strongly. Everything for a short test is ready, and what would count as a yes was written down first.
+
 ## 2027-01-02 (planet-item-rules, 8) — January's Hab 1: columns read as before, and a look inside the night half
 Information, no verdict, no fix proposed. Page: `docs/plans/hab1-columns.md`, the last three sections. Tools: `tools/hab1_columns.py` unchanged, `tools/hab1_night.py` new (code review medium, seven findings mended before it touched the run). No run started.
 - **Columns:** night half, heat down at the ground +6.0 W/m² (old run +6.5); globe, heat kept at the top +5.3 (+4.3), of it light +3.7. Both still "a part". All checks held.
