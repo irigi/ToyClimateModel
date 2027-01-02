@@ -260,3 +260,13 @@ No way of computing the reference carries either row over a limit. **This is an 
 **The budget against the four THAI models** (`tools/red_star_warmth.py`, means over ten years): as before, only the clear-sky greenhouse lies above all four, 0.177 (old run 0.171; models 0.087 to 0.144), on both halves: day 0.274 (0.270), night +0.003 (−0.013; models −0.284 to −0.063). Clouds on light −33.4 and on heat +11.1 stay inside, as do column water 7.1 kg/m² and the light taken by the air.
 
 **So the explanation has not changed: our longwave sends about 6 W/m² too much to the night ground.** One saved state each: the last state of this run has a warmer, cloudier night than the old one (152.8 against 139.7 W/m² down), which is weather. The errors hardly depend on it.
+
+---
+# Inside the night half, years 11 to 20 of January's run (written before the numbers, 2 January 2027)
+**Information, no verdict, no limit, no fix proposed.** Tool `tools/hab1_night.py`, reviewed before it touches the data. Ours 230.8 K, the models 202 to 224 K (known). No wind is read.
+
+- **Heat carried over by the air** = heat lost at the top − light taken up + heat given to the ground + heat stored in the air. Day plus night must be zero; that sum is the remainder. *Moisture's share* = latent heat of precipitation less evaporation; the rest is dry heat.
+- **The ground** must give off what freezes: ice, snow lying down, ice taken away above the cap. The difference is the second remainder.
+- **Saved as means over the ten years:** ground, air at 2 m and at 850 hPa, clouds, heat and light, rain and evaporation. **Not saved as means:** air of the lowest level and at 700 hPa, clear-sky heat down. They come from the ten saved year ends (the last two by interpolation and by our own radiation), so they are ten moments and not ten years. Snowfall is saved for the planet only; on the map it is all precipitation where the air is below 0 °C, and that rule is checked against the planet's number.
+- **The models:** computed from their published mean files. The paper itself prints for the night half only the effect of clouds at the top (Sergeev et al. 2022, Table 4); surface temperatures, cloud water and ice-free sea are drawn as curves (Fig. 2). It prints no heat carried over, no heat down at the ground, no ice thickness.
+- **Where the extra warmth sits,** exact sums, two views of the same number: *from the top* (more heat to lose, clear air, clouds) and *from below* (more heat down, more of the rest). The longwave's own part is the 6.0 W/m² of the column reading divided by 4σT³: an estimate.
