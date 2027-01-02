@@ -84,6 +84,7 @@ Full texts:
 | 320 | known fault | search for the cloud top stops too early |
 | 434 | closed | first step's rain: half of a first rain that is a shock is booked too much, once per fresh start; no mend (advisor, 2 Jan), known fault |
 | 461 | known fault | a coarse map is shared out to the model's cells by whole pixels; small for Earth |
+| 462 | open | Ben 1 is not settled because of the first year read alone: one more year, or undecided? |
 
 ## Status
 
@@ -2168,6 +2169,20 @@ Of the 7.5 to 11.9 K of excess against the three warmer models, in the ground's 
 growing ice about 1.5 (estimate), clouds under 1. **1.9 to 5.4 K stay without a proven cause.** Columns against line by line: 6.0 W/m² too much heat
 down at the night ground (old run 6.5). Night budget closes to 0.01 W/m². No fix proposed; sent to the advisor.
 After the restart of the machine (15:45) the queue goes on with item 5; 355 ppm, 1200 W/m² and Ben 1 have ended and are not read yet.
+
+**2 January 2027, 16:45: Ben 1 (item 3, judged, T21) read once: UNDECIDED, not settled; one row lies outside. Question 462.**
+T_s 228.1 ± 0.2 K, limit 209.5 to 223.5: **outside by 4.6 K**; albedo 0.266 inside (0.255 to 0.315); outgoing longwave 165.2 ± 0.3 W/m² inside (158 to 166;
+166.2 in the old run with a blackbody star). Trend −0.036 ± 0.054 K/yr (limit 0.02), balance −0.14 W/m² (passes). Checked by the coordinator from the
+daily output: the trend comes from the first year read alone (228.72 K in year 2; 227.91 to 228.07 K in years 3 to 11, trend +0.003 K/yr over these nine).
+**462 (open, to the advisor):** prolong Ben 1 by one year, the last ten read, or leave it undecided? It would most probably turn "undecided" into "not met".
+
+**The same reading, information only: item 6 at 1200 W/m².** Without CO₂ 240.8 ± 0.5 K, albedo 0.369 (paper 230 K, 0.45); with 355 ppm 246.3 ± 0.6 K, 0.403
+(paper 237.5 K, 0.45). So CO₂ warms our planet by 5.5 ± 0.8 K, the paper's by 7.5 K; ours is 9 to 11 K warmer and darker in both. Neither is settled (−0.12 K/yr,
+ice still growing). The run without CO₂ carries the known longwave fault (394). Pages on `planet-tests-january` (c803151, checks green).
+
+**Hab 1's 30 more years run since 15:54** (length and years read fixed before, 9795cd2; 4 threads beside item 5's 8; first new piece 1190 s; end about 01:50 on 3 January).
+**GABLS1:** measured on 26 December, as the list of known faults says; the coordinator's doubt of 16:20 was wrong. An information test of mixing under stable
+air on Hab 1 (`ri_crit` 0.25, five years, no default touched) is being prepared; read only after the judged reading of Hab 1's new years.
 
 ## 2026-12-30 (coast-specks) — P10 G2: coast specks and frayed teeth: count, cause, form and limits written; nothing built (branch `coast-specks`, on `world-tiles`)
 
