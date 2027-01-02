@@ -2304,3 +2304,14 @@ x787 was not confirmed, so this replaces entry 4's preparation (kept as commit 1
 - **Fixed:** 30 more pieces of 366 days, to day 18300; read are days 14640 to 18300; program, case, rows, limits and settling rule unchanged; the 20-year numbers stay beside the later ones. Still not settled means "undecided" for good. For every other run rule 5 stands.
 
 **In plain words.** The planet was still cooling slowly when its time was up, so the test gave no verdict. It now gets thirty more years, once. That was decided after the first numbers were known, and is written here for that reason.
+
+## 2027-01-02 (planet-tests-january, 12) — Driver for the longer Hab 1, continuation proved; Ben 1 and item 6 at 1200 W/m² read (branch `planet-tests-january`)
+
+- **Driver:** `tools/hab1_long.sh` (start, stop, status), checks and the one reading `tools/hab1_long.py`; folder `out/planets_jan_hab1_long/i3_hab1`, pieces 1 to 20 are links. Stop, resume, a second start and a model that stops itself were tried with a stand-in for the model. A piece is lost at most.
+- **The continuation, proved on short runs:** six days from the end of year 19 give year 20's files again byte for byte (8 fields, 6 diagnostic rows). From the copied state the first new row is day 7321, and the log says "restarted at step 527040" (day 7320). Two days in one go and one day plus one day give 223 equal arrays. Summed books and mean state go on without a jump. The copy is equal to year 20's restart in all 224 files. The reader, tried on the first 20 pieces, gives the rows of the first reading again.
+- **`/code-review` medium:** one finding, mended: the case and program were checked only at a start, so a change in between could have slipped in. Now after every piece, and each piece's own record must equal piece 20's in all but length. The mend was not reviewed again; tried on old pieces.
+- **Ben 1 (judged): undecided, not settled.** T_s 228.1 ± 0.2 K (209.5 to 223.5: outside), albedo 0.266 (0.255 to 0.315: inside), outgoing longwave 165.2 ± 0.3 W/m² (158 to 166: inside). Trend −0.036 ± 0.054 K/yr (limit 0.02), balance −0.14 W/m².
+- **Item 6 at 1200 W/m², information, both not settled** (−0.12 K/yr): without CO₂ / with 355 ppm T_s 240.8 / 246.3 K, albedo 0.369 / 0.403, day-side cloud 0.868 / 0.806. All rows: `docs/plans/planet-tests-january-result.md`.
+- **Seen beside the order:** the strongest top-level wind of Hab 1's years 19 and 20 (21 m/s) was printed while two records were compared. Nothing rests on it.
+
+**In plain words.** The thirty extra years follow on exactly from where the planet stopped. The dry test planet is about 5 degrees too warm, but by the rule it has not come fully to rest, so it gets no verdict either.

@@ -67,10 +67,21 @@ def prepare():
     print(f"ready: {len(sums(run / 'start'))} files of the restart copied and equal, day {day:g}")
 
 
+def made_by(d):
+    """Program version, grid and every setting a piece was run with, by its own record; only its length may differ."""
+    j = json.loads((d / "meta.json").read_text())
+    j.pop("run_health")
+    j["config"].pop("length")
+    return j
+
+
 def piece(n):
+    frozen()
     use(ALL)
     pr.piece(NAME, n)
     d = LONG / NAME / f"y{int(n):02d}"
+    if made_by(d) != made_by(SHORT / NAME / f"y{OLD}"):
+        raise SystemExit(f"{d}: run with another program or other settings than piece {OLD}")
     h = json.loads((d / "run_health.json").read_text())
     c, top = h["closure"], h["courant_max"]["value"]
     x = [c["energy_atm_W_m2"], c["water_system_mm_day"], top]
@@ -81,6 +92,9 @@ def piece(n):
 
 def show(pieces):
     use(pieces)
+    for n in range(OLD + 1, pieces + 1):
+        if made_by(LONG / NAME / f"y{n}") != made_by(SHORT / NAME / f"y{OLD}"):
+            raise SystemExit(f"NOT READ: piece {n} was run with another program or other settings")
     r = pr.Joined(LONG / NAME, pr.READ["3"], pieces)
     if r.why:
         raise SystemExit(f"NOT READ: {r.why}")
