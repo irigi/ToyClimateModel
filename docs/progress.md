@@ -2315,3 +2315,14 @@ x787 was not confirmed, so this replaces entry 4's preparation (kept as commit 1
 - **Seen beside the order:** the strongest top-level wind of Hab 1's years 19 and 20 (21 m/s) was printed while two records were compared. Nothing rests on it.
 
 **In plain words.** The thirty extra years follow on exactly from where the planet stopped. The dry test planet is about 5 degrees too warm, but by the rule it has not come fully to rest, so it gets no verdict either.
+
+## 2027-01-02 (planet-tests-january, 13) — Ben 1 gets one more year; the run waits for room (branch `planet-tests-january`)
+
+- **Before the run (a078469):** first reading UNDECIDED, the trend comes from year 2 alone. Plan rule 5 was changed for this run after the result had been seen, by the advisor (question 462); the owner is informed on 2 January. One more piece of 366 days, years 3 to 12 are read once. Expected verdict, named beforehand: NOT MET, for the temperature.
+- **Corrected:** the page spoke of slow cooling. Over years 3 to 11 the trend is +0.003 K/yr; the planet is at rest.
+- **Plan page, rule 5:** dated addition for a judged run whose first read year still shows the start. Nothing in it touches item 5's rule.
+- **Driver:** `tools/ben1_year12.sh` (a copy of Hab 1's, which is at work and was not touched) and `tools/ben1_year12.py`; folder `out/planets_jan_ben1_y12`. Its starter waits until Hab 1 or a run of item 5 has ended and at most 10 threads are at work on all lines, three looks a minute apart; then 2 threads.
+- **Continuation:** all 171 files of the copied restart equal; six days from the end of year 10 give year 11's rows again exactly; the first new row is day 4027. The reader gives the first reading's rows again on the 11 pieces.
+- **`/code-review` medium:** five findings about the starter and `stop`, four mended and tried with a stand-in for the model (not reviewed again). Left: if the script alone is killed hard, its model works on and that piece is made again; at most one piece is lost, as with Hab 1.
+
+**In plain words.** The dry planet is at rest, but the ten years we read began one year too early. One more year moves the window past the warm start. We expect it to fail, and say so before running it.

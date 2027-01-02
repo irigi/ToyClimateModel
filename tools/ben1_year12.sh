@@ -22,20 +22,22 @@ busy() {  # threads of all models at work, on any line; one that doesn't say its
   echo $s
 }
 
-ended() {  # by their own record: a run that was only stopped comes back and does not count
-  grep -q 'all 50 pieces done' "$HAB/done.txt" 2>/dev/null || [ -e "$HAB/failed" ] || grep -qE ' i5_(sun|adleo) has ended$' "$ROOT/out/planets_jan/done.txt"
+ended() {  # by their own record, the 24 h and a failed check included: a run that was only stopped comes back and does not count
+  grep -qE 'all 50 pieces done|24 h computed before|not in order' "$HAB/done.txt" 2>/dev/null || [ -e "$HAB/failed" ] ||
+    grep -qE ' i5_(sun|adleo) (has ended$|piece [0-9]+: cut \(14|[0-9]+ s computed before)' "$ROOT/out/planets_jan/done.txt"
 }
 
 wait_for_room() {
   T=2 ok=0
   mkdir -p "$R"; exec 7>"$R/wait_lock"
-  flock -n 7 || { echo "waiting already"; exit 8; }
+  flock -w 10 7 || { echo "waiting already"; exit 8; }
+  flock -w 10 "$R/lock" true || { echo "at work already"; exit 8; }
   echo $$ >"$R/wait_pid"; say "waiting, process $$"
   while [ $ok -lt 3 ]; do  # three looks in a row, so that the gap between two pieces of a run is not taken for room
     sleep "${NAP:-60}" 7>&-
     ended && [ "$(busy)" -le 10 ] && ok=$((ok + 1)) || ok=0
   done
-  rm -f "$R/wait_pid"; say "there is room: $(busy) threads at work"
+  say "there is room: $(busy) threads at work"
   exec 7>&-
   start
 }
@@ -43,12 +45,13 @@ wait_for_room() {
 start() {
   case $T in [1-4]) ;; *) echo "BEN1_THREADS: 1 to 4"; exit 7 ;; esac
   mkdir -p "$R"; exec 9>"$R/lock"
-  flock -n 9 || { echo "at work already"; exit 8; }
-  [ ! -e "$R/failed" ] || { echo "it has failed before: see $R/failed"; exit 1; }
-  $PY tools/ben1_year12.py prepare || exit 9
-  echo $$ >"$R/pid"
+  flock -w 10 9 || { echo "at work already"; exit 8; }
   p= stopped=
   trap 'stopped=1; [ -z "$p" ] || kill "$p" 2>/dev/null' TERM INT HUP
+  echo $$ >"$R/pid"; [ "$(cat "$R/wait_pid" 2>/dev/null)" != $$ ] || rm -f "$R/wait_pid"
+  [ ! -e "$R/failed" ] || { echo "it has failed before: see $R/failed"; exit 1; }
+  $PY tools/ben1_year12.py prepare || exit 9
+  [ -z "$stopped" ] || { rm -f "$R/pid"; say "stopped by a signal before the model ran"; exit 13; }
   say "started, process $$, $T threads, $(free) GB free"
   before=$R/start
   for y in $(seq 12 12); do
@@ -99,7 +102,7 @@ start) start ;;
 wait) wait_for_room ;;
 stop)
   w=$(cat "$R/wait_pid" 2>/dev/null)
-  if [ -n "$w" ] && tr '\0' ' ' <"/proc/$w/cmdline" 2>/dev/null | grep -q "ben1_year12.sh wait"; then kill "$w" && echo "no longer waiting ($w)"; rm -f "$R/wait_pid"; exit; fi
+  if [ -n "$w" ] && tr '\0' ' ' <"/proc/$w/cmdline" 2>/dev/null | grep -q "ben1_year12.sh wait"; then kill "$w" && echo "no longer waiting ($w)"; rm -f "$R/wait_pid"; fi
   p=$(cat "$R/pid" 2>/dev/null)
   if [ -n "$p" ] && ! flock -n "$R/lock" true && tr '\0' ' ' <"/proc/$p/cmdline" 2>/dev/null | grep -qE "ben1_year12.sh (start|wait)"; then kill "$p" && echo "stopping $p"; else echo "not at work"; fi ;;
 status)
