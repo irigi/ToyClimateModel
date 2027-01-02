@@ -32,6 +32,7 @@ trial)
 start)
   grep -qx '[[:space:]]*hab1 mixing: start[[:space:]]*' "$DOOR" 2>/dev/null || { echo "CLOSED: $DOOR has no line \"hab1 mixing: start\""; exit 12; }
   check; N=10; mkdir -p $OUT
+  for f in docs/plans/hab1-mixing-limits.json docs/plans/hab1-columns.md; do git diff --quiet HEAD -- "$f" && git ls-files --error-unmatch "$f" >/dev/null || { echo "$f is not committed"; exit 9; }; done
   exec 9>$OUT/lock; flock -n 9 || { echo "at work already"; exit 8; }
   before=$J/i3_hab1/y20/restart
   for y in 21 22 23 24 25; do
@@ -42,6 +43,7 @@ start)
       s=$(date +%s); run 14400 "$CASE" "$before" $((y * 366)) "$d"; rc=$?
       echo "$(date '+%F %T') piece $y: code $rc, $(($(date +%s) - s)) s" >>$OUT/done.txt
       [ $rc = 0 ] || exit $rc
+      OMP_NUM_THREADS=1 /home/blue-whale/Projects/ToyClimateModel/.venv/bin/python tools/hab1_mixing.py piece "$y" >>$OUT/checks.txt 2>&1 || { echo "piece $y: not in order, see checks.txt" >>$OUT/done.txt; exit 1; }
       touch "$d/finished"
     fi
     before=$d/restart

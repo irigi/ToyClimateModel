@@ -322,3 +322,47 @@ No way of computing the reference carries either row over a limit. **This is an 
 *Disclosed:* comparing the two runs' settings files printed four numbers of wind from their health records (largest 139.8 m/s in this run, 159.2 in the old one; at the top 21.3 and 26.8). They were not looked for and not used.
 
 **In plain words.** The night side gets almost all its heat from the air blown over from the day side, and our air brings about as much as the published models'. Yet our ground is warmer. The reason lies between air and ground: our clear air sends too much heat down, so the very cold layer that the other models have near the ground is weaker in ours. A known fault of our heat radiation is worth about 2 degrees, the growing ice about 1.5, clouds less than 1. Two to five degrees against the three warmer models stay without a proven cause.
+
+---
+# The night ground's budget in four lines (2 January 2027, no run)
+Night half, W/m², + = warms the ground; ours years 11 to 20, the models from their published mean files.
+
+| | ours | ExoCAM | LMD-G | ROCKE-3D | UM |
+|---|---|---|---|---|---|
+| longwave down | **+152.0 ± 0.9** | +136.4 | +126.9 | +125.2 | +97.0 |
+| longwave up | −164.8 ± 1.6 | −144.6 | −133.6 | −144.2 | −98.4 |
+| sensible heat from the air | +9.1 ± 0.2 | not saved | not saved | not saved | about +0.9 † |
+| ice, snow and the rest | +3.6 | – | – | – | about +0.5 † |
+| *the last two together* | *+12.7* | *+8.2* | *+6.7* | *+18.9* | *+1.4* |
+
+Our last line is heat from growing ice and snow lying down, +3.8, less 0.2 of heat in frost and vapour. † The UM saves the warming of the air by its boundary layer per time step, 1107 J/m² lost on the night half. Its step is not in the file; with 20 minutes [assumed] that is 0.9 W/m².
+**Read:** our ground gets 16 to 27 W/m² more longwave than in the three warmer models. Its other gain, 12.7, lies inside theirs (6.7 to 18.9). So the sum doesn't show that our air gives its heat to the ground too easily. It doesn't exclude it either: mixing also sets how warm the low air is, and that air sends the longwave down.
+
+# Is mixing a part? (written 2 January 2027, before any run)
+**INFORMATION ONLY: never a tuning, no default touched, the result never used to choose a value, no fix proposed.** A mend of the mixing would be Earth work and the owner's word.
+
+**What the Earth work left** (branch `stable-column`, `docs/plans/stable-column.md`; 26 December). In the published test of a windy, weakly stable night (GABLS1) our mixing was far too strong: on fine layers 3.3 times the heat to the ground and a layer of 510 m instead of 177. The ground's own law was near the recommended one; the excess sat in the air above. The critical value 0.25 instead of 1 took away about 70 % of it; no rule tried came inside the published band. On our own coarse layers that test gives no verdict on the law.
+
+**The change: `[boundary_layer] ri_crit` = 0.25 instead of 1, one value, nothing else.** It is the published value (Cuxart et al. 2006, pp. 296–297: one weather model went from 0.5 to 0.25), not chosen for this planet. The key exists in the frozen program (73f657c9), so the program is the same. The key for the depth alone (`ri_crit_depth`) is not in it.
+- *What else it changes:* the mixed layer becomes shallower **by day too, over ground warmer than the air**, all over the planet. Above the layer there is no mixing, before or after. The ground's own law for stable air (Louis 1979) doesn't change.
+- *Direction, not size:* one value shows which way things go. It doesn't say how wrong today's mixing is.
+- *Known from elsewhere:* on the locked dry planet of item 1 the depth key alone at 0.25 cooled the dark pole's ground by 11 K, away from the paper. So I expect a colder night ground here too [guess].
+
+**The run.** Five years (five pieces of 366 days) from the judged run's state at day 7320. Read: the last two, years 24 and 25, beside the same two years of the unchanged run, which is Hab 1's prolongation. Case `cases/bench/hab1_mixing/ric025_t21.toml`; it differs from the judged case in that one line and the description, which the driver checks. Driver `tools/hab1_mixing.sh`, reader `tools/hab1_mixing.py`. **It starts only on the coordinator's word, and is read only after the judged reading of Hab 1's 30 years**; driver and reader refuse before that.
+
+**What counts.** Quantity: air at 850 hPa less ground, mean of the night half. Ours 20.4 K, the four models 27 to 35.
+
+| change, two years less two years | word |
+|---|---|
+| grows by more than 0.86 K | **mixing is a part** |
+| within ±0.86 K | **not shown** |
+| shrinks by more than 0.86 K | **the wrong way** |
+
+- *Where 0.86 comes from:* years 11 to 20 of the unchanged run. Single years spread by s = 0.24 K, with a correlation r = 0.68 from year to year. The difference of two independent two-year means then has the variance v(1 + r), v being s² made larger because ten correlated years show too little spread: v = s²(n − 1)/(n − f), f = 1 + 2Σ(1 − k/n)rᵏ. Limit = 2.26·√(v(1 + r)) (95 %, 9 degrees of freedom). The largest difference between two such means inside those ten years was 0.63 K. All other rows have their own limit by the same formula: `hab1-mixing-limits.json`.
+- *Said with the word:* how much comes from a colder ground and how much from warmer air at 850 hPa.
+- *Planet changed:* if the planet's ground moves by more than 1 K, or the day half's evaporation by more than 10 %, and both beyond their limit, that is said beside the word. The change is then not the night's mixing alone.
+- *Also printed, without a word:* ground, 850 hPa, heat down and up, sensible heat, ice, clouds; the day half; depth of the mixed layer.
+
+**What it can't show.** Two years against a planet that still cools by 0.09 K a year: both runs drift, and only their difference counts. An effect below 0.86 K can't be seen; the gap to the models is 7 to 15 K. It can't say how much of the gap is mixing, which rule would be right, or whether night mixing or the day side did it. Three years to adjust may be too few for the ice, which goes on growing for decades. And "a part" would not prove a fault: that is shown on Earth, not here.
+
+**Code review** (medium, before any run): six findings, all mended. Among them: the reader could have opened the unchanged run's years before their judged reading; my first formula gave 1.25 K, too wide for the difference of two short means, so a real effect of 1 K would have been called "not shown"; the energy balance was printed and not tested.

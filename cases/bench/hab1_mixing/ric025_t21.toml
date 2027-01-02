@@ -1,6 +1,6 @@
-# THAI Hab 1 with weaker mixing in stable air: INFORMATION ONLY, never a tuning, never used to choose a value (docs/plans/hab1-columns.md, "Is mixing a part?").
+# THAI Hab 1 with ri_crit 0.25, a shallower and weaker mixed layer: INFORMATION ONLY, never a tuning, never used to choose a value (docs/plans/hab1-columns.md, "Is mixing a part?").
 # The judged case cases/bench/planets_jan/i3_hab1_t21.toml (branch planet-tests-january) with ONE key changed: boundary_layer.ri_crit 0.25 instead of 1,
-# continued from that run's state at day 7320. Run by tools/hab1_mixing.sh with the same frozen program.
+# It acts on the day half too (shallower layer over warm ground), and not on the surface law for stable air (Louis). Continued from that run's state at day 7320. Run by tools/hab1_mixing.sh with the same frozen program.
 schema = 2
 description = "THAI Hab 1, information: ri_crit 0.25 instead of 1, five pieces of 366 d from day 7320 of the judged run"
 model = "primitive"

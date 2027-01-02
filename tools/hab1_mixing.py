@@ -5,8 +5,9 @@ What counts was written before the run: docs/plans/hab1-columns.md, "Is mixing a
   .venv/bin/python tools/hab1_mixing.py limit     the spread of years 11 to 20 of the unchanged run -> the limits (docs/plans/hab1-mixing-limits.json)
   .venv/bin/python tools/hab1_mixing.py read      years 24 and 25 of both, only with the line "hab1 mixing: open" in the coordinator's file
 
-Limit: each run gives the mean of two years; if nothing but weather lies between them, their difference has the standard deviation
-s x sqrt(1/2 + 1/2) = s, s = spread of the ten single years. Limit = t(95 %, 9) x s, widened for correlation from year to year.
+Limit: each run gives the mean of two years. If nothing but weather lies between the runs, the difference of two such means has the variance
+v (1 + r), v = variance of single years, r = correlation from one year to the next. v is the sample's s^2 x (n - 1) / (n - f),
+f = 1 + 2 sum (1 - k/n) r^k, because ten correlated years show too little of it. Limit = t(95 %, 9) x sqrt(v (1 + r)).
 """
 import json
 import os
@@ -16,7 +17,7 @@ import sys
 import numpy as np
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
-from thai_hab1 import Grid, t975, widen  # noqa: E402
+from thai_hab1 import Grid, t975  # noqa: E402
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 PRICES = pathlib.Path("/home/blue-whale/Projects/tcm-wt-prices/out")
@@ -48,16 +49,25 @@ def year(p):
             "day: cloud cover": m("clt", "day"), "planet: ground [K]": m("ts"), "planet: depth of the mixed layer [m]": float(d["pblh"][-366:].mean())}
 
 
+def spread(x):
+    """s, r and the limit of the module's head."""
+    n, e = len(x), x - x.mean()
+    r = min(max(float(e[1:] @ e[:-1] / (e @ e)), 0.0), 0.9)
+    f = 1 + 2 * sum((1 - k / n) * r**k for k in range(1, n))
+    s = float(x.std(ddof=1))
+    return s, r, t975(n - 1) * s * ((n - 1) / (n - f) * (1 + r)) ** 0.5
+
+
 def limit():
     rows = [year(OLD / f"y{n}") for n in range(11, 21)]
     out = {}
-    print(f"{'years 11 to 20 of the unchanged run':44}{'mean':>10}{'s':>9}{'widen':>7}{'limit':>9}{'max |2 y - 2 y|':>17}")
+    print(f"{'years 11 to 20 of the unchanged run':44}{'mean':>10}{'s':>9}{'r':>7}{'limit':>9}{'max |2 y - 2 y|':>17}")
     for k in rows[0]:
         x = np.array([r[k] for r in rows])
-        s, w = float(x.std(ddof=1)), widen(x - x.mean())
+        s, r, lim = spread(x)
         two = x.reshape(5, 2).mean(1)
-        out[k] = {"mean": float(x.mean()), "s": s, "widen": w, "limit": t975(9) * s * w}
-        print(f"{k:44}{x.mean():10.3f}{s:9.3f}{w:7.2f}{out[k]['limit']:9.3f}{two.max() - two.min():17.3f}")
+        out[k] = {"mean": float(x.mean()), "s": s, "r": r, "limit": lim}
+        print(f"{k:44}{x.mean():10.3f}{s:9.3f}{r:7.2f}{out[k]['limit']:9.3f}{two.max() - two.min():17.3f}")
     return out
 
 
@@ -76,15 +86,29 @@ def same_but_one_key(a, b):
     return [str(b.get(k)) for k in diff]
 
 
+def piece(p):
+    """Do its books close, is it stable, and is it the unchanged run's settings but for the key? Prints no climate number."""
+    h = json.loads((p / "meta.json").read_text())["run_health"]
+    e, w, c = h["closure"]["energy_atm_W_m2"], h["closure"]["water_system_mm_day"], h["courant_max"]["value"]
+    print(f"{p.parent.name}/{p.name}: energy {e:+.3f} W/m2 (0.5), water {w:+.1e} mm/day (1e-3), Courant {c:.2f} (0.8)")
+    if not (abs(e) <= 0.5 and abs(w) <= 1e-3 and c <= 0.8):  # also false for a number that is not finite
+        raise SystemExit("NOT SOUND: no reading")
+    if WEAK in p.parents:
+        same_but_one_key(OLD / "y20", p)
+
+
 def read():
-    if not DOOR.exists() or "hab1 mixing: open" not in [x.strip() for x in DOOR.read_text().splitlines()]:
-        raise SystemExit(f'CLOSED: {DOOR} has no line "hab1 mixing: open"')
+    door = [x.strip() for x in DOOR.read_text().splitlines()] if DOOR.exists() else []
+    for x in ("hab1 long: open", "hab1 mixing: open"):  # the unchanged run's years are closed until its own judged reading
+        if x not in door:
+            raise SystemExit(f'CLOSED: {DOOR} has no line "{x}"')
+    if not list(LONG.glob("reading_*.txt")):
+        raise SystemExit(f"CLOSED: the judged reading of the unchanged run is not there ({LONG}/reading_*.txt)")
     lim = json.loads(LIMITS.read_text())
-    for p in [LONG / f"y{n}" for n in (24, 25)] + [WEAK / f"y{n}" for n in (24, 25)]:
+    for p in [LONG / f"y{n}" for n in (24, 25)] + [WEAK / f"y{n}" for n in range(21, 26)]:
         if not (p / "finished").exists():
             raise SystemExit(f"{p} is not finished")
-        h = json.loads((p / "meta.json").read_text())["run_health"]
-        print(f"{'weak' if WEAK in p.parents else 'unchanged'} {p.name}: energy closes within {h['closure']['energy_atm_W_m2']:+.3f} W/m2 (0.5), Courant {h['courant_max']['value']:.2f} (0.8)")
+        piece(p)
     print("the one key that differs, in the changed run:", *(same_but_one_key(LONG / f"y{n}", WEAK / f"y{n}") for n in (24, 25)))
     a, b = ([year(r / f"y{n}") for n in (24, 25)] for r in (LONG, WEAK))
     print(f"\n{'years 24 and 25':44}{'unchanged':>10}{'weak':>10}{'change':>9}{'limit':>8}   beyond the spread?")
@@ -94,15 +118,18 @@ def read():
         d[k] = float(y - x)
         print(f"{k:44}{x:10.3f}{y:10.3f}{d[k]:+9.3f}{lim[k]['limit']:8.3f}   {'yes' if abs(d[k]) > lim[k]['limit'] else 'no'}")
     big = lim[MAIN]["limit"]
-    word = "MIXING IS A PART" if d[MAIN] > big else "THE WRONG WAY" if d[MAIN] < -big else "NOT SHOWN"
+    word = "MIXING (ri_crit, by day and night) IS A PART" if d[MAIN] > big else "THE WRONG WAY" if d[MAIN] < -big else "NOT SHOWN"
     print(f"\n{word} (850 hPa less ground {d[MAIN]:+.2f} K, limit {big:.2f}); of it the ground {-d['night: ground [K]']:+.2f}, the air at 850 hPa {d['night: air at 850 hPa [K]']:+.2f}")
-    if abs(d["planet: ground [K]"]) > 1.0 or abs(d["day: evaporation, heat [W/m2]"]) > 0.1 * abs(np.mean([r["day: evaporation, heat [W/m2]"] for r in a])):
-        print("PLANET CHANGED: the day half changed too (planet's ground by more than 1 K or evaporation by more than 10 %), so this is not the night's mixing alone")
+    k, e = "planet: ground [K]", "day: evaporation, heat [W/m2]"
+    if abs(d[k]) > max(1.0, lim[k]["limit"]) or abs(d[e]) > max(0.1 * abs(np.mean([r[e] for r in a])), lim[e]["limit"]):
+        print("PLANET CHANGED: the day half changed too (planet's ground by more than 1 K or evaporation by more than 10 %, and beyond the spread), so this is not the night's mixing alone")
 
 
 if __name__ == "__main__":
     if sys.argv[1:] == ["limit"]:
         LIMITS.write_text(json.dumps(limit(), indent=1, ensure_ascii=False) + "\n")
+    elif sys.argv[1:2] == ["piece"] and len(sys.argv) == 3:
+        piece(WEAK / f"y{int(sys.argv[2])}")
     elif sys.argv[1:] == ["read"]:
         read()
     else:
