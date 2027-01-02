@@ -310,7 +310,7 @@ No way of computing the reference carries either row over a limit. **This is an 
 | *of it our longwave's own fault* † | 2.2 | 2.2 | 2.2 | 2.2 |
 | *left: the state of our air and ground* † | 3.8 | 5.4 | 1.9 | 11.9 |
 
-- "All" is 0.9 to 1.5 K more than the difference of the mean temperatures, because the ground's heat follows the fourth power and ours swings more.
+- "All" is 0.7 to 2.5 K more than the difference of the mean temperatures, because the ground's heat follows the fourth power and ours swings more.
 - † **Estimates.** The models' ice is taken to give off nothing; where theirs grows, our ice term shrinks and the transport term grows by as much. The longwave's part is 6.0 W/m² divided by 4σT³ = 2.8 W/m² per K, everything else held.
 - *Seen from below:* in all four the heat down is the larger part of the difference (+5.8, +9.6, +9.9, +23.3 K). Touch and ice add +1.7, +2.3, −2.3, +4.8.
 
@@ -365,7 +365,7 @@ Our last line is heat from growing ice and snow lying down, +3.8, less 0.2 of he
 
 **What it can't show.** Two years against a planet that still cools by 0.09 K a year: both runs drift, and only their difference counts. An effect below 0.86 K can't be seen; the gap to the models is 7 to 15 K. It can't say how much of the gap is mixing, which rule would be right, or whether night mixing or the day side did it. Three years to adjust may be too few for the ice, which goes on growing for decades. And "a part" would not prove a fault: that is shown on Earth, not here.
 
-**Code review** (medium, before any run): six findings, all mended. Among them: the reader could have opened the unchanged run's years before their judged reading; my first formula gave 1.25 K, too wide for the difference of two short means, so a real effect of 1 K would have been called "not shown"; the energy balance was printed and not tested.
+**Code review** (medium, before any run): six findings, all mended. Among them: the reader could have opened the unchanged run's years before their judged reading; my first formula gave 1.25 K, too wide for the difference of two short means, so a real effect of 1 K would have been called "not shown"; I had already seen the spread and the largest difference (0.63 K) when I corrected it, but no number of either new run; the energy balance was printed and not tested.
 
 **Trial days (2 January 2027, after the rule was pushed at 00989ff; 1 thread; no climate number read but the layer's depth).**
 - Unchanged case, one day from day 6954: its row is byte for byte that of the judged run. So program, case and restart are the same in this folder.
